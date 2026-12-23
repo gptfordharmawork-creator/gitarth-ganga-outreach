@@ -155,7 +155,7 @@ function paintSrc(){
     host.appendChild(b);
   });
   var n = SRC.sites.length;
-  line.textContent = (!SRC.webCap ? T('Web search is switched off on this server.') + ' ' : SRC.only ? T(TXT.srcForced) + ' ' : '') + T(TXT.srcNote) + (n && !W.GG_PREVIEW ? ' ' + T(TXT.srcCount).replace('{n}', n).replace('{f}', SRC.from) : '');
+  line.textContent = (!SRC.webCap ? T('Web search is switched off on this server.') + ' ' : SRC.only ? T(TXT.srcForced) + ' ' : '') + T(TXT.srcNote) + (n && !W.GG_PREVIEW ? ' ' + T(TXT.srcCount.replace('{n}', n).replace('{f}', SRC.from)) : '');
   bad.hidden = !SRC.malformed || !!W.GG_PREVIEW; bad.textContent = (SRC.malformed && !W.GG_PREVIEW) ? T(TXT.srcBad) : '';   /* the clean preview does not show the file names */
 }
 

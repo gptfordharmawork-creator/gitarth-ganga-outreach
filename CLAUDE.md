@@ -176,6 +176,17 @@ need their contents, it does not: the code reads them at runtime via
 - v44.12 A9 (2 Dec 2026): Kalanidhan tiles first; cover thumbnail + website link (small text, last) BELOW them in "About the book" (`#kalAbout`, reader block of site.js); tighter header there (`kal-hero`).
 - v44.13 (3 Dec 2026): a result list (`.results`) is a grid whose column is `minmax(0,1fr)` and whose rows may break a long word - never a bare one-column grid (it ran 83 px off phones). The line above the Kosh page's title takes its totals from `ggBrowseCounts` (two lines of kosh.js marked `v44.13 C-S2`; a8_test A8-7 allows only those). A new `?v=` stamp must be added to EIGHT suites' accepted lists (a8, a7, v446, k1, k2, a6, a4c, browse_owner_server).
 
+## v44.14 (23 Dec 2026): the 17 approved fixes (`_notes/CHANGELOG-v44.14.md`)
+- Level Min asks `openai/gpt-4.1-mini` first, Gemini second. The order must agree in levels.config, api/_util.js, server.py, kosh.js, round10.js, round13.js, suchi-ai.js.
+- `api/_util.js` `ownVercelHosts()`: only this project's own vercel.app addresses are accepted. A new address goes into ALLOWED_ORIGINS, never a wildcard.
+- `diagnose.html` is in `.vercelignore`: localhost only. Set-up instructions are shown on localhost only (site.js `aiKeyHelp`).
+- kosh.js: `ggBacked` drops summary sentences the shown points do not support; `ggProofPart` shows part of an over-long quote, and only after the whole quote was
+  found. Neither touches `verifyQuotes`. "The Kosh text does not answer this" is said only when the engine said so.
+- The page's own words inside the answers box carry `data-i18n-own` (kosh.js `ggOwnWords`) and are translated; AI answers never are. `.ac-policy` is translated too.
+- A pattern in gg-i18n.js may give a function instead of a text (`ggDates`, `ggParts`).
+- Privacy policy (gg-tools.js): facts in it must match the code. Any change to where data goes changes that text, in three languages.
+- Older suites compare fixed files through `tests/_v4414/approved.mjs`: after an APPROVED change to one of its files, run it with `--record <site>`.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

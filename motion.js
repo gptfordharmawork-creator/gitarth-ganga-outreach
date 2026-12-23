@@ -222,6 +222,7 @@
 
   /* ---------- Smooth in-page links (also from the ☰ menu) ---------- */
   document.addEventListener('click', function(e){
+    if (e.defaultPrevented) return;   /* v44.14 F17 (A8-P6): the account dialog has taken this click (site.js guardProductLinks) */
     var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
     var href = a.getAttribute('href');
     if (href === '#' || a.hasAttribute('onclick') || a.target === '_blank' || /^(mailto|tel|http)/.test(href)) return;

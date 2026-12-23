@@ -63,7 +63,7 @@ export function maxTokensCap() { return setting("MAX_TOKENS"); }
    kosh.js (the client lists are a menu; this list is the law). */
 export const ALLOWED_MODELS = [
   // the page's paid chain (billed to the key's credit), in the order the page tries them
-  "google/gemini-2.5-flash", "openai/gpt-4.1-mini", "anthropic/claude-haiku-4.5",
+  "openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-haiku-4.5",
   "anthropic/claude-sonnet-5.5",   // v43 Batch 1C (test copy): the stronger engine of the picker / Compare engines; $2 / $10 per million tokens
   // paid open-weight models: no request cap, a few paise per question (diagnose.html tests them; drop any that 404 there)
   "deepseek/deepseek-chat-v3-0324", "deepseek/deepseek-chat-v3.2", "minimax/minimax-m2", "minimax/minimax-m2.5",
@@ -79,7 +79,7 @@ export const MAX_BODY_BYTES = 120 * 1024; // the prompt + retrieved passages fit
    none. We accept requests that carry our own origin (or none at all — some
    privacy extensions strip it) and refuse any other site. This stops other
    websites from using /api/chat as a free OpenRouter proxy on our bill. The
-   site's own hosts: the production domain, *.vercel.app previews, localhost. */
+   site's own hosts: the production domain, this project's own vercel.app addresses, localhost. */
 export function sameSite(req) {
   const origin = req.headers.origin || "";
   if (!origin) {
@@ -90,12 +90,17 @@ export function sameSite(req) {
   return allowedHost(hostOf(origin));
 }
 function hostOf(u) { try { return new URL(u).host; } catch (e) { return ""; } }
+/* v44.14: anyone can have a *.vercel.app address, so only this project's own are accepted: the public one, and the addresses
+   Vercel itself gives this deployment (its preview links). Another address of the owner's goes into ALLOWED_ORIGINS. */
+function ownVercelHosts() {
+  return ["gitarth-ganga-outreach.vercel.app", process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean);
+}
 function allowedHost(host) {
   if (!host) return false;
   const extra = (process.env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
   if (extra.some(h => host === h || host.endsWith("." + h))) return true;
   return host === "gitarthganga.com" || host.endsWith(".gitarthganga.com") ||
-         host.endsWith(".vercel.app") || /^localhost(:\d+)?$/.test(host) || /^127\.0\.0\.1(:\d+)?$/.test(host);
+         ownVercelHosts().includes(host) || /^localhost(:\d+)?$/.test(host) || /^127\.0\.0\.1(:\d+)?$/.test(host);
 }
 
 /* ---------- Rate limit, per visitor ----------
@@ -152,7 +157,7 @@ export function accessOk(req){ if (!ACCESS_CODES.length) return true; const c = 
    the site folder, then the defaults below. Only engines on ALLOWED_MODELS are used, never the free model. */
 export const LEVELS = ["min", "moderate", "max"];
 const LEVEL_DEFAULTS = {
-  min: ["google/gemini-2.5-flash", "openai/gpt-4.1-mini"],
+  min: ["openai/gpt-4.1-mini", "google/gemini-2.5-flash"],   // v44.14: Gemini answered 404 to all 35 calls of 6 Dec 2026
   moderate: ["anthropic/claude-haiku-4.5", "openai/gpt-4.1-mini", "google/gemini-2.5-flash"],
   max: ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-4.5"]
 };

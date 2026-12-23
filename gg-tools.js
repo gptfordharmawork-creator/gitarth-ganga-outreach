@@ -1302,12 +1302,16 @@ function accountTab(t){
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a>' +
       '<a class="btn btn-ghost btn-sm" href="mailto:?subject=' + encodeURIComponent('Gitarth Ganga') + '&body=' + encodeURIComponent(msg) + '">Email</a></div>';
   } else if (t === 'privacy'){
-    h = '<h4>Privacy policy</h4><p class="rs-note">Draft for the institute\u2019s review \u00b7 October 2026</p><div class="ac-policy">' +
-      '<p><b>What stays on your device.</b> Your account details, conversations, research notes, search history and settings are stored in this browser. Clearing it, or using \u201cDelete my data from this device\u201d, removes them.</p>' +
-      '<p><b>What is sent.</b> A question you put to the Kosh is sent, with the few references it matched, to the AI service that writes the answer. Feedback, ratings and contributions are sent to the institute so that someone can read and reply.</p>' +
-      '<p><b>What is not done.</b> No advertising, no sale or sharing of your data with third parties for their own use, no tracking across other sites.</p>' +
+    /* v44.14: rewritten to what the site does today (accounts are held by Google Firebase). DRAFT: the owner approves the wording. */
+    h = '<h4>Privacy policy</h4><p class="rs-note">Draft for the institute\u2019s review \u00b7 December 2026</p><div class="ac-policy">' +
+      '<p><b>Your account.</b> When you register, your name, email address and password go to Google Firebase, the sign-in service this site uses. The institute never sees your password. Your plan, its currency, the date it began and any receipt email you give are stored there too.</p>' +
+      '<p><b>What stays in your browser.</b> Your institution and field, conversations, research notes, search history and settings are stored in this browser. Clearing this site\u2019s data in your browser removes them. It does not close your account.</p>' +
+      '<p><b>What is sent when you ask.</b> Your question, your stated field, the recent messages of that conversation and the Kosh text it matched go through this site\u2019s server to OpenRouter, which passes them to the AI company that writes the answer. Your name and email address are not added. Please do not put private details in a question.</p>' +
+      '<p><b>What is sent to the institute.</b> Feedback, ratings and contributions are sent with your email address so that someone can read and reply. Feedback on the Kosh also carries the last question you asked.</p>' +
+      '<p><b>Visits.</b> The site is hosted by Vercel and loads its fonts from Google, so both receive your internet address, as any website\u2019s host does. Page views may be counted by Vercel Web Analytics; words you search for are removed before counting.</p>' +
+      '<p><b>What is not done.</b> No advertising, no sale of your data, no tracking across other sites.</p>' +
       '<p><b>Contributions.</b> Work you submit is reviewed by the institute and published only if approved, with credit to you.</p>' +
-      '<p><b>Contact.</b> For any question about your data, write to ' + MAIL + '.</p></div>';
+      '<p><b>Contact.</b> To see, correct or delete your account, or for any question about your data, write to ' + MAIL + '.</p></div>';
   }
   body.innerHTML = h;
   if (t === 'overview' && W.ggDash) W.ggDash.afterPaint();

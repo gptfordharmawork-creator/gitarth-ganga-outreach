@@ -45,7 +45,7 @@ var AI = {
      credit on the key. They are fast, and they follow the "quote the
      scripture verbatim" instruction reliably, which the free engines do not.
      Set useFreeFirst to true to go back to the free rotation instead. */
-  primary: ["google/gemini-2.5-flash", "openai/gpt-4.1-mini", "anthropic/claude-haiku-4.5"],
+  primary: ["openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-haiku-4.5"],   /* v44.14 F4 */
   useFreeFirst: false,
   url:       "https://openrouter.ai/api/v1/chat/completions",
   modelsUrl: "https://openrouter.ai/api/v1/models"
@@ -665,11 +665,11 @@ function setAiScope(){
   var pv = pageVishay(), all = (window.KOSH_NAMES ? KOSH_NAMES.k : []);
   var nS = all.length || KOSH.length, nR = all.length ? all.reduce(function(a, e){ return a + (e.n || 0); }, 0) : refs;
   if (el) el.textContent = (pv ? 'This page: Vishay ' + pv + ' \u00b7 ' + vishayShown(vishayShow(pv)) + ', asked first \u00b7 ' : '') +
-    'All subjects \u00b7 ' + nS + ' sub-subjects \u00b7 ' + nR + ' references';
+    'All subjects \u00b7 ' + nS + ' sub-subjects \u00b7 ' + nR.toLocaleString('en-IN') + ' references';   /* v44.14 F17 */
 }
 function greet(){
-  push('ai', 'Jai Jinendra' + (S.user ? ', ' + firstName(S.user.name) : '') + '. Ask in the language of your own field. ' +
-    'Every answer opens with the scriptural passage in the original Devanagari, followed by a scholarly translation and an explanation of how it connects to your research. Where the Kosh is silent, I will say so.');
+  ggOwnWords(push('ai', 'Jai Jinendra' + (S.user ? ', ' + firstName(S.user.name) : '') + '. Ask in the language of your own field. ' +
+    'Every answer opens with the scriptural passage in the original Devanagari, followed by a scholarly translation and an explanation of how it connects to your research. Where the Kosh is silent, I will say so.'));
 }
 
 /* ===========================================================
@@ -873,6 +873,7 @@ function ggBareName(){ return S.bareName || null; }
 /* step 5d 1: the fall-through from the English / name match is due when the answer step ended in "fit: none" on a sub-subject
    the direct match picked (no router call), and not yet done for this question */
 function ggFallThroughDue(out, how, fell){ return !!(out && out.noFit) && !fell && /^(english|name)$/.test(String(how || '')); }
+var ABOUT = { 'स्वरूप':1, 'लक्षण':1, 'परिभाषा':1 }, ABOUT_RE = /स्वरूप|लक्षण|परिभाषा/;   /* v44.14 F10 */
 function rank(query){
   var q = ggToDev(String(query || '')).toLowerCase(), PV = pageVishay();
   var words = q.split(/[^\wऀ-ॿ]+/).filter(function(w){ return w.length > 3 && !ASK_STOP[w]; });
@@ -884,10 +885,14 @@ function rank(query){
     if (i + 1 < toks.length){ var b = ggSkel(ggTranslit(w + toks[i + 1])); if (b.length >= 4){ sks.push(b); pairSk[b] = 1; } }   /* round 10: a pair must equal the name exactly */
   });
   var out = [], ctoks = ggContentToks(toks);   /* step 5d 2 */
+  /* v44.14 F9 (ASK-P5): "लौकिक अदत्तादान" is the name लौकिकअदत्तादान (1.28): two or three neighbouring words, joined, against the whole name */
+  var dws = q.split(/[^\wऀ-ॿ]+/).filter(Boolean), joined = {};
+  dws.forEach(function(w, i){ for (var L = 2; L <= 3 && i + L <= dws.length; L++) joined[dws.slice(i, i + L).join('')] = dws.slice(i, i + L); });
   KN.k.forEach(function(e){
     var t = byNo(e.no) || {}, s = 0, named = false, fuzzy = false;   /* real-engine round 1: fuzzy = one letter off a Latin spelling only */
     var dev = e.d.toLowerCase();
     if (q.indexOf(dev) > -1){ s += 60 + Math.min(15, dev.length >> 1); named = true; }   /* a longer name found in the question wins over a shorter one inside it */
+    else if (joined[dev]){ s += 60 + Math.min(15, dev.length >> 1); named = true; }   /* v44.14 F9 */
     if (namesNo(q, e.no)){ s += 60; named = true; }
     (e.a || []).forEach(function(a){ if (a.n && q.indexOf(a.n.toLowerCase()) > -1){ s += 50; named = true; } });
     var en = (t.en || e.en || '').toLowerCase();
@@ -911,11 +916,22 @@ function rank(query){
     });
     if (!s) return;
     var raw = s, cov = ggNameCover(e, t, ctoks);   /* step 5d 2 */
+    if (joined[dev]) joined[dev].forEach(function(w){ if (cov.indexOf(w) < 0) cov.push(w); });   /* v44.14 F9: the joined name covers each of its words */
     if (PV && e.v === PV) s += 15;                 /* this page's Vishay first; any Vishay can still be chosen */
     if (e.n || (t.sc && t.sc.length)) s += 2;      /* having passages only breaks ties */
     if (fuzzy && !named && !ENGLISH_Q) named = true;   /* real-engine round 1: "permission" is not परमज्ञान - in an English question a one-letter-off spelling scores but does not name */
     out.push({ e:e, s:s, raw:raw, named:named, fuzzy:fuzzy && !named, latin:named && !exactNamed, cov:cov });   /* real-engine round 4: latin = a name by Latin skeleton only */
   });
+  /* v44.14 F10 (ASK-P6): स्वरूप, लक्षण, परिभाषा ask ABOUT a sub-subject. When the question names another one, a sub-subject that matched
+     by such a word alone (1.37 स्वरूपअचौर्य, 5.76 लक्षण) is not a match */
+  if (ABOUT_RE.test(q)){
+    var q2 = dws.filter(function(w){ return !ABOUT[w]; }), other = out.some(function(x){ var d = x.e.d.toLowerCase(); return !ABOUT[d] && (x.named || (x.raw >= ASK_THRESHOLD && q2.some(function(w){ return w.length > 3 && !ASK_STOP[w] && d.indexOf(w) > -1; }))); });
+    if (other) out = out.filter(function(x){
+      var d = x.e.d.toLowerCase(); if (ABOUT[d]) return false;
+      if (joined[d] || namesNo(q, x.e.no) || !/^(स्वरूप|लक्षण)|(स्वरूप|लक्षण)$/.test(d)) return true;
+      return q.indexOf(d) > -1 || q2.some(function(w){ return w.length > 3 && !ASK_STOP[w] && d.indexOf(w) > -1 && x.named; });
+    });
+  }
   out.sort(function(a, b){ return b.s - a.s || (a.e.v === PV ? -1 : 0) - (b.e.v === PV ? -1 : 0); });
   return ggCoverOrder(out, ctoks);   /* step 5d 2 */
 }
@@ -957,6 +973,11 @@ function overviewScope(q, refs){
      (2.1)?") is about that sub-subject - even though it starts "What does the Kosh" and the name contains a Vishay's
      name (पापस्थानक) - unless it really asks for an overview, a list, a count or a comparison */
   if (/(^|[^\d.])\d{1,2}\.\d{1,3}(?![\d.])/.test(ggDigits(String(q || ''))) && !STRONG_OV_RE.test(q)) return null;
+  /* v44.14 F8 (ASK-P4): "अठारह पापस्थानक कौन-कौन से हैं?" - when the only overview word is कौन-कौन / क्या-क्या / कितने (or its Gujarati), the
+     Kosh, a Vishay or its sub-subjects are not mentioned, and a sub-subject bears exactly the name asked about, it is that sub-subject's
+     question (2.21 पापस्थानक), not a list of its Vishay's names */
+  var WHICH = /कौन-?\s?कौन|क्या-?\s?क्या|कितने|कितनी|કયા\s*કયા|શું\s*શું|કેટલા|કેટલી/g;
+  if (!OVERVIEW_RE.test(q.replace(WHICH, ' ')) && !/kosh|कोश|કોશ|vishay|विषय|વિષય/i.test(q) && (S.rankAll || []).some(function(x){ return x.named && !x.latin && !x.fuzzy; })) return null;
   var v = namedVishay(q);
   var named = (S.rankAll || []).filter(function(x){ return x.named; }).map(function(x){ return x.e; });
   var vx = v ? KN.vishay.filter(function(x){ return x.v === v; })[0] : null;
@@ -1603,6 +1624,49 @@ function ggTrimPoints(kept, dropped){
   capped.forEach(function(p){ dropped.push('point ' + p.n + ': over the ' + MAX_POINTS + '-point limit (step C3 2b)'); });
   return { kept: out.slice(0, MAX_POINTS), offTopic: off.length, capped: capped.length };
 }
+/* v44.14 F7 (ASK-P3): a quotation that was found word for word but is longer than PROOF_MAX letters is shown in part: the run of whole
+   sentences of it that shares most words with the point. It is always a continuous piece of the found text, never a joined one. */
+var PROOF_MAX = 260;
+function ggStems(s){
+  if (!BACK_STOP) ggBackStops();
+  return (ggToDev(String(s || '')).toLowerCase().match(/[a-z\u00C0-\u024F\u1E00-\u1EFF0-9\u0900-\u0963\u0966-\u097F]+/g) || [])
+    .filter(function(w){ return w.length >= 3 && !ASK_STOP[w] && !BACK_STOP[w]; })
+    .map(function(w){ return w.slice(0, Math.max(3, Math.min(w.length - 1, 5))); });
+}
+function ggProofPart(qt, txt){
+  var segs = qt.match(/[^।॥?!;]+[।॥?!;]*\s*/g) || [qt], want = {}, best = '', bs = -1;
+  ggStems(txt).forEach(function(k){ want[k] = 1; });
+  for (var i = 0; i < segs.length; i++) for (var j = i, run = ''; j < segs.length; j++){
+    run += segs[j]; if (run.trim().length > PROOF_MAX) break;
+    if (HN(run).length < 15) continue;
+    var seen = {}, s = 0; ggStems(run).forEach(function(k){ if (want[k] && !seen[k]){ seen[k] = 1; s++; } });
+    if (s > bs){ bs = s; best = run.trim(); }
+  }
+  if (best) return best;
+  var cut = qt.slice(0, PROOF_MAX), at = cut.lastIndexOf(' ');   /* one very long sentence: its beginning, ending at a whole word */
+  return (at > 40 ? cut.slice(0, at) : cut).trim();
+}
+/* v44.14 F6 (ASK-P2): the summary above the points, and "Where the texts differ", carry no quotation of their own. A sentence of them is
+   shown only when at least BACK_MIN of its content words stand in the points shown, or in their quotations. It is a word check: it stops
+   a claim the points do not speak of; it does not judge a sentence that uses the points' own words wrongly. A sentence saying that the
+   texts do not speak of the matter is kept (it claims nothing from them). For an answer by analogy the question's own words count. */
+var BACK_MIN = 0.6, BACK_STOP = null;
+function ggBackStops(){ BACK_STOP = {}; ('है हैं था थी थे हो होने होकर तथा एवं और यह वह इस उस इन उन जो जिस जिसमें जिससे नहीं एक किसी कोई कुछ सब साथ लिए द्वारा रूप अनुसार कारण बहुत अर्थात् अर्थात जैसे जब तब गया गयी गई किया करना करने करता करती करते बताया तक बिना अथवा केवल वाला वाली वाले उसे इसे इसमें इसकी उसकी अपने अपनी अपना इसलिए क्योंकि परंतु लेकिन अन्य यानी आदि आता आती आते शामिल ' +
+ 'છે અને તથા તે આ એક જે માટે દ્વારા નથી પણ અથવા કરવું કરે થાય હોય તેમાં આમાં ' +
+ 'the its this that these those with from which who what when where how why also but than then their there they them his her can may such into has have had one both only any all more other according called refers been being were does').split(' ').forEach(function(w){ if (w) BACK_STOP[ggToDev(w).toLowerCase()] = 1; }); }
+function ggBacked(text, kept, q){
+  var sup = {}, left = 0; if (!text) return { text:'', left:0 };
+  kept.forEach(function(p){ ggStems(p.text + ' ' + p.proofs.map(function(x){ return x.quote + ' ' + x.label; }).join(' ')).forEach(function(k){ sup[k] = 1; }); });
+  ggStems(q || '').forEach(function(k){ sup[k] = 1; });
+  var out = String(text).split(/\n\s*\n/).map(function(para){
+    return para.split(/(?<=[।॥.?!])\s+/).filter(function(s){
+      var w = ggStems(s); if (!w.length || ggLeadNotInTexts(s)) return true;
+      if (w.filter(function(k){ return sup[k]; }).length / w.length >= BACK_MIN) return true;
+      left++; return false;
+    }).join(' ').trim();
+  }).filter(Boolean).join('\n\n');
+  return { text:out, left:left };
+}
 function groundCheck(obj, units, refs, prev){
   var U = (units || []).map(function(u){ return { u:u, h:HN(u.text) }; });
   var CSK = (S.analogy || obj.fit === 'analogy') ? ggConceptSkels() : [];   /* real-engine round 7: by analogy, a proof must name a concept behind the question */
@@ -1620,10 +1684,13 @@ function groundCheck(obj, units, refs, prev){
       var qt = String(x.quote || '').trim().replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, '').trim();
       var h = HN(qt);
       if (h.length < 15){ lost.push('proof too short: "' + qt + '"'); return; }
-      if (qt.length > 260){ lost.push('proof too long (' + qt.length + ' characters)'); return; }
       var hit = U.filter(function(o){ return o.h.indexOf(h) > -1; })[0], tol = null;
       if (!hit){ tol = ggProofTolerant(qt, U); if (tol){ hit = tol.o; qt = tol.text; } }   /* proof check step 3: a re-spelt quote; the Kosh's own text is shown */
       if (!hit){ lost.push('proof not found in the text sent: "' + qt.slice(0, 70) + (qt.length > 70 ? '…' : '') + '"'); return; }
+      if (qt.length > PROOF_MAX){   /* v44.14 F7: the whole quotation was found above; the part shown is looked for once more by itself */
+        qt = ggProofPart(qt, txt); var hp = HN(qt);
+        if (hp.length < 15 || hit.h.indexOf(hp) < 0){ lost.push('proof too long, and no part of it could be shown'); return; }
+      }
       if (ggLabelOnly(qt, CIT)){ lost.push('proof is only a source label: "' + qt.slice(0, 70) + (qt.length > 70 ? '…' : '') + '"'); return; }   /* step C 1 (a) */
       var dict = ggDictUnit(hit.u);   /* step C 1 (b): a dictionary line counts, labelled as a word meaning */
       proofs.push({ quote:qt, label:(dict ? DICT_LABEL : '') + hit.u.label, kind:hit.u.kind, tolerant:!!tol, dict:dict });
@@ -1650,8 +1717,11 @@ function groundCheck(obj, units, refs, prev){
   var direct = fld('direct'), differs = fld('differs'), gaps = fld('gaps'), example = fld('example');   /* round 10: the example, marked as not from the Kosh */
   if (fit === 'none'){ if (kept.length) dropped.push(kept.length + ' point' + (kept.length === 1 ? '' : 's') + ' not shown: the sub-subject does not answer the question (fit: none)'); kept = []; direct = ''; differs = ''; }
   if (!kept.length) direct = '';
+  /* v44.14 F6: the summary and the differences are held to the points shown */
+  var bq = (fit === 'analogy' || fit === 'partial' || S.analogy) ? ((S.briefCtx && S.briefCtx.q) || '') : '', bd = ggBacked(direct, kept, bq), bx = ggBacked(kept.length ? differs : '', kept, '');
+  direct = bd.text; differs = bx.text;
   var par = kept.filter(function(p){ return p.proofs.some(function(x){ return x.kind === 'parichay'; }); }).length;
-  return { covered: obj.covered !== false, points: kept, dropped: dropped, offTopic: c3.offTopic, capped: c3.capped, parPoints: par, fit: fit, direct: direct, differs: differs, gaps: gaps, example: (kept.length ? example : ''),
+  return { covered: obj.covered !== false, points: kept, dropped: dropped, offTopic: c3.offTopic, capped: c3.capped, parPoints: par, fit: fit, direct: direct, differs: differs, gaps: gaps, unbacked: bd.left + bx.left, example: (kept.length ? example : ''),
            parSent: (units || []).some(function(u){ return u.kind === 'parichay'; }) };
 }
 /* v43 cards round: is a checked answer full enough to show at once? At least 3 proven points, and - when the
@@ -1792,7 +1862,7 @@ function ggStop(){
   try { if (run.ctrl) run.ctrl.abort(); } catch(e){}
   if (run.done) run.done();
   if (S.compare) S.compare.stopped = true;   /* test copy: Compare engines stops too */
-  push('ai', 'Stopped. You can ask again.'); chat.pop();
+  ggOwnWords(push('ai', 'Stopped. You can ask again.')); chat.pop();
   if (window.ggBriefDone && S.briefCtx) ggBriefDone({ q:S.briefCtx.q, status:'stopped', t:S.briefCtx.t, level:S.briefCtx.level, more:S.briefCtx.more });   /* nothing is lost */
 }
 
@@ -1838,6 +1908,8 @@ function deleteChat(){
   closeMenu();
 }
 
+/* v44.14 F16: these words are the page's own, not an answer: gg-i18n.js may translate them. The text kept in `chat` stays English. */
+function ggOwnWords(box){ var b = box && box.querySelector('.m-body'); if (b) b.setAttribute('data-i18n-own', ''); return box; }
 function push(role, text, cites){
   chat.push({ role:role, text:text });
   var box = document.createElement('div');
@@ -2267,9 +2339,14 @@ async function askAI(){
   /* no point with a proof: never unverified text - the passage cards (already above) and a plain message */
   var msg = out.fatal ? groundError(out.fatal) :
             ov ? 'The overview could not be made from the list just now. Here is the list of sub-subjects.' :
+            /* v44.14 F7: "does not answer this" only when the engine said so; an answer that could not be checked, or none at all, is called that */
+            !run.log.some(function(a){ return a.said === 'no'; }) && run.log.some(function(a){ return a.said === 'points'; }) ?
+              'The AI’s answer could not be checked word for word against the Kosh text, so it is not shown.' + (hadCards ? ' Here are the passages for this sub-subject.' : ' Please ask again, or name a sub-subject.') :
+            !run.log.some(function(a){ return a.said === 'no' || a.said === ''; }) ?
+              'The AI did not give a usable answer this time. Please ask again.' + (hadCards ? ' Here are the passages for this sub-subject.' : '') :
             hadCards ? 'The Kosh text does not answer this directly. Here are the passages for this sub-subject.' :
             'The Kosh text does not answer this directly.';
-  var box = push('ai', msg);
+  var box = ggOwnWords(push('ai', msg));
   if (ov && !out.fatal){ var lb = push('ai', overviewList(ov, true)); chat.pop(); }   /* v44.7: on the screen only (chat.pop): the reader's Vishay name */
   addAttemptNote(box, run.log);
   brief({ q:q, status: out.fatal ? 'failed' : 'no answer', t:primary[0] || null, box:box, message:msg, level:S.briefCtx.level, how:S.how, route:S.route, dropped:(run.log[0] && run.log[0].dropped) || [] });
@@ -2355,6 +2432,8 @@ async function groundAttempts(run, ov, primary, hist, prev){
           (g.parSent ? ' (' + g.parPoints + ' from the परिचय)' : '') + (obj.covered === false ? ' (it said the text does not cover the question)' : '');
         if (g.offTopic || g.capped) att.outcome += ' (step C3: ' + (g.offTopic || 0) + ' off-topic, ' + (g.capped || 0) + ' over the ' + MAX_POINTS + '-point limit)';   /* step C3 2c */
         att.offTopic = g.offTopic || 0; att.capped = g.capped || 0;
+        if (g.unbacked) att.outcome += ' (' + g.unbacked + ' summary sentence' + (g.unbacked === 1 ? '' : 's') + ' left out: not carried by the points)';   /* v44.14 F6 */
+        att.said = obj.covered === false ? 'no' : (obj.points.length ? 'points' : '');   /* v44.14 F7: for the message when nothing can be shown */
         att.dropped = g.dropped; att.returned = obj.points.length; att.kept = g.points.length; att.parPoints = g.parPoints; g.salvaged = !!obj.salvaged;
         att.answerLen = g.points.reduce(function(a, p){ return a + p.text.length; }, 0);
         if (g.points.length && groundBetter(g, best)){ best = g; bestId = id; best.att = att; }

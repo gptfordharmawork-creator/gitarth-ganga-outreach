@@ -127,10 +127,10 @@ def setting(name):
 
 _BUCKETS = {}
 LEVELS = ["min", "moderate", "max"]
-LEVEL_DEFAULTS = {"min": ["google/gemini-2.5-flash", "openai/gpt-4.1-mini"],
+LEVEL_DEFAULTS = {"min": ["openai/gpt-4.1-mini", "google/gemini-2.5-flash"],
                   "moderate": ["anthropic/claude-haiku-4.5", "openai/gpt-4.1-mini", "google/gemini-2.5-flash"],
                   "max": ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-4.5"]}
-ALLOWED = ["google/gemini-2.5-flash", "openai/gpt-4.1-mini", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.5",
+ALLOWED = ["openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.5",
            "deepseek/deepseek-chat-v3-0324", "deepseek/deepseek-chat-v3.2", "minimax/minimax-m2", "minimax/minimax-m2.5",
            "qwen/qwen3-235b-a22b-2507", "qwen/qwen3-30b-a3b"]   # the same allow-list as api/_util.js, without the free model
 

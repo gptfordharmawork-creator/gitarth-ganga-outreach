@@ -14,5 +14,7 @@
 /kosh-testbar.js
 /kosh-runner.js
 /questions-core.txt
+# the AI self-test page: it asks every engine a question on the institute's credit, so it is for START SERVER.bat only (v44.14)
+/diagnose.html
 /*.md
 /*.lnk

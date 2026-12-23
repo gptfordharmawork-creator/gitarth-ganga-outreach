@@ -93,7 +93,7 @@ if (vGrid){
                    : 'In preparation';
     var inner =
       '<span class="strand ' + s2.strand + '"></span>' +
-      '<span class="v-no">Subject ' + s2.id + ' of 7</span>' +
+      '<span class="v-no">' + (isPK ? 'Directory' : 'Subject ' + s2.id + ' of 7') + '</span>' +   /* v44.14 F12 */
       '<span class="dev">' + esc(s2.dev) + '</span>' +
       '<span class="latin">' + esc(s2.latin) + '</span>' +
       '<span class="v-en">' + esc(s2.en) + '</span>' +
@@ -508,8 +508,7 @@ function aiKeyHelp(){
   return local
     ? 'AI is not connected yet: put your OpenRouter key in a file named openrouter.key ' +
       'next to server.py, then restart START SERVER.bat. The record above is unaffected.'
-    : 'AI is not connected yet: set OPENROUTER_API_KEY in Vercel \u2192 Project \u2192 Settings \u2192 ' +
-      'Environment Variables and redeploy. The record above is unaffected.';
+    : 'The AI assistant is not available just now. The record above is unaffected.';   /* v44.14 F3: a visitor never reads set-up instructions */
 }
 
 

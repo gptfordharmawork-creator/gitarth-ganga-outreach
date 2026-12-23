@@ -30,7 +30,7 @@ var PRODUCTS = [
     strand: "green",
     tag: "Directory · AI-assisted",
     blurb: "Every published edition of every Āgama — publisher, series, editor, year, size — in one place.",
-    about: "A complete bibliographic catalogue of printed Agamic literature, drawn from the institute's Āgama Prakāśana Sūcī. Search by Āgama sūtra, by editor or by publisher and see every recension, commentary and translation that has appeared in print, with the series, year (Vikram Saṁvat), page count and edition size for each. Every fact comes from the printed catalogue — structured search keeps it exact. AI helps you read it: ask in plain language, get any record explained, or translate it into English or Hindi. 1,799 publication entries indexed across the canonical corpus.",
+    about: "A complete bibliographic catalogue of printed Agamic literature, drawn from the institute's Āgama Prakāśana Sūcī. Search by Āgama sūtra, by editor or by publisher and see every recension, commentary and translation that has appeared in print, with the series, year (Vikram Saṁvat), page count and edition size for each. Every fact comes from the printed catalogue — structured search keeps it exact. AI helps you read it: ask in plain language, get any record explained, or translate it into English or Hindi. 1,798 publication entries indexed across the canonical corpus.",
     placeholder: "Search an Āgama or editor — e.g. Nishitha, Ācārāṅga, Bhadrabāhu, Sāgarānanda",
     samples: [
       { ref: "Ācārāṅga Sūtra — Śīlāṅka's Vṛtti",   source: "Aṅga 1 · Kruti 4 · Ed. Sāgarānanda Sūri",  snippet: "Sanskrit prose, śruta 2. c. Vikram 925. Grantha 12,000. 14 editions catalogued in print." },

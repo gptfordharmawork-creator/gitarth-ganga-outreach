@@ -124,7 +124,7 @@ function parseRoute(raw){
   if (a < 0 || b <= a) return null;
   try { var o = JSON.parse(s.slice(a, b + 1)); return (o && typeof o === 'object') ? o : null; } catch(e){ return null; }
 }
-var ROUTE_MODEL = 'google/gemini-2.5-flash';
+var ROUTE_MODEL = 'openai/gpt-4.1-mini';   /* v44.14 F4 */
 async function routerCall(q, vs, rt){
   var eh = endpointAndHeaders(); if (!eh.endpoint && !AI.key) return null;
   var run = groundStart(); W.GG_ROUTE_BUSY = true;

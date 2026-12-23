@@ -717,10 +717,129 @@ var T = {
   "A page of the book's brochure, in Hindi: a sample chart and the features of the Descriptive Remarks":["ग्रंथ की पुस्तिका का एक पृष्ठ, हिंदी में: एक नमूना चार्ट और Descriptive Remarks की विशेषताएँ", "ગ્રંથની પુસ્તિકાનું એક પૃષ્ઠ, હિંદીમાં: એક નમૂનાનો ચાર્ટ અને Descriptive Remarks ની વિશેષતાઓ"],
   "Products three and four are drawn from the Arya Yug Vishay Kosh. Above them stands one broad subject analysis combining all of its products — a single synoptic view across every subject strand, for the researcher who works between disciplines.":["तीसरा और चौथा उत्पाद आर्य युग विषय कोश से लिए गए हैं। इनके ऊपर एक व्यापक विषय विश्लेषण है जो उसके सभी उत्पादों को जोड़ता है — हर विषय-धारा पर एक समग्र दृष्टि, उन शोधकर्ताओं के लिए जो विषयों के बीच काम करते हैं।", "ત્રીજું અને ચોથું ઉત્પાદન આર્ય યુગ વિષય કોશમાંથી લેવાયાં છે. તેમની ઉપર એક વ્યાપક વિષય વિશ્લેષણ છે જે તેનાં બધાં ઉત્પાદનોને જોડે છે — દરેક વિષય-ધારા પર એક સમગ્ર દૃષ્ટિ, એ સંશોધકો માટે જે વિષયો વચ્ચે કામ કરે છે."],
   "Each product whose material is on the site answers one recurring need of scriptural research — locating a text, tracing its authors, or searching the sources on a single subject.":["साइट पर सामग्री वाला हर उत्पाद शास्त्रीय शोध की एक बार-बार आने वाली ज़रूरत पूरी करता है — कोई पाठ ढूँढना, उसके लेखकों तक पहुँचना, या एक विषय पर स्रोत खोजना।", "સાઇટ પર સામગ્રી ધરાવતું દરેક ઉત્પાદન શાસ્ત્રીય સંશોધનની એક વારંવાર આવતી જરૂર પૂરી કરે છે — કોઈ પાઠ શોધવો, તેના લેખકો સુધી પહોંચવું, અથવા એક વિષય પર સ્રોતો શોધવા."],
+
+  /* v44.14 (23 Dec 2026): the privacy policy, the help lines, the Ask page's own messages, the windows and the record labels that still
+     stood in English. DRAFTS pending the institute's review. */
+  "Draft for the institute’s review · December 2026":["संस्थान की समीक्षा के लिए प्रारूप · दिसंबर 2026", "સંસ્થાની સમીક્ષા માટે મુસદ્દો · ડિસેમ્બર 2026"],
+  "Your account.":["आपका खाता।", "તમારું ખાતું."],
+  "When you register, your name, email address and password go to Google Firebase, the sign-in service this site uses. The institute never sees your password. Your plan, its currency, the date it began and any receipt email you give are stored there too.":["पंजीकरण करने पर आपका नाम, ईमेल पता और पासवर्ड Google Firebase के पास जाते हैं, जो इस साइट की साइन-इन सेवा है। संस्थान आपका पासवर्ड कभी नहीं देखता। आपकी योजना, उसकी मुद्रा, आरंभ की तिथि और रसीद के लिए दिया गया ईमेल भी वहीं रखे जाते हैं।", "નોંધણી કરો ત્યારે તમારું નામ, ઈમેલ સરનામું અને પાસવર્ડ Google Firebase પાસે જાય છે, જે આ સાઇટની સાઇન-ઇન સેવા છે. સંસ્થા તમારો પાસવર્ડ ક્યારેય જોતી નથી. તમારી યોજના, તેનું ચલણ, શરૂ થયાની તારીખ અને રસીદ માટે આપેલું ઈમેલ પણ ત્યાં જ રખાય છે."],
+  "What stays in your browser.":["आपके ब्राउज़र में क्या रहता है।", "તમારા બ્રાઉઝરમાં શું રહે છે."],
+  "Your institution and field, conversations, research notes, search history and settings are stored in this browser. Clearing this site’s data in your browser removes them. It does not close your account.":["आपका संस्थान और क्षेत्र, बातचीत, शोध-नोट्स, खोज-इतिहास और सेटिंग्स इसी ब्राउज़र में रखे जाते हैं। ब्राउज़र में इस साइट का डेटा मिटाने पर ये हट जाते हैं। इससे आपका खाता बंद नहीं होता।", "તમારી સંસ્થા અને ક્ષેત્ર, વાતચીત, સંશોધન-નોંધો, શોધ-ઇતિહાસ અને સેટિંગ્સ આ બ્રાઉઝરમાં જ રખાય છે. બ્રાઉઝરમાં આ સાઇટનો ડેટા ભૂંસવાથી તે દૂર થાય છે. તેનાથી તમારું ખાતું બંધ થતું નથી."],
+  "What is sent when you ask.":["प्रश्न पूछने पर क्या भेजा जाता है।", "પ્રશ્ન પૂછો ત્યારે શું મોકલાય છે."],
+  "Your question, your stated field, the recent messages of that conversation and the Kosh text it matched go through this site’s server to OpenRouter, which passes them to the AI company that writes the answer. Your name and email address are not added. Please do not put private details in a question.":["आपका प्रश्न, आपका बताया हुआ क्षेत्र, उस बातचीत के हाल के संदेश और उससे मेल खाता कोश का पाठ इस साइट के सर्वर से होकर OpenRouter को जाते हैं, जो इन्हें उत्तर लिखने वाली एआई कंपनी तक पहुँचाता है। आपका नाम और ईमेल पता नहीं जोड़ा जाता। कृपया प्रश्न में निजी जानकारी न लिखें।", "તમારો પ્રશ્ન, તમે જણાવેલું ક્ષેત્ર, એ વાતચીતના તાજેતરના સંદેશા અને તેની સાથે મળતો કોશનો પાઠ આ સાઇટના સર્વર મારફતે OpenRouterને જાય છે, જે તેને જવાબ લખનારી એઆઈ કંપની સુધી પહોંચાડે છે. તમારું નામ અને ઈમેલ સરનામું ઉમેરાતું નથી. કૃપા કરીને પ્રશ્નમાં અંગત વિગતો ન લખો."],
+  "What is sent to the institute.":["संस्थान को क्या भेजा जाता है।", "સંસ્થાને શું મોકલાય છે."],
+  "Feedback, ratings and contributions are sent with your email address so that someone can read and reply. Feedback on the Kosh also carries the last question you asked.":["प्रतिक्रिया, रेटिंग और योगदान आपके ईमेल पते के साथ भेजे जाते हैं, ताकि कोई उन्हें पढ़कर उत्तर दे सके। कोश पर दी गई प्रतिक्रिया के साथ आपका पिछला प्रश्न भी जाता है।", "પ્રતિભાવ, રેટિંગ અને યોગદાન તમારા ઈમેલ સરનામા સાથે મોકલાય છે, જેથી કોઈ તે વાંચીને જવાબ આપી શકે. કોશ વિશેના પ્રતિભાવ સાથે તમારો છેલ્લો પ્રશ્ન પણ જાય છે."],
+  "Visits.":["साइट पर आना।", "સાઇટની મુલાકાત."],
+  "The site is hosted by Vercel and loads its fonts from Google, so both receive your internet address, as any website’s host does. Page views may be counted by Vercel Web Analytics; words you search for are removed before counting.":["यह साइट Vercel पर रखी है और इसके फ़ॉन्ट Google से आते हैं, इसलिए दोनों को आपका इंटरनेट पता मिलता है, जैसा हर वेबसाइट में होता है। पृष्ठ देखे जाने की गिनती Vercel Web Analytics से हो सकती है; आपके खोजे गए शब्द गिनती से पहले हटा दिए जाते हैं।", "આ સાઇટ Vercel પર રાખેલી છે અને તેના ફૉન્ટ Google પાસેથી આવે છે, તેથી બંનેને તમારું ઇન્ટરનેટ સરનામું મળે છે, જેમ દરેક વેબસાઇટમાં થાય છે. પૃષ્ઠ જોવાયાની ગણતરી Vercel Web Analytics વડે થઈ શકે છે; તમે શોધેલા શબ્દો ગણતરી પહેલાં કાઢી નખાય છે."],
+  "What is not done.":["क्या नहीं किया जाता।", "શું કરાતું નથી."],
+  "No advertising, no sale of your data, no tracking across other sites.":["कोई विज्ञापन नहीं, आपके डेटा की बिक्री नहीं, अन्य साइटों पर आपका पीछा नहीं।", "કોઈ જાહેરાત નહીં, તમારા ડેટાનું વેચાણ નહીં, બીજી સાઇટો પર તમારો પીછો નહીં."],
+  "Contributions.":["योगदान।", "યોગદાન."],
+  "Work you submit is reviewed by the institute and published only if approved, with credit to you.":["आपके भेजे काम की समीक्षा संस्थान करता है और स्वीकृत होने पर ही, आपके नाम के साथ, प्रकाशित करता है।", "તમે મોકલેલા કામની સમીક્ષા સંસ્થા કરે છે અને મંજૂર થાય તો જ, તમારા નામ સાથે, પ્રકાશિત કરે છે."],
+  "Contact.":["संपर्क।", "સંપર્ક."],
+  "Ask searches all seven Vishays. On a Vishay’s own page, that Vishay is tried first.":["“पूछें” सातों विषयों में खोजता है। किसी विषय के अपने पृष्ठ पर पहले उसी विषय में खोज होती है।", "“પૂછો” સાતેય વિષયોમાં શોધે છે. કોઈ વિષયના પોતાના પૃષ્ઠ પર પહેલાં એ જ વિષયમાં શોધ થાય છે."],
+  "The institute chooses the AI engine for each answer level (Min, Moderate, Max). Researchers do not need to set anything.":["हर उत्तर-स्तर (न्यून, मध्यम, उच्च) के लिए एआई इंजन संस्थान चुनता है। शोधकर्ताओं को कुछ भी सेट करने की आवश्यकता नहीं।", "દરેક જવાબ-સ્તર (ન્યૂન, મધ્યમ, ઉચ્ચ) માટે એઆઈ એન્જિન સંસ્થા પસંદ કરે છે. સંશોધકોએ કંઈ સેટ કરવાની જરૂર નથી."],
+  "The AI service is not available for the moment. Browse and every reference work fully in the meantime.":["एआई सेवा अभी उपलब्ध नहीं है। इस बीच “सूची देखें” और हर संदर्भ पूरी तरह काम करते हैं।", "એઆઈ સેવા હાલ ઉપલબ્ધ નથી. તે દરમિયાન “સૂચિ જુઓ” અને દરેક સંદર્ભ પૂરેપૂરા કામ કરે છે."],
+  "Ask says you have put many questions in the last hour.":["“पूछें” बताता है कि आपने पिछले एक घंटे में बहुत प्रश्न पूछे हैं।", "“પૂછો” કહે છે કે તમે છેલ્લા એક કલાકમાં ઘણા પ્રશ્નો પૂછ્યા છે."],
+  "There is an hourly limit for each visitor. Come back a little later.":["हर आगंतुक के लिए प्रति घंटे एक सीमा है। थोड़ी देर बाद फिर आएँ।", "દરેક મુલાકાતી માટે કલાક દીઠ એક મર્યાદા છે. થોડી વાર પછી ફરી આવો."],
+  "The AI’s answer could not be checked word for word against the Kosh text, so it is not shown. Here are the passages for this sub-subject.":["एआई का उत्तर कोश के पाठ से शब्दशः जाँचा नहीं जा सका, इसलिए उसे नहीं दिखाया गया। इस उप-विषय के पाठ ये हैं।", "એઆઈનો જવાબ કોશના પાઠ સાથે શબ્દશઃ ચકાસી શકાયો નહીં, તેથી તે બતાવ્યો નથી. આ પેટા-વિષયના પાઠ આ રહ્યા."],
+  "The AI’s answer could not be checked word for word against the Kosh text, so it is not shown. Please ask again, or name a sub-subject.":["एआई का उत्तर कोश के पाठ से शब्दशः जाँचा नहीं जा सका, इसलिए उसे नहीं दिखाया गया। कृपया फिर पूछें, या किसी उप-विषय का नाम लिखें।", "એઆઈનો જવાબ કોશના પાઠ સાથે શબ્દશઃ ચકાસી શકાયો નહીં, તેથી તે બતાવ્યો નથી. કૃપા કરીને ફરી પૂછો, અથવા કોઈ પેટા-વિષયનું નામ લખો."],
+  "The AI did not give a usable answer this time. Please ask again.":["इस बार एआई से काम का उत्तर नहीं मिला। कृपया फिर पूछें।", "આ વખતે એઆઈ પાસેથી ઉપયોગી જવાબ મળ્યો નહીં. કૃપા કરીને ફરી પૂછો."],
+  "The AI did not give a usable answer this time. Please ask again. Here are the passages for this sub-subject.":["इस बार एआई से काम का उत्तर नहीं मिला। कृपया फिर पूछें। इस उप-विषय के पाठ ये हैं।", "આ વખતે એઆઈ પાસેથી ઉપયોગી જવાબ મળ્યો નહીં. કૃપા કરીને ફરી પૂછો. આ પેટા-વિષયના પાઠ આ રહ્યા."],
+  "The Kosh text does not answer this directly.":["कोश का पाठ इसका सीधा उत्तर नहीं देता।", "કોશનો પાઠ આનો સીધો જવાબ આપતો નથી."],
+  "The Kosh text does not answer this directly. Here are the passages for this sub-subject.":["कोश का पाठ इसका सीधा उत्तर नहीं देता। इस उप-विषय के पाठ ये हैं।", "કોશનો પાઠ આનો સીધો જવાબ આપતો નથી. આ પેટા-વિષયના પાઠ આ રહ્યા."],
+  "The overview could not be made from the list just now. Here is the list of sub-subjects.":["अभी सूची से अवलोकन नहीं बन सका। उप-विषयों की सूची यह है।", "હાલ યાદીમાંથી અવલોકન બની શક્યું નહીં. પેટા-વિષયોની યાદી આ રહી."],
+  "Stopped. You can ask again.":["रोक दिया गया। आप फिर पूछ सकते हैं।", "રોકી દીધું. તમે ફરી પૂછી શકો છો."],
+  "The AI assistant is not available just now. The record above is unaffected.":["एआई सहायक अभी उपलब्ध नहीं है। ऊपर का अभिलेख ज्यों का त्यों है।", "એઆઈ સહાયક હાલ ઉપલબ્ધ નથી. ઉપરનો રેકોર્ડ યથાવત્ છે."],
+  "The AI assistant is not available just now. The record above is unaffected. The filters above still work.":["एआई सहायक अभी उपलब्ध नहीं है। ऊपर का अभिलेख ज्यों का त्यों है। ऊपर के फ़िल्टर काम करते हैं।", "એઆઈ સહાયક હાલ ઉપલબ્ધ નથી. ઉપરનો રેકોર્ડ યથાવત્ છે. ઉપરનાં ફિલ્ટર કામ કરે છે."],
+  "Directory":["सूची", "સૂચિ"],
+  "— the institute’s description of this sub-subject":["— इस उप-विषय का संस्थान द्वारा दिया परिचय", "— આ પેટા-વિષયનો સંસ્થાએ આપેલો પરિચય"],
+  "Ask again":["फिर पूछें", "ફરી પૂછો"],
+  "Edit question":["प्रश्न बदलें", "પ્રશ્ન બદલો"],
+  "Copy question":["प्रश्न कॉपी करें", "પ્રશ્ન કૉપી કરો"],
+  "Explain in more detail, save, cite, simplify or regenerate this answer":["इस उत्तर को विस्तार से समझें, सहेजें, उद्धृत करें, सरल करें या फिर से लिखवाएँ", "આ જવાબ વિગતે સમજો, સાચવો, ટાંકો, સરળ કરો અથવા ફરી લખાવો"],
+  "Display and researcher tools":["प्रदर्शन और शोधकर्ता साधन", "પ્રદર્શન અને સંશોધક સાધનો"],
+  "Last conversation":["पिछली बातचीत", "છેલ્લી વાતચીત"],
+  "Last paper":["पिछला शोध-पत्र", "છેલ્લું સંશોધન-પત્ર"],
+  "Asked the Kosh":["कोश से पूछा", "કોશને પૂછ્યું"],
+  "Share…":["साझा करें…", "શેર કરો…"],
+  "Nothing announced right now.":["अभी कोई घोषणा नहीं है।", "હાલ કોઈ જાહેરાત નથી."],
+  "Statements often made about Jainism, and the accurate position. When a question put to the Kosh touches one of these, the AI is given the institute’s clarification so that its answer cannot be reduced to a misleading one-liner.":["जैन धर्म के बारे में अक्सर कही जाने वाली बातें, और सही स्थिति। जब कोश से पूछा गया प्रश्न इनमें से किसी को छूता है, तो एआई को संस्थान का स्पष्टीकरण दिया जाता है, ताकि उसका उत्तर भ्रामक एक पंक्ति बनकर न रह जाए।", "જૈન ધર્મ વિશે વારંવાર કહેવાતી વાતો, અને સાચી સ્થિતિ. કોશને પૂછેલો પ્રશ્ન આમાંની કોઈ વાતને સ્પર્શે ત્યારે એઆઈને સંસ્થાનું સ્પષ્ટીકરણ અપાય છે, જેથી તેનો જવાબ ભ્રામક એક લીટી બનીને ન રહી જાય."],
+  "What’s new":["नया क्या है", "નવું શું છે"],
+  "Often said":["अक्सर कहा जाता है", "વારંવાર કહેવાય છે"],
+  "Search a claim — god, temple, hindu, santhara…":["कोई कथन खोजें — god, temple, hindu, santhara…", "કોઈ કથન શોધો — god, temple, hindu, santhara…"],
+  "Core glossary of the institute. Terms with scriptural references in the Kosh are marked “Kosh” in the list.":["संस्थान की मूल शब्दावली। जिन शब्दों के शास्त्रीय संदर्भ कोश में हैं, उन पर सूची में “कोश” लिखा है।", "સંસ્થાની મૂળ શબ્દાવલિ. જે શબ્દોના શાસ્ત્રીય સંદર્ભો કોશમાં છે, તેના પર યાદીમાં “કોશ” લખેલું છે."],
+  "references from":["संदर्भ, कुल", "સંદર્ભો, કુલ"],
+  "reference from":["संदर्भ, कुल", "સંદર્ભ, કુલ"],
+  "granths":["ग्रंथों से", "ગ્રંથોમાંથી"],
+  "Open in the Kosh":["कोश में खोलें", "કોશમાં ખોલો"],
+  "Granths both draw on":["दोनों के साझा ग्रंथ", "બંનેના સહિયારા ગ્રંથો"],
+  "No granth is cited under both.":["कोई ग्रंथ दोनों में उद्धृत नहीं है।", "કોઈ ગ્રંથ બંનેમાં ટાંકેલો નથી."],
+  "Shared sources can be shown once both sub-subjects have references.":["जब दोनों उप-विषयों के संदर्भ होंगे, तब साझा स्रोत दिखाए जा सकेंगे।", "બંને પેટા-વિષયોના સંદર્ભો હશે ત્યારે સહિયારા સ્રોત બતાવી શકાશે."],
+  "and use":["में जाएँ और", "માં જાઓ અને"],
+  "under any saved item — e.g.":["किसी भी सहेजे अंश के नीचे लगाएँ — जैसे", "કોઈ પણ સાચવેલા અંશની નીચે લગાડો — જેમ કે"],
+  "— and it will appear here grouped with the others.":["— तब वह यहाँ अन्य अंशों के साथ समूह में दिखेगा।", "— પછી તે અહીં બીજા અંશો સાથે જૂથમાં દેખાશે."],
+  "Institute form":["संस्थान का रूप", "સંસ્થાનું સ્વરૂપ"],
+  "Add to research notes as a footnote":["शोध-नोट्स में पाद-टिप्पणी के रूप में जोड़ें", "સંશોધન-નોંધોમાં પાદનોંધ તરીકે ઉમેરો"],
+  "Agam sutra":["आगम सूत्र", "આગમ સૂત્ર"],
+  "Period":["काल", "સમયગાળો"],
+  "Kruti type":["कृति का प्रकार", "કૃતિનો પ્રકાર"],
+  "Completeness":["पूर्णता", "પૂર્ણતા"],
+  "Series":["ग्रंथमाला", "ગ્રંથમાળા"],
+  "Editor / researcher":["संपादक / संशोधक", "સંપાદક / સંશોધક"],
+  "Edition":["आवृत्ति", "આવૃત્તિ"],
+  "Extent":["परिमाण", "પરિમાણ"],
+  "Composed":["रचना-काल", "રચના-કાળ"],
+  "Form":["स्वरूप (गद्य / पद्य)", "સ્વરૂપ (ગદ્ય / પદ્ય)"],
+  "Date (Saṁvat)":["संवत्", "સંવત"],
+  "What is bound in this volume":["इस ग्रंथ में क्या-क्या है", "આ ગ્રંથમાં શું-શું છે"],
+  ", together with:":[", साथ में:", ", સાથે:"],
+  "What the shorthand means":["संक्षेपों का अर्थ", "સંક્ષેપોનો અર્થ"],
+  "Opening — closing words, as recorded":["आदि — अंत के शब्द, जैसे दर्ज हैं", "આદિ — અંતના શબ્દો, જેમ નોંધાયા છે"],
+  "Opening — closing words":["आदि — अंत के शब्द", "આદિ — અંતના શબ્દો"],
+  "not stated in the source":["स्रोत में नहीं बताया गया", "સ્રોતમાં જણાવ્યું નથી"],
+  "edition number not stated":["आवृत्ति-क्रमांक नहीं बताया गया", "આવૃત્તિ-ક્રમાંક જણાવ્યો નથી"],
+  "No work cross-reference is recorded for this volume.":["इस ग्रंथ के लिए किसी कृति का परस्पर-संदर्भ दर्ज नहीं है।", "આ ગ્રંથ માટે કોઈ કૃતિનો પરસ્પર-સંદર્ભ નોંધાયેલો નથી."],
+  "Help reading this record":["यह अभिलेख पढ़ने में सहायता", "આ રેકોર્ડ વાંચવામાં મદદ"],
+  "Explain in plain English":["सरल अंग्रेज़ी में समझाएँ", "સરળ અંગ્રેજીમાં સમજાવો"],
+  "English":["अंग्रेज़ी", "અંગ્રેજી"],
+  "The fields above come from the institute's printed catalogue. Anything produced here is an explanation of those fields, marked as such.":["ऊपर की जानकारी संस्थान की मुद्रित सूची से है। यहाँ जो कुछ लिखा जाता है वह उसी की व्याख्या है, और उस पर ऐसा अंकित रहता है।", "ઉપરની માહિતી સંસ્થાની મુદ્રિત સૂચિમાંથી છે. અહીં જે લખાય છે તે તેની સમજૂતી છે, અને તેના પર તેમ દર્શાવેલું રહે છે."],
+  "Note — this kriti is incomplete":["सूचना — यह कृति अपूर्ण है", "નોંધ — આ કૃતિ અપૂર્ણ છે"],
 };
 
 /* ---------- patterns for text that carries numbers ---------- */
+/* v44.14: dates and the options line, part by part (DRAFTS) */
+var MON = { Jan:['जन॰', 'જાન્યુ.'], Feb:['फ़र॰', 'ફેબ્રુ.'], Mar:['मार्च', 'માર્ચ'], Apr:['अप्रैल', 'એપ્રિલ'], May:['मई', 'મે'], Jun:['जून', 'જૂન'], Jul:['जुलाई', 'જુલાઈ'], Aug:['अग॰', 'ઑગ.'], Sep:['सित॰', 'સપ્ટે.'], Oct:['अक्टू॰', 'ઑક્ટો.'], Nov:['नव॰', 'નવે.'], Dec:['दिस॰', 'ડિસે.'] };
+function ggDates(k, L){
+  return k.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2})$/, '$2 $1').replace(/(\d+ )(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*/, function(x, d, m){ return d + MON[m][idx(L)]; })
+    .replace(/^(\d+) saved · /, L === 'hi' ? '$1 सहेजे गए · ' : '$1 સાચવેલા · ')
+    .replace(/(What’s new|Coming up|Known issue)$/, function(x){ return x === 'Known issue' ? (L === 'hi' ? 'ज्ञात समस्या' : 'જાણીતી સમસ્યા') : (tr(x, L) || x); });
+}
+function ggParts(k, L){ return k.split(' · ').map(function(x){ return tr(x, L) || x; }).join(' · '); }
 var P = [
+  /* v44.14 (23 Dec 2026), DRAFTS pending the institute's review: text with numbers, names and dates that still stood in English */
+  [/^This page: Vishay (\d+) · (.+), asked first · All subjects · (\d[\d,]*) sub-subjects · (\d[\d,]*) references$/, ['यह पृष्ठ: विषय $1 · $2, पहले इसी में खोज · सभी विषय · $3 उप-विषय · $4 संदर्भ', 'આ પૃષ્ઠ: વિષય $1 · $2, પહેલાં આમાં શોધ · બધા વિષયો · $3 પેટા-વિષયો · $4 સંદર્ભો']],
+  [/^All subjects · (\d[\d,]*) sub-subjects · (\d[\d,]*) references$/, ['सभी विषय · $1 उप-विषय · $2 संदर्भ', 'બધા વિષયો · $1 પેટા-વિષયો · $2 સંદર્ભો']],
+  [/^Jai Jinendra(, .+?)?\. Ask in the language of your own field\. Every answer opens with the scriptural passage in the original Devanagari, followed by a scholarly translation and an explanation of how it connects to your research\. Where the Kosh is silent, I will say so\.$/, ['जय जिनेन्द्र$1। अपने क्षेत्र की भाषा में पूछिए। हर उत्तर मूल देवनागरी के शास्त्रपाठ से आरंभ होता है, फिर विद्वत्तापूर्ण अनुवाद और आपके शोध से उसका संबंध। जहाँ कोश मौन है, वहाँ यह बता दिया जाएगा।', 'જય જિનેન્દ્ર$1. તમારા ક્ષેત્રની ભાષામાં પૂછો. દરેક જવાબ મૂળ દેવનાગરીના શાસ્ત્રપાઠથી શરૂ થાય છે, પછી વિદ્વત્તાપૂર્ણ અનુવાદ અને તમારા સંશોધન સાથે તેનો સંબંધ. જ્યાં કોશ મૌન છે, ત્યાં હું તે કહીશ.']],
+  [/^To see, correct or delete your account, or for any question about your data, write to (\S+@\S+?)\.$/, ['अपना खाता देखने, सुधारने या हटाने के लिए, या अपने डेटा के बारे में किसी भी प्रश्न के लिए $1 पर लिखें।', 'તમારું ખાતું જોવા, સુધારવા કે દૂર કરવા માટે, અથવા તમારા ડેટા વિશેના કોઈ પણ પ્રશ્ન માટે $1 પર લખો.']],
+  [/^Email support — (\S+)$/, ['ईमेल सहायता — $1', 'ઈમેલ સહાય — $1']],
+  [/^recorded in the Kosh as (.+)$/, ['कोश में दर्ज नाम: $1', 'કોશમાં નોંધાયેલું નામ: $1']],
+  [/^परिचय — the institute’s description of this sub-subject$/, ['परिचय — इस उप-विषय का संस्थान द्वारा दिया विवरण', 'परिचय — આ પેટા-વિષયનું સંસ્થાએ આપેલું વર્ણન']],
+  [/^You have (\d+) saved items? but no tags yet\. Open$/, ['आपके $1 सहेजे गए अंश हैं, पर अभी कोई टैग नहीं।', 'તમારા $1 સાચવેલા અંશો છે, પણ હજી કોઈ ટૅગ નથી.']],
+  [/^(\d+) granths under the first, (\d+) under the second, (\d+) in common\.$/, ['पहले में $1 ग्रंथ, दूसरे में $2, साझा $3।', 'પહેલામાં $1 ગ્રંથ, બીજામાં $2, સહિયારા $3.']],
+  [/^Saved to “(.+)”$/, ['“$1” में सहेजा', '“$1”માં સાચવ્યું']],
+  [/^Conversation (\d+)$/, ['बातचीत $1', 'વાતચીત $1']],
+  [/^Works printed in this volume \((\d+)\)$/, ['इस ग्रंथ में मुद्रित कृतियाँ ($1)', 'આ ગ્રંથમાં મુદ્રિત કૃતિઓ ($1)']],
+  [/^Printed editions of this work \((\d+)\)$/, ['इस कृति के मुद्रित संस्करण ($1)', 'આ કૃતિની મુદ્રિત આવૃત્તિઓ ($1)']],
+  [/^Also known as \((\d+)\)$/, ['अन्य नाम ($1)', 'અન્ય નામ ($1)']],
+  [/^and (\d+) more$/, ['और $1', 'અને બીજા $1']],
+  [/^(\d+) pages\s+·\s+format code (.+)$/, ['$1 पृष्ठ · आकार-संकेत $2', '$1 પૃષ્ઠ · કદ-સંકેત $2']],
+  [/^(.+) · Agam sutra (\d+) · (Publication|Kruti) #(\d+)$/, ['$1 · आगम सूत्र $2 · क्रमांक $4', '$1 · આગમ સૂત્ર $2 · ક્રમાંક $4']],
+  /* the one-line summary of the options: each part has its own entry above */
+  [/^(?:Short read|Standard|Essay|Report) · .+ · .+ · .+$/, [function(k){ return ggParts(k, 'hi'); }, function(k){ return ggParts(k, 'gu'); }]],
+  [/^(\d+) source kinds?$/, ['$1 प्रकार के स्रोत', '$1 પ્રકારના સ્રોત']],
+  /* dates as the pages write them: "23 Dec 2026", "23 Dec", "Dec 23", alone or beside other words */
+  [/^(?:\d+ saved · |\d+ · )?(?:\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)[a-z]*(?: \d{4})?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)[a-z]* \d{1,2})(?: · (?:What’s new|Coming up|Known issue))?$/, [function(k){ return ggDates(k, 'hi'); }, function(k){ return ggDates(k, 'gu'); }]],
+  [/^(\d+) items? saved · last change (.+)$/, [function(k){ return ggDates(k.replace(/^(\d+) items? saved · last change /, '$1 सहेजे गए · अंतिम परिवर्तन '), 'hi'); }, function(k){ return ggDates(k.replace(/^(\d+) items? saved · last change /, '$1 સાચવેલા · છેલ્લો ફેરફાર '), 'gu'); }]],
   /* v44.1 fb1 (15 Nov 2026): the trial step with a real account - DRAFT pending the institute's review */
   [/^(.+), the (Free|Tiny|Individual|Institutional) plan is recorded for your account\.$/, ['$1, आपके खाते के लिए $2 योजना दर्ज है।', '$1, તમારા ખાતા માટે $2 યોજના નોંધાઈ છે.']],
   /* v44 (13 Nov 2026): Browse counts, the report counter, the build line - DRAFTS pending the institute's review */
@@ -1051,7 +1170,7 @@ var P = [
   [/^© (\d[\d,]*) Gitarth Ganga · Not-for-profit ·$/, ['© $1 गीतार्थ गंगा · गैर-लाभकारी ·', '© $1 ગીતાર્થ ગંગા · બિન-નફાકારક ·']],   /* the short footer of the Kosh page: the build number follows the last dot */
 ];
 
-var SKIP = 'script,style,textarea,select,option,code,pre,[data-no-i18n],#aiMsgs .m-body,#aiMsgs .m-qtools .m-qtime[data-raw],.shloka,#rnEd,.dc-para,.dc-ety,.dc-blk blockquote,.tr-body,.my-body,.ac-policy,.nt-item p';
+var SKIP = 'script,style,textarea,select,option,code,pre,[data-no-i18n],#aiMsgs .m-body,#aiMsgs .m-qtools .m-qtime[data-raw],.shloka,#rnEd,.dc-para,.dc-ety,.dc-blk blockquote,.tr-body,.my-body,.nt-item p';   /* v44.14: .ac-policy is translated now (DRAFTS) */
 var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];   /* v44.5 K2: alt text too */
 var origText = new WeakMap(), lastSet = new WeakMap(), origAttr = new WeakMap();
 
@@ -1065,7 +1184,8 @@ function tr(s, L){
   for (var i = 0; i < P.length; i++) if (P[i][0].test(k)) return k.replace(P[i][0], P[i][1][idx(L)]);
   return null;
 }
-function skip(node){ var e = node.nodeType === 1 ? node : node.parentElement; return !e || (e.closest && e.closest(SKIP)); }
+function skip(node){ var e = node.nodeType === 1 ? node : node.parentElement; if (e && e.closest && e.closest('[data-i18n-own]')) return false;   /* v44.14: the page's own words inside the answers box (kosh.js ggOwnWords) */
+  return !e || (e.closest && e.closest(SKIP)); }
 
 function doText(n, L){
   if (skip(n)) return;
@@ -1081,7 +1201,7 @@ function doText(n, L){
   lastSet.set(n, val);
 }
 function doAttrs(e, L){
-  if (skip(e) && e.tagName !== 'TEXTAREA') return;
+  if (skip(e) && e.tagName !== 'TEXTAREA' && e.tagName !== 'SELECT') return;   /* v44.14: a list box's name (aria-label), not its choices */
   var store = origAttr.get(e) || {};
   ATTRS.forEach(function(a){
     if (!e.hasAttribute(a)) return;

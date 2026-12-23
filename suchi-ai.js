@@ -33,8 +33,8 @@ var SUCHI_AI = {
      with Devanagari. If the key has no credit (402), the free rotation
      below still answers. */
   models: [
-    'google/gemini-2.5-flash',
     'openai/gpt-4.1-mini',
+    'google/gemini-2.5-flash',
     'anthropic/claude-haiku-4.5',
     'deepseek/deepseek-chat-v3-0324:free',
     'meta-llama/llama-3.3-70b-instruct:free',
