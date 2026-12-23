@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gitarth Ganga · Scriptural Research Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Poppins:wght@500;600;700&family=Oswald:wght@500;600&family=Jaini&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("gg.theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
+<script>
+/* Early stubs: on a slow phone the page can be tapped before the scripts arrive. */
+window.openModal=window.openModal||function(id){var m=document.getElementById(id);if(m){m.classList.add('open');document.body.style.overflow='hidden';}};
+window.closeModal=window.closeModal||function(id){var m=document.getElementById(id);if(m){m.classList.remove('open');document.body.style.overflow='';}};
+window.toggleMenu=window.toggleMenu||function(){var m=document.getElementById('menu');if(m)m.classList.toggle('open');};window.toggleMenu.__stub=true;
+window.toggleTheme=window.toggleTheme||function(){document.documentElement.classList.toggle('dark');};
+</script>
+<link rel="stylesheet" href="style.css?v=v44.13-2026-12-03">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<script src="protect.js?v=v44.13-2026-12-03"></script>
+<script src="gg-arrange.js?v=v44.13-2026-12-03"></script>
+<script src="gg-find.js?v=v44.13-2026-12-03"></script>
+</head>
+<body class="entering">
+<div class="curtain" id="curtain" aria-hidden="true">
+  <div class="ripples"><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<img src="logo-circle.png?v=v43-2026-10-19" alt="" class="fly-logo" id="flyLogo" aria-hidden="true">
+<div class="wipe" id="wipe" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true"><div class="sky-in"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b><b></b></div></div>
+
+
+<div class="prism-edge"></div>
+
+<nav>
+  <div class="nav-inner">
+    <a class="lockup" href="index.html" aria-label="Gitarth Ganga home">
+      <img src="logo-circle.png?v=v43-2026-10-19" alt="" class="nav-logo">
+      <span class="dev">गीतार्थ गंगा</span>
+      <span class="latin">Gitarth Ganga</span>
+    </a>
+    <div class="nav-links">
+      <a href="#home" class="nav-home">Home</a>
+      <a href="#" class="btn btn-ghost" id="navAuth" onclick="openAuth('new');return false;">Sign in / Register</a>
+      <a href="#pricing" class="btn btn-solid btn-arrow" id="navBegin">Begin research</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero on-dark" id="home" data-theme="home">
+  
+  <svg class="jal-rekha" viewBox="0 0 1400 700" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 60 700 A 640 640 0 0 1 1340 700" fill="none" stroke="#276598" stroke-width="2.5"/>
+    <path d="M 160 700 A 540 540 0 0 1 1240 700" fill="none" stroke="#0DB6E7" stroke-width="1.8" opacity=".7"/>
+    <path d="M 260 700 A 440 440 0 0 1 1140 700" fill="none" stroke="#A8DCF5" stroke-width="1.2" opacity=".5"/>
+    <circle cx="285" cy="205" r="5" fill="#0DB6E7"/>
+    <circle cx="1150" cy="240" r="4" fill="#A8DCF5"/>
+    <circle cx="1080" cy="160" r="6" fill="#276598"/>
+  </svg>
+  <div class="wrap">
+    <div class="hero-copy">
+    <span class="eyebrow">A Scriptural Research Platform · Est. 1992</span>
+    <h1><span class="w dev dev-title">श्रुतज्ञान की धारा</span>
+      <span class="w">Read the sources.</span> <span class="w">Trace the authors.</span> <span class="w">Search the whole corpus.</span></h1>
+    <p class="lead">Gitarth Ganga places three decades of primary-text research — Āgamas, kṛtis, commentaries and subject encyclopaedias — before researchers of the Indian intellectual tradition, in India and abroad.</p>
+    
+    <div class="hero-meta">
+      <div><span class="num" data-target="500000" data-suffix="+">5,00,000+</span><span>References and growing</span></div>
+      <div><span class="num" data-target="15000" data-suffix="">15,000</span><span>Sub-subjects under study</span></div>
+      <div><span class="num" data-target="1000" data-suffix="+">1,000+</span><span>Authentic scriptural sources</span></div>
+    </div>
+  </div>
+    
+    <div class="hero-right">
+      <a class="sticker" href="achaurya.html" aria-label="Open the Arya Yug Vishay Kosh">
+    <svg class="ring" viewBox="0 0 160 160" aria-hidden="true"><defs><path id="circ" d="M80,80 m-56,0 a56,56 0 1,1 112,0 a56,56 0 1,1 -112,0"/></defs>
+      <text><textPath href="#circ" textLength="349" lengthAdjust="spacingAndGlyphs">507 sub-subjects &#183; 11,042 references &#183; 7 subjects &#183;</textPath></text></svg>
+    <div class="core">&#2325;&#2379;&#2358;</div>
+    <span class="sticker-cue" aria-hidden="true">
+      <svg class="cue-arrow" viewBox="0 0 120 40" preserveAspectRatio="none">
+        <path class="cue-line" d="M4,20 H100" />
+        <path class="cue-head" d="M92,11 L104,20 L92,29" />
+      </svg>
+      <b class="cue-text">Click here</b>
+    </span>
+  </a>
+      <div class="collage hero-collage" id="heroCollage" aria-hidden="true" inert></div>
+      <div class="hero-preview" aria-hidden="true">
+        <div class="hp-bar"><i></i><i></i><i></i><b>Arya Yug Vishay Kosh</b></div>
+        <div class="hp-body">
+          <p class="hp-q">Is taking something without permission still theft if I mean to return it?</p>
+          <span class="hp-k">KOSH</span>
+          <div class="hp-sh">
+            <span class="hp-type">व्याख्या</span>
+            <blockquote class="dev">परधनानां विलोपनं चौर्यं</blockquote>
+            <p class="hp-addr">उपदेशमाला रामविजयगणि टीका, गाथा 177</p>
+          </div>
+          <p class="hp-a">The definition turns on the owner&rsquo;s consent, not on the plan to return. The resolve to take (<span class="dev">भावअदत्तादान</span>) already counts — a close parallel to <em>mens rea</em>.</p>
+          <div class="hp-chips"><span class="dev">अदत्तादान · 1.3</span><span class="dev">भावअदत्तादान · 1.22</span></div>
+          <div class="hp-tools"><span>Save to research notes</span><span>Cite</span><span>More ▾</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div></header>
+<div class="prism-edge"></div>
+
+<div class="band" aria-hidden="true"><div class="band-track">
+  <span>श्रुतज्ञान की धारा</span><span>Read the sources</span><span>Trace the authors</span><span>Search the whole corpus</span><span>11,042 references</span><span>507 sub-subjects</span>
+  <span>श्रुतज्ञान की धारा</span><span>Read the sources</span><span>Trace the authors</span><span>Search the whole corpus</span><span>11,042 references</span><span>507 sub-subjects</span>
+</div></div>
+
+<!-- ================= CHOOSE YOUR FIELD — tile rows ================= -->
+<section class="choose panel pale" id="fields" data-theme="products">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Choose your domain</span>
+      <h2>One Kosh. Every discipline it speaks to.</h2>
+      <div class="rule"></div>
+      <p>The same scriptural reference reads differently to a jurist, a criminologist and a philosopher. The Kosh is classified so each of them finds their way in.</p>
+    </div>
+    <!-- Every pill leads to the products and lights the product it belongs
+         to. Fields are the Kosh's own classification; the four Kosh subjects
+         follow, with how much of each is in the database today. -->
+    <div class="fields" id="fieldPills" aria-label="Fields of research"></div>
+
+    <!-- Cross-product search: for a researcher who does not yet know which
+         Kosh or Sūchi holds their topic. Data files load on first focus. -->
+    <form class="omni omni-light" id="omni" autocomplete="off" onsubmit="return omniGo()">
+      <span class="omni-lbl">Not sure where a topic lives? Search every product at once</span>
+      <div class="omni-row">
+        <input id="omniQ" type="search" placeholder="A subject, a text, an author… (English or Devanagari)" aria-label="Search all products">
+        <button class="btn btn-light" type="submit">Search</button>
+      </div>
+      <div class="omni-out" id="omniOut" hidden></div>
+    </form>
+  </div>
+  <div class="rows" id="fieldRows" aria-hidden="true"></div>
+</section>
+
+<!-- ================= FEATURES (editorial, alternating) ================= -->
+<section class="feature panel cream" data-theme="home">
+  <div class="wrap">
+    <div class="reveal-l">
+      <span class="eyebrow">Read</span>
+      <h2>The shloka, the granth, the page. Not a paraphrase.</h2>
+      <div class="rule"></div>
+      <p>Every sub-subject opens onto the primary text — the verse or sūtra as it stands, the granth it comes from, and the kind of reference it is: etymology, definition, synonym, illustration. Search in Devanagari, Gujarati or English.</p>
+    </div>
+    <div class="stage reveal-r">
+      <div class="mock" style="--tilt:-1.5deg">
+        <span class="k-dev">अदत्तादान</span> <span class="k-no">1.3</span>
+        <span class="sc-type-label" style="display:inline-block;margin-left:10px" data-no-i18n>स्वरूप</span>
+        <div class="sc-text">मू॰- स्तेयबुद्ध्या परैरदत्तस्य परिगृहीतस्य तृणादेर्द्रव्यजातस्यादानं स्तेयम्॥7-10॥</div>
+        <div class="sc-granth"><span class="sc-ref">तत्त्वार्थसूत्र मूल तथा स्वोपज्ञ भाष्य</span></div>
+        <div class="mock-tags"><span class="k-tag">Legal &amp; Moral</span><span class="k-tag plain">Property law</span><span class="k-tag plain">Criminal science</span></div>
+      </div>
+      <div class="mock small">
+        <span class="k-dev">अचौर्य</span>
+        <div class="sc-text" style="font-size:12.5px">न चौर्यं इति अचौर्यम्।</div>
+        <div class="sc-granth"><span class="sc-ref">समासविग्रह</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="feature flip panel deep" data-theme="research">
+  <div class="wrap">
+    <div class="reveal-r">
+      <span class="eyebrow">Ask</span>
+      <h2>A research assistant that only knows the Kosh.</h2>
+      <div class="rule"></div>
+      <p>Ask in the language of your own discipline. The Kosh finds the references that bear on the question, the model reads only those, and the answer quotes the scripture first — then draws the line to criminology, property law, ethics or wherever your work sits.</p>
+    </div>
+    <div class="stage dark reveal-l">
+      <div class="mock chat" style="--tilt:1.5deg">
+        <div class="who" style="text-align:right">Researcher</div>
+        <div class="q">Where does the Kosh treat theft at the level of intention?</div>
+        <div class="who">Kosh</div>
+        <div class="a"><span class="dev">भावअदत्तादान</span> (1.22) — the parichay names the inner resolve to steal as theft in itself: <em>चोरी करने का आंतरिक परिणाम, आशय, तैयारी…</em> For criminal science this is <em>mens rea</em> treated as culpable before any act.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRODUCTS — horizontal carousel (free scrolling) ================= -->
+<section id="products" class="panel" data-theme="products">
+  <div class="wrap">
+    <div class="sec-head sec-head-row">
+      <div>
+        <span class="eyebrow">All products</span>
+        <h2>Instruments for reading the tradition</h2>
+        <div class="rule"></div>
+        <p>Each product whose material is on the site answers one recurring need of scriptural research — locating a text, tracing its authors, or searching the sources on a single subject.</p>
+      </div>
+      <div class="rail-nav" aria-hidden="true">
+        <button class="rail-btn" data-dir="-1" aria-label="Previous">←</button>
+        <button class="rail-btn" data-dir="1" aria-label="Next">→</button>
+      </div>
+
+    </div>
+  </div>
+  <div class="rail-wrap">
+    <!-- Cards are inserted here automatically from products.js -->
+    <div class="prod-grid rail" id="productGrid" tabindex="0" aria-label="Products, scroll sideways"></div>
+  </div>
+  <div class="wrap"><div class="rail-progress"><i></i></div></div>
+</section>
+
+<!-- ================= HOW IT WORKS — sticky visual, steps light up ================= -->
+<section class="how panel cream" id="how" data-theme="kosh">
+  <div class="wrap">
+    <div class="how-visual"><div class="logo-ring"><img src="logo-circle.png?v=v43-2026-10-19" alt=""></div></div>
+    <div>
+      <div class="sec-head">
+        <span class="eyebrow">How it works</span>
+        <h2>From question to scripture in three moves.</h2>
+        <div class="rule"></div>
+      </div>
+      <div class="how-steps">
+        <div class="how-step"><span class="n">01</span><div><h3>Choose a plan</h3><p>Free gives three questions a day. Tiny opens one product for a dollar. Individual opens everything. Nothing is charged until the gateway goes live — you complete with <em>Jai Jinendra</em>.</p></div></div>
+        <div class="how-step"><span class="n">02</span><div><h3>Ask in your own language</h3><p>Put the question the way your discipline would put it — in English, Hindi or Gujarati. The Kosh finds the references that bear on it; the model reads only those.</p></div></div>
+        <div class="how-step"><span class="n">03</span><div><h3>Read the source, then the reading</h3><p>Every answer opens with the verse or sūtra itself and the granth it comes from, then a scholarly reading and the bridge to your field. Each citation opens the full set of references.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel pale" id="example" data-theme="kosh">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">See it work</span>
+      <h2>One question, followed all the way to its citation.</h2>
+      <div class="rule"></div>
+    </div>
+    <div class="walk" id="walk">
+      <div class="walk-steps">
+        <button class="walk-step on" data-s="1"><span class="n">1</span><span><b>The question</b><small>Put as a legal scholar would put it</small></span></button>
+        <button class="walk-step" data-s="2"><span class="n">2</span><span><b>The AI reading</b><small>Passage first, then the explanation</small></span></button>
+        <button class="walk-step" data-s="3"><span class="n">3</span><span><b>The primary source</b><small>The granth, the gāthā, every other reference</small></span></button>
+        <button class="walk-step" data-s="4"><span class="n">4</span><span><b>The citation</b><small>Stamped, in the style your journal asks for</small></span></button>
+      </div>
+      <div>
+        <div class="walk-pane" data-p="1">
+          <span class="eyebrow">Step 1 · Ask</span>
+          <div class="walk-qbar" role="img" aria-label="Example question"><span class="walk-qbar-ico" aria-hidden="true">?</span><p class="walk-q">Is taking something without permission still theft if I intend to return it?</p></div>
+          <p>Ask in English, Hindi or Gujarati, in the vocabulary of your own field. The Kosh does not answer from general knowledge: it first finds the sub-subjects and passages that bear on the question — here <span class="dev">अदत्तादान</span> (1.3), <span class="dev">द्रव्यअदत्तादान</span> (1.16) and <span class="dev">भावअदत्तादान</span> (1.22) — and hands only those to the model.</p>
+          <div class="walk-chips"><a class="walk-chip" href="achaurya.html?no=1.3"><span class="dev">अदत्तादान</span> 1.3</a><a class="walk-chip" href="achaurya.html?no=1.16"><span class="dev">द्रव्यअदत्तादान</span> 1.16</a><a class="walk-chip" href="achaurya.html?no=1.22"><span class="dev">भावअदत्तादान</span> 1.22</a></div>
+        </div>
+        <div class="walk-pane" data-p="2" hidden>
+          <span class="eyebrow">Step 2 · The reading</span>
+          <blockquote class="dev">परधनानां विलोपनं चौर्यं</blockquote>
+          <p class="walk-addr">उपदेशमाला रामविजयगणि टीका, गाथा 177 — as recorded under <span class="dev">अदत्तादान</span> (1.3)</p>
+          <p>The Kosh's definition turns on the owner's consent, not on the taker's plan to return: the removal of another's property is theft. Intention enters differently — the Kosh counts the resolve to take (<span class="dev">भावअदत्तादान</span>) as theft before any act, and the act without that resolve (<span class="dev">द्रव्यअदत्तादान</span>) as theft in its outward form. Returning the thing changes the inward count, not the outward one — a distinction with an obvious parallel in <em>actus reus</em> and <em>mens rea</em>.</p>
+          <p class="walk-note">Illustrative reading. The live Kosh generates its own from the references each time, and ends every answer with: AI can make mistakes — cross-verify with the cited references.</p>
+        </div>
+        <div class="walk-pane" data-p="3" hidden>
+          <span class="eyebrow">Step 3 · The source</span>
+          <p>Every quoted passage carries its granth address. <b>Source</b> opens the passage with its full address and, where the institute holds it, the page of the PDF; <b>Nearby</b> shows the passages around it; the citation chip under the answer opens all 48 references the Kosh records under <span class="dev">अदत्तादान</span> — from <span class="dev">तत्त्वार्थसूत्र</span> to <span class="dev">शब्दरत्नमहोदधि</span>.</p>
+          <p>Nothing in the reading is taken on the model's word: the researcher checks it against the passage in the same window.</p>
+        </div>
+        <div class="walk-pane" data-p="4" hidden>
+          <span class="eyebrow">Step 4 · Cite and keep</span>
+          <p class="walk-cite">Arya Yug Vishay Kosh, Gitarth Ganga, Vishay 1: अचौर्य, sub-subject 1.3 (अदत्तादान); quoting उपदेशमाला रामविजयगणि टीका, गाथा 177. gitarthganga.com/achaurya.html, accessed 1 October 2026.</p>
+          <p><b>Cite</b> gives this in the institute's form, APA, MLA or Chicago — for the Kosh entry and for the granth itself, since an AI reading is not a citable source. <b>Save to research notes</b> keeps the passage with a stamp naming its product, sub-subject and granth, so that when the paper is exported — to Word, PDF or Markdown — a Sources list is built from the stamps automatically.</p>
+          <p><a class="btn btn-solid btn-sm" href="achaurya.html">Try it on the Kosh</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= C1 · HOW THE KOSH IS MADE (research process) ================= -->
+<section class="panel pale process" id="process" data-theme="home">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">How the Kosh is made</span>
+      <h2>Five stages between a manuscript and an answer.</h2>
+      <div class="rule"></div>
+      <p>Every reference the Kosh returns has passed through the institute&rsquo;s research process. This is why an answer here rests on checked text, not on a model&rsquo;s memory.</p>
+    </div>
+    <ol class="process-steps">
+      <li><span class="step-no">01</span><h3>Collection</h3><p>Printed and manuscript editions of more than 2,000 scriptures are gathered in the institute&rsquo;s library &mdash; mūla, niryukti, bhāṣya, cūrṇi, ṭīkā and later commentary.</p></li>
+      <li><span class="step-no">02</span><h3>Digitisation</h3><p>Each text is scanned and entered &mdash; by OCR where the print allows it, by hand where it does not &mdash; so that every word can be searched and cited.</p></li>
+      <li><span class="step-no">03</span><h3>Proof-checking</h3><p>Entered text is read against the original word by word. A page with more than a handful of errors goes back for re-entry rather than correction.</p></li>
+      <li><span class="step-no">04</span><h3>Coding</h3><p>Researchers mark every passage with the subject it speaks to: four anuyogas, 108 major subjects, their sub-subjects &mdash; hundreds of thousands of codes across the corpus.</p></li>
+      <li><span class="step-no">05</span><h3>Classification &amp; compilation</h3><p>Coded passages are gathered by subject and arranged by analytical style &mdash; definition, etymology, synonym, illustration &mdash; into the Vishay Kosh you read here.</p></li>
+    </ol>
+    <p class="process-note">Figures describe the institute&rsquo;s research programme as published on gitarthganga.com and in its printed introductions; the institute confirms the current totals before each edition.</p>
+  </div>
+</section>
+<script>
+(function(){
+  var w = document.getElementById('walk'); if (!w) return;
+  w.querySelectorAll('.walk-step').forEach(function(b){
+    b.addEventListener('click', function(){
+      w.querySelectorAll('.walk-step').forEach(function(x){ x.classList.toggle('on', x === b); });
+      w.querySelectorAll('.walk-pane').forEach(function(p){ p.hidden = p.getAttribute('data-p') !== b.getAttribute('data-s'); });
+    });
+  });
+})();
+</script>
+
+<section class="arya panel" data-theme="kosh">
+  <div class="wrap">
+    <div class="arya-band on-dark">
+      <div>
+        <span class="dev">आर्य युग विषय कोश</span>
+        <h3>Broad Subject Analysis</h3>
+        <p>Products three and four are drawn from the Arya Yug Vishay Kosh. Above them stands one broad subject analysis combining all of its products — a single synoptic view across every subject strand, for the researcher who works between disciplines.</p>
+      </div>
+    </div>
+    <p class="kosh-note">Many further products of this kind are under preparation. Search results serve the locating of references — useful for interdisciplinary research across philosophy, law, ethics and the history of ideas — and always point back to the primary text.</p>
+  </div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="pricing panel cream" id="pricing" data-theme="plans">
+  <div class="wrap">
+    <div class="sec-head sec-head-row">
+      <div>
+        <span class="eyebrow">Access Plans</span>
+        <h2>Plans that cover running costs</h2>
+        <div class="rule"></div>
+      </div>
+      <div class="cur-toggle" role="group" aria-label="Currency">
+        <button class="cur sel" id="curUSD" onclick="setCurrency('usd')">USD $</button>
+        <button class="cur" id="curINR" onclick="setCurrency('inr')">INR ₹</button>
+      </div>
+    </div>
+
+    <div class="price-grid">
+      <div class="price-card">
+        <span class="plan">Free</span>
+        <div class="amount"><span class="usd">$0</span><span class="inr">₹0</span></div>
+        <div class="per">always</div>
+        <ul>
+          <li>Three questions a day</li>
+          <li>Open-weight models</li>
+          <li>One product</li>
+        </ul>
+        <button class="btn btn-ghost" onclick="openReg('free')">Start free</button>
+      </div>
+
+      <div class="price-card">
+        <span class="plan">Tiny</span>
+        <div class="amount"><span class="usd">$1</span><span class="inr">₹85</span></div>
+        <div class="per">per month · 1 product</div>
+        <ul>
+          <li>One product of your choice</li>
+          <li>AI with open-weight models</li>
+          <li>Scriptural references</li>
+          <li>Single researcher licence</li>
+        </ul>
+        <button class="btn btn-ghost" onclick="openReg('tiny')">Subscribe</button>
+      </div>
+
+      <div class="price-card featured">
+        <span class="plan">Individual</span>
+        <div class="amount"><span class="usd">$8</span><span class="inr">₹699</span></div>
+        <div class="per">per month · per user</div>
+        <ul>
+          <li>All products, full Kosh access</li>
+          <li>AI with all models</li>
+          <li>11,042 scriptural references across 507 sub-subjects</li>
+          <li>Single researcher licence</li>
+        </ul>
+        <button class="btn btn-light" onclick="openReg('individual')">Subscribe</button>
+      </div>
+
+      <div class="price-card">
+        <span class="plan">Institutional</span>
+        <div class="amount"><span class="usd">$100</span><span class="inr">₹8,499</span></div>
+        <div class="per">per month · 25 users</div>
+        <ul>
+          <li>All products, all models</li>
+          <li>Departmental and library access</li>
+          <li>AI-assisted research at scale</li>
+          <li>Suited to universities and institutes</li>
+        </ul>
+        <button class="btn btn-solid" onclick="openReg('institutional')">Subscribe</button>
+      </div>
+
+      <div class="price-card">
+        <span class="plan">Partner</span>
+        <div class="amount amount-sm">By arrangement</div>
+        <div class="per">for collaborating institutions</div>
+        <ul>
+          <li>Custom access and API integration</li>
+          <li>Joint research programmes</li>
+          <li>Corpus-level collaboration</li>
+        </ul>
+        <a class="btn btn-ghost btn-center" href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a>
+      </div>
+    </div>
+    <p class="price-note">Indian cards, UPI and netbanking are billed in rupees; international cards in US dollars. Prices shown per month, exclusive of applicable taxes.</p>
+  </div>
+</section>
+
+<!-- ================= A NOTE (casual, low-key) ================= -->
+<!-- ================= WHY — badge ring ================= -->
+<section class="why panel pale" id="why" data-theme="about">
+  <div class="wrap">
+    <div class="sec-head" style="text-align:center;margin:0 auto">
+      <span class="eyebrow">Why Gitarth Ganga</span>
+      <h2>Three decades of research, opened to yours.</h2>
+    </div>
+    <div class="why-ring">
+      <div class="why-core"><img src="logo-circle.png?v=v43-2026-10-19" alt=""><span class="dev">गीतार्थ गंगा</span><small>EST. 1992 · AHMEDABAD</small></div>
+      <div class="why-item"><b>1,000+</b>authentic scriptural sources</div>
+      <div class="why-item"><b>11,042</b>references across seven subjects</div>
+      <div class="why-item"><b>108</b>subjects across the Kosh</div>
+      <div class="why-item"><b>0</b>profit — costs only, by charter</div>
+      <div class="why-item"><b>3</b>languages: Hindi, Gujarati, English</div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="versus" data-theme="about">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Why not a general chatbot and a stack of PDFs?</span>
+      <h2>Because the answer has to be checkable against the text.</h2>
+      <div class="rule"></div>
+    </div>
+    <div class="vs">
+      <div class="vs-col">
+        <h4>A general AI assistant, with your own PDFs</h4>
+        <ul>
+          <li>Trained on the open web, where the Āgamas and their commentaries barely exist — it answers from what it remembers.</li>
+          <li>Sources arrive as names, often plausible, sometimes invented; tracing a quotation to a granth and gāthā is left to you.</li>
+          <li>No classification: finding every passage on a theme means knowing in advance which texts to search.</li>
+          <li>On a sensitive point it will give the clean one-line verdict — the kind that reads badly out of context.</li>
+          <li>Reading, notes and citations live in three different places, and nobody is answerable for the answer.</li>
+        </ul>
+      </div>
+      <div class="vs-col gg">
+        <h4>Gitarth Ganga</h4>
+        <ul>
+          <li>Answers only from the Kosh's own classified references — 11,042 across seven subjects — and says so when the Kosh is silent.</li>
+          <li>Every answer begins with the passage itself and the address it was taken from; every citation opens the full reference set.</li>
+          <li>507 sub-subjects across seven subjects, classified by the institute's scholars over three decades — the search has been done before you arrive.</li>
+          <li>Where a question touches a point often misstated, the institute's own clarification is in the answer, qualified, never a slogan.</li>
+          <li>Passage, note and citation stay together, stamped with their source.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="vs-foot">A general assistant reads well whatever you hand it. Gitarth Ganga exists for the step before that: knowing which text to open, and being able to show that it says what the answer claims.</p>
+  </div>
+</section>
+
+<!-- v44.5 K2: K1-P1 and K1-P2 applied (owner's approval, 20 Nov 2026) -->
+<!-- ================= C3 · THE INSTITUTE ================= -->
+<section class="panel cream institute" id="institute" data-theme="home">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">The institute</span>
+      <h2>Who stands behind the database.</h2>
+      <div class="rule"></div>
+    </div>
+    <div class="inst-grid">
+      <div class="inst-card">
+        <h3>Founding</h3>
+        <p>Gitarth Ganga was founded in Ahmedabad on 11 October 1992, under the inspiration of Jainacharya Shri Ramchandrasurishwarji Maharaja and the guidance of Muni Shri Mohjitvijayji and Muni Shri Yugbhushanvijayji. It works today under the guidance of Jainacharya Yugbhushansuriji Maharaja.</p>
+      </div>
+      <div class="inst-card">
+        <h3>Vision &amp; mission</h3>
+        <p>To simplify, preserve and disseminate samyak jñāna through authentic scriptural research &mdash; so that the Jain Āgamic tradition can be studied in depth, in the reader&rsquo;s own discipline and language, from checked primary text.</p>
+      </div>
+      <div class="inst-card">
+        <h3>The work</h3>
+        <p>Authentic references compiled from more than 1,000 scriptures across 108 major subjects and over 15,000 sub-topics; the Arya Yug Vishay Kosh, the Aagam and Kruti directories, the Parivarik Kosh, and the Aagam Kalanidhan book series (Volume 1 as draft text).</p>
+        <p class="inst-link"><a href="index.html?hl=aagam-kalanidhan#products" data-k1="kalanidhan-link">See the Aagam Kalanidhan card →</a></p>   <!-- v44.4 K1: link to the card; the sentence above is the owner's, unchanged -->
+      </div>
+      <div class="inst-card">
+        <h3>Departments</h3>
+        <p>The research runs through dedicated departments &mdash; library, scanning, granth entry, proof-checking, coding, compilation, publication and IT &mdash; staffed by scholars and trained researchers.</p>
+      </div>
+      <div class="inst-card">
+        <h3>Recognition</h3>
+        <p>Recognised by the Government of India under Section 35(1)(iii) of the Income-tax Act as a scientific research institution, a distinction held by a select few institutions in the country.</p>
+      </div>
+      <div class="inst-card inst-more">
+        <h3>Trustees</h3>
+        <p>The institute is governed by a board of trustees. Their names and roles will be listed here once confirmed by the institute.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="panel" id="faq" data-theme="about">
+  <div class="wrap">
+    <div class="sec-head" style="text-align:center;margin:0 auto">
+      <span class="eyebrow">Common questions</span>
+      <h2>Before you begin</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Who is this for?</summary><p>Researchers in law, criminology, ethics, philosophy, economics and Indology who want the primary scriptural text — verse, sūtra and granth — rather than a paraphrase, with a reading that connects it to their own discipline.</p></details>
+      <details><summary>Where do the references come from?</summary><p>From the Arya Yug Vishay Kosh of Gitarth Ganga, a 32-year encyclopaedic classification of 1,000+ authentic Jain and Indian scriptures. The seven subjects open today carry 11,042 references across 507 sub-subjects, each typed as etymology, definition, synonym, illustration and so on.</p></details>
+      <details><summary>Does the AI make things up?</summary><p>It is given only the references the Kosh returns for your question and is instructed to quote them first and say plainly when the Kosh is silent. Every citation under an answer opens the underlying references so you can check it.</p></details>
+      <details><summary>What does it cost?</summary><p>Free: three questions a day. Tiny: ₹85 / $1 a month for one product. Individual: ₹699 / $8 for every product and every model. Institutional: ₹8,499 / $100 for 25 users. Rupee and dollar prices are billed separately; the institute recovers running costs only.</p></details>
+      <details><summary>Can I quote the Kosh in a paper?</summary><p>Yes — cite <em>Arya Yug Vishay Kosh, Gitarth Ganga, Vishay n, sub-subject number</em>. Write to <a href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a> for anything longer than a quotation.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="note panel cream" id="note" data-theme="about">
+  <div class="wrap">
+    <div class="note-inner">
+      <div>
+        <span class="eyebrow">A note on charges</span>
+        <p class="note-lead">We don't charge for knowledge. We charge for what it costs to serve it.</p>
+        <p>Whatever any of us knows, we know because of countless people who composed, preserved and taught it before us. So the publications stay free in soft version, and hard copies cost only what printing costs. What the subscription covers is the servers, infrastructure and AI models that keep this module running — Gitarth Ganga is a not-for-profit institution and recovers nothing beyond that.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta-band panel deep" data-theme="about">
+  <div class="wrap reveal">
+    <span class="dev">श्रुतज्ञान की धारा</span>
+    <h2>Begin with one subject. Stay for the whole corpus.</h2>
+    <p>Every plan opens the classified references of the Kosh. The larger plans open every product, every model, and the institute's continuing work.</p>
+  </div>
+</section>
+
+<div class="float-cta" id="floatCta"><span>Research the sources</span><a class="btn" href="#pricing">Begin →</a></div>
+
+<!-- ================= FOOTER ================= -->
+<footer class="on-dark">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <span class="lockup">
+          <span class="dev foot-dev">गीतार्थ गंगा</span>
+          <span class="latin foot-latin">Gitarth Ganga</span>
+        </span>
+      </div>
+      <div>
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="#products">Products</a></li>
+          <li><a href="#pricing">Access plans</a></li>
+          <li><a href="#note">About charges</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a></li>
+          <li><a href="mailto:mygg@gitarthganga.com">Partner access</a></li>
+          <li><a href="mailto:mygg@gitarthganga.com">Hard copy requests</a></li>
+        </ul>
+      </div>
+      <div class="foot-addr">
+        <h4>Address</h4>
+        <address>5, Shrutdevta Bhavan, Jain Merchant Society,<br>Paldi &ndash; 380007, Ahmedabad, India</address>
+      </div>
+    </div>
+    <div class="foot-tagline"><p>A spiritual research institute, Ahmedabad. Established 1992 under the aegis of Jainacharya Yugbhushansuriji Maharaja — perpetuating the flow of samyag jñāna for generations to come.</p><div class="foot-social"><span class="foot-lbl">Follow us</span><div class="foot-icons"><a href="https://www.facebook.com/gitarthganga7" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v9h4v-9h3l.5-4h-3.5V9c0-.6.4-1 1-1z"/></svg></a><a href="https://x.com/gitarthganga7" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4.6l13.4 18h-4.6zM20.6 3h-2.7L3.4 21h2.7z"/></svg></a><a href="https://www.instagram.com/gitarthganga7" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.2-1.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/></svg></a><a href="https://www.youtube.com/@gitarthganga" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12a31 31 0 0 0 .4 3.8 3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .4-3.8 31 31 0 0 0-.4-3.8zM10 15.2V8.8l5.2 3.2z"/></svg></a></div></div></div>
+    <div class="foot-base">
+      <span>© 2026 Gitarth Ganga · Research &amp; Publication · Not-for-profit</span>
+      <span>Soft publications free · hard copy at printing cost</span>
+    </div>
+  </div>
+</footer>
+<div class="prism-edge"></div>
+
+<!-- ================= LOGIN MODAL ================= -->
+<div class="modal-backdrop" id="loginModal" onclick="if(event.target===this)closeModal('loginModal')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <button class="close" aria-label="Close" onclick="closeModal('loginModal')">&times;</button>
+    <h3 id="loginTitle">Your account</h3>
+    <p class="sub">One account, all products of your plan.</p>
+
+    <!-- One button in the nav opens this; both paths live here. New readers
+         land on "Create account", since most people arriving are new. -->
+    <div class="auth-tabs" role="tablist">
+      <button class="auth-tab" id="authTabNew" role="tab" aria-selected="true"
+              onclick="authTab('new')">Create account</button>
+      <button class="auth-tab" id="authTabOld" role="tab" aria-selected="false"
+              onclick="authTab('old')">I have an account</button>
+    </div>
+
+    <!-- ---------- create ---------- -->
+    <div class="auth-pane" id="authPaneNew">
+      <div class="field">
+        <label for="su-name">Name</label>
+        <input id="su-name" type="text" placeholder="Your name" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="su-email">Email</label>
+        <input id="su-email" type="email" placeholder="you@institution.edu" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="su-pass">Password <span class="opt">at least six characters</span></label>
+        <input id="su-pass" type="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="su-plan">Plan</label>
+        <select id="su-plan">
+          <option value="free">Free &middot; three questions a day</option>
+          <option value="tiny">Tiny &middot; &#8377;85 / $1 a month</option>
+          <option value="individual" selected>Individual &middot; &#8377;699 / $8 a month</option>
+          <option value="institutional">Institutional &middot; &#8377;8,499 / $100 a month</option>
+        </select>
+      </div>
+      <p class="err" id="suErr"></p>
+      <button class="btn btn-solid btn-full" data-primary onclick="createFromLogin()">Create account &amp; continue</button>
+      <p class="alt">Already registered? <a href="#" onclick="authTab('old');return false;">Sign in instead</a></p>
+    </div>
+
+    <!-- ---------- sign in ---------- -->
+    <div class="auth-pane" id="authPaneOld" hidden>
+      <div class="field">
+        <label for="li-email">Email</label>
+        <input id="li-email" type="email" placeholder="you@institution.edu" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="li-pass">Password</label>
+        <input id="li-pass" type="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="current-password">
+      </div>
+      <p class="err" id="liErr"></p>
+      <button class="btn btn-solid btn-full" onclick="signIn()">Continue</button>
+      <p class="alt"><a href="#" onclick="forgotPassword('li-email','liErr');return false;">Forgot password?</a></p>
+      <p class="alt">New to Gitarth Ganga? <a href="#" onclick="authTab('new');return false;">Create an account</a></p>
+    </div>
+
+    <p class="auth-foot">Accounts are held on this device until the payment gateway goes live.</p>
+  </div>
+</div>
+
+<!-- ================= PAYMENT MODAL ================= -->
+<div class="modal-backdrop" id="payModal" onclick="if(event.target===this)closeModal('payModal')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <button class="close" aria-label="Close" onclick="closeModal('payModal')">×</button>
+    <h3 id="payTitle">Complete subscription</h3>
+    <p class="sub">Secure checkout · Gitarth Ganga</p>
+
+    <div class="pay-cur" role="group" aria-label="Billing currency">
+      <button class="cur sel" id="payCurINR" onclick="setPayCurrency('inr')">Pay in ₹ INR</button>
+      <button class="cur" id="payCurUSD" onclick="setPayCurrency('usd')">Pay in $ USD</button>
+    </div>
+
+    <div class="pay-row">
+      <span class="l" id="payPlan">Individual</span>
+      <span class="r" id="payAmount">₹89 / month</span>
+    </div>
+    <div class="field">
+      <label for="pay-email">Email for receipt</label>
+      <input id="pay-email" type="email" placeholder="you@institution.edu">
+    </div>
+    <label class="mini-label">Pay with</label>
+    <div class="pay-methods" id="payMethods" role="group" aria-label="Payment method"></div>
+    <div class="jj">
+      <p>Nothing is charged in this trial flow. Write <strong>Jai Jinendra</strong> to complete.</p>
+      <input id="payJJ" type="text" placeholder="Jai Jinendra" autocomplete="off">
+    </div>
+    <p class="err" id="payErr"></p>
+    <button class="btn btn-solid btn-full" onclick="completePayIndex()">Complete</button>
+    <p class="indicative">Indicative payment flow. The live gateway will use Razorpay, configured as on the Gitarth Ganga website. Rupee and dollar amounts are billed separately; the rupee figure is not a live conversion.</p>
+  </div>
+</div>
+
+<!-- ================= REGISTER ================= -->
+<div class="modal-backdrop" id="regModal" onclick="if(event.target===this)closeModal('regModal')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="regTitle">
+    <button class="close" aria-label="Close" onclick="closeModal('regModal')">×</button>
+    <h3 id="regTitle">Create your account</h3>
+    <p class="sub" id="regPlanLine">One account for every product of your plan.</p>
+    <div class="field"><label for="rName">Name</label><input id="rName" type="text" autocomplete="name"></div>
+    <div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" autocomplete="email"></div>
+    <div class="field"><label for="rInst">Institution <span class="opt">optional</span></label><input id="rInst" type="text"></div>
+    <div class="field">
+      <label for="rField">Field of research</label>
+      <select id="rField">
+        <option>Law and legal studies</option><option>Criminology and criminal science</option><option>Psychology</option>
+        <option>Economics and business ethics</option><option>Sociology and social ethics</option><option>Philosophy and religious studies</option>
+        <option>Environmental studies and bioethics</option><option>Indology and Jainology</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label for="rPass">Password</label><input id="rPass" type="password" autocomplete="new-password"></div>
+    <div class="field">
+      <label for="rPlan">Plan</label>
+      <select id="rPlan">
+        <option value="free">Free — three questions a day</option>
+        <option value="tiny">Tiny — ₹85 / $1, one product</option>
+        <option value="individual" selected>Individual — ₹699 / $8, all products, all models</option>
+        <option value="institutional">Institutional — ₹8,499 / $100, 25 users</option>
+      </select>
+    </div>
+    <p class="err" id="regErr"></p>
+    <button class="btn btn-solid btn-full" onclick="submitRegIndex()">Continue</button>
+  </div>
+</div>
+
+<!-- ================= DONE ================= -->
+<div class="modal-backdrop" id="doneModal" onclick="if(event.target===this)closeModal('doneModal')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dnTitle">
+    <button class="close" aria-label="Close" onclick="closeModal('doneModal')">×</button>
+    <span class="dev dn-dev">जय जिनेन्द्र</span>
+    <h3 id="dnTitle">Your plan is active</h3>
+    <p class="sub" id="dnWho"></p>
+    <a class="btn btn-solid btn-full" id="dnGo" href="#products" onclick="closeModal('doneModal')">Go to the products</a>
+  </div>
+</div>
+
+<script src="products.js?v=v44.13-2026-12-03"></script>
+<script src="gg-firebase.js?v=v44.13-2026-12-03"></script>
+<script src="site.js?v=v44.13-2026-12-03"></script>
+<script src="gg-match.js?v=v44.13-2026-12-03"></script>
+<script src="gg-notices.js?v=v44.13-2026-12-03"></script>
+<script src="gg-clarifications.js?v=v44.13-2026-12-03"></script>
+<script src="gg-tools.js?v=v44.13-2026-12-03"></script>
+<script src="gg-dash.js?v=v44.13-2026-12-03"></script>
+<script src="gg-i18n.js?v=v44.13-2026-12-03"></script>
+<script src="round6.js?v=v44.13-2026-12-03"></script>
+<script src="round7.js?v=v44.13-2026-12-03"></script>
+<script src="home-data.js?v=v44.13-2026-12-03"></script>
+<script src="omni.js?v=v44.13-2026-12-03"></script>
+<script src="home-fields.js?v=v44.13-2026-12-03"></script>
+<script src="motion.js?v=v44.13-2026-12-03"></script>
+<script src="gg-views.js?v=v44.13-2026-12-03"></script>
+<script src="gg-count.js?v=v44.13-2026-12-03"></script>
+<script src="gg-analytics.js?v=v44.13-2026-12-03" defer></script>
+</body>
+</html>

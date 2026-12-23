@@ -1,0 +1,31 @@
+/* ===========================================================
+   GITARTH GANGA — ANSWER LIBRARY  (gg-answers.js)
+   -----------------------------------------------------------
+   Answers the institute's scholars (M.S.) have already given.
+
+   When someone opens "Ask a scholar", their question is first
+   matched against this list. If an earlier answer fits, it is
+   shown straight away; only if the reader is not satisfied does
+   the question go on to a scholar. Every answer a scholar sends
+   should be added here, so the same question is never answered
+   twice.
+
+   It is EMPTY on purpose: only the institute can write these.
+   Until it is filled, the triage still matches the institute's
+   Common-misconception clarifications (gg-clarifications.js),
+   labelled as such.
+
+   Fields for each entry:
+     q        the question, as it was asked
+     a        the scholar's answer (plain text; \n\n between paragraphs)
+     by       who answered, e.g. 'M.S.'
+     date     'YYYY-MM-DD'
+     refs     Kosh sub-subject numbers the answer relies on, e.g. ['1.3','1.22']
+     keywords extra lower-case words that should find this answer
+
+   Example (remove the // to use):
+   // { q:'Is mental intention to steal already theft?', a:'…', by:'M.S.', date:'2026-10-01', refs:['1.22'], keywords:['intention','bhava'] },
+   =========================================================== */
+
+var GG_MS_ANSWERS = [
+];

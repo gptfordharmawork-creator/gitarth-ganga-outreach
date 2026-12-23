@@ -1,0 +1,97 @@
+/* Ask a scholar - code removed from gg-tools.js in v41.2 (16 Oct 2026) at the owner's request.
+   To bring it back: restore these blocks, the two modals, the Tools-menu entries, the FEATURE.scholar gate,
+   the answer-toolbar button and the footer link (see CHANGELOG-v41.2.md), and the gg-answers.js file (the
+   institute's earlier answers, used by the triage step) with its <script> tags. */
+
+/* ===== functions (gg-tools.js section 5) ===== */
+/* ============================================================
+   §5  ASK A SCHOLAR
+   ============================================================ */
+function scholarOpen(pre){
+  if (gate('scholar')) return;
+  pre = pre || {};
+  /* triage first: an earlier answer may already settle it */
+  if (!pre.skipTriage){ triageOpen(pre); return; }
+  var ses = session();
+  $('scName').value  = pre.name  || (ses && ses.user ? ses.user.name  : '') || $('scName').value;
+  $('scEmail').value = pre.email || (ses && ses.user ? ses.user.email : '') || $('scEmail').value;
+  $('scQ').value = pre.question || '';
+  var ctx = pre.context;
+  if (ctx == null && W.koshResearch && W.koshResearch.state && W.koshResearch.state.lastQ) ctx = 'Last question put to the Kosh: ' + W.koshResearch.state.lastQ;
+  $('scCtx').value = ctx || '';
+  $('scErr').textContent = '';
+  open('scModal'); setTimeout(function(){ $('scQ').focus(); }, 60);
+}
+function scholarSend(){
+  var q = $('scQ').value.trim(), email = $('scEmail').value.trim(), name = $('scName').value.trim(), ctx = $('scCtx').value.trim(), err = $('scErr');
+  if (q.length < 12){ err.textContent = 'Put the question in a sentence or two, so a scholar can answer it.'; return; }
+  if (!/^\S+@\S+\.\S+$/.test(email)){ err.textContent = 'An email address is needed for the reply.'; return; }
+  err.textContent = '';
+  var rec = { k:'scholar', text:q, ctx:ctx, user:email, name:name, t:Date.now(), page:location.pathname, q:(W.koshResearch && W.koshResearch.state ? W.koshResearch.state.lastQ : '') };
+  try { var all = JSON.parse(LSget('gg.scholar') || '[]'); all.push(rec); LSset('gg.scholar', JSON.stringify(all.slice(-50))); } catch(e){}
+  try { fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(rec) }).catch(function(){}); } catch(e){}
+  var body = 'Question for a scholar of Gitarth Ganga\n\nFrom: ' + (name || 'a researcher') + ' <' + email + '>\n' +
+             (ctx ? '\nContext:\n' + ctx + '\n' : '') + '\nQuestion:\n' + q + '\n\n\u2014 sent from the Kosh workspace, ' + today();
+  location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Ask a scholar: ' + q.slice(0, 60)) + '&body=' + encodeURIComponent(body);
+  $('scQ').value = ''; close('scModal'); toast('Your question is on its way to the institute');
+}
+
+/* ---------- triage: earlier answers before a scholar ---------- */
+function triageMatches(q){
+  var M = W.ggMatch, words = (M ? M.loose(q) : q.toLowerCase()).split(' ').filter(function(w){ return w.length > 3; });
+  function score(text, kws){
+    var hay = M ? M.loose(text) : text.toLowerCase(), sc = 0;
+    words.forEach(function(w){ if (hay.indexOf(w) > -1) sc++; });
+    (kws || []).forEach(function(k){ if (q.toLowerCase().indexOf(k.toLowerCase()) > -1) sc += 2; });
+    return sc;
+  }
+  var out = [];
+  (W.GG_MS_ANSWERS || []).forEach(function(x){ var sc = score(x.q + ' ' + x.a, x.keywords); if (sc >= 2) out.push({ kind:'ms', sc:sc + 1, x:x }); });
+  (W.GG_CLARIFICATIONS || []).forEach(function(c){ var sc = score(c.myth + ' ' + c.short, c.keywords); if (sc >= 2) out.push({ kind:'cl', sc:sc, x:c }); });
+  return out.sort(function(a, b){ return b.sc - a.sc; }).slice(0, 3);
+}
+function triageOpen(pre){
+  var q = $('trQ'); q.value = (pre && pre.question) || '';
+  $('trCtx').value = (pre && pre.context) || '';
+  $('trOut').innerHTML = '';
+  open('trModal'); setTimeout(function(){ q.focus(); }, 60);
+  if (q.value.trim().length > 8) triageRun();
+}
+function triageRun(){
+  var q = $('trQ').value.trim(), out = $('trOut');
+  if (q.length < 8){ out.innerHTML = '<p class="err">Put the question in a sentence first.</p>'; return; }
+  var hits = triageMatches(q);
+  out.innerHTML = (hits.length ? '<span class="rs-lbl">Already answered</span>' + hits.map(function(h, i){
+      var x = h.x, isMs = h.kind === 'ms';
+      var body = isMs ? x.a : x.short + '\n\n' + x.detail;
+      return '<details class="tr-hit"' + (i === 0 ? ' open' : '') + '><summary><span class="tr-tag ' + (isMs ? 'ms' : 'cl') + '">' + (isMs ? 'Answered by ' + esc(x.by || 'a scholar') + (x.date ? ' \u00b7 ' + esc(fmtDate(x.date)) : '') : 'Institute clarification') + '</span><b>' + esc(isMs ? x.q : x.myth) + '</b></summary>' +
+        '<div class="tr-body">' + body.split(/\n\n+/).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') + '</div></details>';
+    }).join('') + '<div class="dc-actions tr-acts"><button class="btn btn-solid btn-sm" onclick="ggTools.triageDone()">This answers my question</button><button class="btn btn-ghost btn-sm" onclick="ggTools.triageEscalate()">Not satisfied \u2014 ask a scholar</button></div>'
+    : '<p class="rs-note">No earlier answer matches this question.</p><div class="dc-actions"><button class="btn btn-solid btn-sm" onclick="ggTools.triageEscalate()">Send it to a scholar</button></div>');
+}
+function triageDone(){ close('trModal'); toast('Glad that helped'); }
+function triageEscalate(){ var q = $('trQ').value.trim(), c = $('trCtx').value.trim(); close('trModal'); setTimeout(function(){ scholarOpen({ question:q, context:c, skipTriage:true }); }, 150); }
+
+
+/* ===== Ask a scholar modal markup ===== */
+  /* ask a scholar */
+  '<div class="modal-backdrop" id="scModal" onclick="if(event.target===this)closeModal(\'scModal\')">' +
+   '<div class="modal" role="dialog" aria-modal="true" aria-label="Ask a scholar"><button class="close" aria-label="Close" onclick="closeModal(\'scModal\')">&times;</button><button class="gg-back" onclick="ggTools.back(\'scModal\')">\u2190 Back</button>' +
+    '<h3>Ask a scholar</h3><p class="sub">Where the Kosh is silent, or an answer needs a human reading, send the question to the institute\u2019s scholars. They are monks, often travelling or in study, so no reply time is promised; answers come when they can, and reviewed answers are kept so the next person who asks finds them at once.</p>' +
+    '<div class="two-up"><div class="field"><label for="scName">Name</label><input id="scName" type="text" autocomplete="name"></div>' +
+    '<div class="field"><label for="scEmail">Email for the reply</label><input id="scEmail" type="email" autocomplete="email"></div></div>' +
+    '<div class="field"><label for="scQ">Your question</label><textarea id="scQ" rows="4" placeholder="Put it as you would to a teacher\u2026"></textarea></div>' +
+    '<div class="field"><label for="scCtx">Context <span class="opt">optional \u2014 the answer you are asking about, the paper it is for</span></label><textarea id="scCtx" rows="3"></textarea></div>' +
+    '<p class="err" id="scErr"></p>' +
+    '<button class="btn btn-solid btn-full" data-primary onclick="ggTools.scholarSend()">Send to the institute</button>' +
+    '<p class="alt">Opens your mail app with the question prefilled; a copy is also kept on this device.</p></div></div>' +
+
+
+/* ===== triage modal markup ===== */
+  '<div class="modal-backdrop gg-sheet" id="trModal" onclick="if(event.target===this)closeModal(\'trModal\')">' +
+   '<div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Ask a scholar"><button class="close" aria-label="Close" onclick="closeModal(\'trModal\')">&times;</button>' +
+    '<button class="gg-back" onclick="ggTools.back(\'trModal\')">\u2190 Back</button><h3>Ask a scholar</h3>' +
+    '<p class="sub">First we look for an answer the institute\u2019s scholars have already given. If none settles it, your question is sent to the scholars; they reply when their schedule allows, with no fixed time.</p>' +
+    '<div class="field"><label for="trQ">Your question</label><textarea id="trQ" rows="3" placeholder="Put it as you would to a teacher\u2026"></textarea></div>' +
+    '<input type="hidden" id="trCtx"><div class="dc-actions"><button class="btn btn-solid btn-sm" onclick="ggTools.triageRun()">Check earlier answers</button></div>' +
+    '<div id="trOut" class="tr-out"></div></div></div>' +

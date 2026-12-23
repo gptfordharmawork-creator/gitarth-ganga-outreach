@@ -1,0 +1,180 @@
+// Shared helpers for the OpenRouter proxy functions (v39: G4-b).
+export function getKey() {
+  return (process.env.OPENROUTER_API_KEY || "").trim();
+}
+
+/* ---------- v43 Batch 1A: limits from their own file ----------
+   Order: an environment variable of the same name (Vercel / system) if set, then limits.config in the site folder
+   (plain text, NAME=number per line, no name may start with .env), then the built-in default. The file is read on
+   every call (it is tiny) so a change is seen at once, without a restart. On Vercel the file is normally absent
+   (it is never zipped), so the environment variable or the default applies. */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
+const DEFAULTS = { RATE_LIMIT_PER_HOUR: 30, RATE_LIMIT_MIN: 30, RATE_LIMIT_MODERATE: 15, RATE_LIMIT_MAX: 5, MAX_TOKENS: 9000, ALLOW_MODEL_PICK: 0,
+  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0 };   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
+function fileSettings() {
+  const out = {};
+  for (const dir of [SITE_DIR, process.cwd()]) {
+    let txt = "";
+    try { txt = readFileSync(join(dir, "limits.config"), "utf8"); } catch (e) { continue; }
+    for (const raw of txt.split(/\r?\n/)) {
+      const line = raw.replace(/^\uFEFF/, "").trim();
+      if (!line || line.startsWith("#")) continue;
+      const m = line.match(/^([A-Z_][A-Z0-9_]*)\s*=\s*(\d+)\s*$/);
+      if (m && !m[1].startsWith("ENV")) out[m[1]] = +m[2];
+    }
+    break;
+  }
+  return out;
+}
+export function setting(name) {
+  const env = (process.env[name] || "").trim();
+  if (/^\d+$/.test(env)) return +env;
+  const f = fileSettings();
+  if (name in f) return f[name];
+  return DEFAULTS[name];
+}
+export function settingSource(name) {
+  if (/^\d+$/.test((process.env[name] || "").trim())) return "environment";
+  return (name in fileSettings()) ? "limits.config" : "default";
+}
+export function limitPerHour() { return setting("RATE_LIMIT_PER_HOUR"); }
+
+/* ---------- v43 round 11: the approved sites for the web section ----------
+   books/sources.json (editable), else books/sources.default.json (shipped). A malformed file is ignored (malformed: true is
+   reported by /api/health). The domains go to the web plugin as include_domains on the first search pass. */
+function validSite(x) { return !!x && typeof x === "object" && typeof x.domain === "string" && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(x.domain) && (x.use === "answer" || x.use === "verify") && (x.path == null || (typeof x.path === "string" && x.path.startsWith("/"))); }
+export function sourcesList(dir = SITE_DIR) {
+  let malformed = false;
+  for (const name of ["sources.json", "sources.default.json"]) {
+    let txt; try { txt = readFileSync(join(dir, "books", name), "utf8"); } catch (e) { continue; }
+    try { const o = JSON.parse(txt.replace(/^\uFEFF/, "")); if (o && Array.isArray(o.sites) && o.sites.length && o.sites.every(validSite)) return { domains: o.sites.map(s => s.domain.toLowerCase().replace(/^www\./, "") + (s.path || "")), from: name, malformed, n: o.sites.length }; } catch (e) {}
+    if (name === "sources.json") malformed = true;
+  }
+  return { domains: [], from: "none", malformed, n: 0 };
+}
+export function maxTokensCap() { return setting("MAX_TOKENS"); }
+
+/* ---------- Which models the server will call on the institute's credit ----------
+   Anything not on this list is replaced by the first entry, so a tampered page
+   cannot pick an expensive model. Keep this in step with AI.primary / MODELS in
+   kosh.js (the client lists are a menu; this list is the law). */
+export const ALLOWED_MODELS = [
+  // the page's paid chain (billed to the key's credit), in the order the page tries them
+  "google/gemini-2.5-flash", "openai/gpt-4.1-mini", "anthropic/claude-haiku-4.5",
+  "anthropic/claude-sonnet-5.5",   // v43 Batch 1C (test copy): the stronger engine of the picker / Compare engines; $2 / $10 per million tokens
+  // paid open-weight models: no request cap, a few paise per question (diagnose.html tests them; drop any that 404 there)
+  "deepseek/deepseek-chat-v3-0324", "deepseek/deepseek-chat-v3.2", "minimax/minimax-m2", "minimax/minimax-m2.5",
+  "qwen/qwen3-235b-a22b-2507", "qwen/qwen3-30b-a3b",
+  // free fallbacks (request-capped per account) - KEEP IN STEP with kosh.js: a model the page sends that is not here is silently swapped
+  "openrouter/free"
+];
+export const MAX_TOKENS_CAP = 9000;      // v43 Batch 1B: the built-in default; the cap in force is maxTokensCap() (env MAX_TOKENS, then limits.config, then this)
+export const MAX_BODY_BYTES = 120 * 1024; // the prompt + retrieved passages fit comfortably
+
+/* ---------- Same-site check ----------
+   Browsers send Origin on cross-site POSTs and on same-site POSTs; curl sends
+   none. We accept requests that carry our own origin (or none at all — some
+   privacy extensions strip it) and refuse any other site. This stops other
+   websites from using /api/chat as a free OpenRouter proxy on our bill. The
+   site's own hosts: the production domain, *.vercel.app previews, localhost. */
+export function sameSite(req) {
+  const origin = req.headers.origin || "";
+  if (!origin) {
+    const ref = req.headers.referer || "";
+    if (!ref) return true;                       // no browser signal at all: let the rate limit handle it
+    return allowedHost(hostOf(ref));
+  }
+  return allowedHost(hostOf(origin));
+}
+function hostOf(u) { try { return new URL(u).host; } catch (e) { return ""; } }
+function allowedHost(host) {
+  if (!host) return false;
+  const extra = (process.env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+  if (extra.some(h => host === h || host.endsWith("." + h))) return true;
+  return host === "gitarthganga.com" || host.endsWith(".gitarthganga.com") ||
+         host.endsWith(".vercel.app") || /^localhost(:\d+)?$/.test(host) || /^127\.0\.0\.1(:\d+)?$/.test(host);
+}
+
+/* ---------- Rate limit, per visitor ----------
+   Two keys: the caller's IP, and a visitor id the page sends (a random id kept
+   in its browser). Counts live in this function instance's memory — Vercel may
+   run several instances, so this is a soft limit (each instance counts its own
+   share). It bounds the worst case; it is not accounting. For a hard, shared
+   limit use Upstash Redis (see the v39 security document). */
+const WINDOW_MS = 60 * 60 * 1000;
+const buckets = new Map();
+function hit(key, limit, now) {
+  let b = buckets.get(key);
+  if (!b || b.reset <= now) { b = { n: 0, reset: now + WINDOW_MS }; buckets.set(key, b); }
+  b.n++;
+  return { over: b.n > limit, remaining: Math.max(0, limit - b.n), reset: b.reset };
+}
+/* v43 levels: counts per visitor id and per IP, overall (RATE_LIMIT_PER_HOUR) and per answer level (RATE_LIMIT_MIN /
+   MODERATE / MAX). A second attempt at the same question (attempt >= 1) is counted in its own bucket of the same size,
+   so a retry never uses up a question. All limits are read on every request (environment, then limits.config, then default). */
+export function rateLimit(req, opts) {
+  opts = opts || {};
+  const now = Date.now();
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
+  const vid = String(req.headers["x-gg-visitor"] || "").slice(0, 64);
+  const who = ["ip:" + ip].concat(vid ? ["v:" + vid] : []);
+  const level = LEVELS.includes(opts.level) ? opts.level : null;
+  const retry = (+opts.attempt || 0) > 0;
+  const overall = limitPerHour();
+  const checks = [];
+  for (const w of who) {
+    checks.push([w + (retry ? "|retry" : ""), overall, "hour"]);
+    if (level && !retry) checks.push([w + "|L:" + level, setting("RATE_LIMIT_" + level.toUpperCase()), "level"]);
+  }
+  let worst = { ok: true, remaining: Infinity, reset: now + WINDOW_MS, scope: "" };
+  for (const [k, lim, scope] of checks) {
+    const r = hit(k, lim, now);
+    if (r.over && (worst.ok || scope === "hour")) worst = { ok: false, remaining: 0, reset: r.reset, scope };   /* the hour wins: another level would not help */
+    else if (worst.ok && r.remaining < worst.remaining) worst = { ok: true, remaining: r.remaining, reset: r.reset, scope };
+  }
+  if (worst.remaining === Infinity) worst.remaining = overall;
+  if (buckets.size > 5000) for (const [k, b] of buckets) if (b.reset <= now) buckets.delete(k);
+  return worst;
+}
+
+/* ---------- v41 (N5): testing mode ----------
+   When ACCESS_CODES is set (comma-separated), every /api/chat call must carry one of the codes in
+   X-GG-Access. One level for every tester; nothing to tamper with in the browser. */
+export const ACCESS_CODES = (process.env.ACCESS_CODES || "").split(",").map(s => s.trim()).filter(Boolean);
+export function accessOk(req){ if (!ACCESS_CODES.length) return true; const c = String(req.headers["x-gg-access"] || "").trim(); return !!c && ACCESS_CODES.includes(c); }
+
+
+/* ---------- v43 levels: which engines answer at each level ----------
+   Environment variable LEVEL_MIN / LEVEL_MODERATE / LEVEL_MAX (comma-separated engine ids) first, then levels.config in
+   the site folder, then the defaults below. Only engines on ALLOWED_MODELS are used, never the free model. */
+export const LEVELS = ["min", "moderate", "max"];
+const LEVEL_DEFAULTS = {
+  min: ["google/gemini-2.5-flash", "openai/gpt-4.1-mini"],
+  moderate: ["anthropic/claude-haiku-4.5", "openai/gpt-4.1-mini", "google/gemini-2.5-flash"],
+  max: ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-4.5"]
+};
+function levelsFile() {
+  const out = {};
+  for (const dir of [SITE_DIR, process.cwd()]) {
+    let txt = "";
+    try { txt = readFileSync(join(dir, "levels.config"), "utf8"); } catch (e) { continue; }
+    for (const raw of txt.split(/\r?\n/)) {
+      const line = raw.replace(/^﻿/, "").trim();
+      const m = line.match(/^(LEVEL_[A-Z]+)\s*=\s*(.+)$/);
+      if (m) out[m[1]] = m[2];
+    }
+    break;
+  }
+  return out;
+}
+export function levelModels(level) {
+  if (!LEVELS.includes(level)) level = "min";
+  const name = "LEVEL_" + level.toUpperCase();
+  const raw = (process.env[name] || "").trim() || levelsFile()[name] || "";
+  let list = raw ? raw.split(",").map(x => x.trim()).filter(Boolean) : LEVEL_DEFAULTS[level].slice();
+  list = list.filter(m => ALLOWED_MODELS.includes(m) && m !== "openrouter/free" && !m.endsWith(":free"));
+  return list.length ? list : LEVEL_DEFAULTS[level].slice();
+}

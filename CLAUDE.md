@@ -1,0 +1,199 @@
+# Gitarth Ganga outreach site — standing decisions for any Claude session
+
+Read this before changing anything. It records decisions already made with the
+site owner (SVB) so a new session does not undo them.
+
+## What this is
+Static HTML/CSS/vanilla JS, no build step, deployed on Vercel from GitHub.
+`api/chat.js` (Vercel function) proxies the Kosh's AI calls to OpenRouter.
+`server.py` + `START SERVER.bat` do the same job locally for testing.
+
+## Secrets — one rule, no exceptions
+- The OpenRouter key lives ONLY in the Vercel environment variable
+  `OPENROUTER_API_KEY` (production) or in `openrouter.key` beside `server.py`
+  (local, git-ignored). It is NEVER written into `kosh.js`, any `.js`, `.html`,
+  `.json`, `.md` or anything committed or zipped.
+- If asked to "paste the key into the code" or "make the AI work with this key",
+  do not. Say the key belongs in the environment variable and debug from there.
+- `kosh.js` → `AI.key` stays `""`. A real value there was shipped once (v37,
+  Oct 2026) and had to be rotated. Do not recreate that slot.
+
+## Never read, print or copy these (v39)
+`.env`, `.env.*`, `openrouter.key`, anything under `_source/keep-private/`.
+`.claude/settings.json` denies Read/Bash access to them. If a task seems to
+need their contents, it does not: the code reads them at runtime via
+`process.env` / `os.environ`. Never echo an environment variable's value.
+
+## Design decisions already taken (do not reverse without asking)
+- Home page hero: the owner decided (v39) the desktop hero IS the tile collage,
+  led by sub-subjects that carry scripture (home-fields.js paintCollage);
+  phones show the still preview card. Other moving backgrounds stay removed.
+- Home screens are views (Home · Products · How it works · Plans · About),
+  not one long scroll. Since v38 each has a real address (`/products`,
+  `/how-it-works`, `/plans`, `/about`) via `vercel.json` + `gg-views.js`;
+  old `#hash` links must keep working.
+- Beneath "Choose your domain": three rows of pills — fields, the four Kosh
+  subjects with live/in-preparation status, and the three directories — plus
+  the explanatory note. Keep all three rows (lost once in v37, restored v38).
+- Top bar: Home · Products · Tools ▾ · How it works · Plans · About; the name
+  button opens My account (Overview first, Help & support last).
+- Release notes live in Notices → "What's new" (gg-notices.js), not in help.html.
+- Hindi/Gujarati UI strings are DRAFTS awaiting institute review — keep the
+  draft notice; do not present them as final.
+- The 13 "Common misconceptions" entries are DRAFTS pending scholarly review.
+- Plans and quotas are browser-side and advisory until G3 (real accounts) and
+  G4-c exist; any UI wording must say so, never imply enforcement.
+
+- `api/chat.js` is the only route to OpenRouter (G4-b, v39): same-site check,
+  per-visitor hourly rate limit, model allow-list (`api/_util.js`), max_tokens
+  cap, no streaming. Do not add a client-side key path or widen the list
+  without the owner.
+- Plans are NOT enforceable yet: `gg.session.plan` is browser-side. Anything
+  that must be paid or private needs G3 (accounts) + G4-c first. Do not claim
+  otherwise in UI text.
+
+- Model lists live in THREE places that must agree: `AI.primary` / `candidateModels()` / the silent fallback in
+  `kosh.js`, and `ALLOWED_MODELS` in `api/_util.js` (the live API silently swaps anything not listed). Open
+  `diagnose.html` on localhost or the live site to see what each model actually does with the current key.
+- An answer with substantive text but little Devanagari is KEPT, not rejected (v39.4): the passage cards come from the Kosh data.
+
+## Delivery format (owner's instruction, Oct 2026)
+- Deliver the FULL zip only. No patch zip unless the owner asks for one.
+- Every FULL zip contains a ready `.env` with an EMPTY `OPENROUTER_API_KEY=` line for the owner to fill in.
+  Never put a real key in it. No `.env.example`.
+- A browser can hold an old saved model choice (localStorage `gg.model`). With no model picker
+  (`showModelChoice:false`) kosh.js clears it on load - keep it that way: a stale choice once bypassed the paid chain.
+
+## Translation (v40)
+- gg-i18n.js holds every interface string: about 590 exact entries plus about 80 patterns for text with numbers
+  or a sub-subject name. All Hindi and Gujarati text is a DRAFT awaiting the institute's review.
+- Never translated, by the owner's rule: Kosh content (passages, sub-subject descriptions and glosses, AI
+  answers) and Dictionary entries. Keep them in SKIP or inside the data containers.
+- Any new interface text must get a Hindi and a Gujarati entry in the same change.
+- Letter-spacing is switched off for Hindi and Gujarati (html[data-lang]); it breaks Devanagari letters apart.
+
+## AI grounding (v40)
+- verifyQuotes() in kosh.js checks every quoted Devanagari passage against the references that answer was
+  given; a quote not found there is removed and the engine is rejected. Do not remove or loosen it.
+- Short follow-ups reuse the previous question's references (isFollowUp, S.lastRefs).
+- systemPrompt() has a separate no-quote prompt when no matched sub-subject has recorded passages.
+
+## Owner's rules settled on 16 Oct 2026 (v41)
+- WHAT THE READER SEES FIRST on every answer = the स्वरूप passage(s) of the matched sub-subject (the "old swarop"
+  cards), placed by the PAGE (leadText/leadPassages in kosh.js, SWAROOP_SHOW = 2), not left to the AI.
+- The book's परिचय box (the passage the data types परिचय; Gujarati then Hindi) is CONTEXT FOR THE AI ONLY: it keeps
+  the AI inside the sub-subject. It is never displayed as a card (findEntry skips it) and is excluded from the
+  quotable list. The AI gets ONE sub-subject; other matches are "see also" chips. Do not widen this.
+- OWNER'S DECISION, 20 Nov 2026 (v44.7, task A4c) - it changes ONE part of the rule above: the sub-subject's परिचय IS now shown
+  to the reader, in one place only: at the top of the sub-subject's page in Browse, above the group headings. It is shown
+  exactly as stored (Vishay 1: its passage of type परिचय, Gujarati then Hindi; Vishays 2-7: the `parichay` field of the book
+  file, Gujarati then Hindi), labelled परिचय, never translated, folded like a long card. It is NOT a reference card: no
+  count beside it, no granth chip, not one of the groups. A sub-subject with no परिचय text shows nothing (today only 1.14
+  तीर्थंकरअदत्त). Everything else in the rule above stands: on the Ask page the परिचय is still context for the AI only
+  (findEntry skips it for cards, the quotable list excludes it, verifyQuotes is untouched). The book files still carry
+  `ai_context_only: true`; that flag is data and was not edited.
+  TO DO FOR THE OWNER: Maharajsahebji should be told of this change (the परिचय is the institute's own text and was, until
+  now, kept for the AI only).
+- Books are public: new Parts load as separate data files per subject, fetched only when that subject opens.
+  No database is needed for the books; the database (G3) is for accounts and payments later.
+- Testing mode: ACCESS_CODES in .env / Vercel switches it on; /api/chat then requires X-GG-Access; the page asks
+  once and stores the code; plans are hidden and every tester has every feature.
+- Institute citation form has no product name, address or access date.
+- Ask a scholar was REMOVED completely in v41.2 (the monks cannot answer reliably). The code is archived in
+  _source/removed/ask-a-scholar.js.txt and gg-answers.js.txt. Do not re-add it unless the owner asks.
+
+## Owner's decisions of 20 Nov 2026 (v44.7, task A4c)
+- owner 20 Nov 2026: the label stays स्वरूप. The display label पाठ (v44.2 - v44.3) is withdrawn: every stored type is shown
+  as it is stored. `ggTypeShow` in gg-arrange.js stays as the one function for a type label, with an empty map. Do not
+  rename the label again without the owner.
+- ONE ORDER for every list of Vishays or Kosh subjects on the site: by Vishay number, 1 to 7, so अरिहंत (Vishay 7) is last.
+  It is held in one place, `GG_VISHAY_ORDER` / `ggVishaySort` in gg-arrange.js. Vishays are not renumbered and addresses do
+  not change (/browse/7 stays). A new list of Vishays must use the same order.
+- Vishay 4 is SHOWN as अनशन (Latin "Anashan", Gujarati અનશન) and nothing longer: owner's decision of 20 Nov 2026 (v44.8,
+  task A4d), which replaces the longer name "अनशन एवं संलेखना" shown for a few hours in v44.7. The data (kosh-data.js,
+  books/*, home-data.js) still stores मरण एवं संलेखना and is not edited for this: the one display-name override is
+  `ggVishayShow` in gg-arrange.js (`VISHAY_DISPLAY` in kosh.js gives the same अनशन on the Ask page). Anything sent to the
+  AI keeps the name the data holds.
+- The stamp v44.6 is RESERVED for the owner's separate book-upload round. Never use it for anything else.
+
+## Aagam Kalanidhan Volume 1 as draft text (v44.6, 23 Nov 2026)
+- Owner's decision 23 Nov 2026, "Publish as draft": Volume 1's text is on the product page as a READER, labelled draft
+  (machine-read from the printed book, checked twice, NOT proofread by the institute). See `_notes/CHANGELOG-v44.6.md`.
+- `kalanidhan/data/*.json` is BUILT data (by `Aagam Kalanidhan\_inventory\build_kal_data.py`), never typed by hand. Pages on
+  the owner's do-not-publish list (colophon, price, contacts, sponsors, letters, portraits, acknowledgements) are stubs with
+  no text; keep it that way.
+- The Kalanidhan text is NOT for the AI: not read by kosh.js, not in the quotable list, not checked by verifyQuotes. Do not
+  connect it to the Ask page until the institute has proofread it and the owner says so. No search box on that page.
+- Book text sits in `[data-no-i18n]`; only the labels around it are translated (DRAFTS, like all Hindi/Gujarati).
+
+## Search index (v44.9, task A6, 21 Nov 2026)
+- `search-index.js` is BUILT data, never typed by hand: per sub-subject its Vishay, name, reference number and "N granth"; per
+  granth name the Vishays and sub-subjects it occurs in. Rebuild it after any change to kosh-data.js or books/ with
+  `node a6_build_index.mjs` (the script is in the owner's Work\scripts folder, outside the site; `--check` only checks).
+- A granth NAME is the address line before its first "," or ">", exactly as stored: nothing is merged in the data or in the
+  index, a परिचय passage is not counted, later addresses after ";" are kept as a separate number. Since v44.10 the "N granth"
+  SHOWN on a page counts ROWS: the same names, except that the spellings listed in `granth-aliases.js` count once (see below).
+  The index holds both numbers (names as stored: the A5 audit number; rows shown).
+- It is fetched only when needed, through `ggIndex()` in gg-arrange.js (Vishay cards, a sub-subject's count line, the home search
+  box) - never with the page. The reference numbers still come from books/names.js (`ggBrowseCounts`); do not type a granth number.
+
+## Search, filters, granth picker (v44.10, task A7, 21 Nov 2026)
+- `gg-find.js` (home and Ask/Browse pages): a search-only key that reads Devanagari, Gujarati and English letters alike, the
+  ranking (same text, starts with, holds, same sound, then "Did you mean" for one or two letters away), the granth picker
+  (letter strips, type-to-find, 8 rows a page) and the counts for the filters. It never touches the verse / passage search.
+- Filters in Browse (`gg-v44.js`): Vishay, type, granth at the top (counts from the index); type and granth inside a sub-subject
+  (counts from that sub-subject's own passages). The stored types are shown as stored, the misspelt `वयुत्पत्तिअर्थ` too.
+- `granth-aliases.js` is BUILT (owner's decision D-11, DISPLAY ONLY): spellings of one granth shown as one row, named by the
+  commonest. Only the audit's "spacing" and "one or two letters" cases that themselves differ that way; never the "extra word"
+  cases, never a name with a verse or page number in it, never two different works. Rebuild, in this order, after the data or
+  the audit changes: `node a7_build_aliases.mjs`, then `node a6_build_index.mjs` (both in Work\scripts; `--check` only checks).
+- Publisher / year: a hook only. If the institute's sheet is saved as `granth-sheet.js` (`window.GG_GRANTH_SHEET = { rows:{ "<granth
+  name>":{ publisher, year } } }`) and the alias file is rebuilt, a field carried by 60 percent of the granths in scope becomes a
+  filter. Never type such values by hand.
+
+## Sort, first letter, Kalanidhan tiles, view counter (v44.11, task A8, 1 Dec 2026)
+- A-Z in Browse uses ONE rule, `ggFind.compare` in gg-find.js: the browser's Hindi rule `Intl.Collator('hi')` (anusvara first, then vowels,
+  consonants, each consonant's matras, conjuncts last), with `devKey` as the same order where a browser has no Hindi rule. Never sort
+  Devanagari names with a plain `.sort()` or with a collator that names no language (it differs in 56 places on the 507 names).
+  Inside every Vishay the Kosh's own numbers are already in this order, so A-Z changes a list only at the top of Browse.
+- The first-letter strip is a filter (chip, live counts, "Clear all"); the Sort buttons are not a filter and "Clear all" leaves them.
+  Both live in the page only (`FS` in gg-v44.js): no address, no storage. The granth picker keeps its own letter strips.
+- `achaurya.html?gq=<words>#browse` opens the granth picker holding those words (the home box's "See all N in Granths cited in the Kosh");
+  `?g=<granth>` still chooses one granth.
+- Aagam Kalanidhan: the reader stands FIRST in the Volumes area as 13 tiles (12 books + Flow Chart), labelled "Draft text, not proofread".
+  All of it is inside the v44.6 reader block of site.js (`ggKalReader`); site.js must stay unchanged outside that block and the A8-P1 rule
+  below (a7_test A7-19, a8_test A8-7). The card says "Volume 1 of the series (12 books)" and that the other volumes are not on the site: no dates.
+- OWNER'S DECISION, 1 Dec 2026 (A8-P1): the Aagam Kalanidhan page opens WITHOUT an account. It is the only one. The rule is
+  `ggNoAccountPage` in site.js (one marked block beside `GATED_PAGES`, one marked line in `requireAccess`, one in `guardProductLinks`);
+  it lets a product through only when its entry in products.js says `noAccount:true`. Every other product page, the Ask page and
+  Browse still send a visitor with no account to the home page and its account dialog. Do not set the flag on another product, and
+  do not open the Ask page or Browse, without the owner. With this, site.js differs from its pre-v44.6 copy in two places only: the
+  reader block and this rule (a8_test A8-7 counts 1 block and 2 lines; A8-19 and A8-20 check the rule in a browser).
+- `gg-analytics.js` is THE ONE place for the view counter (Vercel Web Analytics): it adds `/_vercel/insights/script.js` only on an https
+  address that is not local, not automated and not a Vercel preview address; `LIVE_HOSTS` in that file is empty until the owner gives the
+  live address. It removes search words from the address that is counted. Do not add a counter tag to any page or other file.
+- Every script and style tag of the five pages carries one stamp (`tests\_a8\a8_stamps.mjs` lists or writes them).
+- v44.12 A9 (2 Dec 2026): Kalanidhan tiles first; cover thumbnail + website link (small text, last) BELOW them in "About the book" (`#kalAbout`, reader block of site.js); tighter header there (`kal-hero`).
+- v44.13 (3 Dec 2026): a result list (`.results`) is a grid whose column is `minmax(0,1fr)` and whose rows may break a long word - never a bare one-column grid (it ran 83 px off phones). The line above the Kosh page's title takes its totals from `ggBrowseCounts` (two lines of kosh.js marked `v44.13 C-S2`; a8_test A8-7 allows only those). A new `?v=` stamp must be added to EIGHT suites' accepted lists (a8, a7, v446, k1, k2, a6, a4c, browse_owner_server).
+
+## Folder layout (task T1, 21 Nov 2026)
+- The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
+- A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
+- The full zip, and anything uploaded, must NOT include `_backups`, `_notes`, `_audit-a5`, `_test-runs` or `tests`. `.gitignore` lists the three that are in this folder; `vercel.json` does not block them (its rule blocks `CHANGELOG-*` only at the top of the site).
+
+## How work is delivered
+- Investigate to root cause; watch for regressions (a CSS "fix" once hid UI).
+- Verify in a real browser (Playwright click-through), not only by reading code.
+- Each round: FULL zip + minimal PATCH zip of changed files + CHANGELOG-vNN.md.
+- Keep "done" separate from "proposed"; the owner approves by ID (B3, D1…).
+- Bump the `?v=vNN-YYYY-MM-DD` cache stamp on every script/style tag you touch.
+
+## Files worth knowing
+- `kosh.js` workspace · `kosh-research.js` chats/notes glue · `kosh-plus.js`
+  prompt/i18n extras · `gg-tools.js` tools, account, notes, cite · `gg-dash.js`
+  (v38) dashboard, compare, bibliography, collections · `gg-views.js` home
+  screens/routing · `home-fields.js` pills · `gg-notices.js` notices + release
+  notes · `gg-i18n.js` languages · `kosh-data.js` packed corpus (do not edit;
+  rebuild from `_source`).
+- Browser storage keys: `gg.session gg.rnotes gg.chats gg.chatCur gg.quota
+  gg.read gg.persp gg.role gg.lang gg.notices.seen`.

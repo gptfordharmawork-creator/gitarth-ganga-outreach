@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kosh self-test · Gitarth Ganga</title>
+<style>
+  :root{--ink:#10334F;--blue:#276598;--mut:#59636E;--ok:#2e7d4f;--bad:#b5382f;--warn:#b57a1c;--line:#d7e2ec}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:#f6f9fc}
+  main{max-width:1060px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 4px} p.sub{margin:0 0 18px;color:var(--mut)}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  button{font:600 14px system-ui;border:0;border-radius:999px;padding:10px 20px;cursor:pointer;background:var(--blue);color:#fff}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)} button:disabled{opacity:.5;cursor:default}
+  table{border-collapse:collapse;width:100%;font-size:13.5px} th{background:var(--ink);color:#fff;text-align:left;padding:7px 8px}
+  td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top} tr:nth-child(even) td{background:#f7fafd}
+  .pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}.warn{color:var(--warn);font-weight:700}
+  code{background:#eef3f8;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .pre{white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Consolas,monospace;background:#0f2234;color:#d9e8f5;border-radius:8px;padding:12px;max-height:280px;overflow:auto}
+  small{color:var(--mut)} .grp td{background:#e8f0f7!important;font-weight:700;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kosh self-test</h1>
+  <p class="sub">Asks every model the Kosh can use one small question through <b>this site's own server route</b>, and says in plain words what each one did. Nothing here shows or stores your key.</p>
+
+  <div class="card" id="env"><b>Checking this site…</b></div>
+
+  <div class="card">
+    <div class="row">
+      <button id="run">Run the test</button>
+      <button class="ghost" id="copy" disabled>Copy report</button>
+      <small>About 12 small questions; takes up to a minute. Costs a few paise in total.</small>
+    </div>
+  </div>
+
+  <div class="card" id="out" style="display:none">
+    <table id="tbl"><thead><tr><th>Model</th><th>Result</th><th>Time</th><th>Finish</th><th>Chars</th><th>Devanagari</th><th>What it means</th></tr></thead><tbody></tbody></table>
+  </div>
+  <div class="card" id="sum" style="display:none"></div>
+  <div class="card" id="rep" style="display:none"><b>Report</b> <small>(safe to paste to anyone; contains no key)</small><div class="pre" id="repText"></div></div>
+</main>
+
+<script>
+(function(){
+var $ = function(id){ return document.getElementById(id); };
+var GROUPS = [
+  { g:'The Kosh\u2019s paid chain (tried first, billed to the key\u2019s credit)', m:[
+    'google/gemini-2.5-flash','openai/gpt-4.1-mini','anthropic/claude-haiku-4.5' ] },
+  { g:'Paid open-weight models (no request cap; a few paise per question)', m:[
+    'deepseek/deepseek-chat-v3-0324','deepseek/deepseek-chat-v3.2','minimax/minimax-m2','minimax/minimax-m2.5','qwen/qwen3-235b-a22b-2507' ] },
+  { g:'Free fallbacks (request-capped; used only if the paid ones fail)', m:[
+    'openrouter/free' ] }
+];
+var results = [], health = null, leak = null, version = '';
+var DEV = /[\u0900-\u097F\u0A80-\u0AFF]/g;
+
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+async function checkEnv(){
+  var lines = [];
+  try {
+    var r = await fetch('/api/health', { cache:'no-store' }); health = await r.json();
+    version = health.v || '';
+    lines.push(health.key
+      ? '<span class="pass">\u2713 The server has an AI key</span>' + (health.v ? ' (server v' + esc(health.v) + ')' : '')
+      : '<span class="fail">\u2717 The server has NO AI key</span> \u2014 ' + (health.v ? 'add <code>OPENROUTER_API_KEY</code> (local: <code>.env</code> beside server.py; live: Vercel environment variables) and restart / redeploy.'
+         : 'and this server is an OLDER copy (it reports no version). Close every black server window and start START SERVER.bat again.'));
+  } catch(e){ lines.push('<span class="fail">\u2717 /api/health did not answer</span> \u2014 the server is not running (local) or the API is not deployed (live).'); }
+  try {
+    var t = await (await fetch('/kosh.js?x=' + Date.now(), { cache:'no-store' })).text();
+    leak = /sk-or-v1-[A-Za-z0-9]{20,}/.test(t);
+    lines.push(leak ? '<span class="fail">\u2717 A real-looking key is written inside kosh.js on this site \u2014 anyone can read it. Revoke that key now and remove it from the file.</span>'
+                    : '<span class="pass">\u2713 kosh.js carries no key</span>');
+  } catch(e){}
+  try { if (localStorage.getItem('gg.model')) lines.push('<span class="warn">\u26A0 This browser has an old saved engine choice (gg.model = ' + esc(localStorage.getItem('gg.model')) + '). v39.6 clears it when the Kosh page opens.</span>'); } catch(e){}
+  try { if (localStorage.getItem('gg.orkey')) lines.push('<span class="warn">\u26A0 A key is stored in this browser (gg.orkey). It is used on localhost only; delete it in DevTools \u2192 Application \u2192 Local Storage if you want the server\u2019s key tested.</span>'); } catch(e){}
+  lines.push('<small>Address: ' + esc(location.origin) + '</small>');
+  $('env').innerHTML = lines.join('<br>');
+}
+
+async function one(model){
+  var t0 = performance.now(), ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 45000);
+  var r = { model:model, status:0, ms:0, finish:'', chars:0, dev:0, served:'', rtok:0, note:'', verdict:'' };
+  try {
+    var res = await fetch('/api/chat', { method:'POST', signal:ctrl.signal,
+      headers:{ 'Content-Type':'application/json', 'X-GG-Visitor':'self-test' },
+      body: JSON.stringify({ model:model, max_tokens:700, temperature:0.2, messages:[
+        { role:'system', content:'You are a scholar of Jain scripture. Answer in two short sentences of Hindi written in Devanagari script (at least 80 characters of Devanagari), then one sentence in English.' },
+        { role:'user', content:'\u0905\u0926\u0924\u094d\u0924\u093e\u0926\u093e\u0928 (adattadana) kya hai?' } ] }) });
+    r.status = res.status; var txt = await res.text(), d = null; try { d = JSON.parse(txt); } catch(e){}
+    r.ms = Math.round(performance.now() - t0);
+    if (d && d.error) r.note = (d.error.message || '').slice(0, 140);
+    if (d && d.choices && d.choices[0]){
+      var m = d.choices[0].message || {}, c = m.content;
+      if (Array.isArray(c)) c = c.map(function(p){ return (p && p.text) || ''; }).join('');
+      c = typeof c === 'string' ? c : '';
+      r.finish = d.choices[0].finish_reason || ''; r.chars = c.length; r.dev = (c.match(DEV) || []).length;
+      r.served = d.model || ''; r.rtok = (d.usage && d.usage.completion_tokens_details && d.usage.completion_tokens_details.reasoning_tokens) || 0;
+    }
+  } catch(e){ r.ms = Math.round(performance.now() - t0); r.status = e.name === 'AbortError' ? 'timeout' : 'network'; }
+  clearTimeout(timer);
+  // verdict
+  var s = r.status;
+  if (s === 'timeout') { r.verdict = ['fail','TIMEOUT','No answer in 45 s. The Kosh would give up on this one after 30 s and move to the next.']; }
+  else if (s === 'network') { r.verdict = ['fail','NO CONTACT','The page could not reach /api/chat at all (server not running, or blocked).']; }
+  else if (s === 401) r.verdict = ['fail','KEY REFUSED','OpenRouter says the key is wrong, revoked or incomplete.'];
+  else if (s === 402) r.verdict = ['fail','NO CREDIT','The key\u2019s account has no credit for this model. Add credit, or rely on the free ones.'];
+  else if (s === 403) r.verdict = ['fail','BLOCKED','Same-site check refused this request (live site only).'];
+  else if (s === 404) r.verdict = ['fail','NOT AVAILABLE','This model id does not exist on OpenRouter (retired or mistyped). ' + (r.note ? '\u201C' + r.note + '\u201D' : '')];
+  else if (s === 429) r.verdict = ['warn','RATE LIMITED','Too many requests (OpenRouter free cap, or this site\u2019s hourly limit).'];
+  else if (s >= 500) r.verdict = ['fail','PROVIDER ERROR','OpenRouter or the model\u2019s host failed. ' + (r.note ? '\u201C' + r.note + '\u201D' : '')];
+  else if (s === 200 && r.chars === 0) r.verdict = ['fail','EMPTY ANSWER', r.finish === 'length' ? 'The model used its whole token budget thinking and returned nothing. The Kosh now gives thinking models more room.' : 'The model returned no text.'];
+  else if (s === 200 && r.dev < 40) r.verdict = ['warn','ENGLISH ONLY','It answered, but with almost no Devanagari. Since v39.4 the Kosh keeps such an answer if no engine does better.'];
+  else if (s === 200) r.verdict = ['pass','WORKS','Answered with Devanagari quotation.'];
+  else r.verdict = ['fail','HTTP ' + s, r.note];
+  if (s === 200 && r.served && model !== 'openrouter/free' && r.served.replace(/:free$/,'') !== model.replace(/:free$/,'') && r.served.split('/')[0] !== model.split('/')[0]) {
+    r.verdict[2] += ' NOTE: the server answered with a DIFFERENT model (' + r.served + ') \u2014 the live API\u2019s allow-list replaced this one.';
+  }
+  return r;
+}
+
+function paint(){
+  var tb = $('tbl').querySelector('tbody'), h = '';
+  GROUPS.forEach(function(G){
+    h += '<tr class="grp"><td colspan="7">' + esc(G.g) + '</td></tr>';
+    G.m.forEach(function(m){
+      var r = results.filter(function(x){ return x.model === m; })[0];
+      if (!r){ h += '<tr><td><code>' + esc(m) + '</code></td><td colspan="6"><small>waiting\u2026</small></td></tr>'; return; }
+      h += '<tr><td><code>' + esc(m) + '</code></td><td class="' + r.verdict[0] + '">' + r.verdict[1] + '</td><td>' + (r.ms / 1000).toFixed(1) + ' s</td><td>' + esc(r.finish || '\u2014') +
+           '</td><td>' + r.chars + '</td><td>' + r.dev + '</td><td>' + esc(r.verdict[2]) + (r.rtok ? ' <small>(thinking tokens: ' + r.rtok + ')</small>' : '') + '</td></tr>';
+    });
+  });
+  tb.innerHTML = h;
+}
+
+function summarise(){
+  var by = function(g){ return results.filter(function(r){ return GROUPS[g].m.indexOf(r.model) > -1; }); };
+  var paidOK = by(0).filter(function(r){ return r.verdict[0] === 'pass' || r.verdict[1] === 'ENGLISH ONLY'; });
+  var all402 = by(0).length && by(0).every(function(r){ return r.status === 402; });
+  var all401 = results.length && results.every(function(r){ return r.status === 401; });
+  var none = results.every(function(r){ return r.status === 'network'; });
+  var msg;
+  if (none) msg = '<b class="fail">The page cannot reach the server.</b> Start the local server (START SERVER.bat) and keep its window open, then run this again.';
+  else if (all401) msg = '<b class="fail">The key is being refused by OpenRouter.</b> It is wrong, revoked or incomplete. Create a new key and put it in <code>.env</code> (local) or Vercel environment variables (live).';
+  else if (all402) msg = '<b class="fail">The key works but has no credit for the paid models.</b> Add credit in OpenRouter, or the Kosh will fall back to the free models (request-capped).';
+  else if (paidOK.length) msg = '<b class="pass">The Kosh\u2019s paid chain is working</b> (' + paidOK.map(function(r){ return r.model.split('/')[1]; }).join(', ') + '). If a question still fails on the real page, press F12 \u2192 Console and read the line starting <code>[Kosh] Every engine failed</code>; it lists each engine and why.';
+  else msg = '<b class="warn">None of the paid models answered usefully.</b> Look at the table: the \u201CWhat it means\u201D column says why for each. Send this report to whoever maintains the site.';
+  $('sum').style.display = 'block'; $('sum').innerHTML = msg;
+  var lines = ['Kosh self-test report', 'Address: ' + location.origin, 'Server version: ' + (version || 'not reported (older server)'),
+    'Server has key: ' + (health ? health.key : 'unknown'), 'Key written in kosh.js: ' + (leak === null ? 'unknown' : leak), ''];
+  results.forEach(function(r){ lines.push((r.model + '                                    ').slice(0, 38) + ' ' + r.verdict[1] + '  ' + (r.ms / 1000).toFixed(1) + 's  finish=' + (r.finish || '-') + '  chars=' + r.chars + '  dev=' + r.dev + (r.served && r.served !== r.model ? '  served=' + r.served : '') + (r.note ? '  note=' + r.note : '')); });
+  $('repText').textContent = lines.join('\n'); $('rep').style.display = 'block'; $('copy').disabled = false;
+}
+
+$('run').onclick = async function(){
+  this.disabled = true; this.textContent = 'Running\u2026'; results = []; $('out').style.display = 'block'; $('sum').style.display = 'none'; $('rep').style.display = 'none'; paint();
+  var all = []; GROUPS.forEach(function(G){ G.m.forEach(function(m){ all.push(m); }); });
+  var i = 0;
+  async function worker(){ while (i < all.length){ var m = all[i++]; var r = await one(m); results.push(r); paint(); } }
+  await Promise.all([worker(), worker(), worker()]);
+  summarise(); this.disabled = false; this.textContent = 'Run again';
+};
+$('copy').onclick = function(){ var t = $('repText').textContent; try { navigator.clipboard.writeText(t); this.textContent = 'Copied \u2713'; } catch(e){ var r = document.createRange(); r.selectNode($('repText')); getSelection().removeAllRanges(); getSelection().addRange(r); } };
+checkEnv();
+})();
+</script>
+</body>
+</html>

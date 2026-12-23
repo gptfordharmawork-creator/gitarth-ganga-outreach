@@ -1,0 +1,9 @@
+openrouter.key
+.env
+.env.*
+_source/keep-private/
+node_modules/
+__pycache__/
+_audit-a5/
+_backups/
+_notes/

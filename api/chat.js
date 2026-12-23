@@ -1,0 +1,87 @@
+import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList } from "./_util.js";
+
+const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
+
+export const config = { api: { bodyParser: false } };
+
+async function readBody(req, cap) {
+  const chunks = []; let n = 0;
+  for await (const chunk of req) { n += chunk.length; if (n > cap) throw new Error("too-large"); chunks.push(chunk); }
+  return Buffer.concat(chunks);
+}
+
+/* G4-b (v39): the server, not the page, decides what reaches OpenRouter.
+   - same-site only: other websites cannot spend the institute's credit
+   - a per-visitor, per-hour rate limit bounds the worst case (v43: also per answer level)
+   - v43 levels: the page sends only a level name (min / moderate / max) and the attempt number; the engine comes from
+     levelModels(level) (levels.config). A model id from the page is honoured only when ALLOW_MODEL_PICK=1 (test copy).
+   - a max_tokens cap: a tampered page cannot ask for an enormous answer
+   - streaming is off (the page does not use it; it would bypass the caps)
+   - on the live build the reply carries no engine name */
+export default async function handler(req, res) {
+  if (req.method !== "POST") { res.status(404).json({ error: { message: "not found" } }); return; }
+  if (!sameSite(req)) { res.status(403).json({ error: { message: "This endpoint serves gitarthganga.com only." } }); return; }
+  if (!accessOk(req)) { res.status(403).json({ error: { code: "access", message: "This copy of the Kosh is in testing; an access code is required." } }); return; }
+
+  let payload;
+  try { payload = JSON.parse((await readBody(req, MAX_BODY_BYTES)).toString("utf8")); }
+  catch (e) { res.status(e.message === "too-large" ? 413 : 400).json({ error: { message: e.message === "too-large" ? "Request too large" : "Bad request" } }); return; }
+
+  const route = payload.kind === "route";   /* v43 round 10: the routing call - always the Min engine, counted like a retry */
+  const level = route ? (payload.level === "moderate" ? "moderate" : "min") : (LEVELS.includes(payload.level) ? payload.level : "min");   /* v43 round 13: the second reading of a question runs at Moderate */
+  const attempt = Math.max(0, Math.min(3, Math.floor(+payload.attempt || 0)));
+  /* v43 round 9: the Beyond-the-Kosh call (kind: beyond) is allowed only where WIDER_KNOWLEDGE=1 (web search: WEB_SEARCH=1 as well);
+     it is counted like a retry, so it never uses up one of the hour's questions */
+  const beyond = payload.kind === "beyond";
+  if (beyond && setting("WIDER_KNOWLEDGE") !== 1) { res.status(403).json({ error: { code: "wider-off", message: "The wider-knowledge section is switched off on this server." } }); return; }
+  const web = beyond && payload.web === true;
+  if (web && setting("WEB_SEARCH") !== 1) { res.status(403).json({ error: { code: "web-off", message: "Web search is switched off on this server." } }); return; }
+  const rl = rateLimit(req, { level, attempt: (beyond || route) ? 1 : attempt });
+  res.setHeader("X-RateLimit-Remaining", String(rl.remaining));
+  res.setHeader("X-GG-Level", level);
+  if (!rl.ok) {
+    res.setHeader("Retry-After", String(Math.ceil((rl.reset - Date.now()) / 1000)));
+    res.status(429).json({ error: rl.scope === "level"
+      ? { code: "level-limit", level, message: "You have used this answer level's questions for this hour. Choose another level, or try again later." }
+      : { code: 429, message: "You have asked the Kosh many questions in the last hour. Please try again in a little while." } });
+    return;
+  }
+  const key = getKey();
+  if (!key) { res.status(500).json({ error: { message: "OPENROUTER_API_KEY is not set on the server" } }); return; }
+
+  const pickAllowed = setting("ALLOW_MODEL_PICK") === 1;
+  const list = levelModels(level);
+  const forced = pickAllowed && typeof payload.model === "string" && ALLOWED_MODELS.includes(payload.model) && payload.model !== "openrouter/free" && !payload.model.endsWith(":free");
+  const model = forced ? payload.model : list[Math.min(attempt, list.length - 1)];   /* never the free model */
+  const clean = {
+    model,
+    messages: Array.isArray(payload.messages) ? payload.messages.slice(-12).map(m => ({ role: ["system", "user", "assistant"].includes(m.role) ? m.role : "user", content: String(m.content || "").slice(0, 40000) })) : [],
+    max_tokens: Math.min(+payload.max_tokens || maxTokensCap(), maxTokensCap()),   /* v43 Batch 1B: MAX_TOKENS from env / limits.config / default */
+    temperature: typeof payload.temperature === "number" ? Math.max(0, Math.min(1, payload.temperature)) : 0.3,
+    stream: false
+  };
+  if (web) {
+    clean.plugins = [{ id: "web", max_results: 5 }];   /* OpenRouter web search; sources come back as message.annotations */
+    /* v43 round 11: the first pass is limited to the approved sites (books/sources.json) when the page asks for it (approved: true),
+       and every pass when SOURCES_FILE_ONLY=1 */
+    if (setting("SOURCES_FILE_ONLY") === 1 || payload.approved === true) { const sl = sourcesList(); if (sl.domains.length) clean.plugins[0].include_domains = sl.domains; }
+  }
+  if (!clean.messages.length) { res.status(400).json({ error: { message: "No messages" } }); return; }
+
+  try {
+    const upstream = await fetch(OR_CHAT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://gitarthganga.com", "X-Title": "Gitarth Ganga - Arya Yug Vishay Kosh" },
+      body: JSON.stringify(clean)
+    });
+    let data = await upstream.text();
+    if (!pickAllowed) {   /* visitors never see engine names */
+      try { const j = JSON.parse(data); delete j.model; delete j.provider; j.level = level; data = JSON.stringify(j); } catch (e) {}
+    }
+    res.status(upstream.status);
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.send(data);
+  } catch (e) {
+    res.status(502).json({ error: { message: String(e && e.message || e) } });
+  }
+}

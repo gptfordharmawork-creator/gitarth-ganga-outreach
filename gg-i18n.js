@@ -1,0 +1,1147 @@
+/* ===========================================================
+   GITARTH GANGA — LANGUAGE  (gg-i18n.js)
+   -----------------------------------------------------------
+   English · हिन्दी · ગુજરાતી for the interface: top bar, Tools,
+   My account, chat controls, buttons, headings, placeholders.
+
+   HOW IT WORKS
+   The pages stay written in English. This file swaps each piece
+   of interface text for its Hindi or Gujarati version, and swaps
+   it back for English — including text added later by scripts
+   (windows, toasts, chat buttons). It never touches:
+     · AI answers and scriptural passages
+     · anything a reader typed (notes, questions, forms)
+     · Devanagari already on the page
+
+   DRAFT STATUS — PLEASE READ
+   Every Hindi and Gujarati string below was drafted by Claude and
+   has NOT yet been reviewed by the institute. Jain technical terms
+   and all Gujarati wording in particular need a scholar's check
+   before launch. To correct a string, edit it here; nothing else
+   needs changing. To add one, copy a line: the English key must
+   match the text on the page exactly.
+   =========================================================== */
+(function(){
+var W = window, D = document;
+var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી' };
+var SHORT = { en:'EN', hi:'हि', gu:'ગુ' };
+
+/* ---------- the dictionary: English -> [Hindi, Gujarati] ---------- */
+var T = {
+  /* top bar and Tools */
+  'Home':['मुखपृष्ठ','મુખપૃષ્ઠ'], 'Products':['उत्पाद','ઉત્પાદનો'], 'Tools':['साधन','સાધનો'],
+  'How it works':['यह कैसे काम करता है','તે કેવી રીતે કામ કરે છે'], 'Plans':['योजनाएँ','યોજનાઓ'], 'About':['परिचय','પરિચય'],
+  'Begin research':['शोध आरंभ करें','સંશોધન શરૂ કરો'], 'Sign in / Register':['साइन इन / पंजीकरण','સાઇન ઇન / નોંધણી'],
+  'Research notes':['शोध टिप्पणियाँ','સંશોધન નોંધો'], 'Dictionary':['शब्दकोश','શબ્દકોશ'],
+  'Common misconceptions':['प्रचलित भ्रांतियाँ','પ્રચલિત ભ્રમણાઓ'], 'Teach & learn':['पढ़ाएँ और सीखें','ભણાવો અને શીખો'],
+  'Ask a scholar':['विद्वान से पूछें','વિદ્વાનને પૂછો'],
+
+  /* My account */
+  'My account':['मेरा खाता','મારું ખાતું'], 'Overview':['सारांश','સારાંશ'], 'Settings':['सेटिंग्स','સેટિંગ્સ'],
+  'My subscription':['मेरी सदस्यता','મારું સભ્યપદ'], 'Activity':['गतिविधि','પ્રવૃત્તિ'], 'Notices':['सूचनाएँ','સૂચનાઓ'],
+  'Contribute knowledge':['ज्ञान का योगदान दें','જ્ઞાનનું યોગદાન આપો'], 'Feedback':['प्रतिक्रिया','પ્રતિભાવ'],
+  'Rate the app':['ऐप को रेटिंग दें','એપને રેટિંગ આપો'], 'Share the app':['ऐप साझा करें','એપ શેર કરો'],
+  'Privacy policy':['गोपनीयता नीति','ગોપનીયતા નીતિ'], 'Help & support':['सहायता और समर्थन','સહાય અને સમર્થન'],
+  'Account details':['खाते का विवरण','ખાતાની વિગતો'], 'Language':['भाषा','ભાષા'], 'Appearance':['रूप','દેખાવ'],
+  'Chat history':['चैट इतिहास','ચેટ ઇતિહાસ'], 'Search history':['खोज इतिहास','શોધ ઇતિહાસ'],
+  'Name':['नाम','નામ'], 'Institution':['संस्थान','સંસ્થા'], 'Field of research':['शोध का क्षेत्र','સંશોધનનું ક્ષેત્ર'],
+  'Email':['ईमेल','ઈમેલ'], 'Save changes':['परिवर्तन सहेजें','ફેરફારો સાચવો'], 'Sign out':['साइन आउट','સાઇન આઉટ'],
+  'Log out':['लॉग आउट','લૉગ આઉટ'], 'Your data on this device':['इस डिवाइस पर आपका डेटा','આ ઉપકરણ પર તમારો ડેટા'],
+  'Delete my data from this device':['इस डिवाइस से मेरा डेटा हटाएँ','આ ઉપકરણ પરથી મારો ડેટા કાઢી નાખો'],
+  'Current plan':['वर्तमान योजना','હાલની યોજના'], 'Manage subscription':['सदस्यता प्रबंधित करें','સભ્યપદ સંભાળો'],
+  'Cancel plan':['योजना रद्द करें','યોજના રદ કરો'], 'Change plan':['योजना बदलें','યોજના બદલો'], 'Upgrade':['अपग्रेड करें','અપગ્રેડ કરો'],
+  'Delete chat':['चैट हटाएँ','ચેટ કાઢી નાખો'], 'Saving: On':['सहेजना: चालू','સાચવવું: ચાલુ'], 'Saving: Off':['सहेजना: बंद','સાચવવું: બંધ'],
+  'On':['चालू','ચાલુ'], 'Off':['बंद','બંધ'], 'conversations':['वार्तालाप','વાર્તાલાપ'], 'saved notes':['सहेजी टिप्पणियाँ','સાચવેલી નોંધો'],
+  'contributions':['योगदान','યોગદાન'], 'I use Gitarth Ganga as a':['मैं गीतार्थ गंगा का उपयोग करता/करती हूँ, एक','હું ગીતાર્થ ગંગાનો ઉપયોગ કરું છું, એક'],
+  'Submit for review':['समीक्षा हेतु भेजें','સમીક્ષા માટે મોકલો'], 'Send feedback':['प्रतिक्रिया भेजें','પ્રતિભાવ મોકલો'],
+  'Submit rating':['रेटिंग भेजें','રેટિંગ મોકલો'], 'Copy link':['लिंक कॉपी करें','લિંક કૉપિ કરો'],
+  'Read the help pages':['सहायता पृष्ठ पढ़ें','સહાય પૃષ્ઠો વાંચો'], 'See known issues':['ज्ञात समस्याएँ देखें','જાણીતી સમસ્યાઓ જુઓ'],
+  'Ask a scholar about a reading':['किसी पाठ के बारे में विद्वान से पूछें','કોઈ વાંચન વિશે વિદ્વાનને પૂછો'],
+  'Title':['शीर्षक','શીર્ષક'], 'Type':['प्रकार','પ્રકાર'], 'Year':['वर्ष','વર્ષ'], 'Author(s)':['लेखक','લેખક'],
+  'Abstract or summary':['सार','સાર'], 'Your feedback':['आपकी प्रतिक्रिया','તમારો પ્રતિભાવ'],
+  'Your submissions':['आपके भेजे गए कार्य','તમારાં મોકલેલાં કાર્યો'],
+
+  /* chat */
+  'Options':['विकल्प','વિકલ્પો'], 'Suggested':['सुझाव','સૂચનો'], 'Conversations':['वार्तालाप','વાર્તાલાપ'],
+  'Enlarge':['बड़ा करें','મોટું કરો'], 'Exit full screen':['पूर्ण स्क्रीन से बाहर','પૂર્ણ સ્ક્રીનમાંથી બહાર'],
+  'Save to research notes':['शोध टिप्पणियों में सहेजें','સંશોધન નોંધોમાં સાચવો'], 'Cite':['उद्धृत करें','ટાંકો'],
+  'More ▾':['और ▾','વધુ ▾'], 'Simplify':['सरल करें','સરળ કરો'], 'Regenerate':['फिर से बनाएँ','ફરી બનાવો'],
+  'Copy':['कॉपी करें','કૉપિ કરો'], 'Save':['सहेजें','સાચવો'], 'Ask':['पूछें','પૂછો'], 'Search':['खोजें','શોધો'],
+  'Open ▾':['खोलें ▾','ખોલો ▾'], 'Close ▴':['बंद करें ▴','બંધ કરો ▴'], 'Source':['स्रोत','સ્રોત'], 'Nearby':['आसपास','આસપાસ'],
+  'Follow-up questions ▾':['आगे के प्रश्न ▾','આગળના પ્રશ્નો ▾'], 'Follow up':['आगे पूछें','આગળ પૂછો'],
+  'Answer as':['उत्तर का रूप','જવાબનું સ્વરૂપ'], 'Draw only from':['केवल इनसे लें','ફક્ત આમાંથી લો'],
+  'Answer for':['किसके लिए उत्तर','કોના માટે જવાબ'], 'Written for a':['किसके लिए लिखा','કોના માટે લખાયેલું'],
+  'Short read':['संक्षिप्त','ટૂંકું'], 'Standard':['मानक','સામાન્ય'], 'Essay':['निबंध','નિબંધ'], 'Report':['रिपोर्ट','અહેવાલ'],
+  'All sources':['सभी स्रोत','બધા સ્રોત'], 'My field':['मेरा क्षेत्र','મારું ક્ષેત્ર'],
+  'Law':['कानून','કાયદો'], 'Criminology':['अपराधशास्त्र','ગુનાશાસ્ત્ર'], 'Psychology':['मनोविज्ञान','મનોવિજ્ઞાન'],
+  'Economics':['अर्थशास्त्र','અર્થશાસ્ત્ર'], 'Sociology':['समाजशास्त्र','સમાજશાસ્ત્ર'], 'Philosophy':['दर्शनशास्त्र','તત્ત્વજ્ઞાન'],
+  'Environment':['पर्यावरण','પર્યાવરણ'], 'Indology':['भारतविद्या','ભારતવિદ્યા'], 'General reader':['सामान्य पाठक','સામાન્ય વાચક'],
+  'Researcher':['शोधकर्ता','સંશોધક'], 'Teacher':['शिक्षक','શિક્ષક'], 'Student':['विद्यार्थी','વિદ્યાર્થી'],
+  'Suggested questions':['सुझाए गए प्रश्न','સૂચવેલા પ્રશ્નો'], '↻ Shuffle':['↻ बदलें','↻ બદલો'],
+  'Show options':['विकल्प दिखाएँ','વિકલ્પો બતાવો'], 'Hide options':['विकल्प छिपाएँ','વિકલ્પો છુપાવો'],
+  '+ New chat':['+ नई चैट','+ નવી ચેટ'], 'Try:':['आज़माएँ:','અજમાવો:'], 'just now':['अभी','હમણાં'],
+  'AI can make mistakes — cross-verify with the cited references, or':['AI गलती कर सकता है — उद्धृत संदर्भों से मिलान करें, या','AI ભૂલ કરી શકે છે — ટાંકેલા સંદર્ભો સાથે ચકાસો, અથવા'],
+  'consult a scholar':['विद्वान से परामर्श लें','વિદ્વાનની સલાહ લો'],
+  'Ask in the language of your own field…':['अपने क्षेत्र की भाषा में पूछें…','તમારા ક્ષેત્રની ભાષામાં પૂછો…'],
+
+  /* notes, windows, common buttons */
+  '← Back':['← वापस','← પાછા'], '← All products':['← सभी उत्पाद','← બધાં ઉત્પાદનો'], 'Close':['बंद करें','બંધ કરો'],
+  'Cancel':['रद्द करें','રદ કરો'], 'OK':['ठीक है','બરાબર'], 'Continue':['आगे बढ़ें','આગળ વધો'], 'View':['देखें','જુઓ'],
+  'Download ▾':['डाउनलोड ▾','ડાઉનલોડ ▾'], 'Delete paper':['पेपर हटाएँ','પેપર કાઢી નાખો'], '+ New paper':['+ नया पेपर','+ નવું પેપર'],
+  'Papers':['पेपर','પેપર્સ'], 'Quote':['अवतरण','અવતરણ'], 'Highlight':['हाइलाइट','હાઇલાઇટ'],
+  'Move this note →':['यह टिप्पणी ले जाएँ →','આ નોંધ ખસેડો →'], 'Delete this note':['यह टिप्पणी हटाएँ','આ નોંધ કાઢી નાખો'],
+  'Title of this paper':['इस पेपर का शीर्षक','આ પેપરનું શીર્ષક'], 'Cite this':['इसे उद्धृत करें','આ ટાંકો'],
+  'Coming up':['आगामी','આગામી'], 'Known issues':['ज्ञात समस्याएँ','જાણીતી સમસ્યાઓ'],
+  'Check earlier answers':['पिछले उत्तर देखें','અગાઉના જવાબો જુઓ'], 'Your question':['आपका प्रश्न','તમારો પ્રશ્ન'],
+  'This answers my question':['इससे मेरा उत्तर मिल गया','આનાથી મારો જવાબ મળી ગયો'],
+  'Starting points':['आरंभ-बिंदु','શરૂઆતના મુદ્દા'], 'Open the dictionary':['शब्दकोश खोलें','શબ્દકોશ ખોલો'],
+  'Ask the Kosh':['कोश से पूछें','કોશને પૂછો'], 'Ask the Kosh about this':['इसके बारे में कोश से पूछें','આ વિશે કોશને પૂછો'],
+  'Other products':['अन्य उत्पाद','અન્ય ઉત્પાદનો'], 'Search this product':['इस उत्पाद में खोजें','આ ઉત્પાદનમાં શોધો'],
+  'Open product →':['उत्पाद खोलें →','ઉત્પાદન ખોલો →'], 'See plans':['योजनाएँ देखें','યોજનાઓ જુઓ'], 'Not now':['अभी नहीं','હમણાં નહીં'],
+  'Copied ✓':['कॉपी हुआ ✓','કૉપિ થયું ✓'], 'Saved ✓':['सहेजा ✓','સાચવ્યું ✓'],
+  'Copied to clipboard':['क्लिपबोर्ड पर कॉपी हुआ','ક્લિપબોર્ડ પર કૉપિ થયું'],
+  'How will you use Gitarth Ganga?':['आप गीतार्थ गंगा का उपयोग कैसे करेंगे?','તમે ગીતાર્થ ગંગાનો ઉપયોગ કેવી રીતે કરશો?'],
+  'Your plan is active':['आपकी योजना सक्रिय है','તમારી યોજના સક્રિય છે'], 'Go to the products':['उत्पादों पर जाएँ','ઉત્પાદનો પર જાઓ'],
+  'Put it as you would to a teacher…':['जैसे किसी शिक्षक से पूछते, वैसे लिखें…','જેમ શિક્ષકને પૂછો તેમ લખો…'],
+
+  /* home page */
+  'A Scriptural Research Platform · Est. 1992':['शास्त्रीय शोध मंच · स्थापना 1992','શાસ્ત્રીય સંશોધન મંચ · સ્થાપના 1992'],
+  'Read the sources.':['स्रोत पढ़ें।','સ્રોત વાંચો.'], 'Trace the authors.':['रचयिताओं तक पहुँचें।','રચયિતાઓ સુધી પહોંચો.'],
+  'Search the whole corpus.':['पूरे ग्रंथ-संग्रह में खोजें।','સમગ્ર ગ્રંથ-સંગ્રહમાં શોધો.'],
+  'Gitarth Ganga places three decades of primary-text research — Āgamas, kṛtis, commentaries and subject encyclopaedias — before researchers of the Indian intellectual tradition, in India and abroad.':
+    ['गीतार्थ गंगा तीन दशकों का मूल-ग्रंथ शोध — आगम, कृतियाँ, टीकाएँ और विषय-कोश — भारत और विदेश में भारतीय बौद्धिक परंपरा के शोधकर्ताओं के सामने रखती है।',
+     'ગીતાર્થ ગંગા ત્રણ દાયકાનું મૂળ-ગ્રંથ સંશોધન — આગમો, કૃતિઓ, ટીકાઓ અને વિષય-કોશ — ભારત અને વિદેશમાં ભારતીય બૌદ્ધિક પરંપરાના સંશોધકો સમક્ષ મૂકે છે.'],
+  'References and growing':['संदर्भ, और बढ़ते हुए','સંદર્ભો, અને વધતા'], 'Sub-subjects under study':['अध्ययनाधीन उप-विषय','અભ્યાસ હેઠળના પેટા-વિષયો'],
+  'Authentic scriptural sources':['प्रामाणिक शास्त्रीय स्रोत','પ્રમાણભૂત શાસ્ત્રીય સ્રોતો'], 'Click here':['यहाँ क्लिक करें','અહીં ક્લિક કરો'],
+  'Choose your field':['अपना क्षेत्र चुनें','તમારું ક્ષેત્ર પસંદ કરો'], 'Choose your domain':['अपना विषय-क्षेत्र चुनें','તમારું વિષય-ક્ષેત્ર પસંદ કરો'],
+  'One Kosh. Every discipline it speaks to.':['एक कोश। हर विषय-क्षेत्र से संवाद।','એક કોશ. દરેક વિદ્યાશાખા સાથે સંવાદ.'],
+  'All products':['सभी उत्पाद','બધાં ઉત્પાદનો'], 'Instruments for reading the tradition':['परंपरा पढ़ने के उपकरण','પરંપરા વાંચવાનાં સાધનો'],
+  'From question to scripture in three moves.':['प्रश्न से शास्त्र तक, तीन चरणों में।','પ્રશ્નથી શાસ્ત્ર સુધી, ત્રણ પગલાંમાં.'],
+  'See it work':['काम करते देखें','કામ કરતું જુઓ'],
+  'One question, followed all the way to its citation.':['एक प्रश्न, उसके उद्धरण तक।','એક પ્રશ્ન, તેના ઉદ્ધરણ સુધી.'],
+  'The question':['प्रश्न','પ્રશ્ન'], 'The AI reading':['AI का पाठ','AIનું વાંચન'], 'The primary source':['मूल स्रोत','મૂળ સ્રોત'],
+  'The citation':['उद्धरण','ઉદ્ધરણ'], 'Put as a legal scholar would put it':['जैसे विधि-विद्वान पूछेंगे','જેમ કાયદા-વિદ્વાન પૂછે'],
+  'Passage first, then the explanation':['पहले पाठ, फिर व्याख्या','પહેલાં પાઠ, પછી સમજૂતી'],
+  'The granth, the gāthā, every other reference':['ग्रंथ, गाथा, हर अन्य संदर्भ','ગ્રંથ, ગાથા, દરેક અન્ય સંદર્ભ'],
+  'Stamped, in the style your journal asks for':['आपकी पत्रिका की शैली में, मुहरबंद','તમારી પત્રિકાની શૈલીમાં, મુદ્રાંકિત'],
+  'Step 1 · Ask':['चरण 1 · पूछें','પગલું 1 · પૂછો'], 'Step 2 · The reading':['चरण 2 · पाठ','પગલું 2 · વાંચન'],
+  'Step 3 · The source':['चरण 3 · स्रोत','પગલું 3 · સ્રોત'], 'Step 4 · Cite and keep':['चरण 4 · उद्धृत करें और सहेजें','પગલું 4 · ટાંકો અને સાચવો'],
+  'Try it on the Kosh':['कोश पर आज़माएँ','કોશ પર અજમાવો'],
+  'Access plans':['उपयोग योजनाएँ','ઉપયોગ યોજનાઓ'], 'Access Plans':['उपयोग योजनाएँ','ઉપયોગ યોજનાઓ'],
+  'Plans that cover running costs':['योजनाएँ जो केवल संचालन-खर्च चलाती हैं','યોજનાઓ જે માત્ર સંચાલન-ખર્ચ આવરે છે'],
+  'Start free':['निःशुल्क आरंभ करें','મફતમાં શરૂ કરો'], 'Subscribe':['सदस्यता लें','સભ્યપદ લો'], 'Choose a plan':['योजना चुनें','યોજના પસંદ કરો'],
+  'Why Gitarth Ganga':['गीतार्थ गंगा क्यों','ગીતાર્થ ગંગા શા માટે'],
+  'Three decades of research, opened to yours.':['तीन दशकों का शोध, आपके शोध के लिए खुला।','ત્રણ દાયકાનું સંશોધન, તમારા સંશોધન માટે ખુલ્લું.'],
+  'Why not a general chatbot and a stack of PDFs?':['सामान्य चैटबॉट और PDF का ढेर क्यों नहीं?','સામાન્ય ચેટબોટ અને PDFનો ઢગલો કેમ નહીં?'],
+  'Because the answer has to be checkable against the text.':['क्योंकि उत्तर को मूल पाठ से जाँचा जा सकना चाहिए।','કારણ કે જવાબ મૂળ પાઠ સાથે ચકાસી શકાય તેવો હોવો જોઈએ.'],
+  'Common questions':['सामान्य प्रश्न','સામાન્ય પ્રશ્નો'], 'A note on charges':['शुल्क पर एक टिप्पणी','શુલ્ક વિશે એક નોંધ'],
+  'Begin with one subject. Stay for the whole corpus.':['एक विषय से शुरू करें। पूरे संग्रह के लिए रुकें।','એક વિષયથી શરૂ કરો. સમગ્ર સંગ્રહ માટે રોકાઓ.'],
+  'Scripture first':['पहले शास्त्र','પહેલાં શાસ્ત્ર'], 'Check the source':['स्रोत जाँचें','સ્રોત તપાસો'],
+
+  /* footer */
+  'Platform':['मंच','મંચ'], 'Contact':['संपर्क','સંપર્ક'], 'About charges':['शुल्क के बारे में','શુલ્ક વિશે'],
+  'Hard copy requests':['मुद्रित प्रति अनुरोध','મુદ્રિત નકલ વિનંતી'], 'Partner access':['साझेदार पहुँच','ભાગીદાર પ્રવેશ'],
+  'Soft publications free · hard copy at printing cost':['डिजिटल प्रकाशन निःशुल्क · मुद्रित प्रति छपाई-लागत पर','ડિજિટલ પ્રકાશનો મફત · મુદ્રિત નકલ છપાઈ-ખર્ચે'],
+  'Help':['सहायता','સહાય'], 'Address':['पता','સરનામું'], 'Follow us':['हमें फ़ॉलो करें','અમને ફૉલો કરો'],
+  'Perpetuating the flow of ‘Samyag Jnan’ in masses & for generations to come.':
+    ['जन-जन में और आने वाली पीढ़ियों तक ‘सम्यग् ज्ञान’ का प्रवाह निरंतर रखना।','જન-જનમાં અને આવનારી પેઢીઓ સુધી ‘સમ્યગ્ જ્ઞાન’નો પ્રવાહ અવિરત રાખવો.'],
+  /* ---- v40: full interface pass (drafts for the institute's review; Kosh and Dictionary content are never translated) ---- */
+  "references in preparation":["संदर्भ तैयारी में", "સંદર્ભ તૈયારીમાં"],
+  "Is taking something without permission still theft if I mean to return it?":["क्या अनुमति के बिना कुछ लेना चोरी है, यदि मेरा उसे लौटाने का इरादा हो?", "શું પરવાનગી વગર કંઈક લેવું ચોરી છે, જો મારો તે પાછું આપવાનો ઇરાદો હોય?"],
+  "KOSH":["कोश", "કોશ"],
+  "The definition turns on the owner’s consent, not on the plan to return. The resolve to take (":["परिभाषा स्वामी की सहमति पर टिकी है, लौटाने की योजना पर नहीं। लेने का संकल्प (", "વ્યાખ્યા માલિકની સંમતિ પર આધારિત છે, પાછું આપવાની યોજના પર નહીં. લેવાનો સંકલ્પ ("],
+  ") already counts — a close parallel to":[") पहले से ही गिना जाता है — जिसकी निकट तुलना है", ") પહેલેથી જ ગણાય છે — જેની નજીકની સરખામણી છે"],
+  "Read the sources":["स्रोत पढ़ें", "સ્રોત વાંચો"],
+  "Trace the authors":["लेखकों तक पहुँचें", "લેખકો સુધી પહોંચો"],
+  "Search the whole corpus":["पूरा संग्रह खोजें", "આખો સંગ્રહ શોધો"],
+  "The same scriptural reference reads differently to a jurist, a criminologist and a philosopher. The Kosh is classified so each of them finds their way in.":["एक ही शास्त्रीय संदर्भ विधिवेत्ता, अपराधशास्त्री और दार्शनिक को अलग-अलग दिखता है। कोश का वर्गीकरण ऐसा है कि हर कोई अपना रास्ता पा सके।", "એક જ શાસ્ત્રીય સંદર્ભ કાયદાશાસ્ત્રી, ગુનાશાસ્ત્રી અને તત્ત્વચિંતકને જુદો દેખાય છે. કોશનું વર્ગીકરણ એવું છે કે દરેકને પોતાનો માર્ગ મળે."],
+  "Property rights":["संपत्ति अधिकार", "મિલકત અધિકારો"],
+  "Intellectual property":["बौद्धिक संपदा", "બૌદ્ધિક સંપદા"],
+  "Business ethics":["व्यावसायिक नैतिकता", "વ્યાવસાયિક નીતિશાસ્ત્ર"],
+  "Tax & compliance":["कर एवं अनुपालन", "કર અને અનુપાલન"],
+  "Social ethics":["सामाजिक नैतिकता", "સામાજિક નીતિશાસ્ત્ર"],
+  "Environmental law":["पर्यावरण कानून", "પર્યાવરણ કાયદો"],
+  "Show all ↓":["सभी दिखाएँ ↓", "બધું બતાવો ↓"],
+  "The first row is the Kosh’s own classification — choose a field and the Kosh answers from that angle. The second row is its seven subjects: a solid pill has its scriptural references in the database today; a dashed one is classified, with its references still being entered by the institute’s researchers. The last row opens the three directories that sit beside the Kosh.":["पहली पंक्ति कोश का अपना वर्गीकरण है — कोई क्षेत्र चुनें और कोश उसी दृष्टि से उत्तर देगा। दूसरी पंक्ति उसके सात विषय हैं: भरी हुई पट्टी का अर्थ है कि उसके शास्त्रीय संदर्भ आज डेटाबेस में हैं; बिंदुदार पट्टी वर्गीकृत है, पर उसके संदर्भ संस्थान के शोधकर्ता अभी दर्ज कर रहे हैं। अंतिम पंक्ति कोश के साथ की तीन निर्देशिकाएँ खोलती है।", "પ્રથમ હરોળ કોશનું પોતાનું વર્ગીકરણ છે — કોઈ ક્ષેત્ર પસંદ કરો અને કોશ એ દૃષ્ટિએ જવાબ આપશે. બીજી હરોળ તેના સાત વિષયો છે: ભરેલી પટ્ટીનો અર્થ છે કે તેના શાસ્ત્રીય સંદર્ભો આજે ડેટાબેઝમાં છે; ટપકાંવાળી પટ્ટી વર્ગીકૃત છે, પણ તેના સંદર્ભો સંસ્થાના સંશોધકો હજી દાખલ કરી રહ્યા છે. છેલ્લી હરોળ કોશની બાજુની ત્રણ નિર્દેશિકાઓ ખોલે છે."],
+  "Not sure where a topic lives? Search every product at once":["पता नहीं कोई विषय कहाँ है? सभी उत्पादों में एक साथ खोजें", "ખબર નથી કોઈ વિષય ક્યાં છે? બધાં ઉત્પાદનોમાં એકસાથે શોધો"],
+  "Read":["पढ़ें", "વાંચો"],
+  "The shloka, the granth, the page. Not a paraphrase.":["श्लोक, ग्रंथ, पृष्ठ। सारांश नहीं।", "શ્લોક, ગ્રંથ, પૃષ્ઠ. સારાંશ નહીં."],
+  "Every sub-subject opens onto the primary text — the verse or sūtra as it stands, the granth it comes from, and the kind of reference it is: etymology, definition, synonym, illustration. Search in Devanagari, Gujarati or English.":["हर उप-विषय मूल पाठ तक ले जाता है — श्लोक या सूत्र जैसा है वैसा, वह जिस ग्रंथ से है, और संदर्भ का प्रकार: व्युत्पत्ति, परिभाषा, पर्याय, दृष्टांत। देवनागरी, गुजराती या अंग्रेज़ी में खोजें।", "દરેક પેટા-વિષય મૂળ પાઠ સુધી લઈ જાય છે — શ્લોક કે સૂત્ર જેમ છે તેમ, તે જે ગ્રંથમાંથી છે તે, અને સંદર્ભનો પ્રકાર: વ્યુત્પત્તિ, વ્યાખ્યા, પર્યાય, દૃષ્ટાંત. દેવનાગરી, ગુજરાતી કે અંગ્રેજીમાં શોધો."],
+  "Legal & Moral":["विधि एवं नैतिकता", "કાયદો અને નીતિ"],
+  "Property law":["संपत्ति कानून", "મિલકત કાયદો"],
+  "Criminal science":["अपराध विज्ञान", "ગુના વિજ્ઞાન"],
+  "A research assistant that only knows the Kosh.":["एक शोध सहायक जो केवल कोश को जानता है।", "એક સંશોધન સહાયક જે ફક્ત કોશને જાણે છે."],
+  "Ask in the language of your own discipline. The Kosh finds the references that bear on the question, the model reads only those, and the answer quotes the scripture first — then draws the line to criminology, property law, ethics or wherever your work sits.":["अपने विषय की भाषा में पूछें। कोश प्रश्न से जुड़े संदर्भ खोजता है, मॉडल केवल उन्हीं को पढ़ता है, और उत्तर पहले शास्त्र उद्धृत करता है — फिर अपराधशास्त्र, संपत्ति कानून, नैतिकता या जहाँ भी आपका कार्य है, उससे जोड़ता है।", "તમારા વિષયની ભાષામાં પૂછો. કોશ પ્રશ્ન સાથે સંકળાયેલા સંદર્ભો શોધે છે, મોડલ ફક્ત તે જ વાંચે છે, અને જવાબ પહેલાં શાસ્ત્ર ટાંકે છે — પછી ગુનાશાસ્ત્ર, મિલકત કાયદો, નીતિશાસ્ત્ર કે જ્યાં તમારું કાર્ય છે તેની સાથે જોડે છે."],
+  "Where does the Kosh treat theft at the level of intention?":["कोश चोरी को इरादे के स्तर पर कहाँ देखता है?", "કોશ ચોરીને ઇરાદાના સ્તરે ક્યાં જુએ છે?"],
+  "For criminal science this is":["अपराध विज्ञान के लिए यह है", "ગુના વિજ્ઞાન માટે આ છે"],
+  "treated as culpable before any act.":["किसी भी कृत्य से पहले ही दोषपूर्ण माना गया।", "કોઈ પણ કૃત્ય પહેલાં જ દોષપાત્ર ગણાયું."],
+  "Each product answers one recurring need of scriptural research — locating a text, tracing its authors, or searching the sources on a single subject.":["हर उत्पाद शास्त्रीय शोध की एक बार-बार आने वाली ज़रूरत पूरी करता है — कोई पाठ ढूँढना, उसके लेखकों तक पहुँचना, या एक विषय पर स्रोत खोजना।", "દરેક ઉત્પાદન શાસ્ત્રીય સંશોધનની એક વારંવાર આવતી જરૂર પૂરી કરે છે — કોઈ પાઠ શોધવો, તેના લેખકો સુધી પહોંચવું, અથવા એક વિષય પર સ્રોતો શોધવા."],
+  "Every published edition of every Āgama — publisher, series, editor, year, size — in one place.":["हर आगम का हर प्रकाशित संस्करण — प्रकाशक, श्रृंखला, संपादक, वर्ष, आकार — एक ही स्थान पर।", "દરેક આગમની દરેક પ્રકાશિત આવૃત્તિ — પ્રકાશક, શ્રેણી, સંપાદક, વર્ષ, કદ — એક જ સ્થળે."],
+  "Directory · AI-assisted":["निर्देशिका · एआई-सहायित", "નિર્દેશિકા · એઆઈ-સહાયિત"],
+  "Trace any kṛti to its author — mūla, niryukti, cūrṇi, ṭīkā, bhāṣya, sajjhāya — across centuries and languages.":["किसी भी कृति को उसके लेखक तक खोजें — मूल, निर्युक्ति, चूर्णि, टीका, भाष्य, सज्झाय — सदियों और भाषाओं के पार।", "કોઈ પણ કૃતિને તેના લેખક સુધી શોધો — મૂળ, નિર્યુક્તિ, ચૂર્ણિ, ટીકા, ભાષ્ય, સજ્ઝાય — સદીઓ અને ભાષાઓ પાર."],
+  "One AI · every subject inside":["एक एआई · हर विषय भीतर", "એક એઆઈ · દરેક વિષય અંદર"],
+  "Free gives three questions a day. Tiny opens one product for a dollar. Individual opens everything. Nothing is charged until the gateway goes live — you complete with":["निःशुल्क योजना में दिन के तीन प्रश्न। टाइनी एक डॉलर में एक उत्पाद खोलती है। इंडिविजुअल सब कुछ खोलती है। भुगतान-व्यवस्था चालू होने तक कोई शुल्क नहीं लिया जाता — आप पूरा करते हैं", "મફત યોજનામાં દિવસના ત્રણ પ્રશ્નો. ટાઇની એક ડોલરમાં એક ઉત્પાદન ખોલે છે. ઇન્ડિવિજ્યુઅલ બધું ખોલે છે. ચુકવણી-વ્યવસ્થા ચાલુ થાય ત્યાં સુધી કોઈ શુલ્ક લેવાતો નથી — તમે પૂર્ણ કરો છો"],
+  "Jai Jinendra":["जय जिनेन्द्र", "જય જિનેન્દ્ર"],
+  "Ask in your own language":["अपनी भाषा में पूछें", "તમારી ભાષામાં પૂછો"],
+  "Put the question the way your discipline would put it — in English, Hindi or Gujarati. The Kosh finds the references that bear on it; the model reads only those.":["प्रश्न वैसे ही रखें जैसे आपका विषय रखता है — अंग्रेज़ी, हिंदी या गुजराती में। कोश उससे जुड़े संदर्भ खोजता है; मॉडल केवल उन्हीं को पढ़ता है।", "પ્રશ્ન એ રીતે મૂકો જે રીતે તમારો વિષય મૂકે — અંગ્રેજી, હિન્દી કે ગુજરાતીમાં. કોશ તેને લગતા સંદર્ભો શોધે છે; મોડલ ફક્ત તે જ વાંચે છે."],
+  "Read the source, then the reading":["पहले स्रोत, फिर व्याख्या पढ़ें", "પહેલાં સ્રોત, પછી વ્યાખ્યા વાંચો"],
+  "Every answer opens with the verse or sūtra itself and the granth it comes from, then a scholarly reading and the bridge to your field. Each citation opens the full set of references.":["हर उत्तर श्लोक या सूत्र और उसके ग्रंथ से आरंभ होता है, फिर विद्वत्तापूर्ण व्याख्या और आपके क्षेत्र से संबंध। हर उद्धरण संदर्भों का पूरा समूह खोलता है।", "દરેક જવાબ શ્લોક કે સૂત્ર અને તેના ગ્રંથથી શરૂ થાય છે, પછી વિદ્વત્તાપૂર્ણ વ્યાખ્યા અને તમારા ક્ષેત્ર સાથેનો સંબંધ. દરેક ઉદ્ધરણ સંદર્ભોનો આખો સમૂહ ખોલે છે."],
+  "Is taking something without permission still theft if I intend to return it?":["क्या अनुमति के बिना कुछ लेना चोरी है, यदि मैं उसे लौटाने का इरादा रखूँ?", "શું પરવાનગી વગર કંઈક લેવું ચોરી છે, જો હું તે પાછું આપવાનો ઇરાદો રાખું?"],
+  "Ask in English, Hindi or Gujarati, in the vocabulary of your own field. The Kosh does not answer from general knowledge: it first finds the sub-subjects and passages that bear on the question — here":["अंग्रेज़ी, हिंदी या गुजराती में, अपने क्षेत्र की शब्दावली में पूछें। कोश सामान्य ज्ञान से उत्तर नहीं देता: वह पहले प्रश्न से जुड़े उप-विषय और पाठ खोजता है — यहाँ", "અંગ્રેજી, હિન્દી કે ગુજરાતીમાં, તમારા ક્ષેત્રની શબ્દાવલીમાં પૂછો. કોશ સામાન્ય જ્ઞાનથી જવાબ આપતો નથી: તે પહેલાં પ્રશ્ન સાથે સંકળાયેલા પેટા-વિષયો અને પાઠ શોધે છે — અહીં"],
+  "The Kosh's definition turns on the owner's consent, not on the taker's plan to return: the removal of another's property is theft. Intention enters differently — the Kosh counts the resolve to take (":["कोश की परिभाषा स्वामी की सहमति पर टिकी है, लेने वाले की लौटाने की योजना पर नहीं: दूसरे की संपत्ति हटाना चोरी है। इरादा अलग ढंग से आता है — कोश लेने के संकल्प (", "કોશની વ્યાખ્યા માલિકની સંમતિ પર આધારિત છે, લેનારની પાછું આપવાની યોજના પર નહીં: બીજાની મિલકત લઈ લેવી ચોરી છે. ઇરાદો જુદી રીતે આવે છે — કોશ લેવાના સંકલ્પ ("],
+  ") as theft before any act, and the act without that resolve (":[") को किसी कृत्य से पहले ही चोरी मानता है, और उस संकल्प के बिना कृत्य (", ") ને કોઈ કૃત્ય પહેલાં જ ચોરી ગણે છે, અને તે સંકલ્પ વગરના કૃત્ય ("],
+  ") as theft in its outward form. Returning the thing changes the inward count, not the outward one — a distinction with an obvious parallel in":[") को बाहरी रूप में चोरी। वस्तु लौटाने से भीतर की गिनती बदलती है, बाहर की नहीं — इसकी स्पष्ट समानता है", ") ને બાહ્ય સ્વરૂપે ચોરી. વસ્તુ પાછી આપવાથી અંદરની ગણતરી બદલાય છે, બહારની નહીં — તેની સ્પષ્ટ સમાનતા છે"],
+  "and":["और", "અને"],
+  "Illustrative reading. The live Kosh generates its own from the references each time, and ends every answer with: AI can make mistakes — cross-verify with the cited references, or consult a scholar.":["उदाहरण के लिए व्याख्या। वास्तविक कोश हर बार संदर्भों से अपनी व्याख्या बनाता है, और हर उत्तर के अंत में लिखता है: एआई से भूल हो सकती है — उद्धृत संदर्भों से मिलान करें, या किसी विद्वान से परामर्श करें।", "ઉદાહરણરૂપ વ્યાખ્યા. વાસ્તવિક કોશ દર વખતે સંદર્ભોમાંથી પોતાની વ્યાખ્યા બનાવે છે, અને દરેક જવાબના અંતે લખે છે: એઆઈથી ભૂલ થઈ શકે — ટાંકેલા સંદર્ભો સાથે મેળવો, અથવા કોઈ વિદ્વાનની સલાહ લો."],
+  "Every quoted passage carries its granth address.":["हर उद्धृत पाठ के साथ उसके ग्रंथ का पता होता है।", "દરેક ટાંકેલા પાઠ સાથે તેના ગ્રંથનું સરનામું હોય છે."],
+  "opens the passage with its full address and, where the institute holds it, the page of the PDF;":["पाठ को उसके पूरे पते के साथ खोलता है और, जहाँ संस्थान के पास हो, PDF का पृष्ठ भी;", "પાઠને તેના પૂરા સરનામા સાથે ખોલે છે અને, જ્યાં સંસ્થા પાસે હોય, PDFનું પૃષ્ઠ પણ;"],
+  "— from":["— स्रोत:", "— સ્રોત:"],
+  "to":["तक", "સુધી"],
+  "Nothing in the reading is taken on the model's word: the researcher checks it against the passage in the same window.":["व्याख्या में कुछ भी मॉडल के कहने पर नहीं माना जाता: शोधकर्ता उसी खिड़की में पाठ से उसका मिलान करता है।", "વ્યાખ્યામાં કંઈ પણ મોડલના કહેવાથી માની લેવાતું નથી: સંશોધક એ જ બારીમાં પાઠ સાથે તેનું મેળવણું કરે છે."],
+  "gives this in the institute's form, APA, MLA or Chicago — for the Kosh entry and for the granth itself, since an AI reading is not a citable source.":["यह संस्थान के प्रारूप, APA, MLA या Chicago में देता है — कोश प्रविष्टि के लिए और स्वयं ग्रंथ के लिए भी, क्योंकि एआई की व्याख्या उद्धृत करने योग्य स्रोत नहीं है।", "આ સંસ્થાના સ્વરૂપ, APA, MLA કે Chicagoમાં આપે છે — કોશ પ્રવિષ્ટિ માટે અને ગ્રંથ માટે પણ, કારણ કે એઆઈની વ્યાખ્યા ટાંકી શકાય તેવો સ્રોત નથી."],
+  "keeps the passage with a stamp naming its product, sub-subject and granth, so that when the paper is exported — to Word, PDF or Markdown — a Sources list is built from the stamps automatically.":["पाठ को एक मुहर के साथ रखता है जो उसका उत्पाद, उप-विषय और ग्रंथ बताती है, ताकि शोधपत्र निर्यात करते समय — Word, PDF या Markdown में — मुहरों से स्रोत-सूची अपने-आप बन जाए।", "પાઠને એક મહોર સાથે રાખે છે જે તેનું ઉત્પાદન, પેટા-વિષય અને ગ્રંથ જણાવે છે, જેથી સંશોધનપત્ર નિકાસ કરતી વખતે — Word, PDF કે Markdownમાં — મહોરોમાંથી સ્રોત-સૂચિ આપમેળે બને."],
+  "How the Kosh is made":["कोश कैसे बनता है", "કોશ કેવી રીતે બને છે"],
+  "Five stages between a manuscript and an answer.":["पांडुलिपि और उत्तर के बीच पाँच चरण।", "હસ્તપ્રત અને જવાબ વચ્ચે પાંચ તબક્કા."],
+  "Every reference the Kosh returns has passed through the institute’s research process. This is why an answer here rests on checked text, not on a model’s memory.":["कोश जो भी संदर्भ देता है, वह संस्थान की शोध-प्रक्रिया से होकर आया है। इसीलिए यहाँ का उत्तर जाँचे गए पाठ पर टिका है, मॉडल की स्मृति पर नहीं।", "કોશ જે પણ સંદર્ભ આપે છે, તે સંસ્થાની સંશોધન-પ્રક્રિયામાંથી પસાર થયેલો છે. તેથી અહીંનો જવાબ ચકાસેલા પાઠ પર આધારિત છે, મોડલની સ્મૃતિ પર નહીં."],
+  "Collection":["संग्रह", "સંગ્રહ"],
+  "Digitisation":["डिजिटलीकरण", "ડિજિટલીકરણ"],
+  "Each text is scanned and entered — by OCR where the print allows it, by hand where it does not — so that every word can be searched and cited.":["हर पाठ स्कैन करके दर्ज किया जाता है — जहाँ छपाई अनुमति दे वहाँ OCR से, जहाँ नहीं वहाँ हाथ से — ताकि हर शब्द खोजा और उद्धृत किया जा सके।", "દરેક પાઠ સ્કેન કરીને દાખલ થાય છે — જ્યાં છાપકામ મંજૂરી આપે ત્યાં OCRથી, જ્યાં નહીં ત્યાં હાથથી — જેથી દરેક શબ્દ શોધી અને ટાંકી શકાય."],
+  "Proof-checking":["प्रूफ़-जाँच", "પ્રૂફ-ચકાસણી"],
+  "Entered text is read against the original word by word. A page with more than a handful of errors goes back for re-entry rather than correction.":["दर्ज पाठ को मूल से शब्द-दर-शब्द मिलाया जाता है। कुछ से अधिक त्रुटियों वाला पृष्ठ सुधार के बजाय दोबारा दर्ज करने के लिए लौटाया जाता है।", "દાખલ કરેલા પાઠને મૂળ સાથે શબ્દે-શબ્દ મેળવાય છે. થોડી કરતાં વધુ ભૂલોવાળું પૃષ્ઠ સુધારવાને બદલે ફરી દાખલ કરવા પાછું મોકલાય છે."],
+  "Coding":["कोडिंग", "કોડિંગ"],
+  "Classification & compilation":["वर्गीकरण एवं संकलन", "વર્ગીકરણ અને સંકલન"],
+  "Coded passages are gathered by subject and arranged by analytical style — definition, etymology, synonym, illustration — into the Vishay Kosh you read here.":["कोड किए गए पाठ विषयानुसार एकत्र होकर विश्लेषण-शैली के अनुसार सजाए जाते हैं — परिभाषा, व्युत्पत्ति, पर्याय, दृष्टांत — और यही विषय कोश बनता है जिसे आप यहाँ पढ़ते हैं।", "કોડ કરેલા પાઠ વિષય પ્રમાણે એકત્ર થઈને વિશ્લેષણ-શૈલી પ્રમાણે ગોઠવાય છે — વ્યાખ્યા, વ્યુત્પત્તિ, પર્યાય, દૃષ્ટાંત — અને એ જ વિષય કોશ બને છે જે તમે અહીં વાંચો છો."],
+  "Figures describe the institute’s research programme as published on gitarthganga.com and in its printed introductions; the institute confirms the current totals before each edition.":["आँकड़े संस्थान के शोध-कार्यक्रम का वर्णन करते हैं जैसा gitarthganga.com और उसकी मुद्रित भूमिकाओं में प्रकाशित है; हर संस्करण से पहले संस्थान वर्तमान योग की पुष्टि करता है।", "આંકડા સંસ્થાના સંશોધન-કાર્યક્રમનું વર્ણન કરે છે જેમ gitarthganga.com અને તેની મુદ્રિત પ્રસ્તાવનાઓમાં પ્રકાશિત છે; દરેક આવૃત્તિ પહેલાં સંસ્થા વર્તમાન સરવાળાની પુષ્ટિ કરે છે."],
+  "Broad Subject Analysis":["व्यापक विषय विश्लेषण", "વ્યાપક વિષય વિશ્લેષણ"],
+  "Products three onwards are drawn from the Arya Yug Vishay Kosh. Above them stands one broad subject analysis combining all of its products — a single synoptic view across every subject strand, for the researcher who works between disciplines.":["तीसरे उत्पाद से आगे के उत्पाद आर्य युग विषय कोश से लिए गए हैं। इनके ऊपर एक व्यापक विषय विश्लेषण है जो उसके सभी उत्पादों को जोड़ता है — हर विषय-धारा पर एक समग्र दृष्टि, उन शोधकर्ताओं के लिए जो विषयों के बीच काम करते हैं।", "ત્રીજા ઉત્પાદનથી આગળનાં ઉત્પાદનો આર્ય યુગ વિષય કોશમાંથી લેવાયાં છે. તેમની ઉપર એક વ્યાપક વિષય વિશ્લેષણ છે જે તેનાં બધાં ઉત્પાદનોને જોડે છે — દરેક વિષય-ધારા પર એક સમગ્ર દૃષ્ટિ, એ સંશોધકો માટે જે વિષયો વચ્ચે કામ કરે છે."],
+  "Many further products of this kind are under preparation. Search results serve the locating of references — useful for interdisciplinary research across philosophy, law, ethics and the history of ideas — and always point back to the primary text.":["इस प्रकार के कई और उत्पाद तैयार हो रहे हैं। खोज-परिणाम संदर्भ ढूँढने में सहायक हैं — दर्शन, कानून, नैतिकता और विचारों के इतिहास में अंतर्विषयी शोध के लिए उपयोगी — और सदा मूल पाठ की ओर ले जाते हैं।", "આ પ્રકારનાં ઘણાં વધુ ઉત્પાદનો તૈયાર થઈ રહ્યાં છે. શોધ-પરિણામો સંદર્ભ શોધવામાં સહાયક છે — તત્ત્વજ્ઞાન, કાયદો, નીતિશાસ્ત્ર અને વિચારોના ઇતિહાસમાં આંતરવિષયી સંશોધન માટે ઉપયોગી — અને હંમેશાં મૂળ પાઠ તરફ લઈ જાય છે."],
+  "Free":["निःशुल्क", "મફત"],
+  "always":["सदा", "હંમેશાં"],
+  "Three questions a day":["दिन के तीन प्रश्न", "દિવસના ત્રણ પ્રશ્નો"],
+  "Open-weight models":["ओपन-वेट मॉडल", "ઓપન-વેટ મોડલ"],
+  "One product":["एक उत्पाद", "એક ઉત્પાદન"],
+  "Tiny":["टाइनी", "ટાઇની"],
+  "One product of your choice":["आपकी पसंद का एक उत्पाद", "તમારી પસંદગીનું એક ઉત્પાદન"],
+  "AI with open-weight models":["ओपन-वेट मॉडल के साथ एआई", "ઓપન-વેટ મોડલ સાથે એઆઈ"],
+  "Scriptural references":["शास्त्रीय संदर्भ", "શાસ્ત્રીય સંદર્ભો"],
+  "Single researcher licence":["एक शोधकर्ता का लाइसेंस", "એક સંશોધકનું લાઇસન્સ"],
+  "Individual":["इंडिविजुअल", "ઇન્ડિવિજ્યુઅલ"],
+  "per month · per user":["प्रति माह · प्रति उपयोगकर्ता", "દર મહિને · દર વપરાશકર્તા"],
+  "All products, full Kosh access":["सभी उत्पाद, पूरा कोश", "બધાં ઉત્પાદનો, આખો કોશ"],
+  "AI with all models":["सभी मॉडलों के साथ एआई", "બધાં મોડલ સાથે એઆઈ"],
+  "Institutional":["संस्थागत", "સંસ્થાગત"],
+  "All products, all models":["सभी उत्पाद, सभी मॉडल", "બધાં ઉત્પાદનો, બધાં મોડલ"],
+  "Departmental and library access":["विभाग और पुस्तकालय के लिए", "વિભાગ અને પુસ્તકાલય માટે"],
+  "AI-assisted research at scale":["बड़े पैमाने पर एआई-सहायित शोध", "મોટા પાયે એઆઈ-સહાયિત સંશોધન"],
+  "Suited to universities and institutes":["विश्वविद्यालयों और संस्थानों के लिए उपयुक्त", "યુનિવર્સિટીઓ અને સંસ્થાઓ માટે યોગ્ય"],
+  "Partner":["सहयोगी", "સહયોગી"],
+  "By arrangement":["व्यवस्था के अनुसार", "વ્યવસ્થા મુજબ"],
+  "for collaborating institutions":["सहयोगी संस्थानों के लिए", "સહયોગી સંસ્થાઓ માટે"],
+  "Custom access and API integration":["विशेष पहुँच और API एकीकरण", "વિશેષ પહોંચ અને API સંકલન"],
+  "Joint research programmes":["संयुक्त शोध कार्यक्रम", "સંયુક્ત સંશોધન કાર્યક્રમો"],
+  "Corpus-level collaboration":["संग्रह-स्तर पर सहयोग", "સંગ્રહ-સ્તરે સહયોગ"],
+  "Indian cards, UPI and netbanking are billed in rupees; international cards in US dollars. Prices shown per month, exclusive of applicable taxes.":["भारतीय कार्ड, UPI और नेटबैंकिंग से रुपये में भुगतान; अंतरराष्ट्रीय कार्ड से अमेरिकी डॉलर में। कीमतें प्रति माह, लागू करों के अतिरिक्त।", "ભારતીય કાર્ડ, UPI અને નેટબેન્કિંગથી રૂપિયામાં ચુકવણી; આંતરરાષ્ટ્રીય કાર્ડથી અમેરિકન ડોલરમાં. કિંમતો દર મહિને, લાગુ કર સિવાય."],
+  "authentic scriptural sources":["प्रामाणिक शास्त्रीय स्रोत", "પ્રમાણિત શાસ્ત્રીય સ્રોતો"],
+  "granths cited in Achaurya alone":["केवल अचौर्य में उद्धृत ग्रंथ", "ફક્ત અચૌર્યમાં ટાંકેલા ગ્રંથો"],
+  "subjects across the Kosh":["कोश के सभी विषय", "કોશના બધા વિષયો"],
+  "profit — costs only, by charter":["लाभ नहीं — केवल लागत, संविधान के अनुसार", "નફો નહીં — ફક્ત ખર્ચ, બંધારણ મુજબ"],
+  "languages: Hindi, Gujarati, English":["भाषाएँ: हिंदी, गुजराती, अंग्रेज़ी", "ભાષાઓ: હિન્દી, ગુજરાતી, અંગ્રેજી"],
+  "A general AI assistant, with your own PDFs":["सामान्य एआई सहायक, आपकी अपनी PDF के साथ", "સામાન્ય એઆઈ સહાયક, તમારી પોતાની PDF સાથે"],
+  "Trained on the open web, where the Āgamas and their commentaries barely exist — it answers from what it remembers.":["खुले वेब पर प्रशिक्षित, जहाँ आगम और उनकी टीकाएँ लगभग नहीं हैं — वह स्मृति से उत्तर देता है।", "ખુલ્લા વેબ પર તાલીમ પામેલ, જ્યાં આગમો અને તેની ટીકાઓ લગભગ નથી — તે સ્મૃતિમાંથી જવાબ આપે છે."],
+  "Sources arrive as names, often plausible, sometimes invented; tracing a quotation to a granth and gāthā is left to you.":["स्रोत नामों के रूप में आते हैं, अक्सर विश्वसनीय लगते हैं, कभी-कभी गढ़े हुए; किसी उद्धरण को ग्रंथ और गाथा तक खोजना आप पर छोड़ा जाता है।", "સ્રોતો નામ રૂપે આવે છે, ઘણી વાર વિશ્વસનીય લાગે છે, ક્યારેક ઘડી કાઢેલા; કોઈ ઉદ્ધરણને ગ્રંથ અને ગાથા સુધી શોધવાનું તમારા પર છોડાય છે."],
+  "No classification: finding every passage on a theme means knowing in advance which texts to search.":["कोई वर्गीकरण नहीं: किसी विषय पर हर पाठ खोजने के लिए पहले से पता होना चाहिए कि कौन-से ग्रंथ खोजें।", "કોઈ વર્ગીકરણ નહીં: કોઈ વિષય પર દરેક પાઠ શોધવા માટે પહેલેથી ખબર હોવી જોઈએ કે કયા ગ્રંથો શોધવા."],
+  "On a sensitive point it will give the clean one-line verdict — the kind that reads badly out of context.":["संवेदनशील बिंदु पर वह एक-पंक्ति का सीधा निर्णय दे देता है — ऐसा जो संदर्भ से बाहर बुरा पढ़ा जाता है।", "સંવેદનશીલ મુદ્દા પર તે એક-લીટીનો સીધો ચુકાદો આપી દે છે — એવો જે સંદર્ભ બહાર ખરાબ વંચાય છે."],
+  "Reading, notes and citations live in three different places, and nobody is answerable for the answer.":["पढ़ना, टिप्पणियाँ और उद्धरण तीन अलग जगहों पर रहते हैं, और उत्तर के लिए कोई उत्तरदायी नहीं।", "વાંચન, નોંધો અને ઉદ્ધરણો ત્રણ જુદી જગ્યાએ રહે છે, અને જવાબ માટે કોઈ જવાબદાર નથી."],
+  "Every answer begins with the passage itself and the address it was taken from; every citation opens the full reference set.":["हर उत्तर स्वयं पाठ और उसके स्रोत-पते से शुरू होता है; हर उद्धरण संदर्भों का पूरा समूह खोलता है।", "દરેક જવાબ પાઠ પોતે અને તેના સ્રોત-સરનામાથી શરૂ થાય છે; દરેક ઉદ્ધરણ સંદર્ભોનો આખો સમૂહ ખોલે છે."],
+  "Where a question touches a point often misstated, the institute's own clarification is in the answer, qualified, never a slogan.":["जहाँ प्रश्न किसी अक्सर गलत कहे जाने वाले बिंदु को छूता है, वहाँ उत्तर में संस्थान का अपना स्पष्टीकरण होता है, सावधानी से, नारे की तरह नहीं।", "જ્યાં પ્રશ્ન કોઈ વારંવાર ખોટી રીતે કહેવાતા મુદ્દાને સ્પર્શે છે, ત્યાં જવાબમાં સંસ્થાનું પોતાનું સ્પષ્ટીકરણ હોય છે, સાવધાનીથી, સૂત્રની જેમ નહીં."],
+  "Passage, note and citation stay together, stamped with their source — and a scholar is one click away when the reading is in doubt.":["पाठ, टिप्पणी और उद्धरण साथ रहते हैं, अपने स्रोत की मुहर के साथ — और जब व्याख्या पर संदेह हो तो विद्वान एक क्लिक दूर है।", "પાઠ, નોંધ અને ઉદ્ધરણ સાથે રહે છે, તેમના સ્રોતની મહોર સાથે — અને જ્યારે વ્યાખ્યા પર શંકા હોય ત્યારે વિદ્વાન એક ક્લિક દૂર છે."],
+  "A general assistant reads well whatever you hand it. Gitarth Ganga exists for the step before that: knowing which text to open, and being able to show that it says what the answer claims.":["सामान्य सहायक जो भी दें उसे अच्छी तरह पढ़ता है। गीतार्थ गंगा उससे पहले के चरण के लिए है: कौन-सा पाठ खोलना है यह जानना, और यह दिखा पाना कि वह वही कहता है जो उत्तर दावा करता है।", "સામાન્ય સહાયક જે આપો તે સારી રીતે વાંચે છે. ગીતાર્થ ગંગા તેની પહેલાંના પગલા માટે છે: કયો પાઠ ખોલવો તે જાણવું, અને બતાવી શકવું કે તે એ જ કહે છે જે જવાબ દાવો કરે છે."],
+  "The institute":["संस्थान", "સંસ્થા"],
+  "Who stands behind the database.":["डेटाबेस के पीछे कौन है।", "ડેટાબેઝ પાછળ કોણ છે."],
+  "Founding":["स्थापना", "સ્થાપના"],
+  "Vision & mission":["दृष्टि एवं उद्देश्य", "દૃષ્ટિ અને ઉદ્દેશ"],
+  "To simplify, preserve and disseminate samyak jñāna through authentic scriptural research — so that the Jain Āgamic tradition can be studied in depth, in the reader’s own discipline and language, from checked primary text.":["प्रामाणिक शास्त्रीय शोध द्वारा सम्यक् ज्ञान को सरल बनाना, संरक्षित करना और फैलाना — ताकि जैन आगमिक परंपरा का गहन अध्ययन पाठक के अपने विषय और भाषा में, जाँचे गए मूल पाठ से हो सके।", "પ્રમાણિત શાસ્ત્રીય સંશોધન દ્વારા સમ્યક્ જ્ઞાનને સરળ બનાવવું, સાચવવું અને ફેલાવવું — જેથી જૈન આગમિક પરંપરાનો ઊંડો અભ્યાસ વાચકના પોતાના વિષય અને ભાષામાં, ચકાસેલા મૂળ પાઠમાંથી થઈ શકે."],
+  "The work":["कार्य", "કાર્ય"],
+  "Departments":["विभाग", "વિભાગો"],
+  "The research runs through dedicated departments — library, scanning, granth entry, proof-checking, coding, compilation, publication and IT — staffed by scholars and trained researchers.":["शोध समर्पित विभागों से चलता है — पुस्तकालय, स्कैनिंग, ग्रंथ-प्रविष्टि, प्रूफ़-जाँच, कोडिंग, संकलन, प्रकाशन और आईटी — जिनमें विद्वान और प्रशिक्षित शोधकर्ता हैं।", "સંશોધન સમર્પિત વિભાગોથી ચાલે છે — પુસ્તકાલય, સ્કેનિંગ, ગ્રંથ-પ્રવિષ્ટિ, પ્રૂફ-ચકાસણી, કોડિંગ, સંકલન, પ્રકાશન અને આઈટી — જેમાં વિદ્વાનો અને તાલીમ પામેલા સંશોધકો છે."],
+  "Recognition":["मान्यता", "માન્યતા"],
+  "Trustees":["न्यासी", "ટ્રસ્ટીઓ"],
+  "The institute is governed by a board of trustees. Their names and roles will be listed here once confirmed by the institute.":["संस्थान का संचालन न्यासी मंडल करता है। उनके नाम और भूमिकाएँ संस्थान की पुष्टि के बाद यहाँ दी जाएँगी।", "સંસ્થાનું સંચાલન ટ્રસ્ટી મંડળ કરે છે. તેમનાં નામ અને ભૂમિકાઓ સંસ્થાની પુષ્ટિ પછી અહીં આપવામાં આવશે."],
+  "Before you begin":["शुरू करने से पहले", "શરૂ કરતાં પહેલાં"],
+  "Who is this for?":["यह किसके लिए है?", "આ કોના માટે છે?"],
+  "Researchers in law, criminology, ethics, philosophy, economics and Indology who want the primary scriptural text — verse, sūtra and granth — rather than a paraphrase, with a reading that connects it to their own discipline.":["कानून, अपराधशास्त्र, नैतिकता, दर्शन, अर्थशास्त्र और भारतविद्या के शोधकर्ता, जिन्हें सारांश नहीं बल्कि मूल शास्त्रीय पाठ — श्लोक, सूत्र और ग्रंथ — चाहिए, अपने विषय से जोड़ने वाली व्याख्या के साथ।", "કાયદો, ગુનાશાસ્ત્ર, નીતિશાસ્ત્ર, તત્ત્વજ્ઞાન, અર્થશાસ્ત્ર અને ભારતવિદ્યાના સંશોધકો, જેમને સારાંશ નહીં પણ મૂળ શાસ્ત્રીય પાઠ — શ્લોક, સૂત્ર અને ગ્રંથ — જોઈએ છે, પોતાના વિષય સાથે જોડતી વ્યાખ્યા સાથે."],
+  "Where do the references come from?":["संदर्भ कहाँ से आते हैं?", "સંદર્ભો ક્યાંથી આવે છે?"],
+  "Does the AI make things up?":["क्या एआई अपनी ओर से बातें बनाता है?", "શું એઆઈ પોતાની રીતે વાતો બનાવે છે?"],
+  "It is given only the references the Kosh returns for your question and is instructed to quote them first and say plainly when the Kosh is silent. Every citation under an answer opens the underlying references so you can check it.":["उसे केवल वही संदर्भ दिए जाते हैं जो कोश आपके प्रश्न के लिए लौटाता है, और उसे निर्देश है कि पहले उन्हें उद्धृत करे और जहाँ कोश मौन हो वहाँ स्पष्ट कहे। उत्तर के नीचे हर उद्धरण मूल संदर्भ खोलता है ताकि आप जाँच सकें।", "તેને ફક્ત તે જ સંદર્ભો અપાય છે જે કોશ તમારા પ્રશ્ન માટે આપે છે, અને તેને સૂચના છે કે પહેલાં તે ટાંકે અને જ્યાં કોશ મૌન હોય ત્યાં સ્પષ્ટ કહે. જવાબની નીચે દરેક ઉદ્ધરણ મૂળ સંદર્ભ ખોલે છે જેથી તમે ચકાસી શકો."],
+  "What does it cost?":["इसकी लागत क्या है?", "આની કિંમત શું છે?"],
+  "Can I quote the Kosh in a paper?":["क्या मैं शोधपत्र में कोश को उद्धृत कर सकता हूँ?", "શું હું સંશોધનપત્રમાં કોશને ટાંકી શકું?"],
+  "Yes — cite":["हाँ — उद्धृत करें", "હા — ટાંકો"],
+  ". Write to":["। लिखें", ". લખો"],
+  "for anything longer than a quotation.":["उद्धरण से लंबी किसी भी चीज़ के लिए।", "ઉદ્ધરણથી લાંબી કોઈ પણ વસ્તુ માટે."],
+  "We don't charge for knowledge. We charge for what it costs to serve it.":["हम ज्ञान का शुल्क नहीं लेते। हम उसे पहुँचाने की लागत लेते हैं।", "અમે જ્ઞાનનો શુલ્ક લેતા નથી. અમે તેને પહોંચાડવાનો ખર્ચ લઈએ છીએ."],
+  "Whatever any of us knows, we know because of countless people who composed, preserved and taught it before us. So the publications stay free in soft version, and hard copies cost only what printing costs. What the subscription covers is the servers, infrastructure and AI models that keep this module running — Gitarth Ganga is a not-for-profit institution and recovers nothing beyond that.":["हममें से कोई जो भी जानता है, वह उन अनगिनत लोगों के कारण जानता है जिन्होंने हमसे पहले उसे रचा, सँभाला और पढ़ाया। इसलिए प्रकाशन सॉफ़्ट रूप में निःशुल्क रहते हैं, और मुद्रित प्रतियों का मूल्य केवल छपाई की लागत है। सदस्यता उन सर्वरों, ढाँचे और एआई मॉडलों की लागत है जो इस मॉड्यूल को चलाते हैं — गीतार्थ गंगा एक गैर-लाभकारी संस्थान है और इससे अधिक कुछ नहीं वसूलता।", "આપણામાંથી કોઈ જે કંઈ જાણે છે, તે એ અસંખ્ય લોકોને કારણે જાણે છે જેમણે આપણી પહેલાં તેને રચ્યું, સાચવ્યું અને શીખવ્યું. તેથી પ્રકાશનો સોફ્ટ સ્વરૂપે મફત રહે છે, અને મુદ્રિત નકલોની કિંમત ફક્ત છાપકામનો ખર્ચ છે. સભ્યપદ એ સર્વરો, માળખા અને એઆઈ મોડલોનો ખર્ચ છે જે આ મોડ્યુલ ચલાવે છે — ગીતાર્થ ગંગા બિન-નફાકારક સંસ્થા છે અને તેથી વધુ કંઈ વસૂલતી નથી."],
+  "Every plan opens the classified references of the Kosh. The larger plans open every product, every model, and the institute's continuing work.":["हर योजना कोश के वर्गीकृत संदर्भ खोलती है। बड़ी योजनाएँ हर उत्पाद, हर मॉडल और संस्थान का निरंतर कार्य खोलती हैं।", "દરેક યોજના કોશના વર્ગીકૃત સંદર્ભો ખોલે છે. મોટી યોજનાઓ દરેક ઉત્પાદન, દરેક મોડલ અને સંસ્થાનું સતત કાર્ય ખોલે છે."],
+  "Research the sources":["स्रोतों पर शोध करें", "સ્રોતો પર સંશોધન કરો"],
+  "Begin →":["शुरू करें →", "શરૂ કરો →"],
+  "Your account":["आपका खाता", "તમારું ખાતું"],
+  "One account, all products of your plan.":["एक खाता, आपकी योजना के सभी उत्पाद।", "એક ખાતું, તમારી યોજનાનાં બધાં ઉત્પાદનો."],
+  "Create account":["खाता बनाएँ", "ખાતું બનાવો"],
+  "I have an account":["मेरा खाता है", "મારું ખાતું છે"],
+  "Password":["पासवर्ड", "પાસવર્ડ"],
+  "at least six characters":["कम से कम छह अक्षर", "ઓછામાં ઓછા છ અક્ષર"],
+  "Plan":["योजना", "યોજના"],
+  "Create account & continue":["खाता बनाएँ और आगे बढ़ें", "ખાતું બનાવો અને આગળ વધો"],
+  "Already registered?":["पहले से पंजीकृत?", "પહેલેથી નોંધાયેલા છો?"],
+  "Sign in instead":["इसके बजाय साइन इन करें", "તેના બદલે સાઇન ઇન કરો"],
+  "New to Gitarth Ganga?":["गीतार्थ गंगा में नए हैं?", "ગીતાર્થ ગંગામાં નવા છો?"],
+  "Create an account":["खाता बनाएँ", "ખાતું બનાવો"],
+  "Accounts are held on this device until the payment gateway goes live.":["भुगतान-व्यवस्था चालू होने तक खाते इसी डिवाइस पर रखे जाते हैं।", "ચુકવણી-વ્યવસ્થા ચાલુ થાય ત્યાં સુધી ખાતાં આ જ ઉપકરણ પર રખાય છે."],
+  "Complete subscription":["सदस्यता पूरी करें", "સભ્યપદ પૂર્ણ કરો"],
+  "Secure checkout · Gitarth Ganga":["सुरक्षित भुगतान · गीतार्थ गंगा", "સુરક્ષિત ચુકવણી · ગીતાર્થ ગંગા"],
+  "Pay in ₹ INR":["₹ INR में भुगतान करें", "₹ INRમાં ચુકવણી કરો"],
+  "Pay in $ USD":["$ USD में भुगतान करें", "$ USDમાં ચુકવણી કરો"],
+  "Email for receipt":["रसीद के लिए ईमेल", "રસીદ માટે ઇમેઇલ"],
+  "Pay with":["भुगतान का माध्यम", "ચુકવણીનું માધ્યમ"],
+  "Nothing is charged in this trial flow. Write":["इस परीक्षण प्रक्रिया में कोई शुल्क नहीं लिया जाता। लिखें", "આ પરીક્ષણ પ્રક્રિયામાં કોઈ શુલ્ક લેવાતો નથી. લખો"],
+  "to complete.":["पूरा करने के लिए।", "પૂર્ણ કરવા માટે."],
+  "Complete":["पूरा करें", "પૂર્ણ કરો"],
+  "Indicative payment flow. The live gateway will use Razorpay, configured as on the Gitarth Ganga website. Rupee and dollar amounts are billed separately; the rupee figure is not a live conversion.":["सांकेतिक भुगतान प्रक्रिया। वास्तविक व्यवस्था Razorpay का उपयोग करेगी, गीतार्थ गंगा वेबसाइट की तरह। रुपये और डॉलर की राशि अलग-अलग ली जाती है; रुपये का आँकड़ा तत्काल रूपांतरण नहीं है।", "સાંકેતિક ચુકવણી પ્રક્રિયા. વાસ્તવિક વ્યવસ્થા Razorpayનો ઉપયોગ કરશે, ગીતાર્થ ગંગા વેબસાઇટની જેમ. રૂપિયા અને ડોલરની રકમ અલગ લેવાય છે; રૂપિયાનો આંકડો તાત્કાલિક રૂપાંતર નથી."],
+  "Create your account":["अपना खाता बनाएँ", "તમારું ખાતું બનાવો"],
+  "One account for every product of your plan.":["आपकी योजना के हर उत्पाद के लिए एक खाता।", "તમારી યોજનાના દરેક ઉત્પાદન માટે એક ખાતું."],
+  "optional":["वैकल्पिक", "વૈકલ્પિક"],
+  "Your work":["आपका कार्य", "તમારું કાર્ય"],
+  "Site":["साइट", "સાઇટ"],
+  "Guide · choose your field":["मार्गदर्शिका · अपना क्षेत्र चुनें", "માર્ગદર્શિકા · તમારું ક્ષેત્ર પસંદ કરો"],
+  "Passages and answers you save collect here, each stamped with the sub-subject and granth it came from. Write around them, then take the paper with you.":["आप जो पाठ और उत्तर सहेजते हैं वे यहाँ एकत्र होते हैं, हर एक पर उसके उप-विषय और ग्रंथ की मुहर के साथ। उनके आसपास लिखें, फिर शोधपत्र अपने साथ ले जाएँ।", "તમે જે પાઠ અને જવાબો સાચવો છો તે અહીં એકત્ર થાય છે, દરેક પર તેના પેટા-વિષય અને ગ્રંથની મહોર સાથે. તેની આસપાસ લખો, પછી સંશોધનપત્ર તમારી સાથે લઈ જાઓ."],
+  "Downloads as PDF, Word or PowerPoint carry the Gitarth Ganga mark on every page and a Sources list built from the stamps.":["PDF, Word या PowerPoint डाउनलोड में हर पृष्ठ पर गीतार्थ गंगा का चिह्न और मुहरों से बनी स्रोत-सूची होती है।", "PDF, Word કે PowerPoint ડાઉનલોડમાં દરેક પૃષ્ઠ પર ગીતાર્થ ગંગાનું ચિહ્ન અને મહોરોમાંથી બનેલી સ્રોત-સૂચિ હોય છે."],
+  "Copy a citation in the style your journal asks for. The institute’s own form is the first.":["अपनी पत्रिका की माँगी शैली में उद्धरण कॉपी करें। संस्थान का अपना प्रारूप पहला है।", "તમારા સામયિકે માગેલી શૈલીમાં ઉદ્ધરણ કૉપિ કરો. સંસ્થાનું પોતાનું સ્વરૂપ પહેલું છે."],
+  "Terms of Jain scriptural study — the institute’s glossary together with every term the Kosh records, with its etymology and synonyms where the granths give them.":["जैन शास्त्रीय अध्ययन के शब्द — संस्थान की शब्दावली और कोश में दर्ज हर शब्द, जहाँ ग्रंथ देते हैं वहाँ व्युत्पत्ति और पर्यायों सहित।", "જૈન શાસ્ત્રીય અભ્યાસના શબ્દો — સંસ્થાની શબ્દાવલી અને કોશમાં નોંધાયેલો દરેક શબ્દ, જ્યાં ગ્રંથો આપે ત્યાં વ્યુત્પત્તિ અને પર્યાયો સાથે."],
+  "Where the Kosh is silent, or an answer needs a human reading, put the question to the institute’s scholars. They reply by email.":["जहाँ कोश मौन है, या उत्तर को मानवीय व्याख्या चाहिए, वहाँ प्रश्न संस्थान के विद्वानों से पूछें। वे ईमेल से उत्तर देते हैं।", "જ્યાં કોશ મૌન છે, અથવા જવાબને માનવીય વ્યાખ્યા જોઈએ, ત્યાં પ્રશ્ન સંસ્થાના વિદ્વાનોને પૂછો. તેઓ ઇમેઇલથી જવાબ આપે છે."],
+  "Email for the reply":["उत्तर के लिए ईमेल", "જવાબ માટે ઇમેઇલ"],
+  "Context":["संदर्भ", "સંદર્ભ"],
+  "optional — the answer you are asking about, the paper it is for":["वैकल्पिक — जिस उत्तर के बारे में पूछ रहे हैं, जिस शोधपत्र के लिए है", "વૈકલ્પિક — જે જવાબ વિશે પૂછો છો, જે સંશોધનપત્ર માટે છે"],
+  "Send to the institute":["संस्थान को भेजें", "સંસ્થાને મોકલો"],
+  "Opens your mail app with the question prefilled; a copy is also kept on this device.":["प्रश्न भरा हुआ आपका मेल ऐप खुलता है; एक प्रति इस डिवाइस पर भी रखी जाती है।", "પ્રશ્ન ભરેલી તમારી મેલ એપ ખૂલે છે; એક નકલ આ ઉપકરણ પર પણ રખાય છે."],
+  "For university courses in Jain studies. Choose who the answers are written for; the Kosh keeps quoting the scripture first, and shapes the reading around it.":["जैन अध्ययन के विश्वविद्यालयी पाठ्यक्रमों के लिए। चुनें कि उत्तर किसके लिए लिखे जाएँ; कोश शास्त्र को पहले उद्धृत करता रहता है, और व्याख्या को उसके अनुसार ढालता है।", "જૈન અભ્યાસના યુનિવર્સિટી અભ્યાસક્રમો માટે. પસંદ કરો કે જવાબો કોના માટે લખાય; કોશ શાસ્ત્રને પહેલાં ટાંકતો રહે છે, અને વ્યાખ્યા તે મુજબ ઘડે છે."],
+  "Save a reading list of every sub-subject to research notes":["हर उप-विषय की पठन-सूची शोध टिप्पणियों में सहेजें", "દરેક પેટા-વિષયની વાંચન-સૂચિ સંશોધન નોંધોમાં સાચવો"],
+  "For departmental access — twenty-five seats, library use — see the Institutional plan, or write to":["विभागीय पहुँच के लिए — पच्चीस स्थान, पुस्तकालय उपयोग — संस्थागत योजना देखें, या लिखें", "વિભાગીય પહોંચ માટે — પચીસ સ્થાન, પુસ્તકાલય ઉપયોગ — સંસ્થાગત યોજના જુઓ, અથવા લખો"],
+  "What the institute is preparing, and anything on the site that is not yet working as it should.":["संस्थान क्या तैयार कर रहा है, और साइट पर जो कुछ अभी ठीक से काम नहीं कर रहा।", "સંસ્થા શું તૈયાર કરી રહી છે, અને સાઇટ પર જે કંઈ હજી બરાબર કામ નથી કરતું."],
+  "What’s new on the site":["साइट पर नया क्या है", "સાઇટ પર નવું શું છે"],
+  "First we look for an answer the institute’s scholars have already given. If none settles it, your question goes to a scholar.":["पहले हम ऐसा उत्तर खोजते हैं जो संस्थान के विद्वान पहले दे चुके हों। यदि उससे बात न बने, तो आपका प्रश्न किसी विद्वान के पास जाता है।", "પહેલાં અમે એવો જવાબ શોધીએ છીએ જે સંસ્થાના વિદ્વાનો પહેલાં આપી ચૂક્યા હોય. જો તેનાથી વાત ન બને, તો તમારો પ્રશ્ન કોઈ વિદ્વાન પાસે જાય છે."],
+  "The Kosh shapes its answers for you. You can change this any time in My account.":["कोश अपने उत्तर आपके अनुसार ढालता है। आप इसे कभी भी मेरा खाता में बदल सकते हैं।", "કોશ પોતાના જવાબો તમારા મુજબ ઘડે છે. તમે આ ક્યારેય પણ મારું ખાતુંમાં બદલી શકો છો."],
+  "Passages first, a scholarly reading, the bridge to your field.":["पहले पाठ, फिर विद्वत्तापूर्ण व्याख्या, फिर आपके क्षेत्र से संबंध।", "પહેલાં પાઠ, પછી વિદ્વત્તાપૂર્ણ વ્યાખ્યા, પછી તમારા ક્ષેત્ર સાથેનો સંબંધ."],
+  "Answers end with discussion questions and an assignment.":["उत्तर चर्चा-प्रश्नों और एक गृहकार्य के साथ समाप्त होते हैं।", "જવાબો ચર્ચા-પ્રશ્નો અને એક ગૃહકાર્ય સાથે પૂરા થાય છે."],
+  "Plain English, every term explained, a one-line summary.":["सरल अंग्रेज़ी, हर शब्द समझाया हुआ, एक-पंक्ति सारांश।", "સરળ અંગ્રેજી, દરેક શબ્દ સમજાવેલો, એક-લીટીનો સારાંશ."],
+  "Collections":["संग्रह", "સંગ્રહો"],
+  "Compare sub-subjects":["उप-विषयों की तुलना", "પેટા-વિષયોની તુલના"],
+  "Bibliography":["ग्रंथसूची", "ગ્રંથસૂચિ"],
+  "Gitarth Ganga home":["गीतार्थ गंगा मुखपृष्ठ", "ગીતાર્થ ગંગા મુખપૃષ્ઠ"],
+  "Menu":["मेनू", "મેનુ"],
+  "Fields of research":["शोध के क्षेत्र", "સંશોધનનાં ક્ષેત્રો"],
+  "Achaurya":["अचौर्य", "અચૌર્ય"],
+  "Paap Sthanak":["पापस्थानक", "પાપસ્થાનક"],
+  "Adharah Hazar Rath":["अढारह हजार रथ", "અઢાર હજાર રથ"],
+  "A subject, a text, an author… (English or Devanagari)":["कोई विषय, पाठ, लेखक… (अंग्रेज़ी या देवनागरी)", "કોઈ વિષય, પાઠ, લેખક… (અંગ્રેજી કે દેવનાગરી)"],
+  "Search all products":["सभी उत्पादों में खोजें", "બધાં ઉત્પાદનોમાં શોધો"],
+  "Previous":["पिछला", "પાછલું"],
+  "Next":["अगला", "આગલું"],
+  "Products, scroll sideways":["उत्पाद, बगल में स्क्रॉल करें", "ઉત્પાદનો, બાજુમાં સ્ક્રોલ કરો"],
+  "Currency":["मुद्रा", "ચલણ"],
+  "Your name":["आपका नाम", "તમારું નામ"],
+  "Billing currency":["बिलिंग मुद्रा", "બિલિંગ ચલણ"],
+  "Payment method":["भुगतान का तरीका", "ચુકવણીની રીત"],
+  "Switch to dark mode":["डार्क मोड पर जाएँ", "ડાર્ક મોડ પર જાઓ"],
+  "Switch light or dark mode":["लाइट या डार्क मोड बदलें", "લાઇટ કે ડાર્ક મોડ બદલો"],
+  "new":["नया", "નવું"],
+  "Ask a scholar — Individual plan":["विद्वान से पूछें — इंडिविजुअल योजना", "વિદ્વાનને પૂછો — ઇન્ડિવિજ્યુઅલ યોજના"],
+  "Bold":["बोल्ड", "બોલ્ડ"],
+  "Italic":["इटैलिक", "ઇટાલિક"],
+  "Set as quotation":["उद्धरण के रूप में रखें", "ઉદ્ધરણ તરીકે રાખો"],
+  "Yellow highlight":["पीला हाइलाइट", "પીળું હાઇલાઇટ"],
+  "Green highlight":["हरा हाइलाइट", "લીલું હાઇલાઇટ"],
+  "Blue highlight":["नीला हाइलाइट", "વાદળી હાઇલાઇટ"],
+  "Remove highlight":["हाइलाइट हटाएँ", "હાઇલાઇટ દૂર કરો"],
+  "Saving to research notes — Tiny plan":["शोध टिप्पणियों में सहेजना — टाइनी योजना", "સંશોધન નોંધોમાં સાચવવું — ટાઇની યોજના"],
+  "Devanagari, Roman or English — अदत्तादान, adatt, theft…":["देवनागरी, रोमन या अंग्रेज़ी — अदत्तादान, adatt, theft…", "દેવનાગરી, રોમન કે અંગ્રેજી — અદત્તાદાન, adatt, theft…"],
+  "Teach and learn":["पढ़ाएँ और सीखें", "શીખવો અને શીખો"],
+  "How to ask the Kosh.":["कोश से कैसे पूछें।", "કોશને કેવી રીતે પૂછવું."],
+  "What has changed on the site":["साइट पर क्या बदला है", "સાઇટ પર શું બદલાયું છે"],
+  "My account › Notices › What’s new":["मेरा खाता › सूचनाएँ › नया क्या है", "મારું ખાતું › સૂચનાઓ › નવું શું છે"],
+  ", so this page can stay a short how-to. Open the Tools menu and choose any tool, or click your name in the top bar, to find them.":[", ताकि यह पृष्ठ एक छोटी मार्गदर्शिका रहे। उन्हें खोजने के लिए साधन मेनू खोलकर कोई भी साधन चुनें, या ऊपर की पट्टी में अपने नाम पर क्लिक करें।", ", જેથી આ પૃષ્ઠ એક ટૂંકી માર્ગદર્શિકા રહે. તે શોધવા માટે સાધનો મેનુ ખોલીને કોઈ પણ સાધન પસંદ કરો, અથવા ઉપરની પટ્ટીમાં તમારા નામ પર ક્લિક કરો."],
+  "Ask is the AI half of the product, open to subscribers. Put a question in the language of your own discipline. Before the AI sees it, the page itself searches the Kosh and hands the model only the seven most relevant sub-subjects. The model reads those and nothing else, so it cannot answer from general knowledge about Jainism.":["पूछें इस उत्पाद का एआई भाग है, सदस्यों के लिए खुला। अपने विषय की भाषा में प्रश्न रखें। एआई के देखने से पहले पृष्ठ स्वयं कोश में खोज करता है और मॉडल को केवल सबसे प्रासंगिक उप-विषय देता है। मॉडल केवल उन्हें पढ़ता है, इसलिए वह जैन धर्म के सामान्य ज्ञान से उत्तर नहीं दे सकता।", "પૂછો આ ઉત્પાદનનો એઆઈ ભાગ છે, સભ્યો માટે ખુલ્લો. તમારા વિષયની ભાષામાં પ્રશ્ન મૂકો. એઆઈ જુએ તે પહેલાં પૃષ્ઠ પોતે કોશમાં શોધ કરે છે અને મોડલને ફક્ત સૌથી પ્રાસંગિક પેટા-વિષયો આપે છે. મોડલ ફક્ત તે જ વાંચે છે, તેથી તે જૈન ધર્મના સામાન્ય જ્ઞાનથી જવાબ આપી શકતું નથી."],
+  "Every answer names the sub-subject in Devanagari with its number, translates what the parichay says, connects it to your stated field of research, and ends with the references it used. The references appear as buttons under the answer — click one to read the source and check the AI against it.":["हर उत्तर उप-विषय का नाम उसकी संख्या के साथ देवनागरी में देता है, परिचय जो कहता है उसका अनुवाद करता है, उसे आपके शोध-क्षेत्र से जोड़ता है, और उपयोग किए गए संदर्भों के साथ समाप्त होता है। संदर्भ उत्तर के नीचे बटन के रूप में आते हैं — स्रोत पढ़ने और एआई की जाँच के लिए किसी पर क्लिक करें।", "દરેક જવાબ પેટા-વિષયનું નામ તેના ક્રમાંક સાથે દેવનાગરીમાં આપે છે, પરિચય જે કહે છે તેનો અનુવાદ કરે છે, તેને તમારા સંશોધન-ક્ષેત્ર સાથે જોડે છે, અને વાપરેલા સંદર્ભો સાથે પૂરો થાય છે. સંદર્ભો જવાબની નીચે બટન રૂપે આવે છે — સ્રોત વાંચવા અને એઆઈની ચકાસણી માટે કોઈ પર ક્લિક કરો."],
+  "\"Ask about this\" inside any card sends that sub-subject straight into the chat.":["किसी भी कार्ड के भीतर \"इसके बारे में पूछें\" उस उप-विषय को सीधे चैट में भेजता है।", "કોઈ પણ કાર્ડની અંદર \"આ વિશે પૂછો\" તે પેટા-વિષયને સીધો ચેટમાં મોકલે છે."],
+  "Enter sends. Shift + Enter makes a new line.":["Enter से भेजें। Shift + Enter से नई पंक्ति।", "Enterથી મોકલો. Shift + Enterથી નવી લીટી."],
+  "Which AI answers?":["उत्तर कौन-सा एआई देता है?", "જવાબ કયું એઆઈ આપે છે?"],
+  "By default the page picks a free, open-weight model that is live at the moment and falls back to another if that one is busy. The institute chooses the model; researchers do not need to set anything.":["मॉडल संस्थान चुनता है; शोधकर्ताओं को कुछ सेट करने की आवश्यकता नहीं। यदि एक व्यस्त हो तो पृष्ठ दूसरे पर चला जाता है।", "મોડલ સંસ્થા પસંદ કરે છે; સંશોધકોને કંઈ સેટ કરવાની જરૂર નથી. જો એક વ્યસ્ત હોય તો પૃષ્ઠ બીજા પર જાય છે."],
+  "The top bar and My account":["ऊपर की पट्टी और मेरा खाता", "ઉપરની પટ્ટી અને મારું ખાતું"],
+  "Top bar":["ऊपर की पट्टी", "ઉપરની પટ્ટી"],
+  "— Home, Products, Tools (research notes, dictionary, common misconceptions, teach & learn, ask a scholar), How it works, Plans, About, and the language switch (EN · हि · ગુ).":["— मुखपृष्ठ, उत्पाद, साधन (शोध टिप्पणियाँ, शब्दकोश, सामान्य भ्रांतियाँ, पढ़ाएँ और सीखें, विद्वान से पूछें), यह कैसे काम करता है, योजनाएँ, परिचय, और भाषा-बदलाव (EN · हि · ગુ)।", "— મુખપૃષ્ઠ, ઉત્પાદનો, સાધનો (સંશોધન નોંધો, શબ્દકોશ, સામાન્ય ભ્રમણાઓ, શીખવો અને શીખો, વિદ્વાનને પૂછો), તે કેવી રીતે કામ કરે છે, યોજનાઓ, પરિચય, અને ભાષા-બદલાવ (EN · हि · ગુ)."],
+  "opens":["खोलता है", "ખોલે છે"],
+  ": Overview, Settings (account details, language, appearance, chat and search history, sign out), My subscription, Activity, Notices, Contribute knowledge, Feedback, Rate, Share, Privacy policy, Help & support.":[": अवलोकन, सेटिंग्स (खाते का विवरण, भाषा, रूप, चैट और खोज इतिहास, साइन आउट), मेरी सदस्यता, गतिविधि, सूचनाएँ, ज्ञान का योगदान, प्रतिक्रिया, रेटिंग, साझा करें, गोपनीयता नीति, सहायता।", ": ઝાંખી, સેટિંગ્સ (ખાતાની વિગતો, ભાષા, દેખાવ, ચેટ અને શોધ ઇતિહાસ, સાઇન આઉટ), મારું સભ્યપદ, પ્રવૃત્તિ, સૂચનાઓ, જ્ઞાનનું યોગદાન, પ્રતિભાવ, રેટિંગ, શેર કરો, ગોપનીયતા નીતિ, સહાય."],
+  "— no cost. Three questions a day to the Kosh, in one product. Saving notes, citations and Ask a scholar are not included.":["— कोई शुल्क नहीं। एक उत्पाद में कोश से दिन के तीन प्रश्न। टिप्पणियाँ सहेजना, उद्धरण और विद्वान से पूछें शामिल नहीं।", "— કોઈ શુલ્ક નહીં. એક ઉત્પાદનમાં કોશને દિવસના ત્રણ પ્રશ્નો. નોંધો સાચવવી, ઉદ્ધરણો અને વિદ્વાનને પૂછો સામેલ નથી."],
+  "— custom pricing. Collaboration and API access.":["— विशेष मूल्य। सहयोग और API पहुँच।", "— વિશેષ કિંમત. સહયોગ અને API પહોંચ."],
+  "Rupee and dollar prices are billed separately; the rupee figure is not a conversion.":["रुपये और डॉलर की कीमतें अलग-अलग ली जाती हैं; रुपये का आँकड़ा रूपांतरण नहीं है।", "રૂપિયા અને ડોલરની કિંમતો અલગ લેવાય છે; રૂપિયાનો આંકડો રૂપાંતર નથી."],
+  "Copying and citation":["प्रतिलिपि और उद्धरण", "નકલ અને ઉદ્ધરણ"],
+  "The parichay is the property of Gitarth Ganga and is provided for reading on this site. Copying, printing and automated downloading are disabled. To quote a passage in a paper, cite it as":["परिचय गीतार्थ गंगा की संपत्ति है और इस साइट पर पढ़ने के लिए दिया गया है। कॉपी, प्रिंट और स्वचालित डाउनलोड बंद हैं। शोधपत्र में किसी पाठ को उद्धृत करने के लिए उसे इस प्रकार उद्धृत करें", "પરિચય ગીતાર્થ ગંગાની સંપત્તિ છે અને આ સાઇટ પર વાંચવા માટે આપેલ છે. કૉપિ, પ્રિન્ટ અને સ્વચાલિત ડાઉનલોડ બંધ છે. સંશોધનપત્રમાં કોઈ પાઠ ટાંકવા માટે તેને આ રીતે ટાંકો"],
+  ", and write to":[", और लिखें", ", અને લખો"],
+  "Something not working?":["कुछ काम नहीं कर रहा?", "કંઈ કામ નથી કરતું?"],
+  "Ask says no key is set.":["पूछें कहता है कि कोई कुंजी सेट नहीं है।", "પૂછો કહે છે કે કોઈ કી સેટ નથી."],
+  "The administrator has not connected the AI yet. Reading works fully in the meantime.":["प्रशासक ने अभी एआई नहीं जोड़ा है। इस बीच पढ़ना पूरी तरह काम करता है।", "વ્યવસ્થાપકે હજી એઆઈ જોડ્યું નથી. આ દરમિયાન વાંચન સંપૂર્ણ કામ કરે છે."],
+  "Ask says the free models are rate-limited.":["पूछें कहता है कि निःशुल्क मॉडल सीमित हैं।", "પૂછો કહે છે કે મફત મોડલ મર્યાદિત છે."],
+  "Free models allow a limited number of requests per day. Wait a minute and ask again; if it keeps happening, tell the institute through My account → Feedback.":["निःशुल्क मॉडल दिन में सीमित अनुरोध देते हैं। एक मिनट रुककर फिर पूछें; बार-बार हो तो मेरा खाता → प्रतिक्रिया से संस्थान को बताएँ।", "મફત મોડલ દિવસમાં મર્યાદિત વિનંતીઓ આપે છે. એક મિનિટ રોકાઈને ફરી પૂછો; વારંવાર થાય તો મારું ખાતું → પ્રતિભાવથી સંસ્થાને જણાવો."],
+  "A red bar at the top of the page.":["पृष्ठ के ऊपर लाल पट्टी।", "પૃષ્ઠની ઉપર લાલ પટ્ટી."],
+  "A script file has a typo on the line it names. Fix and refresh.":["किसी स्क्रिप्ट फ़ाइल की बताई गई पंक्ति में त्रुटि है। ठीक करके रीफ़्रेश करें।", "કોઈ સ્ક્રિપ્ટ ફાઇલની બતાવેલી લીટીમાં ભૂલ છે. સુધારીને રિફ્રેશ કરો."],
+  "Anything else:":["और कुछ:", "બીજું કંઈ:"],
+  "You are on the":["आप इस पर हैं:", "તમે આ પર છો:"],
+  "plan.":["योजना।", "યોજના."],
+  "Manage":["प्रबंधित करें", "વ્યવસ્થાપિત કરો"],
+  "Every product and every feature, including Ask a scholar — for one person, on one account.":["हर उत्पाद और हर सुविधा, विद्वान से पूछें सहित — एक व्यक्ति के लिए, एक खाते पर।", "દરેક ઉત્પાદન અને દરેક સુવિધા, વિદ્વાનને પૂછો સહિત — એક વ્યક્તિ માટે, એક ખાતા પર."],
+  "Continue where you left off":["जहाँ छोड़ा था, वहीं से जारी रखें", "જ્યાં છોડ્યું હતું, ત્યાંથી ચાલુ રાખો"],
+  "Nothing yet. Your last conversation, paper and sub-subject will appear here once you have used the Kosh.":["अभी कुछ नहीं। कोश का उपयोग करने के बाद आपकी अंतिम बातचीत, शोधपत्र और उप-विषय यहाँ दिखेंगे।", "હજી કંઈ નથી. કોશનો ઉપયોગ કર્યા પછી તમારી છેલ્લી વાતચીત, સંશોધનપત્ર અને પેટા-વિષય અહીં દેખાશે."],
+  "Your plan today":["आज आपकी योजना", "આજે તમારી યોજના"],
+  "Unlimited questions":["असीमित प्रश्न", "અમર્યાદિત પ્રશ્નો"],
+  "on this plan.":["इस योजना पर।", "આ યોજના પર."],
+  "Every product of the Kosh with the AI assistant":["एआई सहायक के साथ कोश का हर उत्पाद", "એઆઈ સહાયક સાથે કોશનું દરેક ઉત્પાદન"],
+  "Saving to research notes":["शोध टिप्पणियों में सहेजना", "સંશોધન નોંધોમાં સાચવવું"],
+  "Citations":["उद्धरण", "ઉદ્ધરણો"],
+  "This count is kept on this device and is a guide to your allowance, not the institute’s record.":["यह गिनती इसी डिवाइस पर रखी जाती है और आपकी सीमा का संकेत है, संस्थान का रिकॉर्ड नहीं।", "આ ગણતરી આ જ ઉપકરણ પર રખાય છે અને તમારી મર્યાદાનો સંકેત છે, સંસ્થાનો રેકોર્ડ નહીં."],
+  "Your coverage of the Kosh":["कोश में आपकी पहुँच", "કોશમાં તમારી પહોંચ"],
+  "saved a passage":["पाठ सहेजा", "પાઠ સાચવ્યો"],
+  "opened":["खोला", "ખોલ્યું"],
+  "not yet":["अभी नहीं", "હજી નહીં"],
+  "Light":["लाइट", "લાઇટ"],
+  "Payments are not yet live: plans are completed with “Jai Jinendra” and nothing is charged. When billing starts, cancelling will stop the next renewal and keep access until the end of the paid month.":["भुगतान अभी चालू नहीं हैं: योजनाएँ “जय जिनेन्द्र” से पूरी होती हैं और कोई शुल्क नहीं लिया जाता। बिलिंग शुरू होने पर, रद्द करने से अगला नवीनीकरण रुकेगा और भुगतान किए गए महीने के अंत तक पहुँच रहेगी।", "ચુકવણી હજી ચાલુ નથી: યોજનાઓ “જય જિનેન્દ્ર”થી પૂર્ણ થાય છે અને કોઈ શુલ્ક લેવાતો નથી. બિલિંગ શરૂ થાય ત્યારે, રદ કરવાથી આગામી નવીકરણ અટકશે અને ચૂકવેલા મહિનાના અંત સુધી પહોંચ રહેશે."],
+  "Nothing yet. Questions you ask, passages you save and messages to scholars will appear here.":["अभी कुछ नहीं। आपके प्रश्न, सहेजे गए पाठ और विद्वानों को संदेश यहाँ दिखेंगे।", "હજી કંઈ નથી. તમારા પ્રશ્નો, સાચવેલા પાઠ અને વિદ્વાનોને સંદેશા અહીં દેખાશે."],
+  "Kept on this device only.":["केवल इसी डिवाइस पर रखा गया।", "ફક્ત આ જ ઉપકરણ પર રાખેલું."],
+  "Share your research paper, book, thesis or article with the institute. Approved work is listed on the site with credit to you.":["अपना शोधपत्र, पुस्तक, शोध-प्रबंध या लेख संस्थान के साथ साझा करें। स्वीकृत कार्य आपके श्रेय के साथ साइट पर सूचीबद्ध होता है।", "તમારું સંશોધનપત્ર, પુસ્તક, શોધ-નિબંધ કે લેખ સંસ્થા સાથે શેર કરો. સ્વીકૃત કાર્ય તમારા શ્રેય સાથે સાઇટ પર સૂચિબદ્ધ થાય છે."],
+  "Link to the work":["कार्य की लिंक", "કાર્યની લિંક"],
+  "optional — or attach the file in the email that opens":["वैकल्पिक — या खुलने वाले ईमेल में फ़ाइल संलग्न करें", "વૈકલ્પિક — અથવા ખૂલતા ઇમેઇલમાં ફાઇલ જોડો"],
+  "I hold the right to share this work. The institute may review it, ask for changes or decline it, and may publish approved work on the site with credit.":["मुझे यह कार्य साझा करने का अधिकार है। संस्थान इसकी समीक्षा कर सकता है, बदलाव माँग सकता है या अस्वीकार कर सकता है, और स्वीकृत कार्य श्रेय सहित साइट पर प्रकाशित कर सकता है।", "મને આ કાર્ય શેર કરવાનો અધિકાર છે. સંસ્થા તેની સમીક્ષા કરી શકે, ફેરફારો માગી શકે કે અસ્વીકાર કરી શકે, અને સ્વીકૃત કાર્ય શ્રેય સાથે સાઇટ પર પ્રકાશિત કરી શકે."],
+  "English, Hindi, Gujarati…":["अंग्रेज़ी, हिंदी, गुजराती…", "અંગ્રેજી, હિન્દી, ગુજરાતી…"],
+  "What works, what does not, what you would like to see.":["क्या काम करता है, क्या नहीं, और आप क्या देखना चाहेंगे।", "શું કામ કરે છે, શું નહીં, અને તમે શું જોવા ઇચ્છો છો."],
+  "How useful has Gitarth Ganga been for your work?":["आपके कार्य के लिए गीतार्थ गंगा कितनी उपयोगी रही?", "તમારા કાર્ય માટે ગીતાર્થ ગંગા કેટલી ઉપયોગી રહી?"],
+  "Anything to add?":["कुछ और जोड़ना है?", "કંઈ ઉમેરવું છે?"],
+  "Tell a colleague or student.":["किसी सहकर्मी या विद्यार्थी को बताएँ।", "કોઈ સહકર્મી કે વિદ્યાર્થીને જણાવો."],
+  "No papers yet. Start one.":["अभी कोई शोधपत्र नहीं। एक शुरू करें।", "હજી કોઈ સંશોધનપત્ર નથી. એક શરૂ કરો."],
+  "Remember my searches on this device":["मेरी खोजें इसी डिवाइस पर याद रखें", "મારી શોધો આ જ ઉપકરણ પર યાદ રાખો"],
+  "Working gloss, built from the parts of the compound — the institute’s own description is below.":["कार्य-योग्य अर्थ, समास के भागों से बना — संस्थान का अपना विवरण नीचे है।", "કામચલાઉ અર્થ, સમાસના ભાગોમાંથી બનેલો — સંસ્થાનું પોતાનું વર્ણન નીચે છે."],
+  "in the Arya Yug Vishay Kosh · scriptural references in preparation":["आर्य युग विषय कोश में · शास्त्रीय संदर्भ तैयारी में", "આર્ય યુગ વિષય કોશમાં · શાસ્ત્રીય સંદર્ભો તૈયારીમાં"],
+  "The institute’s description of this sub-subject":["इस उप-विषय का संस्थान द्वारा दिया गया विवरण", "આ પેટા-વિષયનું સંસ્થાએ આપેલું વર્ણન"],
+  "Answers are written for a researcher: passage first, scholarly translation, then the bridge to your field.":["उत्तर शोधकर्ता के लिए लिखे जाते हैं: पहले पाठ, विद्वत्तापूर्ण अनुवाद, फिर आपके क्षेत्र से संबंध।", "જવાબો સંશોધક માટે લખાય છે: પહેલાં પાઠ, વિદ્વત્તાપૂર્ણ અનુવાદ, પછી તમારા ક્ષેત્ર સાથેનો સંબંધ."],
+  "Compare two sub-subjects":["दो उप-विषयों की तुलना करें", "બે પેટા-વિષયોની તુલના કરો"],
+  "Side by side: classification, description, how many references each carries, and the granths both draw on.":["आमने-सामने: वर्गीकरण, विवरण, हर एक में कितने संदर्भ हैं, और दोनों किन ग्रंथों से लेते हैं।", "આમને-સામને: વર્ગીકરણ, વર્ણન, દરેકમાં કેટલા સંદર્ભો છે, અને બંને કયા ગ્રંથોમાંથી લે છે."],
+  "Every granth cited across all your research-notes papers, formatted in the style you choose. Nothing is invented: each line comes from the stamp on a saved item.":["आपके सभी शोध-टिप्पणी पत्रों में उद्धृत हर ग्रंथ, आपकी चुनी शैली में। कुछ भी गढ़ा नहीं गया: हर पंक्ति किसी सहेजी गई वस्तु की मुहर से आती है।", "તમારાં બધાં સંશોધન-નોંધ પત્રોમાં ટાંકેલો દરેક ગ્રંથ, તમે પસંદ કરેલી શૈલીમાં. કંઈ ઘડી કઢાયું નથી: દરેક લીટી કોઈ સાચવેલી વસ્તુની મહોરમાંથી આવે છે."],
+  "Saved passages and answers grouped by the tags you gave them, across every paper.":["सहेजे गए पाठ और उत्तर, आपके दिए टैग के अनुसार, सभी पत्रों में समूहित।", "સાચવેલા પાઠ અને જવાબો, તમે આપેલા ટૅગ મુજબ, બધાં પત્રોમાં જૂથબદ્ધ."],
+  "Nothing saved yet. Save a passage or an answer in the Kosh, then use":["अभी कुछ सहेजा नहीं गया। कोश में कोई पाठ या उत्तर सहेजें, फिर उपयोग करें", "હજી કંઈ સાચવ્યું નથી. કોશમાં કોઈ પાઠ કે જવાબ સાચવો, પછી વાપરો"],
+  "Tag":["टैग", "ટૅગ"],
+  "under it in Research notes.":["शोध टिप्पणियों में उसके नीचे।", "સંશોધન નોંધોમાં તેની નીચે."],
+  "First":["पहला", "પહેલું"],
+  "Second":["दूसरा", "બીજું"],
+  "No granths cited yet. Every passage you save to research notes carries the granth it came from; the list of all of them, across all your papers, appears here.":["अभी कोई ग्रंथ उद्धृत नहीं। शोध टिप्पणियों में सहेजा गया हर पाठ अपने ग्रंथ के साथ आता है; आपके सभी पत्रों में उन सबकी सूची यहाँ दिखती है।", "હજી કોઈ ગ્રંથ ટાંક્યો નથી. સંશોધન નોંધોમાં સાચવેલો દરેક પાઠ પોતાના ગ્રંથ સાથે આવે છે; તમારાં બધાં પત્રોમાં તે બધાની સૂચિ અહીં દેખાય છે."],
+  "Put a research question in the language of your own discipline — English or Hindi.":["अपने विषय की भाषा में शोध-प्रश्न रखें — अंग्रेज़ी या हिंदी।", "તમારા વિષયની ભાષામાં સંશોધન-પ્રશ્ન મૂકો — અંગ્રેજી કે હિન્દી."],
+  "The answer opens with the reference itself — verse or sūtra, with its granth — then a scholarly reading.":["उत्तर स्वयं संदर्भ से शुरू होता है — श्लोक या सूत्र, उसके ग्रंथ के साथ — फिर विद्वत्तापूर्ण व्याख्या।", "જવાબ સંદર્ભથી જ શરૂ થાય છે — શ્લોક કે સૂત્ર, તેના ગ્રંથ સાથે — પછી વિદ્વત્તાપૂર્ણ વ્યાખ્યા."],
+  "Every citation under an answer opens the full set of references for that sub-subject.":["उत्तर के नीचे हर उद्धरण उस उप-विषय के संदर्भों का पूरा समूह खोलता है।", "જવાબની નીચે દરેક ઉદ્ધરણ તે પેટા-વિષયના સંદર્ભોનો આખો સમૂહ ખોલે છે."],
+  "Answers with scriptural passages in the original Devanagari":["मूल देवनागरी में शास्त्रीय पाठों के साथ उत्तर", "મૂળ દેવનાગરીમાં શાસ્ત્રીય પાઠો સાથે જવાબો"],
+  "Scholarly translation and explanation of each passage":["हर पाठ का विद्वत्तापूर्ण अनुवाद और व्याख्या", "દરેક પાઠનો વિદ્વત્તાપૂર્ણ અનુવાદ અને વ્યાખ્યા"],
+  "Connected to your own field of research":["आपके अपने शोध-क्षेत्र से जुड़ा", "તમારા પોતાના સંશોધન-ક્ષેત્ર સાથે જોડાયેલું"],
+  "— theft in intention. The desire to steal, though unacted, still binds. For criminal science:":["— इरादे में चोरी। चोरी की इच्छा, भले कर्म न हो, फिर भी बाँधती है। अपराध विज्ञान के लिए:", "— ઇરાદામાં ચોરી. ચોરીની ઇચ્છા, ભલે કર્મ ન થાય, છતાં બાંધે છે. ગુના વિજ્ઞાન માટે:"],
+  "without":["बिना", "વગર"],
+  "The source":["स्रोत", "સ્રોત"],
+  "Tell us what got in the way":["बताएँ कि क्या बाधा आई", "જણાવો કે શું અડચણ આવી"],
+  "Hurdles, gaps in the references, things you wish the Kosh did. The institute reads every note.":["बाधाएँ, संदर्भों में कमियाँ, जो आप चाहते हैं कि कोश करे। संस्थान हर टिप्पणी पढ़ता है।", "અડચણો, સંદર્ભોમાં ખામીઓ, જે તમે ઇચ્છો છો કે કોશ કરે. સંસ્થા દરેક નોંધ વાંચે છે."],
+  "This is about":["यह इस बारे में है", "આ આ વિશે છે"],
+  "What happened":["क्या हुआ", "શું થયું"],
+  "Opens your mail app with the note prefilled; a copy is also kept on this device.":["टिप्पणी भरा हुआ आपका मेल ऐप खुलता है; एक प्रति इस डिवाइस पर भी रखी जाती है।", "નોંધ ભરેલી તમારી મેલ એપ ખૂલે છે; એક નકલ આ ઉપકરણ પર પણ રખાય છે."],
+  "Individual plan":["इंडिविजुअल योजना", "ઇન્ડિવિજ્યુઅલ યોજના"],
+  "Answers are kept on this device so you can return to them.":["उत्तर इसी डिवाइस पर रखे जाते हैं ताकि आप उन पर लौट सकें।", "જવાબો આ જ ઉપકરણ પર રખાય છે જેથી તમે તેના પર પાછા આવી શકો."],
+  "Sign in":["साइन इन करें", "સાઇન ઇન કરો"],
+  "Card number":["कार्ड संख्या", "કાર્ડ નંબર"],
+  "Expiry":["समाप्ति", "સમાપ્તિ"],
+  "UPI ID":["UPI आईडी", "UPI આઈડી"],
+  "Ask is open":["पूछें खुला है", "પૂછો ખુલ્લું છે"],
+  "Open Ask":["पूछें खोलें", "પૂછો ખોલો"],
+  "Standard · All sources · Researcher · Law":["मानक · सभी स्रोत · शोधकर्ता · कानून", "માનક · બધા સ્રોતો · સંશોધક · કાયદો"],
+  "Āgama / Sūtra":["आगम / सूत्र", "આગમ / સૂત્ર"],
+  "Prakaraṇa / Grantha":["प्रकरण / ग्रंथ", "પ્રકરણ / ગ્રંથ"],
+  "Dictionary / Kośa":["शब्दकोश / कोश", "શબ્દકોશ / કોશ"],
+  "Kinds are read from each reference’s granth address. A commentary on a sūtra counts as a ṭīkā.":["प्रकार हर संदर्भ के ग्रंथ-पते से पढ़े जाते हैं। किसी सूत्र पर टीका को टीका गिना जाता है।", "પ્રકારો દરેક સંદર્ભના ગ્રંથ-સરનામામાંથી વંચાય છે. કોઈ સૂત્ર પરની ટીકાને ટીકા ગણાય છે."],
+  "The bridge to your discipline is written in this field’s vocabulary. “My field” uses the field in your account.":["आपके विषय से संबंध इसी क्षेत्र की शब्दावली में लिखा जाता है। “मेरा क्षेत्र” आपके खाते का क्षेत्र उपयोग करता है।", "તમારા વિષય સાથેનો સંબંધ આ જ ક્ષેત્રની શબ્દાવલીમાં લખાય છે. “મારું ક્ષેત્ર” તમારા ખાતાનું ક્ષેત્ર વાપરે છે."],
+  "Teacher adds discussion questions and an assignment; Student explains every term in plain words. See":["शिक्षक चर्चा-प्रश्न और गृहकार्य जोड़ता है; विद्यार्थी हर शब्द सरल शब्दों में समझाता है। देखें", "શિક્ષક ચર્ચા-પ્રશ્નો અને ગૃહકાર્ય ઉમેરે છે; વિદ્યાર્થી દરેક શબ્દ સરળ શબ્દોમાં સમજાવે છે. જુઓ"],
+  "Your conversations will be listed here.":["आपकी बातचीत यहाँ सूचीबद्ध होंगी।", "તમારી વાતચીત અહીં સૂચિબદ્ધ થશે."],
+  "Which references bear on Crime Prevention?":["अपराध-निवारण से कौन-से संदर्भ जुड़े हैं?", "ગુના-નિવારણ સાથે કયા સંદર્ભો સંકળાયેલા છે?"],
+  "Which references bear on Asset Misappropriation?":["संपत्ति के दुरुपयोग से कौन-से संदर्भ जुड़े हैं?", "મિલકતના દુરુપયોગ સાથે કયા સંદર્ભો સંકળાયેલા છે?"],
+  "Which references bear on Legal Accountability?":["कानूनी उत्तरदायित्व से कौन-से संदर्भ जुड़े हैं?", "કાનૂની જવાબદારી સાથે કયા સંદર્ભો સંકળાયેલા છે?"],
+  "Explain लोकोत्तरअचौर्य and how it connects to my field.":["लोकोत्तरअचौर्य को समझाएँ और यह मेरे क्षेत्र से कैसे जुड़ता है।", "લોકોત્તરઅચૌર્ય સમજાવો અને તે મારા ક્ષેત્ર સાથે કેવી રીતે જોડાય છે."],
+  "Reference material is currently entered for":["संदर्भ-सामग्री अभी इसके लिए दर्ज है:", "સંદર્ભ-સામગ્રી હાલ આ માટે દાખલ છે:"],
+  "Subjects covered by this workspace":["इस कार्यक्षेत्र में आने वाले विषय", "આ કાર્યક્ષેત્રમાં આવતા વિષયો"],
+  "Describe it in your own words…":["अपने शब्दों में बताएँ…", "તમારા શબ્દોમાં જણાવો…"],
+  "Bring up different questions":["दूसरे प्रश्न लाएँ", "બીજા પ્રશ્નો લાવો"],
+  "Seven subjects in the Kosh":["कोश के सात विषय", "કોશના સાત વિષયો"],
+  "The seven subjects":["सात विषय", "સાત વિષયો"],
+  "Each subject opens the same workspace: put a research question and the answer quotes the scripture first, then draws the line to your own field.":["हर विषय एक ही कार्यक्षेत्र खोलता है: शोध-प्रश्न रखें और उत्तर पहले शास्त्र उद्धृत करता है, फिर आपके क्षेत्र से जोड़ता है।", "દરેક વિષય એક જ કાર્યક્ષેત્ર ખોલે છે: સંશોધન-પ્રશ્ન મૂકો અને જવાબ પહેલાં શાસ્ત્ર ટાંકે છે, પછી તમારા ક્ષેત્ર સાથે જોડે છે."],
+  "AI-assisted · references live":["एआई-सहायित · संदर्भ उपलब्ध", "એઆઈ-સહાયિત · સંદર્ભો ઉપલબ્ધ"],
+  "Open workspace →":["कार्यक्षेत्र खोलें →", "કાર્યક્ષેત્ર ખોલો →"],
+  "The eighteen sources of sin":["पाप के अठारह स्रोत", "પાપનાં અઢાર સ્રોતો"],
+  "recorded in the Kosh as पापस्थानक":["कोश में पापस्थानक के रूप में दर्ज", "કોશમાં પાપસ્થાનક તરીકે નોંધાયેલું"],
+  "Sub-subjects listed · references in preparation":["उप-विषय सूचीबद्ध · संदर्भ तैयारी में", "પેટા-વિષયો સૂચિબદ્ધ · સંદર્ભો તૈયારીમાં"],
+  "recorded in the Kosh as अढारह हजार रथ":["कोश में अढारह हजार रथ के रूप में दर्ज", "કોશમાં અઢાર હજાર રથ તરીકે નોંધાયેલું"],
+  "Anashan":["अनशन", "અનશન"],
+  "Fasting and its discipline":["उपवास और उसका अनुशासन", "ઉપવાસ અને તેનું અનુશાસન"],
+  "Aparigrah":["अपरिग्रह", "અપરિગ્રહ"],
+  "Non-possession":["अपरिग्रह (स्वामित्व-त्याग)", "અપરિગ્રહ (માલિકીનો ત્યાગ)"],
+  "Classification for this subject is in preparation at the institute.":["इस विषय का वर्गीकरण संस्थान में तैयार हो रहा है।", "આ વિષયનું વર્ગીકરણ સંસ્થામાં તૈયાર થઈ રહ્યું છે."],
+  "In preparation":["तैयारी में", "તૈયારીમાં"],
+  "Not yet open":["अभी खुला नहीं", "હજી ખુલ્લું નથી"],
+  "Arihant":["अरिहंत", "અરિહંત"],
+  "The Arihanta":["अरिहंत", "અરિહંત"],
+  "Anuyog Shaili":["अनुयोग शैली", "અનુયોગ શૈલી"],
+  "The fourfold expository method":["चतुर्विध व्याख्या-पद्धति", "ચતુર્વિધ વ્યાખ્યા-પદ્ધતિ"],
+  "Family index of all Jain kṛtis":["सभी जैन कृतियों की पारिवारिक अनुक्रमणिका", "બધી જૈન કૃતિઓની પારિવારિક અનુક્રમણિકા"],
+  "Results come from the institute's printed catalogue.":["परिणाम संस्थान की मुद्रित सूची से आते हैं।", "પરિણામો સંસ્થાની મુદ્રિત સૂચિમાંથી આવે છે."],
+  "Scripture":["शास्त्र", "શાસ્ત્ર"],
+  "Publication":["प्रकाशन", "પ્રકાશન"],
+  "In English":["अंग्रेज़ी में", "અંગ્રેજીમાં"],
+  "Full access":["पूरी पहुँच", "સંપૂર્ણ પહોંચ"],
+  "Open the whole corpus for Aagam Suchi.":["आगम सूची का पूरा संग्रह खोलें।", "આગમ સૂચિનો આખો સંગ્રહ ખોલો."],
+  "AI-assisted search across all products is included in the Individual and Institutional plans.":["सभी उत्पादों में एआई-सहायित खोज इंडिविजुअल और संस्थागत योजनाओं में शामिल है।", "બધાં ઉત્પાદનોમાં એઆઈ-સહાયિત શોધ ઇન્ડિવિજ્યુઅલ અને સંસ્થાગત યોજનાઓમાં સામેલ છે."],
+  "A structured index of the composed works (kṛtis) that make up the Agamic tradition. For each Āgama sūtra, every recognised kṛti is listed with its type (mūla, niryukti, cūrṇi, ṭīkā, bhāṣya, sajjhāya, chāyā, śabda-anuvāda, śodha-grantha and so on), the author, the date, the language (Prākṛta, Sanskrit, Gujarati, Hindi, Māru-Gurjara, English), the metrical form, the opening and closing verses, and the publication numbers in the Aagam Suchi. Every fact comes from the printed catalogue; AI helps you read it — plain-language search, per-record explanation, and translation into English or Hindi.":["आगमिक परंपरा बनाने वाली रचित कृतियों की संरचित अनुक्रमणिका। हर आगम सूत्र के लिए हर मान्य कृति उसके प्रकार (मूल, निर्युक्ति, चूर्णि, टीका, भाष्य, सज्झाय, छाया, शब्द-अनुवाद, शोध-ग्रंथ आदि), लेखक, तिथि, भाषा (प्राकृत, संस्कृत, गुजराती, हिंदी, मारु-गुर्जर, अंग्रेज़ी), छंद-रूप, आरंभ और अंत के पद्य, तथा आगम सूची में प्रकाशन संख्या सहित सूचीबद्ध है। हर तथ्य मुद्रित सूची से आता है; एआई पढ़ने में सहायता करता है — सरल भाषा में खोज, प्रविष्टि की व्याख्या, और अंग्रेज़ी या हिंदी में अनुवाद।", "આગમિક પરંપરા રચતી રચિત કૃતિઓની સંરચિત અનુક્રમણિકા. દરેક આગમ સૂત્ર માટે દરેક માન્ય કૃતિ તેના પ્રકાર (મૂળ, નિર્યુક્તિ, ચૂર્ણિ, ટીકા, ભાષ્ય, સજ્ઝાય, છાયા, શબ્દ-અનુવાદ, શોધ-ગ્રંથ વગેરે), લેખક, તારીખ, ભાષા (પ્રાકૃત, સંસ્કૃત, ગુજરાતી, હિન્દી, મારુ-ગુર્જર, અંગ્રેજી), છંદ-રૂપ, આરંભ અને અંતના પદ્ય, તથા આગમ સૂચિમાં પ્રકાશન ક્રમાંક સાથે સૂચિબદ્ધ છે. દરેક તથ્ય મુદ્રિત સૂચિમાંથી આવે છે; એઆઈ વાંચવામાં સહાય કરે છે — સરળ ભાષામાં શોધ, પ્રવિષ્ટિની સમજૂતી, અને અંગ્રેજી કે હિન્દીમાં અનુવાદ."],
+  "Author":["लेखक", "લેખક"],
+  "Details":["विवरण", "વિગતો"],
+  "Open the whole corpus for Kruti Suchi.":["कृति सूची का पूरा संग्रह खोलें।", "કૃતિ સૂચિનો આખો સંગ્રહ ખોલો."],
+  "Volume":["खंड", "ખંડ"],
+  "Open the whole corpus for Jain Kruti Parivarik Kosh.":["जैन कृति पारिवारिक कोश का पूरा संग्रह खोलें।", "જૈન કૃતિ પારિવારિક કોશનો આખો સંગ્રહ ખોલો."],
+  "The catalogue for this product is being prepared. The entries below are examples drawn from the institute's source volumes.":["इस उत्पाद की सूची तैयार हो रही है। नीचे की प्रविष्टियाँ संस्थान के स्रोत-खंडों से लिए गए उदाहरण हैं।", "આ ઉત્પાદનની સૂચિ તૈયાર થઈ રહી છે. નીચેની પ્રવિષ્ટિઓ સંસ્થાના સ્રોત-ખંડોમાંથી લીધેલાં ઉદાહરણો છે."],
+  "Open the whole corpus for Arya Yug Vishay Kosh.":["आर्य युग विषय कोश का पूरा संग्रह खोलें।", "આર્ય યુગ વિષય કોશનો આખો સંગ્રહ ખોલો."],
+  "Ask a research question, or search a term — e.g. mens rea, aparigraha, arihanta":["शोध-प्रश्न पूछें, या कोई शब्द खोजें — जैसे mens rea, aparigraha, arihanta", "સંશોધન-પ્રશ્ન પૂછો, અથવા કોઈ શબ્દ શોધો — જેમ કે mens rea, aparigraha, arihanta"],
+  "Show fewer ↑":["कम दिखाएँ ↑", "ઓછું બતાવો ↑"],
+  "The opening passage is taken directly from the Kosh. The explanation is the AI’s reading.":["आरंभिक पाठ सीधे कोश से लिया गया है। व्याख्या एआई की समझ है।", "શરૂઆતનો પાઠ સીધો કોશમાંથી લેવાયો છે. વ્યાખ્યા એઆઈની સમજ છે."],
+  "A quoted passage differs slightly from the Kosh text; compare it with the reference. The translation and explanation are the AI’s reading.":["एक उद्धृत पाठ कोश के पाठ से थोड़ा भिन्न है; संदर्भ से मिलान करें। अनुवाद और व्याख्या एआई की समझ है।", "એક ટાંકેલો પાઠ કોશના પાઠથી થોડો જુદો છે; સંદર્ભ સાથે મેળવો. અનુવાદ અને વ્યાખ્યા એઆઈની સમજ છે."],
+  "Quoted passages checked against the Kosh: found word for word. The translation and explanation are the AI’s reading.":["उद्धृत पाठ कोश से जाँचे गए: शब्दशः मिले। अनुवाद और व्याख्या एआई की समझ है।", "ટાંકેલા પાઠ કોશ સાથે ચકાસ્યા: શબ્દશઃ મળ્યા. અનુવાદ અને વ્યાખ્યા એઆઈની સમજ છે."],
+  "The translation and explanation are the AI’s reading; compare them with the references.":["अनुवाद और व्याख्या एआई की समझ है; संदर्भों से मिलान करें।", "અનુવાદ અને વ્યાખ્યા એઆઈની સમજ છે; સંદર્ભો સાથે મેળવો."],
+  "Sign in to ask the Kosh — it takes a minute.":["कोश से पूछने के लिए साइन इन करें — एक मिनट लगता है।", "કોશને પૂછવા માટે સાઇન ઇન કરો — એક મિનિટ લાગે છે."],
+  "Hindi and Gujarati interface text is a draft awaiting review by the institute.":["हिंदी और गुजराती इंटरफ़ेस पाठ प्रारूप है और संस्थान की समीक्षा की प्रतीक्षा में है।","હિન્દી અને ગુજરાતી ઇન્ટરફેસ લખાણ મુસદ્દો છે અને સંસ્થાની સમીક્ષાની રાહ જુએ છે."],
+  /* ---- v41 ---- */
+  "Open sub-subject":["उप-विषय खोलें", "પેટા-વિષય ખોલો"],
+  "Copy the answer":["उत्तर कॉपी करें", "જવાબ કૉપિ કરો"],
+  "Save to which paper?":["किस पत्र में सहेजें?", "કયા પત્રમાં સાચવવું?"],
+  "Paper name":["पत्र का नाम", "પત્રનું નામ"],
+  "Access code":["एक्सेस कोड", "એક્સેસ કોડ"],
+  "This copy of the Kosh is in testing inside the institute. Enter the access code you were given.":["कोश की यह प्रति संस्थान के भीतर परीक्षण में है। आपको दिया गया एक्सेस कोड दर्ज करें।", "કોશની આ નકલ સંસ્થાની અંદર પરીક્ષણમાં છે. તમને અપાયેલો એક્સેસ કોડ દાખલ કરો."],
+  "Where the Kosh is silent, or an answer needs a human reading, send the question to the institute’s scholars. They are monks, often travelling or in study, so no reply time is promised; answers come when they can, and reviewed answers are kept so the next person who asks finds them at once.":["जहाँ कोश मौन है, या उत्तर को मानवीय व्याख्या चाहिए, वहाँ प्रश्न संस्थान के विद्वानों को भेजें। वे साधु हैं, प्रायः विहार या स्वाध्याय में, इसलिए उत्तर के समय का वचन नहीं दिया जाता; उत्तर जब संभव हो तब आते हैं, और समीक्षित उत्तर सुरक्षित रखे जाते हैं ताकि अगला प्रश्नकर्ता उन्हें तुरंत पा सके।", "જ્યાં કોશ મૌન છે, અથવા જવાબને માનવીય વ્યાખ્યા જોઈએ, ત્યાં પ્રશ્ન સંસ્થાના વિદ્વાનોને મોકલો. તેઓ સાધુઓ છે, મોટે ભાગે વિહાર કે સ્વાધ્યાયમાં, તેથી જવાબના સમયનું વચન અપાતું નથી; જવાબો શક્ય હોય ત્યારે આવે છે, અને સમીક્ષિત જવાબો સચવાય છે જેથી આગળનો પ્રશ્નકર્તા તેમને તરત મેળવે."],
+  "First we look for an answer the institute’s scholars have already given. If none settles it, your question is sent to the scholars; they reply when their schedule allows, with no fixed time.":["पहले हम ऐसा उत्तर खोजते हैं जो संस्थान के विद्वान पहले दे चुके हों। यदि उससे बात न बने, तो आपका प्रश्न विद्वानों को भेजा जाता है; वे अपने समय के अनुसार उत्तर देते हैं, बिना निश्चित अवधि के।", "પહેલાં અમે એવો જવાબ શોધીએ છીએ જે સંસ્થાના વિદ્વાનો પહેલાં આપી ચૂક્યા હોય. જો તેનાથી વાત ન બને, તો તમારો પ્રશ્ન વિદ્વાનોને મોકલાય છે; તેઓ પોતાના સમય મુજબ જવાબ આપે છે, નિશ્ચિત અવધિ વિના."],
+  "Highlighter off":["हाइलाइटर बंद", "હાઇલાઇટર બંધ"],
+  "Highlighter ready — select the text to colour":["हाइलाइटर तैयार — रंगने के लिए पाठ चुनें", "હાઇલાઇટર તૈયાર — રંગવા માટે લખાણ પસંદ કરો"],
+  "Select text to remove its highlight":["हाइलाइट हटाने के लिए पाठ चुनें", "હાઇલાઇટ દૂર કરવા લખાણ પસંદ કરો"],
+  "Ask is the AI half of the product, open to subscribers. Put a question in the language of your own discipline. Before the AI sees it, the page itself searches the Kosh and hands the model only the one sub-subject that matches best, with its परिचय and its passages. The model reads those and nothing else, so it cannot answer from general knowledge about Jainism.":["पूछें इस उत्पाद का एआई भाग है, सदस्यों के लिए खुला। अपने विषय की भाषा में प्रश्न रखें। एआई के देखने से पहले पृष्ठ स्वयं कोश में खोज करता है और मॉडल को केवल सबसे मेल खाता एक उप-विषय देता है, उसके परिचय और उसके पाठों सहित। मॉडल केवल उन्हें पढ़ता है, इसलिए वह जैन धर्म के सामान्य ज्ञान से उत्तर नहीं दे सकता।", "પૂછો આ ઉત્પાદનનો એઆઈ ભાગ છે, સભ્યો માટે ખુલ્લો. તમારા વિષયની ભાષામાં પ્રશ્ન મૂકો. એઆઈ જુએ તે પહેલાં પૃષ્ઠ પોતે કોશમાં શોધ કરે છે અને મોડલને ફક્ત સૌથી મેળ ખાતો એક પેટા-વિષય આપે છે, તેના પરિચય અને તેના પાઠો સાથે. મોડલ ફક્ત તે જ વાંચે છે, તેથી તે જૈન ધર્મના સામાન્ય જ્ઞાનથી જવાબ આપી શકતું નથી."],
+  "The page tries three paid models in turn (Gemini 2.5 Flash, GPT-4.1 mini, Claude Haiku 4.5) and only then a free one; the institute chooses the model; researchers do not need to set anything.":["पृष्ठ क्रम से तीन सशुल्क मॉडल आज़माता है (Gemini 2.5 Flash, GPT-4.1 mini, Claude Haiku 4.5) और उसके बाद ही कोई निःशुल्क मॉडल; मॉडल संस्थान चुनता है; शोधकर्ताओं को कुछ सेट करने की आवश्यकता नहीं।", "પૃષ્ઠ ક્રમમાં ત્રણ પેઇડ મોડલ અજમાવે છે (Gemini 2.5 Flash, GPT-4.1 mini, Claude Haiku 4.5) અને તે પછી જ કોઈ મફત મોડલ; મોડલ સંસ્થા પસંદ કરે છે; સંશોધકોને કંઈ સેટ કરવાની જરૂર નથી."],
+  "Ask says the Kosh is not able to answer.":["पूछें कहता है कि कोश उत्तर देने में असमर्थ है।", "પૂછો કહે છે કે કોશ જવાબ આપી શકતો નથી."],
+  "The institute’s AI key is missing or out of credit on the server. Reading works fully in the meantime.":["सर्वर पर संस्थान की एआई कुंजी नहीं है या उसका क्रेडिट समाप्त है। इस बीच पढ़ना पूरी तरह काम करता है।", "સર્વર પર સંસ્થાની એઆઈ કી નથી અથવા તેનું ક્રેડિટ પૂરું થયું છે. આ દરમિયાન વાંચન સંપૂર્ણ કામ કરે છે."],
+  "Institute description (the book’s परिचय box is not entered for this sub-subject yet).":["संस्थान का विवरण (इस उप-विषय का पुस्तक का परिचय-खंड अभी दर्ज नहीं है)।","સંસ્થાનું વર્ણન (આ પેટા-વિષયનું પુસ્તકનું પરિચય-ખંડ હજી દાખલ થયું નથી)."],
+  /* ---- v41.2 ---- */
+  "— Home, Products, Tools (research notes, dictionary, common misconceptions, teach & learn), How it works, Plans, About, and the language switch (EN · हि · ગુ).":["— मुखपृष्ठ, उत्पाद, साधन (शोध टिप्पणियाँ, शब्दकोश, सामान्य भ्रांतियाँ, पढ़ाएँ और सीखें), यह कैसे काम करता है, योजनाएँ, परिचय, और भाषा-बदलाव (EN · हि · ગુ)।", "— મુખપૃષ્ઠ, ઉત્પાદનો, સાધનો (સંશોધન નોંધો, શબ્દકોશ, સામાન્ય ભ્રમણાઓ, શીખવો અને શીખો), તે કેવી રીતે કામ કરે છે, યોજનાઓ, પરિચય, અને ભાષા-બદલાવ (EN · हि · ગુ)."],
+  "— no cost. Three questions a day to the Kosh, in one product. Saving notes and citations are not included.":["— कोई शुल्क नहीं। एक उत्पाद में कोश से दिन के तीन प्रश्न। टिप्पणियाँ सहेजना और उद्धरण शामिल नहीं।", "— કોઈ શુલ્ક નહીં. એક ઉત્પાદનમાં કોશને દિવસના ત્રણ પ્રશ્નો. નોંધો સાચવવી અને ઉદ્ધરણો સામેલ નથી."],
+  "— ₹699 or $8 a month. Every product and every feature, for one person.":["— ₹699 या $8 प्रति माह। हर उत्पाद और हर सुविधा, एक व्यक्ति के लिए।", "— ₹699 કે $8 દર મહિને. દરેક ઉત્પાદન અને દરેક સુવિધા, એક વ્યક્તિ માટે."],
+  "Passage, note and citation stay together, stamped with their source.":["पाठ, टिप्पणी और उद्धरण साथ रहते हैं, अपने स्रोत की मुहर के साथ।", "પાઠ, નોંધ અને ઉદ્ધરણ સાથે રહે છે, તેમના સ્રોતની મહોર સાથે."],
+  "Illustrative reading. The live Kosh generates its own from the references each time, and ends every answer with: AI can make mistakes — cross-verify with the cited references.":["उदाहरण के लिए व्याख्या। वास्तविक कोश हर बार संदर्भों से अपनी व्याख्या बनाता है, और हर उत्तर के अंत में लिखता है: एआई से भूल हो सकती है — उद्धृत संदर्भों से मिलान करें।", "ઉદાહરણરૂપ વ્યાખ્યા. વાસ્તવિક કોશ દર વખતે સંદર્ભોમાંથી પોતાની વ્યાખ્યા બનાવે છે, અને દરેક જવાબના અંતે લખે છે: એઆઈથી ભૂલ થઈ શકે — ટાંકેલા સંદર્ભો સાથે મેળવો."],
+  "AI can make mistakes — cross-verify with the cited references.":["एआई से भूल हो सकती है — उद्धृत संदर्भों से मिलान करें।", "એઆઈથી ભૂલ થઈ શકે — ટાંકેલા સંદર્ભો સાથે મેળવો."],
+  "No entry matches. If a claim you have met is missing, tell the institute through Feedback in My account and it will add a clarification.":["कोई प्रविष्टि मेल नहीं खाती। यदि आपके सामने आया कोई दावा सूची में नहीं है, तो मेरा खाता में प्रतिक्रिया (Feedback) से संस्थान को बताएँ; संस्थान उसका स्पष्टीकरण जोड़ेगा।", "કોઈ પ્રવિષ્ટિ મેળ ખાતી નથી. જો તમને મળેલો કોઈ દાવો સૂચિમાં નથી, તો મારું ખાતું માં પ્રતિભાવ (Feedback) દ્વારા સંસ્થાને જણાવો; સંસ્થા તેનું સ્પષ્ટીકરણ ઉમેરશે."],
+  "These clarifications are drafted for review by the institute’s scholars; the wording may be refined. Where a claim you have met is missing, tell the institute through Feedback in My account.":["ये स्पष्टीकरण संस्थान के विद्वानों की समीक्षा के लिए तैयार किए गए हैं; शब्दावली परिष्कृत हो सकती है। जहाँ आपके सामने आया कोई दावा सूची में नहीं है, वहाँ मेरा खाता में प्रतिक्रिया से संस्थान को बताएँ।", "આ સ્પષ્ટીકરણો સંસ્થાના વિદ્વાનોની સમીક્ષા માટે તૈયાર કરાયાં છે; શબ્દાવલી પરિષ્કૃત થઈ શકે. જ્યાં તમને મળેલો કોઈ દાવો સૂચિમાં નથી, ત્યાં મારું ખાતું માં પ્રતિભાવ દ્વારા સંસ્થાને જણાવો."],
+  "Three questions a day to the Kosh, in one product. Saving notes and citations are not included.":["एक उत्पाद में कोश से दिन के तीन प्रश्न। टिप्पणियाँ सहेजना और उद्धरण शामिल नहीं।", "એક ઉત્પાદનમાં કોશને દિવસના ત્રણ પ્રશ્નો. નોંધો સાચવવી અને ઉદ્ધરણો સામેલ નથી."],
+  "One product, with the AI assistant, research notes and citations.":["आपकी पसंद का एक उत्पाद, एआई सहायक, शोध टिप्पणियों और उद्धरणों के साथ।", "એક ઉત્પાદન, એઆઈ સહાયક, સંશોધન નોંધો અને ઉદ્ધરણો સાથે."],
+  "Every product and every feature — for one person, on one account.":["हर उत्पाद और हर सुविधा — एक व्यक्ति के लिए, एक खाते पर।", "દરેક ઉત્પાદન અને દરેક સુવિધા — એક વ્યક્તિ માટે, એક ખાતા પર."],
+  "Nothing yet. Questions you ask and passages you save will appear here.":["अभी कुछ नहीं। आपके प्रश्न और सहेजे गए पाठ यहाँ दिखेंगे।", "હજી કંઈ નથી. તમારા પ્રશ્નો અને સાચવેલા પાઠ અહીં દેખાશે."],
+  "A question you put to the Kosh is sent, with the few references it matched, to the AI service that writes the answer. Feedback, ratings and contributions are sent to the institute so that someone can read and reply.":["कोश से आप जो प्रश्न पूछते हैं वह, उससे मेल खाते कुछ संदर्भों के साथ, उत्तर लिखने वाली एआई सेवा को भेजा जाता है। प्रतिक्रिया, रेटिंग और योगदान संस्थान को भेजे जाते हैं ताकि कोई उन्हें पढ़कर उत्तर दे सके।", "તમે કોશને જે પ્રશ્ન પૂછો છો તે, તેને મળતા થોડા સંદર્ભો સાથે, જવાબ લખનાર એઆઈ સેવાને મોકલાય છે. પ્રતિભાવ, રેટિંગ અને યોગદાન સંસ્થાને મોકલાય છે જેથી કોઈ તેને વાંચીને જવાબ આપી શકે."],
+  "The opening passage is taken directly from the Kosh, and the other passages quoted were checked word for word. The translation and explanation are the AI’s reading.":["आरंभिक पाठ सीधे कोश से लिया गया है, और उद्धृत अन्य पाठ शब्दशः जाँचे गए। अनुवाद और व्याख्या एआई की समझ है।", "શરૂઆતનો પાઠ સીધો કોશમાંથી લેવાયો છે, અને ટાંકેલા અન્ય પાઠ શબ્દશઃ ચકાસાયા. અનુવાદ અને વ્યાખ્યા એઆઈની સમજ છે."],
+  "The opening passage is taken directly from the Kosh. The translation and explanation are the AI’s reading.":["आरंभिक पाठ सीधे कोश से लिया गया है। अनुवाद और व्याख्या एआई की समझ है।", "શરૂઆતનો પાઠ સીધો કોશમાંથી લેવાયો છે. અનુવાદ અને વ્યાખ્યા એઆઈની સમજ છે."],
+  "No scriptural passage is recorded for this sub-subject yet, so none is shown. The explanation is the AI’s reading of the institute’s text.":["इस उप-विषय का कोई शास्त्रीय पाठ अभी दर्ज नहीं है, इसलिए कोई नहीं दिखाया गया। व्याख्या संस्थान के पाठ की एआई की समझ है।", "આ પેટા-વિષયનો કોઈ શાસ્ત્રીય પાઠ હજી દાખલ નથી, તેથી કોઈ બતાવ્યો નથી. વ્યાખ્યા સંસ્થાના લખાણની એઆઈની સમજ છે."],
+  /* v44 (13 Nov 2026): Ask / Browse, Browse, knowledge modes, Save as brief, Report a wrong answer, notes.
+     DRAFTS - the Hindi and Gujarati wording is pending the institute's review. */
+  "Browse":["सूची देखें", "સૂચિ જુઓ"],
+  "Ask or Browse":["पूछें या सूची देखें", "પૂછો કે સૂચિ જુઓ"],
+  "Ask a research question. The AI answers from the Kosh and shows the proof lines it used.":["शोध-प्रश्न पूछें। AI कोश से उत्तर देता है और जिन प्रमाण-पंक्तियों का उपयोग किया, उन्हें दिखाता है।", "સંશોધન-પ્રશ્ન પૂછો. AI કોશમાંથી જવાબ આપે છે અને જે પ્રમાણ-પંક્તિઓનો ઉપયોગ કર્યો તે બતાવે છે."],
+  "Read the Kosh by Vishay and sub-subject, with every reference and its granth. No AI is used here.":["कोश को विषय और उप-विषय के क्रम से पढ़ें, हर संदर्भ और उसके ग्रंथ के साथ। यहाँ AI का उपयोग नहीं होता।", "કોશને વિષય અને પેટા-વિષયના ક્રમમાં વાંચો, દરેક સંદર્ભ અને તેના ગ્રંથ સાથે. અહીં AIનો ઉપયોગ થતો નથી."],
+  /* v44.2 A4 (18 Nov 2026): the Browse line without "No AI is used here", and the note that tells the truth about the arrangement - DRAFTS pending the institute's review */
+  "Read the Kosh by Vishay and sub-subject, with every reference and its granth.":["कोश को विषय और उप-विषय के क्रम से पढ़ें, हर संदर्भ और उसके ग्रंथ के साथ।", "કોશને વિષય અને પેટા-વિષયના ક્રમમાં વાંચો, દરેક સંદર્ભ અને તેના ગ્રંથ સાથે."],
+  "Text and granth are shown as stored in the Kosh; nothing is reworded. Where the granth was printed twice, it is shown once, in the grey line below the text. In a dictionary entry, the page number and the closing meaning (“… अर्थ में” or “… અર્થમાં”) also sit in that grey line. The Kosh text is not translated.":["पाठ और ग्रंथ वैसे ही दिखाए गए हैं, जैसे कोश में दर्ज हैं; किसी शब्द को बदला नहीं गया है। जहाँ ग्रंथ दो बार छपा था, वहाँ उसे पाठ के नीचे की धूसर पंक्ति में एक ही बार दिखाया गया है। शब्दकोश की प्रविष्टि में पृष्ठ संख्या और अंत का अर्थ (“… अर्थ में” या “… અર્થમાં”) भी उसी धूसर पंक्ति में रखे गए हैं। कोश के पाठ का अनुवाद नहीं किया जाता।", "પાઠ અને ગ્રંથ કોશમાં નોંધાયેલા છે તે જ રીતે બતાવ્યા છે; કોઈ શબ્દ બદલ્યો નથી. જ્યાં ગ્રંથ બે વાર છપાયો હતો, ત્યાં તે પાઠની નીચેની રાખોડી લીટીમાં એક જ વાર બતાવ્યો છે. શબ્દકોશની નોંધમાં પાનાનો નંબર અને અંતનો અર્થ (“… अर्थ में” કે “… અર્થમાં”) પણ તે જ રાખોડી લીટીમાં મૂક્યા છે. કોશના પાઠનો અનુવાદ કરવામાં આવતો નથી."],
+  "Text and granth are shown as stored in the Kosh; nothing is reworded. Where the granth was printed twice, it is shown once, in the grey line below the text. For a word and its derivation (व्युत्पत्तिअर्थ), the page number and the closing meaning (“… अर्थ में” or “… અર્થમાં”) also sit in that grey line. The Kosh text is not translated.":["पाठ और ग्रंथ वैसे ही दिखाए गए हैं, जैसे कोश में दर्ज हैं; किसी शब्द को बदला नहीं गया है। जहाँ ग्रंथ दो बार छपा था, वहाँ उसे पाठ के नीचे की धूसर पंक्ति में एक ही बार दिखाया गया है। शब्द और उसकी व्युत्पत्ति (व्युत्पत्तिअर्थ) में पृष्ठ संख्या और अंत का अर्थ (“… अर्थ में” या “… અર્થમાં”) भी उसी धूसर पंक्ति में रखे गए हैं। कोश के पाठ का अनुवाद नहीं किया जाता।", "પાઠ અને ગ્રંથ કોશમાં નોંધાયેલા છે તે જ રીતે બતાવ્યા છે; કોઈ શબ્દ બદલ્યો નથી. જ્યાં ગ્રંથ બે વાર છપાયો હતો, ત્યાં તે પાઠની નીચેની રાખોડી લીટીમાં એક જ વાર બતાવ્યો છે. શબ્દ અને તેની વ્યુત્પત્તિ (व्युत्पत्तिअर्थ)માં પાનાનો નંબર અને અંતનો અર્થ (“… अर्थ में” કે “… અર્થમાં”) પણ તે જ રાખોડી લીટીમાં મૂક્યા છે. કોશના પાઠનો અનુવાદ કરવામાં આવતો નથી."],
+  "Working…":["काम चल रहा है…", "કામ ચાલુ છે…"],
+  "Where you are":["आप कहाँ हैं", "તમે ક્યાં છો"],
+  "Search by name or number":["नाम या संख्या से खोजें", "નામ કે સંખ્યાથી શોધો"],
+  "references still being entered":["संदर्भ अभी दर्ज किए जा रहे हैं", "સંદર્ભો હજી દાખલ થઈ રહ્યા છે"],
+  "1 reference":["1 संदर्भ", "1 સંદર્ભ"],
+  "granth":["ग्रंथ", "ગ્રંથ"],   /* v44.9 A6 (21 Nov 2026): DRAFT pending the institute's review */
+  /* v44.10 A7 (21 Nov 2026): filters, granth picker, spelling-tolerant search - DRAFTS pending the institute's review */
+  "Filters":["फ़िल्टर", "ફિલ્ટર"],
+  "Vishay":["विषय", "વિષય"],
+  "Type":["प्रकार", "પ્રકાર"],
+  "Granth":["ग्रंथ", "ગ્રંથ"],
+  "Type:":["प्रकार:", "પ્રકાર:"],
+  "Granth:":["ग्रंथ:", "ગ્રંથ:"],
+  "Clear all":["सब हटाएँ", "બધું દૂર કરો"],
+  "Remove this filter":["यह फ़िल्टर हटाएँ", "આ ફિલ્ટર દૂર કરો"],
+  "Find a granth":["ग्रंथ खोजें", "ગ્રંથ શોધો"],
+  "Type a granth name, in Hindi or English letters":["ग्रंथ का नाम लिखें, हिंदी या अंग्रेज़ी अक्षरों में", "ગ્રંથનું નામ લખો, હિંદી કે અંગ્રેજી અક્ષરોમાં"],
+  "Most cited":["सबसे अधिक उद्धृत", "સૌથી વધુ ટાંકેલા"],
+  "Back":["पीछे", "પાછળ"],
+  "Did you mean:":["क्या आपका आशय यह था:", "શું તમારો આશય આ હતો:"],
+  "(also written:":["(ऐसे भी लिखा है:", "(આમ પણ લખાયું છે:"],
+  "No granth matches.":["कोई ग्रंथ नहीं मिला।", "કોઈ ગ્રંથ મળ્યો નથી."],
+  "No reference matches these filters.":["इन फ़िल्टरों से कोई संदर्भ नहीं मिलता।", "આ ફિલ્ટર સાથે કોઈ સંદર્ભ મળતો નથી."],
+  "Granths":["ग्रंथ", "ગ્રંથો"],
+  "Granths cited in the Kosh":["कोश में उद्धृत ग्रंथ", "કોશમાં ટાંકેલા ગ્રંથો"],
+  "Publisher":["प्रकाशक", "પ્રકાશક"],
+  "Year":["वर्ष", "વર્ષ"],
+  "Publisher:":["प्रकाशक:", "પ્રકાશક:"],
+  "Year:":["वर्ष:", "વર્ષ:"],
+  "1 sub-subject matches":["1 उप-विषय मिला", "1 પેટા-વિષય મળ્યો"],
+  "This Vishay is not in the Kosh.":["यह विषय कोश में नहीं है।", "આ વિષય કોશમાં નથી."],
+  "This sub-subject is not in the Kosh.":["यह उप-विषय कोश में नहीं है।", "આ પેટા-વિષય કોશમાં નથી."],
+  "No sub-subject matches this search.":["इस खोज से कोई उप-विषय नहीं मिला।", "આ શોધથી કોઈ પેટા-વિષય મળ્યો નહીં."],
+  "Search in all Vishays":["सभी विषयों में खोज", "બધા વિષયોમાં શોધ"],
+  "Search all Vishays":["सभी विषयों में खोजें", "બધા વિષયોમાં શોધો"],
+  "Original text and granth exactly as stored in the Kosh. The Kosh text is not translated.":["मूल पाठ और ग्रंथ ठीक वैसे ही, जैसे कोश में दर्ज हैं। कोश के पाठ का अनुवाद नहीं किया जाता।", "મૂળ પાઠ અને ગ્રંથ બરાબર એ જ રીતે, જેમ કોશમાં નોંધાયેલા છે. કોશના પાઠનો અનુવાદ કરવામાં આવતો નથી."],
+  "The references of this sub-subject are still being entered.":["इस उप-विषय के संदर्भ अभी दर्ज किए जा रहे हैं।", "આ પેટા-વિષયના સંદર્ભો હજી દાખલ થઈ રહ્યા છે."],
+  "The institute’s description of this sub-subject. It is given to the AI as context and, by the institute’s rule, is not listed here as a reference.":["इस उप-विषय का संस्था द्वारा लिखा वर्णन। यह AI को संदर्भ-सामग्री के रूप में दिया जाता है और संस्था के नियम के अनुसार यहाँ संदर्भ के रूप में सूचीबद्ध नहीं होता।", "આ પેટા-વિષયનું સંસ્થાએ લખેલું વર્ણન. તે AIને સંદર્ભ-સામગ્રી તરીકે અપાય છે અને સંસ્થાના નિયમ મુજબ અહીં સંદર્ભ તરીકે યાદીમાં મુકાતું નથી."],
+  "The institute’s description of this sub-subject, shown as stored. It is not one of the references below.":["इस उप-विषय का संस्थान द्वारा दिया गया परिचय, जैसा दर्ज है वैसा ही दिखाया गया है। यह नीचे के संदर्भों में से एक नहीं है।", "આ પેટા-વિષયનો સંસ્થાએ આપેલો પરિચય, જેમ નોંધાયેલો છે તેમ જ બતાવ્યો છે. તે નીચેના સંદર્ભોમાંનો એક નથી."],   /* v44.7 A4c */
+  "Kosh + AI general knowledge":["कोश + AI का सामान्य ज्ञान", "કોશ + AIનું સામાન્ય જ્ઞાન"],
+  "Kosh + web lookup (approved sites first)":["कोश + वेब खोज (पहले स्वीकृत साइटें)", "કોશ + વેબ શોધ (પહેલાં માન્ય સાઇટો)"],
+  "Answers come only from the Kosh text. Every point is checked word for word against it.":["उत्तर केवल कोश के पाठ से आते हैं। हर बिंदु उसी पाठ से शब्दशः जाँचा जाता है।", "જવાબો ફક્ત કોશના પાઠમાંથી આવે છે. દરેક મુદ્દો તે જ પાઠ સાથે શબ્દશઃ ચકાસાય છે."],
+  "After the Kosh answer, a separate section from the AI’s general knowledge. That section is not checked against the books.":["कोश के उत्तर के बाद AI के सामान्य ज्ञान से एक अलग खंड। वह खंड ग्रंथों से जाँचा नहीं जाता।", "કોશના જવાબ પછી AIના સામાન્ય જ્ઞાનમાંથી એક અલગ વિભાગ. તે વિભાગ ગ્રંથો સાથે ચકાસાતો નથી."],
+  "After the Kosh answer, a separate section from a web search: first on the sites the institute approved, then a general web search if they give too little. That section is not checked against the books.":["कोश के उत्तर के बाद वेब खोज से एक अलग खंड: पहले संस्था द्वारा स्वीकृत साइटों पर, और वहाँ से पर्याप्त न मिले तो सामान्य वेब खोज। वह खंड ग्रंथों से जाँचा नहीं जाता।", "કોશના જવાબ પછી વેબ શોધમાંથી એક અલગ વિભાગ: પહેલાં સંસ્થાએ માન્ય કરેલી સાઇટો પર, અને ત્યાંથી પૂરતું ન મળે તો સામાન્ય વેબ શોધ. તે વિભાગ ગ્રંથો સાથે ચકાસાતો નથી."],
+  "Save as brief":["संक्षिप्त नोट के रूप में सहेजें", "સંક્ષિપ્ત નોંધ તરીકે સાચવો"],
+  "Include Beyond the Kosh (not checked)":["“कोश से आगे” भी जोड़ें (जाँचा नहीं गया)", "“કોશથી આગળ” પણ ઉમેરો (ચકાસાયેલું નથી)"],
+  "Saved as a brief in Research notes":["शोध-नोट्स में संक्षिप्त नोट के रूप में सहेजा गया", "સંશોધન-નોંધોમાં સંક્ષિપ્ત નોંધ તરીકે સાચવ્યું"],
+  "This answer is already saved as a brief":["यह उत्तर पहले से संक्षिप्त नोट के रूप में सहेजा है", "આ જવાબ પહેલેથી સંક્ષિપ્ત નોંધ તરીકે સાચવેલો છે"],
+  "The answer is still being prepared. Save it when it is complete.":["उत्तर अभी तैयार हो रहा है। पूरा होने पर सहेजें।", "જવાબ હજી તૈયાર થઈ રહ્યો છે. પૂરો થાય ત્યારે સાચવો."],
+  "Report a wrong answer":["गलत उत्तर की सूचना दें", "ખોટા જવાબની જાણ કરો"],
+  "Nothing is sent from this page. The report is kept in this browser; copy it and send it to the institute yourself.":["इस पृष्ठ से कुछ भी भेजा नहीं जाता। सूचना इसी ब्राउज़र में रखी जाती है; इसे कॉपी करके स्वयं संस्था को भेजें।", "આ પાનેથી કંઈ મોકલાતું નથી. જાણ આ જ બ્રાઉઝરમાં રહે છે; તેને કૉપિ કરીને જાતે સંસ્થાને મોકલો."],
+  "Question":["प्रश्न", "પ્રશ્ન"],
+  "What is wrong in this answer?":["इस उत्तर में क्या गलत है?", "આ જવાબમાં શું ખોટું છે?"],
+  "Save report":["सूचना सहेजें", "જાણ સાચવો"],
+  "Copy report":["सूचना कॉपी करें", "જાણ કૉપિ કરો"],
+  "Report saved in this browser":["सूचना इस ब्राउज़र में सहेजी गई", "જાણ આ બ્રાઉઝરમાં સાચવી"],
+  "Report copied":["सूचना कॉपी की गई", "જાણ કૉપિ થઈ"],
+  "Notes are stored in this browser only: another browser or device will not have them, and clearing this browser’s data removes them. Use Export all notes to keep a copy.":["नोट्स केवल इसी ब्राउज़र में रखे जाते हैं: दूसरे ब्राउज़र या डिवाइस पर ये नहीं होंगे, और इस ब्राउज़र का डेटा साफ़ करने पर ये हट जाएँगे। प्रति रखने के लिए “सभी नोट्स निर्यात करें” का उपयोग करें।", "નોંધો ફક્ત આ જ બ્રાઉઝરમાં રહે છે: બીજા બ્રાઉઝર કે ઉપકરણ પર તે નહીં હોય, અને આ બ્રાઉઝરનો ડેટા સાફ કરવાથી તે દૂર થશે. નકલ રાખવા માટે “બધી નોંધો નિકાસ કરો”નો ઉપયોગ કરો."],
+  "Export all notes":["सभी नोट्स निर्यात करें", "બધી નોંધો નિકાસ કરો"],
+  "Nothing to export yet":["निर्यात के लिए अभी कुछ नहीं है", "નિકાસ માટે હજી કંઈ નથી"],
+  /* v44.1 fb1 (15 Nov 2026): sign-in through Firebase - DRAFTS pending the institute's review */
+  "That email already has an account — sign in instead.":["इस ईमेल का खाता पहले से है — इसके बजाय साइन इन करें।", "આ ઈમેલનું ખાતું પહેલેથી છે — તેના બદલે સાઇન ઇન કરો."],
+  "The email or password is not right.":["ईमेल या पासवर्ड सही नहीं है।", "ઈમેલ અથવા પાસવર્ડ સાચો નથી."],
+  "Password needs at least six characters.":["पासवर्ड में कम से कम छह अक्षर होने चाहिए।", "પાસવર્ડમાં ઓછામાં ઓછા છ અક્ષર હોવા જોઈએ."],
+  "Enter a valid email address.":["मान्य ईमेल पता लिखें।", "માન્ય ઈમેલ સરનામું લખો."],
+  "Sign-in is not allowed from this web address yet. Please tell the site team.":["इस वेब पते से अभी साइन इन की अनुमति नहीं है। कृपया साइट टीम को बताएँ।", "આ વેબ સરનામેથી હજી સાઇન ઇનની મંજૂરી નથી. કૃપા કરીને સાઇટ ટીમને જણાવો."],
+  "Email sign-in is not switched on for this site yet. Please tell the site team.":["इस साइट के लिए ईमेल से साइन इन अभी चालू नहीं है। कृपया साइट टीम को बताएँ।", "આ સાઇટ માટે ઈમેલથી સાઇન ઇન હજી ચાલુ નથી. કૃપા કરીને સાઇટ ટીમને જણાવો."],
+  "No connection to the sign-in service. Check your internet and try again.":["साइन-इन सेवा से संपर्क नहीं हो सका। इंटरनेट जाँचें और फिर प्रयास करें।", "સાઇન-ઇન સેવા સાથે સંપર્ક ન થયો. ઇન્ટરનેટ તપાસો અને ફરી પ્રયાસ કરો."],
+  "Too many attempts. Wait a few minutes and try again.":["बहुत अधिक प्रयास हुए। कुछ मिनट रुककर फिर प्रयास करें।", "ઘણા બધા પ્રયાસ થયા. થોડી મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો."],
+  "A plan is already recorded for this account; it cannot be changed here yet.":["इस खाते के लिए योजना पहले से दर्ज है; उसे अभी यहाँ बदला नहीं जा सकता।", "આ ખાતા માટે યોજના પહેલેથી નોંધાયેલી છે; તેને હજી અહીં બદલી શકાતી નથી."],
+  "Sign in first, then complete the plan.":["पहले साइन इन करें, फिर योजना पूरी करें।", "પહેલાં સાઇન ઇન કરો, પછી યોજના પૂર્ણ કરો."],
+  "The sign-in service could not be reached. Check your internet and try again.":["साइन-इन सेवा तक पहुँचा नहीं जा सका। इंटरनेट जाँचें और फिर प्रयास करें।", "સાઇન-ઇન સેવા સુધી પહોંચી શકાયું નહીં. ઇન્ટરનેટ તપાસો અને ફરી પ્રયાસ કરો."],
+  "Sign-in did not work just now. Please try again.":["साइन इन अभी नहीं हो सका। कृपया फिर प्रयास करें।", "સાઇન ઇન હમણાં ન થયું. કૃપા કરીને ફરી પ્રયાસ કરો."],
+  "Forgot password?":["पासवर्ड भूल गए?", "પાસવર્ડ ભૂલી ગયા?"],
+  "If an account exists for that email, a link to reset the password has been sent.":["यदि इस ईमेल का खाता है, तो पासवर्ड बदलने की लिंक भेज दी गई है।", "જો આ ઈમેલનું ખાતું હોય, તો પાસવર્ડ બદલવાની લિંક મોકલી દેવાઈ છે."],
+  "Password reset needs the online sign-in; it is not available in this copy.":["पासवर्ड बदलने के लिए ऑनलाइन साइन-इन चाहिए; इस प्रति में यह उपलब्ध नहीं है।", "પાસવર્ડ બદલવા માટે ઓનલાઇન સાઇન-ઇન જોઈએ; આ નકલમાં તે ઉપલબ્ધ નથી."],
+  /* v44.6 (23 Nov 2026): Aagam Kalanidhan Volume 1 as draft text - DRAFTS pending the institute's review */
+  "Book series · Volume 1 as draft text":["ग्रंथ-श्रृंखला · खंड 1 प्रारूप पाठ के रूप में", "ગ્રંથ-શ્રેણી · ખંડ 1 મુસદ્દા પાઠ રૂપે"],
+  "A book series published under the Aagam Ratnakar Manthan series. Volume 1 can be read here as draft text, not yet proofread.":["आगम रत्नाकर मंथन श्रृंखला के अंतर्गत प्रकाशित ग्रंथ-श्रृंखला। खंड 1 यहाँ प्रारूप पाठ के रूप में पढ़ा जा सकता है, जिसका अभी प्रूफ़-संशोधन नहीं हुआ है।", "આગમ રત્નાકર મંથન શ્રેણી અંતર્ગત પ્રકાશિત ગ્રંથ-શ્રેણી. ખંડ 1 અહીં મુસદ્દા પાઠ રૂપે વાંચી શકાય છે, જેનું હજી પ્રૂફ-સંશોધન થયું નથી."],
+  "Volume 1 is on the site as draft text, not yet proofread by the institute.":["खंड 1 साइट पर प्रारूप पाठ के रूप में है; संस्थान ने अभी इसका प्रूफ़-संशोधन नहीं किया है।", "ખંડ 1 સાઇટ પર મુસદ્દા પાઠ રૂપે છે; સંસ્થાએ હજી તેનું પ્રૂફ-સંશોધન કર્યું નથી."],
+  "It can be read page by page below. It cannot be searched or asked about here.":["इसे नीचे पृष्ठ-दर-पृष्ठ पढ़ा जा सकता है। यहाँ न इसे खोजा जा सकता है, न इसके बारे में पूछा जा सकता है।", "તેને નીચે પૃષ્ઠ-દર-પૃષ્ઠ વાંચી શકાય છે. અહીં તેને શોધી શકાતું નથી કે તેના વિશે પૂછી શકાતું નથી."],
+  "The Aagam Kalanidhan book series stands at the end of that row; Volume 1 can be read as draft text, not yet proofread.":["उसी पंक्ति के अंत में आगम कलानिधान ग्रंथ-श्रृंखला है; उसका खंड 1 प्रारूप पाठ के रूप में पढ़ा जा सकता है, जिसका अभी प्रूफ़-संशोधन नहीं हुआ है।", "એ જ પંક્તિના અંતે આગમ કલાનિધાન ગ્રંથ-શ્રેણી છે; તેનો ખંડ 1 મુસદ્દા પાઠ રૂપે વાંચી શકાય છે, જેનું હજી પ્રૂફ-સંશોધન થયું નથી."],
+  "Read Volume 1 (draft text)":["खंड 1 पढ़ें (प्रारूप पाठ)", "ખંડ 1 વાંચો (મુસદ્દા પાઠ)"],
+  "Draft text: read by machine from the printed book and checked twice, but not yet proofread by the institute. Mistakes are possible; the printed book is the authority.":["प्रारूप पाठ: मुद्रित ग्रंथ से मशीन द्वारा पढ़ा गया और दो बार जाँचा गया, पर संस्थान ने अभी इसका प्रूफ़-संशोधन नहीं किया है। त्रुटियाँ संभव हैं; प्रमाण मुद्रित ग्रंथ ही है।", "મુસદ્દા પાઠ: મુદ્રિત ગ્રંથમાંથી મશીન દ્વારા વાંચેલો અને બે વાર ચકાસેલો, પણ સંસ્થાએ હજી તેનું પ્રૂફ-સંશોધન કર્યું નથી. ભૂલો શક્ય છે; પ્રમાણ મુદ્રિત ગ્રંથ જ છે."],
+  "Loading…":["लोड हो रहा है…", "લોડ થઈ રહ્યું છે…"],
+  "Could not load this part of the book. Please try again.":["ग्रंथ का यह भाग खुल नहीं सका। कृपया फिर प्रयास करें।", "ગ્રંથનો આ ભાગ ખૂલી શક્યો નહીં. કૃપા કરી ફરી પ્રયાસ કરો."],
+  "Printed page":["मुद्रित पृष्ठ", "મુદ્રિત પૃષ્ઠ"],
+  "This page is not shown on the site.":["यह पृष्ठ साइट पर नहीं दिखाया जाता।", "આ પૃષ્ઠ સાઇટ પર બતાવાતું નથી."],
+  "Lines in grey are the transcriber’s notes, not the book’s text.":["धूसर पंक्तियाँ प्रतिलेखक की टिप्पणियाँ हैं, ग्रंथ का पाठ नहीं।", "ભૂખરી પંક્તિઓ પ્રતિલેખકની નોંધો છે, ગ્રંથનો પાઠ નથી."],
+  "This page has a picture or diagram that is not reproduced here.":["इस पृष्ठ पर एक चित्र या आरेख है, जो यहाँ नहीं दिया गया है।", "આ પૃષ્ઠ પર એક ચિત્ર કે આકૃતિ છે, જે અહીં આપી નથી."],
+  "Still unclear in the scan":["स्कैन में अब भी अस्पष्ट", "સ્કેનમાં હજી અસ્પષ્ટ"],
+  "Flow Chart (Annexure 5)":["फ्लो चार्ट (परिशिष्ट 5)", "ફ્લો ચાર્ટ (પરિશિષ્ટ 5)"],
+  /* v44.11 A8 (1 Dec 2026): the Kalanidhan tiles and card wording; "Sort" and the first-letter strip in Browse - DRAFTS pending the institute's review */
+  "Draft text, not proofread":["प्रारूप पाठ, प्रूफ़-संशोधन नहीं हुआ", "મુસદ્દા પાઠ, પ્રૂફ-સંશોધન થયું નથી"],
+  "Now reading:":["अभी पढ़ रहे हैं:", "હાલ વાંચો છો:"],
+  "printed pages":["मुद्रित पृष्ठ", "મુદ્રિત પૃષ્ઠ"],
+  "1 page":["1 पृष्ठ", "1 પૃષ્ઠ"],
+  "1 part":["1 भाग", "1 ભાગ"],
+  "Read Volume 1 →":["खंड 1 पढ़ें →", "ખંડ 1 વાંચો →"],
+  "Not on the site yet.":["अभी साइट पर नहीं है।", "હજી સાઇટ પર નથી."],
+  "A book series published under the Aagam Ratnakar Manthan series. On the site: Volume 1 of the series (12 books), as draft text that is not yet proofread. The other volumes are not on the site yet.":["आगम रत्नाकर मंथन श्रृंखला के अंतर्गत प्रकाशित ग्रंथ-श्रृंखला। साइट पर: श्रृंखला का खंड 1 (12 ग्रंथ), प्रारूप पाठ के रूप में, जिसका अभी प्रूफ़-संशोधन नहीं हुआ है। अन्य खंड अभी साइट पर नहीं हैं।", "આગમ રત્નાકર મંથન શ્રેણી અંતર્ગત પ્રકાશિત ગ્રંથ-શ્રેણી. સાઇટ પર: શ્રેણીનો ખંડ 1 (12 ગ્રંથો), મુસદ્દા પાઠ રૂપે, જેનું હજી પ્રૂફ-સંશોધન થયું નથી. અન્ય ખંડો હજી સાઇટ પર નથી."],
+  "Volume 1 has 12 books and a Flow Chart: choose one below to read it page by page. The other volumes of the series are not on the site yet. The text cannot be searched or asked about here.":["खंड 1 में 12 ग्रंथ और एक फ्लो चार्ट हैं: नीचे किसी एक को चुनकर पृष्ठ-दर-पृष्ठ पढ़ें। श्रृंखला के अन्य खंड अभी साइट पर नहीं हैं। यहाँ इस पाठ को न खोजा जा सकता है, न इसके बारे में पूछा जा सकता है।", "ખંડ 1 માં 12 ગ્રંથો અને એક ફ્લો ચાર્ટ છે: નીચે કોઈ એક પસંદ કરીને પૃષ્ઠ-દર-પૃષ્ઠ વાંચો. શ્રેણીના અન્ય ખંડો હજી સાઇટ પર નથી. અહીં આ પાઠને શોધી શકાતો નથી કે તેના વિશે પૂછી શકાતું નથી."],
+  "The Aagam Kalanidhan book series stands at the end of that row; Volume 1 (12 books) can be read as draft text, not yet proofread. The other volumes are not on the site yet.":["उसी पंक्ति के अंत में आगम कलानिधान ग्रंथ-श्रृंखला है; उसका खंड 1 (12 ग्रंथ) प्रारूप पाठ के रूप में पढ़ा जा सकता है, जिसका अभी प्रूफ़-संशोधन नहीं हुआ है। अन्य खंड अभी साइट पर नहीं हैं।", "એ જ પંક્તિના અંતે આગમ કલાનિધાન ગ્રંથ-શ્રેણી છે; તેનો ખંડ 1 (12 ગ્રંથો) મુસદ્દા પાઠ રૂપે વાંચી શકાય છે, જેનું હજી પ્રૂફ-સંશોધન થયું નથી. અન્ય ખંડો હજી સાઇટ પર નથી."],
+  "Sort":["क्रम", "ક્રમ"],
+  "Number order":["संख्या के क्रम में", "સંખ્યાના ક્રમમાં"],
+  "A–Z":["वर्णानुक्रम (अ–ह)", "વર્ણાનુક્રમ (અ–હ)"],
+  "First letter":["पहला अक्षर", "પહેલો અક્ષર"],
+  "First letter:":["पहला अक्षर:", "પહેલો અક્ષર:"],
+  /* v44.4 K1 (20 Nov 2026): the Aagam Kalanidhan book series (not yet on the site) - DRAFTS pending the institute's review */
+  "Book series · Not yet on the site":["ग्रंथ-श्रृंखला · अभी साइट पर नहीं", "ગ્રંથ-શ્રેણી · હજી સાઇટ પર નથી"],
+  "Read about the series →":["श्रृंखला के बारे में पढ़ें →", "શ્રેણી વિશે વાંચો →"],
+  "A book series published under the Aagam Ratnakar Manthan series. Its books are not yet on the site.":["आगम रत्नाकर मंथन श्रृंखला के अंतर्गत प्रकाशित ग्रंथ-श्रृंखला। इसके ग्रंथ अभी साइट पर नहीं हैं।", "આગમ રત્નાકર મંથન શ્રેણી હેઠળ પ્રકાશિત ગ્રંથ-શ્રેણી. તેના ગ્રંથો હજી સાઇટ પર નથી."],
+  "A book series published under the Aagam Ratnakar Manthan series.":["आगम रत्नाकर मंथन श्रृंखला के अंतर्गत प्रकाशित ग्रंथ-श्रृंखला।", "આગમ રત્નાકર મંથન શ્રેણી હેઠળ પ્રકાશિત ગ્રંથ-શ્રેણી."],
+  "These books are not yet on the site.":["ये ग्रंथ अभी साइट पर नहीं हैं।", "આ ગ્રંથો હજી સાઇટ પર નથી."],
+  "Their text cannot be searched or asked about here.":["इनका पाठ यहाँ न खोजा जा सकता है, न इसके बारे में पूछा जा सकता है।", "તેમનો પાઠ અહીં શોધી શકાતો નથી, કે તેના વિશે પૂછી શકાતું નથી."],
+  "The series":["श्रृंखला", "શ્રેણી"],
+  "Volumes":["खंड", "ખંડ"],
+  "Volume 1 · Series book no. 336":["खंड 1 · श्रृंखला ग्रंथ क्रमांक 336", "ખંડ 1 · શ્રેણી ગ્રંથ ક્રમાંક 336"],
+  "Volume 3":["खंड 3", "ખંડ 3"],
+  "The 24th Shatak of the Bhagwati Sutra presented as comparative charts: the “aagati in the 24 dandaks” of the fifth Anga, with a “Descriptive Remarks” section that explains the charts and cross-refers other texts.":["भगवतीसूत्र का 24वाँ शतक तुलनात्मक चार्टों के रूप में: पाँचवें अंग की “24 दंडकों में आगति”, साथ में “Descriptive Remarks” नामक भाग, जो चार्टों को समझाता है और अन्य ग्रंथों के संदर्भ देता है।", "ભગવતીસૂત્રનું 24મું શતક તુલનાત્મક ચાર્ટ રૂપે: પાંચમા અંગની “24 દંડકોમાં આગતિ”, સાથે “Descriptive Remarks” નામનો વિભાગ, જે ચાર્ટ સમજાવે છે અને અન્ય ગ્રંથોના સંદર્ભ આપે છે."],
+  "The Aagam Kalanidhan book series stands at the end of that row; its books are not yet on the site.":["उसी पंक्ति के अंत में आगम कलानिधान ग्रंथ-श्रृंखला है; उसके ग्रंथ अभी साइट पर नहीं हैं।", "એ જ પંક્તિના અંતે આગમ કલાનિધાન ગ્રંથ-શ્રેણી છે; તેના ગ્રંથો હજી સાઇટ પર નથી."],
+  "See the Aagam Kalanidhan card →":["आगम कलानिधान का कार्ड देखें →", "આગમ કલાનિધાનનું કાર્ડ જુઓ →"],
+  /* v44.5 K2 (20 Nov 2026): the Kalanidhan page from the brochure, and the approved K1-P2 lines - DRAFTS pending the institute's review */
+  "A book series, आर्ययुग आगमकलानिधान, published under the Aagam Ratnakar Manthan series.":["ग्रंथ-श्रृंखला आर्ययुग आगमकलानिधान, आगम रत्नाकर मंथन श्रृंखला के अंतर्गत प्रकाशित।", "ગ્રંથ-શ્રેણી आर्ययुग आगमकलानिधान, આગમ રત્નાકર મંથન શ્રેણી હેઠળ પ્રકાશિત."],
+  "The charts present the information on “aagati in the 24 dandaks” given in the 24th Shatak of the Bhagwati Sutra.":["ये चार्ट भगवतीसूत्र के 24वें शतक में वर्णित “24 दंडकों में आगति” विषयक जानकारी प्रस्तुत करते हैं।", "આ ચાર્ટ ભગવતીસૂત્રના 24મા શતકમાં વર્ણવેલી “24 દંડકોમાં આગતિ” વિષયક માહિતી રજૂ કરે છે."],
+  "A “Descriptive Remarks” section explains the charts in simple words, with their reasons and the views of other texts.":["“Descriptive Remarks” नामक भाग चार्टों को सरल शब्दों में समझाता है — उनके कारणों और अन्य ग्रंथों के मतों के साथ।", "“Descriptive Remarks” નામનો વિભાગ ચાર્ટને સરળ શબ્દોમાં સમજાવે છે — તેનાં કારણો અને અન્ય ગ્રંથોના મતો સાથે."],
+  "Where texts differ, their statements are set side by side and reconciled with references; an example is on page 411 of the book.":["जहाँ ग्रंथों में भिन्नता है, वहाँ उनके कथन साथ-साथ रखकर संदर्भों सहित उनका समन्वय किया गया है; इसका एक उदाहरण ग्रंथ के पृष्ठ 411 पर है।", "જ્યાં ગ્રંથોમાં ભિન્નતા છે, ત્યાં તેમનાં કથનો સાથે-સાથે મૂકીને સંદર્ભો સહિત તેમનો સમન્વય કરાયો છે; તેનું એક ઉદાહરણ ગ્રંથના પૃષ્ઠ 411 પર છે."],
+  "From the book's brochure":["ग्रंथ की पुस्तिका से", "ગ્રંથની પુસ્તિકામાંથી"],
+  "The book's own website":["ग्रंथ की अपनी वेबसाइट", "ગ્રંથની પોતાની વેબસાઇટ"],
+  /* v44.12 A9 (2 Dec 2026), DRAFTS: the "About the book" strip under the Kalanidhan tiles, and the shortened line of that page */
+  "About the book":["ग्रंथ के बारे में", "ગ્રંથ વિશે"],
+  "Cover of the book":["ग्रंथ का आवरण", "ગ્રંથનું આવરણ"],
+  /* v44.13 C-S3 (3 Dec 2026), DRAFTS: interface texts the night sweep of 2 Dec found still in English in Hindi and Gujarati.
+     The "Try" button keeps sending its English question (kosh-plus.js holds it); only its label is translated, as for the other one. */
+  "AI-assisted · every subject":["एआई-सहायित · हर विषय", "એઆઈ-સહાયિત · દરેક વિષય"],
+  "507 sub-subjects across seven subjects, classified by the institute's scholars over three decades — the search has been done before you arrive.":["सात विषयों में 507 उप-विषय, संस्थान के विद्वानों द्वारा तीन दशकों में वर्गीकृत — आपके आने से पहले ही खोज हो चुकी है।", "સાત વિષયોમાં 507 પેટા-વિષયો, સંસ્થાના વિદ્વાનો દ્વારા ત્રણ દાયકામાં વર્ગીકૃત — તમે આવો તે પહેલાં જ શોધ થઈ ચૂકી છે."],
+  "Release notes for every version (v31 onwards) now live under":["हर संस्करण (v31 से आगे) की रिलीज़-टिप्पणियाँ अब यहाँ मिलती हैं:", "દરેક આવૃત્તિ (v31થી આગળ)ની રિલીઝ-નોંધો હવે અહીં મળે છે:"],
+  "Give an overview of the Kosh: its Vishays and how many sub-subjects each has.":["कोश का अवलोकन दीजिए: इसके विषय और हर विषय में कितने उप-विषय हैं।", "કોશનું અવલોકન આપો: તેના વિષયો અને દરેકમાં કેટલા પેટા-વિષયો છે."],
+  "partial":["आंशिक", "આંશિક"],
+  "Kosh":["कोश", "કોશ"],
+  "Example question":["उदाहरण प्रश्न", "ઉદાહરણ પ્રશ્ન"],
+  "Open the Arya Yug Vishay Kosh":["आर्य युग विषय कोश खोलें", "આર્ય યુગ વિષય કોશ ખોલો"],
+  "More":["और", "વધુ"],
+  "Answer level":["उत्तर-स्तर", "ઉત્તર-સ્તર"],
+  "Answer level: Min":["उत्तर-स्तर: न्यून", "ઉત્તર-સ્તર: ન્યૂન"],
+  "Answer level: Moderate":["उत्तर-स्तर: मध्यम", "ઉત્તર-સ્તર: મધ્યમ"],
+  "Answer level: Max":["उत्तर-स्तर: उच्च", "ઉત્તર-સ્તર: ઉચ્ચ"],
+  "The other volumes of the series are not on the site yet. The text cannot be searched or asked about here.":["श्रृंखला के अन्य खंड अभी साइट पर नहीं हैं। यहाँ इस पाठ को न खोजा जा सकता है, न इसके बारे में पूछा जा सकता है।", "શ્રેણીના અન્ય ખંડો હજી સાઇટ પર નથી. અહીં આ પાઠને શોધી શકાતો નથી કે તેના વિશે પૂછી શકાતું નથી."],
+  "Cover illustration of the book, with its title in Hindi":["ग्रंथ का आवरण चित्र, हिंदी में उसके शीर्षक के साथ", "ગ્રંથનું આવરણ ચિત્ર, હિંદીમાં તેના શીર્ષક સાથે"],
+  "A page of the book's brochure, in Hindi: a sample chart and the features of the Descriptive Remarks":["ग्रंथ की पुस्तिका का एक पृष्ठ, हिंदी में: एक नमूना चार्ट और Descriptive Remarks की विशेषताएँ", "ગ્રંથની પુસ્તિકાનું એક પૃષ્ઠ, હિંદીમાં: એક નમૂનાનો ચાર્ટ અને Descriptive Remarks ની વિશેષતાઓ"],
+  "Products three and four are drawn from the Arya Yug Vishay Kosh. Above them stands one broad subject analysis combining all of its products — a single synoptic view across every subject strand, for the researcher who works between disciplines.":["तीसरा और चौथा उत्पाद आर्य युग विषय कोश से लिए गए हैं। इनके ऊपर एक व्यापक विषय विश्लेषण है जो उसके सभी उत्पादों को जोड़ता है — हर विषय-धारा पर एक समग्र दृष्टि, उन शोधकर्ताओं के लिए जो विषयों के बीच काम करते हैं।", "ત્રીજું અને ચોથું ઉત્પાદન આર્ય યુગ વિષય કોશમાંથી લેવાયાં છે. તેમની ઉપર એક વ્યાપક વિષય વિશ્લેષણ છે જે તેનાં બધાં ઉત્પાદનોને જોડે છે — દરેક વિષય-ધારા પર એક સમગ્ર દૃષ્ટિ, એ સંશોધકો માટે જે વિષયો વચ્ચે કામ કરે છે."],
+  "Each product whose material is on the site answers one recurring need of scriptural research — locating a text, tracing its authors, or searching the sources on a single subject.":["साइट पर सामग्री वाला हर उत्पाद शास्त्रीय शोध की एक बार-बार आने वाली ज़रूरत पूरी करता है — कोई पाठ ढूँढना, उसके लेखकों तक पहुँचना, या एक विषय पर स्रोत खोजना।", "સાઇટ પર સામગ્રી ધરાવતું દરેક ઉત્પાદન શાસ્ત્રીય સંશોધનની એક વારંવાર આવતી જરૂર પૂરી કરે છે — કોઈ પાઠ શોધવો, તેના લેખકો સુધી પહોંચવું, અથવા એક વિષય પર સ્રોતો શોધવા."],
+};
+
+/* ---------- patterns for text that carries numbers ---------- */
+var P = [
+  /* v44.1 fb1 (15 Nov 2026): the trial step with a real account - DRAFT pending the institute's review */
+  [/^(.+), the (Free|Tiny|Individual|Institutional) plan is recorded for your account\.$/, ['$1, आपके खाते के लिए $2 योजना दर्ज है।', '$1, તમારા ખાતા માટે $2 યોજના નોંધાઈ છે.']],
+  /* v44 (13 Nov 2026): Browse counts, the report counter, the build line - DRAFTS pending the institute's review */
+  [/^Vishay (\d+)( ·)?$/, ['विषय $1$2', 'વિષય $1$2']],
+  [/^Search in Vishay (\d+)$/, ['विषय $1 में खोज', 'વિષય $1માં શોધ']],
+  [/^(\d[\d,]*) references$/, ['$1 संदर्भ', '$1 સંદર્ભો']],
+  [/^(\d[\d,]*) sub-subjects · (\d[\d,]*) references$/, ['$1 उप-विषय · $2 संदर्भ', '$1 પેટા-વિષયો · $2 સંદર્ભો']],
+  [/^(\d+) Vishays · (\d[\d,]*) sub-subjects · (\d[\d,]*) references$/, ['$1 विषय · $2 उप-विषय · $3 संदर्भ', '$1 વિષયો · $2 પેટા-વિષયો · $3 સંદર્ભો']],
+  [/^(\d[\d,]*) sub-subjects match$/, ['$1 उप-विषय मिले', '$1 પેટા-વિષયો મળ્યા']],
+  [/^Reports kept in this browser: (\d+)$/, ['इस ब्राउज़र में रखी सूचनाएँ: $1', 'આ બ્રાઉઝરમાં રાખેલી જાણ: $1']],
+  [/^Build (v\d+)$/, ['बिल्ड $1', 'બિલ્ડ $1']],
+  /* v44.9 A6 (21 Nov 2026): "N granth" beside the counts of a Vishay card and of a sub-subject - DRAFTS pending the institute's review.
+     The number counts granth names as stored (nothing grouped), so the word is the same for one and for many. */
+  [/^(\d[\d,]*) granth$/, ['$1 ग्रंथ', '$1 ગ્રંથ']],
+  [/^· (\d[\d,]*) granth$/, ['· $1 ग्रंथ', '· $1 ગ્રંથ']],
+  /* v44.11 A8 (1 Dec 2026): DRAFTS pending the institute's review */
+  [/^(\d+) books and the Flow Chart\. Choose one to read it here\.$/, ['$1 ग्रंथ और फ्लो चार्ट। पढ़ने के लिए किसी एक को चुनें।', '$1 ગ્રંથો અને ફ્લો ચાર્ટ. વાંચવા માટે કોઈ એક પસંદ કરો.']],
+  [/^(\d[\d,]*) pages$/, ['$1 पृष्ठ', '$1 પૃષ્ઠ']],
+  [/^(\d[\d,]*) parts$/, ['$1 भाग', '$1 ભાગ']],
+  [/^Showing (\d[\d,]*) of (\d[\d,]*) sub-subjects$/, ['$2 में से $1 उप-विषय दिखाए गए हैं', '$2 માંથી $1 પેટા-વિષયો બતાવ્યા છે']],
+  /* v44.10 A7 (21 Nov 2026): DRAFTS pending the institute's review */
+  [/^Show more \((\d[\d,]*)\)$/, ['और दिखाएँ ($1)', 'વધુ બતાવો ($1)']],
+  [/^(\d[\d,]*) references? in (\d[\d,]*) sub-subjects?$/, ['$2 उप-विषयों में $1 संदर्भ', '$2 પેટા-વિષયોમાં $1 સંદર્ભો']],
+  [/^Showing (\d[\d,]*) of (\d[\d,]*) references$/, ['$2 में से $1 संदर्भ दिखाए गए हैं', '$2 માંથી $1 સંદર્ભો બતાવ્યા છે']],
+  [/^(\d[\d,]*) scriptural references$/, ['$1 शास्त्रीय संदर्भ', '$1 શાસ્ત્રીય સંદર્ભો']],
+  [/^(\d[\d,]*) scriptural references · (\d[\d,]*) granth$/, ['$1 शास्त्रीय संदर्भ · $2 ग्रंथ', '$1 શાસ્ત્રીય સંદર્ભો · $2 ગ્રંથ']],
+  [/^Scriptural references — (\d[\d,]*)$/, ['शास्त्रीय संदर्भ — $1', 'શાસ્ત્રીય સંદર્ભો — $1']],
+  [/^Scriptural references — (\d[\d,]*) from (\d[\d,]*) granth$/, ['शास्त्रीय संदर्भ — $2 ग्रंथ से $1', 'શાસ્ત્રીય સંદર્ભો — $2 ગ્રંથમાંથી $1']],
+  [/^(\d[\d,]*) sub-subjects · (\d[\d,]*) scriptural references · (\d[\d,]*) granth\. Ask a research question and the answer quotes the scripture first\.$/, ['$1 उप-विषय · $2 शास्त्रीय संदर्भ · $3 ग्रंथ। शोध-प्रश्न पूछें; उत्तर पहले शास्त्र-पाठ उद्धृत करता है।', '$1 પેટા-વિષયો · $2 શાસ્ત્રીય સંદર્ભો · $3 ગ્રંથ. સંશોધન-પ્રશ્ન પૂછો; જવાબ પહેલાં શાસ્ત્ર-પાઠ ટાંકે છે.']],
+  [/^(\d[\d,]*) sub-subjects · refs coming$/, ['$1 उप-विषय · संदर्भ शीघ्र', '$1 પેટા-વિષયો · સંદર્ભ ટૂંક સમયમાં']],
+  [/^(\d[\d,]*) sub-subjects · (\d[\d,]*) refs$/, ['$1 उप-विषय · $2 संदर्भ', '$1 પેટા-વિષયો · $2 સંદર્ભ']],
+  [/^All vishays \((\d[\d,]*)\)$/, ['सभी विषय ($1)', 'બધા વિષય ($1)']],   /* v42 */
+  [/^(\d[\d,]*) sub-subjects · (\d[\d,]*) scriptural references\. Ask a research question and the answer quotes the scripture first\.$/, ['$1 उप-विषय · $2 शास्त्रीय संदर्भ। शोध-प्रश्न पूछें; उत्तर पहले शास्त्र-पाठ उद्धृत करता है।', '$1 પેટા-વિષયો · $2 શાસ્ત્રીય સંદર્ભો. સંશોધન-પ્રશ્ન પૂછો; જવાબ પહેલાં શાસ્ત્ર-પાઠ ટાંકે છે.']],   /* v42 */
+  [/^(\d[\d,]*) sub-subjects · (\d[\d,]*) scriptural references$/, ['$1 उप-विषय · $2 शास्त्रीय संदर्भ', '$1 પેટા-વિષયો · $2 શાસ્ત્રીય સંદર્ભો']],   /* v43 */
+  [/^Read the whole passage \((\d[\d,]*) letters\)$/, ['पूरा पाठ पढ़ें ($1 अक्षर)', 'આખો પાઠ વાંચો ($1 અક્ષર)']],   /* v43 */
+  [/^Loading the scriptural references…$/, ['शास्त्रीय संदर्भ खुल रहे हैं…', 'શાસ્ત્રીય સંદર્ભો ખૂલી રહ્યા છે…']],   /* v43 */
+  [/^The references could not be loaded\. Check the connection and open the sub-subject again\.$/, ['संदर्भ नहीं खुल सके। कनेक्शन देखें और उप-विषय फिर खोलें।', 'સંદર્ભો ખૂલી શક્યા નહીં. કનેક્શન તપાસો અને પેટા-વિષય ફરી ખોલો.']],   /* v43 */
+  [/^English questions cannot reach this subject yet: its sub-subjects have no English names until the institute supplies them\. Ask in Hindi or Gujarati, or name the sub-subject\.$/, ['अंग्रेज़ी प्रश्न अभी इस विषय तक नहीं पहुँचते: संस्थान अंग्रेज़ी नाम देगा, तब तक इसके उप-विषयों के अंग्रेज़ी नाम नहीं हैं। हिन्दी या गुजराती में पूछें, या उप-विषय का नाम लिखें।', 'અંગ્રેજી પ્રશ્નો હજી આ વિષય સુધી પહોંચતા નથી: સંસ્થા અંગ્રેજી નામ આપે ત્યાં સુધી તેના પેટા-વિષયોનાં અંગ્રેજી નામ નથી. હિન્દી કે ગુજરાતીમાં પૂછો, અથવા પેટા-વિષયનું નામ લખો.']],   /* v43 */
+  [/^Overview of (.+), built from the list of its sub-subject names( and the fields the institute has recorded)?\. No passage is quoted in an overview; name a sub-subject to see its passages\.$/, ['$1 का अवलोकन, उसके उप-विषयों के नामों की सूची से बना। अवलोकन में कोई पाठ उद्धृत नहीं होता; पाठ देखने के लिए किसी उप-विषय का नाम लें।', '$1 નું અવલોકન, તેના પેટા-વિષયોનાં નામોની સૂચિ પરથી બનેલું. અવલોકનમાં કોઈ પાઠ ટાંકવામાં આવતો નથી; પાઠ જોવા માટે કોઈ પેટા-વિષયનું નામ આપો.']],   /* v43 */
+  [/^This page: Vishay (\d+) · (.+) · (\d+) sub-subjects, asked first · All subjects · (\d+) sub-subjects · (\d+) references$/, ['यह पृष्ठ: विषय $1 · $2 · $3 उप-विषय, पहले खोजे जाते हैं · सभी विषय · $4 उप-विषय · $5 संदर्भ', 'આ પાનું: વિષય $1 · $2 · $3 પેટા-વિષયો, પહેલાં શોધાય છે · બધા વિષય · $4 પેટા-વિષયો · $5 સંદર્ભો']],   /* v43 */
+  [/^What does this Vishay cover\? Give an overview of its sub-subjects\.$/, ['इस विषय में क्या-क्या है? इसके सभी उप-विषयों का अवलोकन दीजिए।', 'આ વિષયમાં શું શું છે? તેના બધા પેટા-વિષયોનું અવલોકન આપો.']],   /* v43 */
+  [/^I could not tell which sub-subject you mean\. The closest are below — click one, or ask again with a name or a number \(for example 5\.45\)\.$/, ['आप किस उप-विषय के बारे में पूछ रहे हैं, यह स्पष्ट नहीं हुआ। सबसे निकट के उप-विषय नीचे हैं — किसी पर क्लिक करें, या नाम या संख्या (जैसे 5.45) के साथ फिर पूछें।', 'તમે કયા પેટા-વિષય વિશે પૂછો છો તે સ્પષ્ટ થયું નહીં. સૌથી નજીકના પેટા-વિષયો નીચે છે — કોઈ એક પર ક્લિક કરો, અથવા નામ કે સંખ્યા (જેમ કે 5.45) સાથે ફરી પૂછો.']],   /* v43 */
+  [/^Stop$/, ['रोकें', 'રોકો']],   /* v43 */
+  /* v43 round 10 (25 Oct 2026): the router's refusals, the standpoint, the example line, the web sources (drafts awaiting the institute's review) */
+  [/^This is outside what the Kosh is for\. Try a question about the texts, a sub-subject, or Jain thought\.$/, ['यह कोश के दायरे से बाहर है। ग्रंथों, किसी उप-विषय या जैन विचार के बारे में प्रश्न पूछें।', 'આ કોશના દાયરાની બહાર છે. ગ્રંથો, કોઈ પેટા-વિષય કે જૈન વિચાર વિશે પ્રશ્ન પૂછો.']],
+  [/^The Kosh does not help with a request meant to insult, mock or defame a tradition or community\. A question asked in good faith about history, disputes, differences or criticism is welcome\.$/, ['किसी परंपरा या समुदाय का अपमान, उपहास या मानहानि करने के उद्देश्य से किए अनुरोध में कोश सहायता नहीं करता। इतिहास, विवाद, मतभेद या आलोचना के बारे में सद्भाव से पूछा गया प्रश्न स्वागत योग्य है।', 'કોઈ પરંપરા કે સમુદાયનું અપમાન, ઉપહાસ કે બદનામી કરવાના હેતુથી કરેલી વિનંતીમાં કોશ મદદ કરતો નથી. ઇતિહાસ, વિવાદ, મતભેદ કે ટીકા વિશે સદ્ભાવથી પૂછેલો પ્રશ્ન આવકાર્ય છે.']],
+  [/^Standpoint: the Kosh is compiled in the Śvetāmbara Mūrtipūjaka tradition\. Where other traditions differ, this section says so and marks which view the Kosh follows\.$/, ['दृष्टिकोण: कोश श्वेतांबर मूर्तिपूजक परंपरा में संकलित है। जहाँ अन्य परंपराएँ भिन्न हैं, यह खंड वह कहता है और बताता है कि कोश किस मत का अनुसरण करता है।', 'દૃષ્ટિકોણ: કોશ શ્વેતાંબર મૂર્તિપૂજક પરંપરામાં સંકલિત છે. જ્યાં અન્ય પરંપરાઓ જુદી પડે છે, ત્યાં આ વિભાગ તે કહે છે અને કોશ કયા મતને અનુસરે છે તે દર્શાવે છે.']],
+  [/^I could not find a reliable Jain source on this question\.$/, ['इस प्रश्न पर मुझे कोई भरोसेमंद जैन स्रोत नहीं मिला।', 'આ પ્રશ્ન પર મને કોઈ ભરોસાપાત્ર જૈન સ્રોત મળ્યો નથી.']],
+  [/^Finding the sub-subject…$/, ['उप-विषय खोजा जा रहा है…', 'પેટા-વિષય શોધાઈ રહ્યો છે…']],
+  [/^Example, not from the Kosh:$/, ['उदाहरण, कोश से नहीं:', 'ઉદાહરણ, કોશમાંથી નહીં:']],
+  [/^Noted: answers in this conversation will be written for \{a\}\. Ask a question about a sub-subject\.$/, ['नोट किया: इस बातचीत के उत्तर {a} के लिए लिखे जाएँगे। किसी उप-विषय के बारे में प्रश्न पूछें।', 'નોંધ્યું: આ વાતચીતના ઉત્તરો {a} માટે લખાશે. કોઈ પેટા-વિષય વિશે પ્રશ્ન પૂછો.']],
+  [/^English questions reach every sub-subject through DRAFT English meanings written for matching \(awaiting the institute’s review\)\.$/, ['अंग्रेज़ी प्रश्न हर उप-विषय तक मिलान के लिए लिखे गए प्रारूप अंग्रेज़ी अर्थों से पहुँचते हैं (संस्थान की समीक्षा की प्रतीक्षा में)।', 'અંગ્રેજી પ્રશ્નો દરેક પેટા-વિષય સુધી મેળવણી માટે લખેલા મુસદ્દા અંગ્રેજી અર્થો દ્વારા પહોંચે છે (સંસ્થાની સમીક્ષાની રાહમાં).']],
+  [/^scripture \/ translation$/, ['शास्त्र / अनुवाद', 'શાસ્ત્ર / અનુવાદ']],
+  [/^scholarly$/, ['विद्वत्तापूर्ण', 'વિદ્વત્તાપૂર્ણ']],
+  [/^encyclopaedia$/, ['विश्वकोश', 'જ્ઞાનકોશ']],
+  [/^other$/, ['अन्य', 'અન્ય']],
+  [/^(\d+) source\(s\) not about Jain thought were left out\.$/, ['$1 स्रोत जैन विचार से संबंधित न होने से छोड़ दिए गए।', '$1 સ્રોત જૈન વિચાર વિશે ન હોવાથી છોડી દીધા.']],
+  /* v43 round 11 (28 Oct 2026): the why line, the approved sites (drafts awaiting the institute's review) */
+  [/^Why this answers your question:$/, ['यह आपके प्रश्न का उत्तर क्यों है:', 'આ તમારા પ્રશ્નનો ઉત્તર કેમ છે:']],
+  [/^Show why each point answers the question$/, ['हर बिंदु प्रश्न का उत्तर क्यों है, यह दिखाएँ', 'દરેક મુદ્દો પ્રશ્નનો ઉત્તર કેમ છે તે બતાવો']],
+  [/^One short line under each point, written by the engine with the point, saying how it answers the question asked\. Off: the engine is not asked for it \(fewer tokens\)\.$/, ['हर बिंदु के नीचे एक छोटी पंक्ति, जिसे इंजन बिंदु के साथ लिखता है, कि वह पूछे गए प्रश्न का उत्तर कैसे देता है। बंद: इंजन से यह माँगा ही नहीं जाता (कम टोकन)।', 'દરેક મુદ્દા નીચે એક ટૂંકી લીટી, જે એન્જિન મુદ્દા સાથે લખે છે, કે તે પૂછેલા પ્રશ્નનો ઉત્તર કેવી રીતે આપે છે. બંધ: એન્જિન પાસે તે માગવામાં જ આવતું નથી (ઓછા ટોકન).']],
+  [/^Reset to default$/, ['डिफ़ॉल्ट पर लौटाएँ', 'ડિફૉલ્ટ પર પાછા લાવો']],
+  [/^Default: \{d\}$/, ['डिफ़ॉल्ट: {d}', 'ડિફૉલ્ટ: {d}']],
+  [/^Approved sites$/, ['अनुमोदित साइटें', 'માન્ય સાઇટો']],
+  [/^First$/, ['पहले', 'પહેલાં']],
+  [/^Only$/, ['केवल', 'ફક્ત']],
+  [/^First: the web search looks in the approved sites first, then everywhere if fewer than two Jain-relevant results are found\. Only: the approved sites alone\. Off: the general search\.$/, ['पहले: वेब खोज पहले अनुमोदित साइटों में देखती है, और दो से कम जैन-संबंधित परिणाम मिलने पर फिर सब जगह। केवल: सिर्फ़ अनुमोदित साइटें। बंद: सामान्य खोज।', 'પહેલાં: વેબ શોધ પહેલાં માન્ય સાઇટોમાં જુએ છે, બેથી ઓછા જૈન-સંબંધિત પરિણામ મળે તો પછી બધે. ફક્ત: માત્ર માન્ય સાઇટો. બંધ: સામાન્ય શોધ.']],
+  [/^(\d+) approved sites, from (.+)\.$/, ['$1 अनुमोदित साइटें, $2 से।', '$1 માન્ય સાઇટો, $2 માંથી.']],
+  [/^The approved-sites file \(books\/sources\.json\) could not be read; the shipped list \(sources\.default\.json\) is in use\.$/, ['अनुमोदित साइटों की फ़ाइल (books/sources.json) पढ़ी नहीं जा सकी; साथ भेजी गई सूची (sources.default.json) उपयोग में है।', 'માન્ય સાઇટોની ફાઇલ (books/sources.json) વાંચી શકાઈ નહીં; સાથે આપેલી યાદી (sources.default.json) વપરાય છે.']],
+  [/^The institute has set this copy to approved sites only\.$/, ['संस्थान ने इस प्रति को केवल अनुमोदित साइटों पर रखा है।', 'સંસ્થાએ આ નકલને ફક્ત માન્ય સાઇટો પર રાખી છે.']],
+  [/^Original texts, for verification:$/, ['मूल ग्रंथ, सत्यापन के लिए:', 'મૂળ ગ્રંથો, ચકાસણી માટે:']],
+  [/^for the answer$/, ['उत्तर के लिए', 'ઉત્તર માટે']],
+  [/^original text, for verification$/, ['मूल पाठ, सत्यापन के लिए', 'મૂળ પાઠ, ચકાસણી માટે']],
+  [/^The approved sites were searched first; fewer than two Jain-relevant results were found there, so the general search followed\.$/, ['पहले अनुमोदित साइटों में खोजा गया; वहाँ दो से कम जैन-संबंधित परिणाम मिले, इसलिए सामान्य खोज की गई।', 'પહેલાં માન્ય સાઇટોમાં શોધ્યું; ત્યાં બેથી ઓછા જૈન-સંબંધિત પરિણામ મળ્યા, તેથી સામાન્ય શોધ થઈ.']],
+  [/^From the approved sites\.$/, ['अनुमोदित साइटों से।', 'માન્ય સાઇટોમાંથી.']],
+  /* v43 round 9 (25 Oct 2026): knowledge mode, Beyond the Kosh, related chips (drafts awaiting the institute's review) */
+  [/^Knowledge$/, ['ज्ञान का दायरा', 'જ્ઞાનનો વ્યાપ']],
+  [/^Kosh only$/, ['केवल कोश', 'માત્ર કોશ']],
+  [/^Kosh \+ wider knowledge$/, ['कोश + व्यापक ज्ञान', 'કોશ + વ્યાપક જ્ઞાન']],
+  [/^Kosh \+ web search$/, ['कोश + वेब खोज', 'કોશ + વેબ શોધ']],
+  [/^Answers come only from the Kosh text, checked word for word\.$/, ['उत्तर केवल कोश के पाठ से आते हैं, शब्दशः जाँचे हुए।', 'ઉત્તર માત્ર કોશના પાઠમાંથી આવે છે, શબ્દશઃ ચકાસેલા.']],
+  [/^After the Kosh part, a separate section from the AI’s general knowledge, marked as not checked against the books\.$/, ['कोश वाले भाग के बाद AI के सामान्य ज्ञान से एक अलग खंड, जो ग्रंथों से जाँचा हुआ नहीं है, ऐसा अंकित।', 'કોશના ભાગ પછી AIના સામાન્ય જ્ઞાનમાંથી એક અલગ વિભાગ, જે ગ્રંથો સામે ચકાસેલો નથી એમ દર્શાવેલો.']],
+  [/^The extra section comes from a web search and shows its sources\.$/, ['अतिरिक्त खंड वेब खोज से आता है और अपने स्रोत दिखाता है।', 'વધારાનો વિભાગ વેબ શોધમાંથી આવે છે અને તેના સ્રોત બતાવે છે.']],
+  [/^Switched off by the institute for this copy\.$/, ['इस प्रति के लिए संस्थान ने बंद किया है।', 'આ નકલ માટે સંસ્થાએ બંધ કરેલું છે.']],
+  [/^The wider-knowledge and web-search modes are switched off by the institute for this copy\.$/, ['व्यापक ज्ञान और वेब खोज के विकल्प इस प्रति के लिए संस्थान ने बंद किए हैं।', 'વ્યાપક જ્ઞાન અને વેબ શોધના વિકલ્પો આ નકલ માટે સંસ્થાએ બંધ કરેલા છે.']],
+  [/^Beyond the Kosh — from the AI’s general knowledge, not checked against the books$/, ['कोश से परे — AI के सामान्य ज्ञान से, ग्रंथों से जाँचा हुआ नहीं', 'કોશથી આગળ — AIના સામાન્ય જ્ઞાનમાંથી, ગ્રંથો સામે ચકાસેલું નથી']],
+  [/^Beyond the Kosh — from a web search, not checked against the books$/, ['कोश से परे — वेब खोज से, ग्रंथों से जाँचा हुआ नहीं', 'કોશથી આગળ — વેબ શોધમાંથી, ગ્રંથો સામે ચકાસેલું નથી']],
+  [/^Beyond the Kosh…$/, ['कोश से परे…', 'કોશથી આગળ…']],
+  /* step C3 (9 Nov 2026): the warning at the top of Beyond the Kosh (drafts awaiting the institute's review) */
+  [/^This section comes from a web search and an AI summary, not from the Kosh\. It can contain mistakes, including doctrinal ones\. Treat it as a lead to check against the books, not as a ruling\.$/, ['यह खंड वेब खोज और AI सारांश से है, कोश से नहीं। इसमें गलतियाँ हो सकती हैं, सैद्धांतिक गलतियाँ भी। इसे ग्रंथों से जाँचने का संकेत मानें, निर्णय नहीं।', 'આ વિભાગ વેબ શોધ અને AI સારાંશમાંથી છે, કોશમાંથી નહીં. તેમાં ભૂલો હોઈ શકે છે, સૈદ્ધાંતિક ભૂલો પણ. તેને ગ્રંથો સાથે ચકાસવાનો સંકેત માનો, નિર્ણય નહીં.']],
+  [/^This section is an AI summary from general knowledge, not from the Kosh\. It can contain mistakes, including doctrinal ones\. Treat it as a lead to check against the books, not as a ruling\.$/, ['यह खंड सामान्य ज्ञान से AI का सारांश है, कोश से नहीं। इसमें गलतियाँ हो सकती हैं, सैद्धांतिक गलतियाँ भी। इसे ग्रंथों से जाँचने का संकेत मानें, निर्णय नहीं।', 'આ વિભાગ સામાન્ય જ્ઞાનમાંથી AIનો સારાંશ છે, કોશમાંથી નહીં. તેમાં ભૂલો હોઈ શકે છે, સૈદ્ધાંતિક ભૂલો પણ. તેને ગ્રંથો સાથે ચકાસવાનો સંકેત માનો, નિર્ણય નહીં.']],
+  [/^This section is the AI’s general knowledge, not the Kosh\. Nothing in it was checked against the books\.$/, ['यह खंड AI का सामान्य ज्ञान है, कोश नहीं। इसमें कुछ भी ग्रंथों से जाँचा नहीं गया।', 'આ વિભાગ AIનું સામાન્ય જ્ઞાન છે, કોશ નહીં. તેમાંનું કશું ગ્રંથો સામે ચકાસાયું નથી.']],
+  [/^This section comes from a web search, not from the Kosh\. Check the sources before you rely on it\.$/, ['यह खंड वेब खोज से है, कोश से नहीं। भरोसा करने से पहले स्रोत देखें।', 'આ વિભાગ વેબ શોધમાંથી છે, કોશમાંથી નહીં. ભરોસો કરતાં પહેલાં સ્રોત જુઓ.']],
+  [/^No web source was returned for this question\.$/, ['इस प्रश्न के लिए कोई वेब स्रोत नहीं मिला।', 'આ પ્રશ્ન માટે કોઈ વેબ સ્રોત મળ્યો નથી.']],
+  [/^The AI had nothing reliable to add on this question\.$/, ['इस प्रश्न पर AI के पास जोड़ने को कुछ भरोसेमंद नहीं था।', 'આ પ્રશ્ન પર AI પાસે ઉમેરવા જેવું કંઈ ભરોસાપાત્ર નહોતું.']],
+  [/^The wider-knowledge section is switched off on this server\.$/, ['व्यापक ज्ञान वाला खंड इस सर्वर पर बंद है।', 'વ્યાપક જ્ઞાનનો વિભાગ આ સર્વર પર બંધ છે.']],
+  [/^Web search is switched off on this server\.$/, ['वेब खोज इस सर्वर पर बंद है।', 'વેબ શોધ આ સર્વર પર બંધ છે.']],
+  [/^The wider-knowledge section could not be fetched just now\.$/, ['व्यापक ज्ञान वाला खंड अभी नहीं लाया जा सका।', 'વ્યાપક જ્ઞાનનો વિભાગ હમણાં લાવી શકાયો નથી.']],
+  [/^The Arya Yug Vishay Kosh covers Parts 1 to 6 of the printed Kosh: seven Vishays \(subjects\), each with its sub-subjects and scriptural references\. Ask about any of them:$/, ['आर्य युग विषय कोश मुद्रित कोश के भाग 1 से 6 को समेटता है: सात विषय, हर एक के उप-विषय और शास्त्रीय संदर्भ। इनमें से किसी के बारे में पूछें:', 'આર્ય યુગ વિષય કોશ મુદ્રિત કોશના ભાગ 1 થી 6 આવરે છે: સાત વિષય, દરેકના પેટા-વિષયો અને શાસ્ત્રીય સંદર્ભો. તેમાંથી કોઈ વિશે પૂછો:']],
+  [/^Read next$/, ['आगे पढ़ें', 'આગળ વાંચો']],
+  [/^Where the texts differ:$/, ['जहाँ ग्रंथ भिन्न हैं:', 'જ્યાં ગ્રંથો જુદા પડે છે:']],
+  [/^What the Kosh does not cover here:$/, ['जो कोश यहाँ नहीं समेटता:', 'જે કોશ અહીં આવરતો નથી:']],
+  [/^The Kosh text answers only part of this question\.$/, ['कोश का पाठ इस प्रश्न के केवल एक भाग का उत्तर देता है।', 'કોશનો પાઠ આ પ્રશ્નના માત્ર એક ભાગનો ઉત્તર આપે છે.']],
+  [/^The Kosh has no sub-subject on this question\. The closest names are below — click one if it is what you meant\.$/, ['इस प्रश्न पर कोश में कोई उप-विषय नहीं है। निकटतम नाम नीचे हैं — यदि यही आशय था तो किसी पर क्लिक करें।', 'આ પ્રશ્ન પર કોશમાં કોઈ પેટા-વિષય નથી. નજીકનાં નામ નીચે છે — જો એ જ અર્થ હોય તો કોઈ પર ક્લિક કરો.']],
+  [/^The closest sub-subject in the Kosh, (.+) \((\d+\.\d+)\), does not answer this question, so nothing from it is shown\.$/, ['कोश का निकटतम उप-विषय, $1 ($2), इस प्रश्न का उत्तर नहीं देता, इसलिए उसमें से कुछ नहीं दिखाया गया।', 'કોશનો નજીકનો પેટા-વિષય, $1 ($2), આ પ્રશ્નનો ઉત્તર આપતો નથી, તેથી તેમાંથી કશું બતાવ્યું નથી.']],
+  [/^Clear activity$/, ['गतिविधि साफ़ करें', 'પ્રવૃત્તિ સાફ કરો']],   /* v43 round 8 */
+  [/^Clear activity\?$/, ['गतिविधि साफ़ करें?', 'પ્રવૃત્તિ સાફ કરવી?']],   /* v43 round 8 */
+  [/^Clear your activity history on this browser\? Notes and conversations are not deleted\.$/, ['इस ब्राउज़र में अपनी गतिविधि का इतिहास साफ़ करें? नोट्स और बातचीत हटाई नहीं जाएँगी।', 'આ બ્રાઉઝરમાંથી તમારો પ્રવૃત્તિ ઇતિહાસ સાફ કરવો? નોંધો અને વાતચીત ડિલીટ થશે નહીં.']],   /* v43 round 8 */
+  [/^Clear$/, ['साफ़ करें', 'સાફ કરો']],   /* v43 round 8 */
+  [/^Activity cleared$/, ['गतिविधि साफ़ की गई', 'પ્રવૃત્તિ સાફ કરી']],   /* v43 round 8 */
+  [/^Your activity history is clear\. New questions and saved passages will appear here\.$/, ['आपकी गतिविधि का इतिहास साफ़ है। नए प्रश्न और सहेजे गए पाठ यहाँ दिखेंगे।', 'તમારો પ્રવૃત્તિ ઇતિહાસ સાફ છે. નવા પ્રશ્નો અને સાચવેલા પાઠ અહીં દેખાશે.']],   /* v43 round 8 */
+  [/^Brief notes: saving$/, ['संक्षिप्त नोट्स: सहेजे जा रहे हैं', 'સંક્ષિપ્ત નોંધો: સાચવાઈ રહી છે']],   /* v43 round 7 */
+  [/^Saved to notes$/, ['नोट्स में सहेजा गया', 'નોંધોમાં સાચવ્યું']],   /* v43 round 7 */
+  [/^Every answer is being saved to Research notes\. Click to open them\.$/, ['हर उत्तर शोध-नोट्स में सहेजा जा रहा है। खोलने के लिए क्लिक करें।', 'દરેક જવાબ સંશોધન-નોંધોમાં સાચવાઈ રહ્યો છે. ખોલવા માટે ક્લિક કરો.']],   /* v43 round 7 */
+  [/^On: every finished answer is saved to Research notes automatically, with the question, the स्वरूप cards, the answer points and From the Kosh\.$/, ['चालू: हर पूरा उत्तर शोध-नोट्स में अपने-आप सहेजा जाता है, प्रश्न, स्वरूप कार्ड, उत्तर के बिंदु और "कोश से" के साथ।', 'ચાલુ: દરેક પૂરો જવાબ સંશોધન-નોંધોમાં આપમેળે સાચવાય છે, પ્રશ્ન, સ્વરૂપ કાર્ડ, જવાબના મુદ્દા અને "કોશમાંથી" સાથે.']],   /* v43 round 7 */
+  [/^Off: nothing is saved automatically\. Research notes holds only what you save yourself\.$/, ['बंद: कुछ भी अपने-आप नहीं सहेजा जाता। शोध-नोट्स में केवल वही रहता है जो आप स्वयं सहेजते हैं।', 'બંધ: કંઈ આપમેળે સાચવાતું નથી. સંશોધન-નોંધોમાં ફક્ત તે જ રહે છે જે તમે જાતે સાચવો છો.']],   /* v43 round 7 */
+  [/^This is already a new conversation$/, ['यह पहले से नई बातचीत है', 'આ પહેલેથી નવી વાતચીત છે']],   /* v43 round 7 */
+  /* v43 round 12 (29 Oct 2026): copy in Beyond the Kosh, the Display and Researcher tools panels (drafts awaiting the institute's review) */
+  [/^Copy this section$/, ['यह खंड कॉपी करें', 'આ વિભાગ કૉપિ કરો']],
+  [/^Copied$/, ['कॉपी हो गया', 'કૉપિ થઈ ગયું']],
+  [/^Select the text and copy$/, ['पाठ चुनकर कॉपी करें', 'લખાણ પસંદ કરીને કૉપિ કરો']],
+  [/^Display$/, ['प्रदर्शन', 'દેખાવ']],
+  [/^Researcher tools$/, ['शोधकर्ता उपकरण', 'સંશોધક સાધનો']],
+  [/^Reset to defaults$/, ['डिफ़ॉल्ट पर लौटाएँ', 'ડિફૉલ્ટ પર પાછા લાવો']],
+  [/^Display settings were reset to defaults\.$/, ['प्रदर्शन की सेटिंग डिफ़ॉल्ट पर लौटा दी गईं।', 'દેખાવની સેટિંગ ડિફૉલ્ટ પર પાછી લાવવામાં આવી.']],
+  [/^Researcher tools were reset to defaults\.$/, ['शोधकर्ता उपकरण डिफ़ॉल्ट पर लौटा दिए गए।', 'સંશોધક સાધનો ડિફૉલ્ટ પર પાછા લાવવામાં આવ્યા.']],
+  [/^Puts every Display switch back On\. The interface language is not changed\.$/, ['प्रदर्शन के हर स्विच को फिर चालू करता है। इंटरफ़ेस की भाषा नहीं बदलती।', 'દેખાવના દરેક સ્વિચને ફરી ચાલુ કરે છે. ઇન્ટરફેસની ભાષા બદલાતી નથી.']],
+  [/^Puts every setting in this panel back to its default\.$/, ['इस पैनल की हर सेटिंग को उसके डिफ़ॉल्ट पर लौटाता है।', 'આ પૅનલની દરેક સેટિંગને તેના ડિફૉલ્ટ પર પાછી લાવે છે.']],
+  [/^Proofs hidden$/, ['प्रमाण छिपाए गए हैं', 'પ્રમાણ છુપાવેલ છે']],
+  [/^Show$/, ['दिखाएँ', 'બતાવો']],
+  [/^Show “From the Kosh”$/, ['“कोश से” दिखाएँ', '“કોશમાંથી” બતાવો']],
+  [/^The proofs under each answer\. Off only hides them on screen; they stay in your notes and exports\.$/, ['हर उत्तर के नीचे के प्रमाण। बंद करने पर वे केवल स्क्रीन पर छिपते हैं; आपके नोट्स और निर्यात में बने रहते हैं।', 'દરેક જવાબ નીચેનાં પ્રમાણ. બંધ કરવાથી તે ફક્ત સ્ક્રીન પર છુપાય છે; તમારા નોંધો અને નિકાસમાં રહે છે.']],
+  [/^Show “Beyond the Kosh”$/, ['“कोश से आगे” दिखाएँ', '“કોશથી આગળ” બતાવો']],
+  [/^The separate section from general knowledge or a web search\. Off only hides it on screen, with its copy button\.$/, ['सामान्य ज्ञान या वेब खोज से अलग खंड। बंद करने पर वह अपने कॉपी बटन के साथ केवल स्क्रीन पर छिपता है।', 'સામાન્ય જ્ઞાન અથવા વેબ શોધમાંથી અલગ વિભાગ. બંધ કરવાથી તે તેના કૉપિ બટન સાથે ફક્ત સ્ક્રીન પર છુપાય છે.']],
+  [/^Show “why this answers” lines$/, ['“यह उत्तर क्यों देता है” पंक्तियाँ दिखाएँ', '“આ જવાબ કેમ આપે છે” પંક્તિઓ બતાવો']],
+  [/^The short line under each point\. Off only hides the lines; whether the AI is asked for them is set in Researcher tools\.$/, ['हर बिंदु के नीचे की छोटी पंक्ति। बंद करने पर पंक्तियाँ केवल छिपती हैं; AI से वे माँगी जाएँ या नहीं, यह शोधकर्ता उपकरण में तय होता है।', 'દરેક મુદ્દા નીચેની નાની પંક્તિ. બંધ કરવાથી પંક્તિઓ ફક્ત છુપાય છે; AI પાસે તે મગાય કે નહીં તે સંશોધક સાધનોમાં નક્કી થાય છે.']],
+  [/^Related reading chips$/, ['संबंधित पठन चिप्स', 'સંબંધિત વાંચન ચિપ્સ']],
+  [/^The “Read next” chips under an answer\. Off only hides them\.$/, ['उत्तर के नीचे के “आगे पढ़ें” चिप्स। बंद करने पर वे केवल छिपते हैं।', 'જવાબ નીચેની “આગળ વાંચો” ચિપ્સ. બંધ કરવાથી તે ફક્ત છુપાય છે.']],
+  [/^Brief-notes label$/, ['संक्षिप्त-नोट्स लेबल', 'સંક્ષિપ્ત-નોંધ લેબલ']],
+  [/^The small “Brief notes: saving” label near the question box\. Off only hides the label; notes are still saved\.$/, ['प्रश्न-बॉक्स के पास का छोटा “संक्षिप्त नोट्स: सहेज रहे हैं” लेबल। बंद करने पर केवल लेबल छिपता है; नोट्स फिर भी सहेजे जाते हैं।', 'પ્રશ્ન-બૉક્સ પાસેનું નાનું “સંક્ષિપ્ત નોંધ: સાચવી રહ્યા છીએ” લેબલ. બંધ કરવાથી ફક્ત લેબલ છુપાય છે; નોંધો હજી સચવાય છે.']],
+  [/^The follow-up questions under each answer\. Off only hides them\.$/, ['हर उत्तर के नीचे के अनुवर्ती प्रश्न। बंद करने पर वे केवल छिपते हैं।', 'દરેક જવાબ નીચેના ફોલો-અપ પ્રશ્નો. બંધ કરવાથી તે ફક્ત છુપાય છે.']],
+  [/^The language of the menus and labels\. Answers follow the language of your question\.$/, ['मेनू और लेबल की भाषा। उत्तर आपके प्रश्न की भाषा में आते हैं।', 'મેનૂ અને લેબલની ભાષા. જવાબ તમારા પ્રશ્નની ભાષામાં આવે છે.']],
+  [/^Ask the AI for “why this answers” lines$/, ['AI से “यह उत्तर क्यों देता है” पंक्तियाँ माँगें', 'AI પાસે “આ જવાબ કેમ આપે છે” પંક્તિઓ માગો']],
+  [/^On: the AI writes one short line under each point saying how it answers your question\. Off: it is not asked\.$/, ['चालू: AI हर बिंदु के नीचे एक छोटी पंक्ति लिखता है कि वह आपके प्रश्न का उत्तर कैसे देता है। बंद: उससे यह नहीं माँगा जाता।', 'ચાલુ: AI દરેક મુદ્દા નીચે એક નાની પંક્તિ લખે છે કે તે તમારા પ્રશ્નનો જવાબ કેવી રીતે આપે છે. બંધ: તેની પાસે તે મગાતું નથી.']],
+  [/^More: Vishay overview, Display, Researcher tools, Suggested, Conversations, Feedback$/, ['और: विषय अवलोकन, प्रदर्शन, शोधकर्ता उपकरण, सुझाव, बातचीत, प्रतिक्रिया', 'વધુ: વિષય અવલોકન, દેખાવ, સંશોધક સાધનો, સૂચનો, વાતચીતો, પ્રતિભાવ']],
+  /* v43 round 13 (30 Oct 2026): nearest-principle mode, the missed-questions list, the phone buttons (drafts awaiting the institute's review) */
+  [/^Applied by analogy, not stated in the texts$/, ['सादृश्य से लागू, ग्रंथों में कथित नहीं', 'સાદૃશ્યથી લાગુ, ગ્રંથોમાં કહેલું નથી']],
+  [/^The Kosh has no sub-subject on this question as asked\. The answer applies the nearest principle the Kosh texts do state; the proofs are from those texts, the application to your question is the AI’s\.$/, ['जैसा पूछा गया, उस पर कोश में कोई उप-विषय नहीं है। उत्तर उस निकटतम सिद्धांत को लागू करता है जो कोश के ग्रंथ कहते हैं; प्रमाण उन ग्रंथों से हैं, आपके प्रश्न पर उसका प्रयोग AI का है।', 'જેમ પૂછાયું તેમ, તેના પર કોશમાં કોઈ પેટા-વિષય નથી. જવાબ એ નજીકના સિદ્ધાંતને લાગુ કરે છે જે કોશના ગ્રંથો કહે છે; પ્રમાણ એ ગ્રંથોમાંથી છે, તમારા પ્રશ્ન પર તેનો ઉપયોગ AIનો છે.']],
+  [/^The Kosh has no sub-subject on this question\.$/, ['इस प्रश्न पर कोश में कोई उप-विषय नहीं है।', 'આ પ્રશ્ન પર કોશમાં કોઈ પેટા-વિષય નથી.']],
+  [/^I could not tell which sub-subject you mean\. Ask again with a name or a number \(for example 5\.45\)\.$/, ['आप किस उप-विषय के बारे में पूछ रहे हैं, यह स्पष्ट नहीं हुआ। नाम या संख्या (जैसे 5.45) के साथ फिर पूछें।', 'તમે કયા પેટા-વિષય વિશે પૂછો છો તે સ્પષ્ટ થયું નહીં. નામ કે સંખ્યા (જેમ કે 5.45) સાથે ફરી પૂછો.']],
+  [/^The nearest Kosh texts, (.+) \((\d+\.\d+)\), do not state this, and nothing could be applied from them\.$/, ['निकटतम कोश-पाठ, $1 ($2), यह नहीं कहते, और उनसे कुछ लागू नहीं किया जा सका।', 'નજીકના કોશ-પાઠ, $1 ($2), આ કહેતા નથી, અને તેમાંથી કંઈ લાગુ કરી શકાયું નહીં.']],
+  [/^The Kosh texts do not reach this question as asked\. The seven Vishays below are what the Kosh covers; the section further down comes from outside the Kosh\.$/, ['जैसा पूछा गया, कोश के ग्रंथ इस प्रश्न तक नहीं पहुँचते। नीचे के सात विषय वह हैं जो कोश में है; आगे का खंड कोश से बाहर का है।', 'જેમ પૂછાયું તેમ, કોશના ગ્રંથો આ પ્રશ્ન સુધી પહોંચતા નથી. નીચેના સાત વિષય એ છે જે કોશમાં છે; આગળનો વિભાગ કોશની બહારનો છે.']],
+  [/^Reading the question again…$/, ['प्रश्न फिर से पढ़ा जा रहा है…', 'પ્રશ્ન ફરી વંચાઈ રહ્યો છે…']],
+  [/^Missed questions$/, ['छूटे हुए प्रश्न', 'ચૂકી ગયેલા પ્રશ્નો']],
+  [/^Questions the Kosh could not match \(no sub-subject, outside, no fit, or taken by analogy\), kept in this browser only\. Export them as a text file for the institute\.$/, ['वे प्रश्न जिनका कोश मिलान नहीं कर सका (कोई उप-विषय नहीं, बाहर, मेल नहीं, या सादृश्य से उत्तर), केवल इस ब्राउज़र में रखे गए। संस्थान के लिए उन्हें टेक्स्ट फ़ाइल में निर्यात करें।', 'જે પ્રશ્નોનો કોશ મેળ ન કરી શક્યો (કોઈ પેટા-વિષય નહીં, બહાર, મેળ નહીં, અથવા સાદૃશ્યથી જવાબ), ફક્ત આ બ્રાઉઝરમાં રાખેલા. સંસ્થા માટે તેમને ટેક્સ્ટ ફાઇલમાં નિકાસ કરો.']],
+  [/^(\d+) kept$/, ['$1 रखे गए', '$1 રાખેલા']],
+  [/^None yet$/, ['अभी कोई नहीं', 'હજી કોઈ નહીં']],
+  [/^Export$/, ['निर्यात', 'નિકાસ']],
+  [/^Clear$/, ['हटाएँ', 'સાફ કરો']],
+  [/^Clear the list of missed questions kept in this browser\?$/, ['इस ब्राउज़र में रखे छूटे हुए प्रश्नों की सूची हटाएँ?', 'આ બ્રાઉઝરમાં રાખેલા ચૂકી ગયેલા પ્રશ્નોની યાદી સાફ કરવી?']],
+  [/^The missed-questions list was cleared\.$/, ['छूटे हुए प्रश्नों की सूची हटा दी गई।', 'ચૂકી ગયેલા પ્રશ્નોની યાદી સાફ કરવામાં આવી.']],
+  [/^Exported\.$/, ['निर्यात हो गया।', 'નિકાસ થઈ ગયું.']],
+  [/^Pin$/, ['पिन करें', 'પિન કરો']],   /* v43 round 6 */
+  [/^Unpin$/, ['पिन हटाएँ', 'પિન હટાવો']],   /* v43 round 6 */
+  [/^Rename$/, ['नाम बदलें', 'નામ બદલો']],   /* v43 round 6 */
+  [/^Delete$/, ['हटाएँ', 'કાઢી નાખો']],   /* v43 round 6 */
+  [/^Pinned$/, ['पिन किए गए', 'પિન કરેલી']],   /* v43 round 6 */
+  [/^Unpinned$/, ['पिन हटाया गया', 'પિન હટાવી']],   /* v43 round 6 */
+  [/^Recent$/, ['हाल की', 'તાજેતરની']],   /* v43 round 6 */
+  [/^More actions$/, ['और विकल्प', 'વધુ વિકલ્પો']],   /* v43 round 6 */
+  [/^Conversation actions$/, ['बातचीत के विकल्प', 'વાતચીતના વિકલ્પો']],   /* v43 round 6 */
+  [/^Conversation name$/, ['बातचीत का नाम', 'વાતચીતનું નામ']],   /* v43 round 6 */
+  [/^Delete this conversation\?$/, ['यह बातचीत हटाएँ?', 'આ વાતચીત કાઢી નાખવી છે?']],   /* v43 round 6 */
+  [/^“(.+)” will be removed from this browser\. This cannot be undone\.$/, ['“$1” इस ब्राउज़र से हटा दी जाएगी। इसे वापस नहीं लाया जा सकता।', '“$1” આ બ્રાઉઝરમાંથી કાઢી નાખવામાં આવશે. તે પાછી લાવી શકાશે નહીં.']],   /* v43 round 6 */
+  [/^Conversation deleted$/, ['बातचीत हटा दी गई', 'વાતચીત કાઢી નાખી']],   /* v43 round 6 */
+  [/^Could not save the change in this browser$/, ['यह बदलाव इस ब्राउज़र में सहेजा नहीं जा सका', 'આ ફેરફાર આ બ્રાઉઝરમાં સાચવી શકાયો નહીં']],   /* v43 round 6 */
+  [/^New conversation$/, ['नई बातचीत', 'નવી વાતચીત']],   /* v43 round 6 */
+  [/^Copy answer$/, ['उत्तर कॉपी करें', 'જવાબ કૉપી કરો']],   /* v43 notes round */
+  [/^Interface language$/, ['इंटरफ़ेस की भाषा', 'ઇન્ટરફેસની ભાષા']],   /* v43 notes round */
+  [/^Brief research notes: save every answer automatically$/, ['संक्षिप्त शोध-नोट्स: हर उत्तर अपने-आप सहेजें', 'સંક્ષિપ્ત સંશોધન-નોંધો: દરેક જવાબ આપમેળે સાચવો']],   /* v43 notes round */
+  [/^Include the whole passage in saved cards$/, ['सहेजे गए कार्डों में पूरा पाठ शामिल करें', 'સાચવેલાં કાર્ડમાં આખો પાઠ સમાવો']],   /* v43 notes round */
+  [/^Start a new notes set$/, ['नोट्स का नया संग्रह शुरू करें', 'નોંધોનો નવો સંગ્રહ શરૂ કરો']],   /* v43 notes round */
+  [/^Open research notes$/, ['शोध-नोट्स खोलें', 'સંશોધન-નોંધો ખોલો']],   /* v43 notes round */
+  [/^Saved to your brief research notes$/, ['आपके संक्षिप्त शोध-नोट्स में सहेजा गया', 'તમારી સંક્ષિપ્ત સંશોધન-નોંધોમાં સાચવ્યું']],   /* v43 notes round */
+  [/^Export this set ▾$/, ['यह संग्रह निर्यात करें ▾', 'આ સંગ્રહ નિકાસ કરો ▾']],   /* v43 notes round */
+  [/^Print or save as PDF$/, ['प्रिंट करें या PDF में सहेजें', 'પ્રિન્ટ કરો અથવા PDF તરીકે સાચવો']],   /* v43 notes round */
+  [/^Language$/, ['भाषा', 'ભાષા']],   /* v43 notes round */
+  [/^A new notes set has started: (.+)$/, ['नोट्स का नया संग्रह शुरू हुआ: $1', 'નોંધોનો નવો સંગ્રહ શરૂ થયો: $1']],   /* v43 notes round */
+  [/^This answer is already in your notes — “(.+)”$/, ['यह उत्तर आपके नोट्स में पहले से है — “$1”', 'આ જવાબ તમારી નોંધોમાં પહેલેથી છે — “$1”']],   /* v43 notes round */
+  [new RegExp("^([\\d०-९][\\d०-९,]*) sub-subjects · ([\\d०-९][\\d०-९,]*) references · 7 subjects ·$"), ["$1 उप-विषय · $2 संदर्भ · 7 विषय ·", "$1 પેટા-વિષયો · $2 સંદર્ભો · 7 વિષયો ·"]],   /* v43 Batch 2D */
+  [new RegExp("^([\\d०-९][\\d०-९,]*) references$"), ["$1 संदर्भ", "$1 સંદર્ભો"]],   /* v43 Batch 2D */
+  [new RegExp("^([\\d०-९][\\d०-९,]*) sub-subjects$"), ["$1 उप-विषय", "$1 પેટા-વિષયો"]],   /* v43 Batch 2D */
+  [new RegExp("^([\\d०-९][\\d०-९,]*) scriptural references across ([\\d०-९][\\d०-९,]*) sub-subjects$"), ["$2 उप-विषयों में $1 शास्त्रीय संदर्भ", "$2 પેટા-વિષયોમાં $1 શાસ્ત્રીય સંદર્ભો"]],   /* v43 Batch 2D */
+  [new RegExp("^references across seven subjects$"), ["सात विषयों में संदर्भ", "સાત વિષયોમાં સંદર્ભો"]],   /* v43 Batch 2D */
+  [new RegExp("^The first row is the Kosh’s own classification — choose a field and the Kosh answers from that angle\\. The second row is its seven subjects, each with its sub-subjects and scriptural references in the database today\\. The last row opens the three directories that sit beside the Kosh\\.$"), ["पहली पंक्ति कोश का अपना वर्गीकरण है — कोई क्षेत्र चुनें और कोश उसी दृष्टि से उत्तर देगा। दूसरी पंक्ति उसके सात विषय हैं — प्रत्येक के उप-विषय और शास्त्रीय संदर्भ आज डेटाबेस में हैं। अंतिम पंक्ति कोश के साथ की तीन निर्देशिकाएँ खोलती है।", "પ્રથમ હરોળ કોશનું પોતાનું વર્ગીકરણ છે — કોઈ ક્ષેત્ર પસંદ કરો અને કોશ એ દૃષ્ટિએ જવાબ આપશે. બીજી હરોળ તેના સાત વિષયો છે — દરેકના પેટા-વિષયો અને શાસ્ત્રીય સંદર્ભો આજે ડેટાબેઝમાં છે. છેલ્લી હરોળ કોશની બાજુની ત્રણ નિર્દેશિકાઓ ખોલે છે."]],   /* v43 Batch 2D */
+  [new RegExp("^Answers only from the Kosh's own classified references — ([\\d०-९][\\d०-९,]*) across seven subjects — and says so when the Kosh is silent\\.$"), ["केवल कोश के अपने वर्गीकृत संदर्भों से उत्तर — सात विषयों में $1 — और जब कोश मौन हो तो यह स्पष्ट कहता है।", "ફક્ત કોશના પોતાના વર્ગીકૃત સંદર્ભોમાંથી જવાબ — સાત વિષયોમાં $1 — અને જ્યારે કોશ મૌન હોય ત્યારે તે સ્પષ્ટ કહે છે."]],   /* v43 Batch 2D */
+  [new RegExp("^From the Arya Yug Vishay Kosh of Gitarth Ganga, a ([\\d०-९][\\d०-९,]*)-year encyclopaedic classification of ([\\d०-९][\\d०-९,]*)\\+ authentic Jain and Indian scriptures\\. The seven subjects open today carry ([\\d०-९][\\d०-९,]*) references across ([\\d०-९][\\d०-९,]*) sub-subjects, each typed as etymology, definition, synonym, illustration and so on\\.$"), ["गीतार्थ गंगा के आर्य युग विषय कोश से — $2+ प्रामाणिक जैन और भारतीय शास्त्रों का $1 वर्षों का विश्वकोशीय वर्गीकरण। आज खुले सात विषयों में $4 उप-विषयों में $3 संदर्भ हैं, प्रत्येक व्युत्पत्ति, लक्षण, पर्याय, दृष्टांत आदि के रूप में वर्गीकृत।", "ગીતાર્થ ગંગાના આર્ય યુગ વિષય કોશમાંથી — $2+ પ્રામાણિક જૈન અને ભારતીય શાસ્ત્રોનું $1 વર્ષનું વિશ્વકોશીય વર્ગીકરણ. આજે ખુલ્લા સાત વિષયોમાં $4 પેટા-વિષયોમાં $3 સંદર્ભો છે, દરેક વ્યુત્પત્તિ, લક્ષણ, પર્યાય, દૃષ્ટાંત વગેરે તરીકે વર્ગીકૃત."]],   /* v43 Batch 2D */
+  [new RegExp("^The institute's own encyclopedic classification of ([\\d०-९][\\d०-९,]*)\\+ authentic scriptures, arranged by ([\\d०-९][\\d०-९,]*) vishays \\(subjects\\)\\. Seven subjects are open today — Achaurya, 18 Paap Sthanak, 18,000 Shilang Rath, Anashan, Anuyog Shaili, Aparigrah and Arihant: ([\\d०-९][\\d०-९,]*) sub-subjects with ([\\d०-९][\\d०-९,]*) references; further vishays follow as they are opened\\. AI-assisted, because the value here is scholarly .*$"), ["संस्थान का अपना विश्वकोशीय वर्गीकरण — $1+ प्रामाणिक शास्त्र, $2 विषयों में व्यवस्थित। आज सात विषय खुले हैं — अचौर्य, 18 पापस्थानक, 18,000 शीलांग रथ, अनशन, अनुयोग शैली, अपरिग्रह और अरिहंत: $3 उप-विषय, $4 संदर्भ; आगे के विषय खुलते जाएँगे। एआई-सहायित, क्योंकि यहाँ मूल्य विद्वत्तापूर्ण है — मॉडल कोश के लौटाए संदर्भ पढ़ता है और उन्हें कानून, अपराधशास्त्र, नैतिकता या प्रश्न जिस भी क्षेत्र से हो उससे जोड़ता है, सदा पहले शास्त्र को शब्दशः उद्धृत करते हुए।", "સંસ્થાનું પોતાનું વિશ્વકોશીય વર્ગીકરણ — $1+ પ્રામાણિક શાસ્ત્રો, $2 વિષયોમાં ગોઠવાયેલ. આજે સાત વિષયો ખુલ્લા છે — અચૌર્ય, 18 પાપસ્થાનક, 18,000 શીલાંગ રથ, અનશન, અનુયોગ શૈલી, અપરિગ્રહ અને અરિહંત: $3 પેટા-વિષયો, $4 સંદર્ભો; આગળના વિષયો ખૂલતા જશે. એઆઈ-સહાયિત, કારણ કે અહીં મૂલ્ય વિદ્વત્તાપૂર્ણ છે — મોડલ કોશે આપેલા સંદર્ભો વાંચે છે અને તેને કાયદો, ગુનાશાસ્ત્ર, નીતિશાસ્ત્ર કે પ્રશ્ન જે પણ ક્ષેત્રનો હોય તેની સાથે જોડે છે, હંમેશાં પહેલાં શાસ્ત્રને શબ્દશઃ ટાંકીને."]],   /* v43 Batch 2D */
+  [/^Min$/, ['न्यून', 'ન્યૂન']],   /* v43 levels */
+  [/^Moderate$/, ['मध्यम', 'મધ્યમ']],   /* v43 levels */
+  [/^Max$/, ['उच्च', 'ઉચ્ચ']],   /* v43 levels */
+  [/^Fast, for simple questions$/, ['शीघ्र, सरल प्रश्नों के लिए', 'ઝડપી, સરળ પ્રશ્નો માટે']],   /* v43 levels */
+  [/^Balanced detail and speed$/, ['विस्तार और गति में संतुलन', 'વિગત અને ઝડપમાં સંતુલન']],   /* v43 levels */
+  [/^Most careful, fullest answers; fewer per hour$/, ['सबसे सावधान, सबसे पूर्ण उत्तर; प्रति घंटे कम', 'સૌથી કાળજીપૂર્વક, સૌથી પૂર્ણ જવાબો; કલાકે ઓછા']],   /* v43 levels */
+  [/^(\d+) left this hour$/, ['इस घंटे $1 शेष', 'આ કલાકે $1 બાકી']],   /* v43 levels */
+  [/^(\d+) left$/, ['$1 शेष', '$1 બાકી']],   /* v43 levels */
+  [/^You have used this answer level’s questions for this hour\. Choose another level next to Ask, or come back later\.$/, ['आपने इस घंटे इस उत्तर-स्तर के प्रश्न पूरे कर लिए। पूछें के पास दूसरा स्तर चुनें, या बाद में आएँ।', 'તમે આ કલાકે આ જવાબ-સ્તરના પ્રશ્નો પૂરા કર્યા. પૂછો પાસે બીજું સ્તર પસંદ કરો, અથવા પછી આવો.']],   /* v43 levels */
+  [/^Vishay overview$/, ['विषय अवलोकन', 'વિષય અવલોકન']],   /* v43 UI */
+  [/^Enlarge$/, ['बड़ा करें', 'મોટું કરો']],   /* v43 UI */
+  [/^Exit full screen$/, ['पूर्ण स्क्रीन से बाहर', 'પૂર્ણ સ્ક્રીનમાંથી બહાર']],   /* v43 UI */
+  [/^Follow-up questions$/, ['आगे के प्रश्न', 'આગળના પ્રશ્નો']],   /* v43 UI */
+  [/^Show follow-up questions from the Kosh$/, ['कोश से आगे के प्रश्न दिखाएँ', 'કોશમાંથી આગળના પ્રશ્નો બતાવો']],   /* v43 UI */
+  [/^On$/, ['चालू', 'ચાલુ']],   /* v43 UI */
+  [/^Off$/, ['बंद', 'બંધ']],   /* v43 UI */
+  [/^■ Stop$/, ['■ रोकें', '■ રોકો']],   /* v43 layout */
+  [/^＋ New question$/, ['＋ नया प्रश्न', '＋ નવો પ્રશ્ન']],   /* v43 layout */
+  [/^Vishay overview ▾$/, ['विषय अवलोकन ▾', 'વિષય અવલોકન ▾']],   /* v43 layout */
+  [/^⎘ Copy answer$/, ['⎘ उत्तर कॉपी करें', '⎘ જવાબ કૉપી કરો']],   /* v43 layout */
+  [/^All Vishays$/, ['सभी विषय', 'બધા વિષય']],   /* v43 layout */
+  [/^More ▾$/, ['और ▾', 'વધુ ▾']],   /* v43 layout */
+  [/^Copied$/, ['कॉपी हो गया', 'કૉપી થયું']],   /* v43 layout */
+  [/^Nothing to copy yet$/, ['अभी कॉपी करने को कुछ नहीं', 'હજી કૉપી કરવા કંઈ નથી']],   /* v43 layout */
+  [/^Copy$/, ['कॉपी करें', 'કૉપી કરો']],   /* v43 layout */
+  [/^Explain in more detail$/, ['और विस्तार से समझाएँ', 'વધુ વિગતે સમજાવો']],   /* v43 */
+  [/^No more points found in the Kosh text\.$/, ['कोश के पाठ में और कोई बिंदु नहीं मिला।', 'કોશના પાઠમાં વધુ કોઈ મુદ્દો મળ્યો નથી.']],   /* v43 */
+  [/^Which Vishay do you mean\? Choose one, or ask about a sub-subject by name or number\.$/, ['आपका आशय किस विषय से है? एक चुनें, या किसी उप-विषय के बारे में नाम या संख्या से पूछें।', 'તમારો અર્થ કયો વિષય છે? એક પસંદ કરો, અથવા કોઈ પેટા-વિષય વિશે નામ કે સંખ્યાથી પૂછો.']],   /* v43 */
+  [/^Show all (\d+) sub-subjects$/, ['सभी $1 उप-विषय दिखाएँ', 'બધા $1 પેટા-વિષય બતાવો']],   /* v43 */
+  [/^Show fewer$/, ['कम दिखाएँ', 'ઓછા બતાવો']],   /* v43 */
+  [/^Overview of (.+): (\d+) sub-subjects? in (\d+) Vishays?\.$/, ['$1 का अवलोकन: $3 विषय में $2 उप-विषय।', '$1 નું અવલોકન: $3 વિષયમાં $2 પેટા-વિષય.']],   /* v43 */
+  [/^Read less$/, ['कम पढ़ें', 'ઓછું વાંચો']],   /* v43 */
+  [/^Reading the Kosh…( (\d+) s)?$/, ['कोश पढ़ा जा रहा है…$1', 'કોશ વંચાઈ રહ્યો છે…$1']],   /* v43 */
+  [/^Stopped\. You can ask again\.$/, ['रोक दिया गया। आप फिर पूछ सकते हैं।', 'અટકાવ્યું. તમે ફરી પૂછી શકો છો.']],   /* v43 */
+  [/^The Kosh text does not answer this directly\. Here are the passages for this sub-subject\.$/, ['कोश का पाठ इसका सीधा उत्तर नहीं देता। इस उप-विषय के पाठ ऊपर दिए हैं।', 'કોશનો પાઠ આનો સીધો જવાબ આપતો નથી. આ પેટા-વિષયના પાઠ ઉપર આપ્યા છે.']],   /* v43 */
+  [/^The Kosh text does not answer this directly\.$/, ['कोश का पाठ इसका सीधा उत्तर नहीं देता।', 'કોશનો પાઠ આનો સીધો જવાબ આપતો નથી.']],   /* v43 */
+  [/^From the Kosh$/, ['कोश से', 'કોશમાંથી']],   /* v43 */
+  [/^Ask about any of these by name or number\.$/, ['इनमें से किसी के बारे में नाम या संख्या से पूछें।', 'આમાંથી કોઈ વિશે નામ કે સંખ્યાથી પૂછો.']],   /* v43 */
+  [/^Each point is shown only because its wording was found in the Kosh text sent with this question \(see “From the Kosh”\)\. The explanation is the AI’s reading of that text\.$/, ['हर बिंदु इसलिए दिखाया गया है कि उसका आधार-पाठ इस प्रश्न के साथ भेजे गए कोश-पाठ में शब्दशः मिला (देखें “कोश से”)। व्याख्या AI का पठन है।', 'દરેક મુદ્દો એટલે બતાવાયો છે કે તેનો આધાર-પાઠ આ પ્રશ્ન સાથે મોકલેલા કોશ-પાઠમાં શબ્દશઃ મળ્યો (જુઓ “કોશમાંથી”). સમજૂતી AI નું વાંચન છે.']],   /* v43 */
+  [/^Try a broader word, clear the field filter, or widen to all vishays\.$/, ['कोई व्यापक शब्द आज़माएँ, क्षेत्र फ़िल्टर हटाएँ, या सभी विषयों तक बढ़ाएँ।', 'કોઈ વ્યાપક શબ્દ અજમાવો, ક્ષેત્ર ફિલ્ટર હટાવો, અથવા બધા વિષયો સુધી વધારો.']],   /* v42 */
+  [/^All subjects · (\d+) sub-subjects · (\d+) references$/, ['सभी विषय · $1 उप-विषय · $2 संदर्भ', 'બધા વિષયો · $1 પેટા-વિષયો · $2 સંદર્ભો']],
+  [/^in preparation$/i, ['तैयारी में', 'તૈયારીમાં']],
+  [/^Show more \((\d[\d,]*) remaining\)$/, ['और दिखाएँ ($1 शेष)', 'વધુ બતાવો ($1 બાકી)']],
+  [/^(\d+) minutes? ago$/, ['$1 मिनट पहले', '$1 મિનિટ પહેલાં']],
+  [/^(\d+) hours? ago$/, ['$1 घंटे पहले', '$1 કલાક પહેલાં']],
+  [/^(\d+) days? ago$/, ['$1 दिन पहले', '$1 દિવસ પહેલાં']],
+  [/^Saved to research notes( — .*)?$/, ['शोध टिप्पणियों में सहेजा$1', 'સંશોધન નોંધોમાં સાચવ્યું$1']],
+  [/^(\d+) items? saved · last change (.*)$/, ['$1 सहेजे गए · अंतिम परिवर्तन $2', '$1 સાચવેલ · છેલ્લો ફેરફાર $2']],
+  /* ---- v40: interface text that carries numbers ---- */
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ references$"), ["$1 संदर्भ", "$1 સંદર્ભો"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ granths$"), ["$1 ग्रंथ", "$1 ગ્રંથો"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-subjects\\ ·\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ references$"), ["$1 उप-विषय · $2 संदर्भ", "$1 પેટા-વિષયો · $2 સંદર્ભો"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-subjects\\ ·\\ references\\ in\\ preparation$"), ["$1 उप-विषय · संदर्भ तैयारी में", "$1 પેટા-વિષયો · સંદર્ભ તૈયારીમાં"]],
+  [new RegExp("^\\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\ —\\ the\\ parichay\\ names\\ the\\ inner\\ resolve\\ to\\ steal\\ as\\ theft\\ in\\ itself:$"), ["($1) — परिचय चोरी के आंतरिक संकल्प को ही चोरी कहता है:", "($1) — પરિચય ચોરીના આંતરિક સંકલ્પને જ ચોરી કહે છે:"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ kṛtis\\ across\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Jain\\ works\\ —\\ Āgamic,\\ commentarial,\\ devotional\\ —\\ with\\ author,\\ date,\\ language\\ and\\ publication\\ cross\\-references\\.$"), ["$1 जैन ग्रंथों में $2 कृतियाँ — आगमिक, टीका और भक्ति — लेखक, तिथि, भाषा और प्रकाशन के संदर्भों सहित।", "$1 જૈન ગ્રંથોમાં $2 કૃતિઓ — આગમિક, ટીકા અને ભક્તિ — લેખક, તારીખ, ભાષા અને પ્રકાશનના સંદર્ભો સાથે."]],
+  [new RegExp("^One\\ AI\\ workspace\\ holding\\ every\\ subject\\ —\\ Achaurya,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Paap\\ Sthanak,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Shilang\\ Rath,\\ Anashan,\\ Aparigrah,\\ Arihant,\\ Anuyog\\ Shaili\\ and\\ the\\ Kruti\\ Parivarik\\ Kosh\\.$"), ["एक एआई कार्यक्षेत्र जिसमें हर विषय है — अचौर्य, $1 पापस्थानक, $2 शीलांग रथ, अनशन, अपरिग्रह, अरिहंत, अनुयोग शैली और कृति पारिवारिक कोश।", "એક એઆઈ કાર્યક્ષેત્ર જેમાં દરેક વિષય છે — અચૌર્ય, $1 પાપસ્થાનક, $2 શીલાંગ રથ, અનશન, અપરિગ્રહ, અરિહંત, અનુયોગ શૈલી અને કૃતિ પારિવારિક કોશ."]],
+  [new RegExp("^One\\ AI\\ workspace\\ holding\\ every\\ subject\\ —\\ Achaurya,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Paap\\ Sthanak,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Shilang\\ Rath,\\ Anashan,\\ Anuyog\\ Shaili,\\ Aparigrah,\\ Arihant\\ and\\ the\\ Kruti\\ Parivarik\\ Kosh\\.$"), ["एक एआई कार्यक्षेत्र जिसमें हर विषय है — अचौर्य, $1 पापस्थानक, $2 शीलांग रथ, अनशन, अनुयोग शैली, अपरिग्रह, अरिहंत और कृति पारिवारिक कोश।", "એક એઆઈ કાર્યક્ષેત્ર જેમાં દરેક વિષય છે — અચૌર્ય, $1 પાપસ્થાનક, $2 શીલાંગ રથ, અનશન, અનુયોગ શૈલી, અપરિગ્રહ, અરિહંત અને કૃતિ પારિવારિક કોશ."]],   /* v44.7 A4c: the same line with the subjects in the one Vishay order */
+  [new RegExp("^\\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\ and$"), ["($1) और", "($1) અને"]],
+  [new RegExp("^\\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\ —\\ and\\ hands\\ only\\ those\\ to\\ the\\ model\\.$"), ["($1) — और केवल वही मॉडल को देता है।", "($1) — અને ફક્ત તે જ મોડલને આપે છે."]],
+  [new RegExp("^उपदेशमाला\\ रामविजयगणि\\ टीका,\\ गाथा\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ —\\ as\\ recorded\\ under$"), ["उपदेशमाला रामविजयगणि टीका, गाथा $1 — इसके अंतर्गत दर्ज:", "ઉપદેશમાલા રામવિજયગણિ ટીકા, ગાથા $1 — આ હેઠળ નોંધાયેલું:"]],
+  [new RegExp("^shows\\ the\\ passages\\ around\\ it;\\ the\\ citation\\ chip\\ under\\ the\\ answer\\ opens\\ all\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ references\\ the\\ Kosh\\ records\\ under$"), ["उसके आसपास के पाठ दिखाता है; उत्तर के नीचे उद्धरण-चिप वे सभी $1 संदर्भ खोलता है जो कोश इसके अंतर्गत दर्ज करता है", "તેની આસપાસના પાઠ બતાવે છે; જવાબની નીચે ઉદ્ધરણ-ચિપ તે બધા $1 સંદર્ભો ખોલે છે જે કોશ આ હેઠળ નોંધે છે"]],
+  [new RegExp("^Printed\\ and\\ manuscript\\ editions\\ of\\ more\\ than\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ scriptures\\ are\\ gathered\\ in\\ the\\ institute’s\\ library\\ —\\ mūla,\\ niryukti,\\ bhāṣya,\\ cūrṇi,\\ ṭīkā\\ and\\ later\\ commentary\\.$"), ["$1 से अधिक शास्त्रों के मुद्रित और हस्तलिखित संस्करण संस्थान के पुस्तकालय में एकत्र किए जाते हैं — मूल, निर्युक्ति, भाष्य, चूर्णि, टीका और बाद की टीकाएँ।", "$1થી વધુ શાસ્ત્રોની મુદ્રિત અને હસ્તલિખિત આવૃત્તિઓ સંસ્થાના પુસ્તકાલયમાં એકત્ર કરાય છે — મૂળ, નિર્યુક્તિ, ભાષ્ય, ચૂર્ણિ, ટીકા અને પછીની ટીકાઓ."]],
+  [new RegExp("^Researchers\\ mark\\ every\\ passage\\ with\\ the\\ subject\\ it\\ speaks\\ to:\\ four\\ anuyogas,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ major\\ subjects,\\ their\\ sub\\-subjects\\ —\\ hundreds\\ of\\ thousands\\ of\\ codes\\ across\\ the\\ corpus\\.$"), ["शोधकर्ता हर पाठ को उस विषय से चिह्नित करते हैं जिसकी वह बात करता है: चार अनुयोग, $1 मुख्य विषय, उनके उप-विषय — पूरे संग्रह में लाखों कोड।", "સંશોધકો દરેક પાઠને તે વિષયથી ચિહ્નિત કરે છે જેની તે વાત કરે છે: ચાર અનુયોગ, $1 મુખ્ય વિષયો, તેના પેટા-વિષયો — આખા સંગ્રહમાં લાખો કોડ."]],
+  [new RegExp("^per\\ month\\ ·\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ product$"), ["प्रति माह · $1 उत्पाद", "દર મહિને · $1 ઉત્પાદન"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ scriptural\\ references\\ from\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ granths$"), ["$2 ग्रंथों से $1 शास्त्रीय संदर्भ", "$2 ગ્રંથોમાંથી $1 શાસ્ત્રીય સંદર્ભો"]],
+  [new RegExp("^per\\ month\\ ·\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ users$"), ["प्रति माह · $1 उपयोगकर्ता", "દર મહિને · $1 વપરાશકર્તા"]],
+  [new RegExp("^EST\\.\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ ·\\ AHMEDABAD$"), ["स्थापना $1 · अहमदाबाद", "સ્થાપના $1 · અમદાવાદ"]],
+  [new RegExp("^Answers\\ only\\ from\\ the\\ Kosh's\\ own\\ classified\\ references\\ —\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ under\\ Achaurya\\ alone,\\ drawn\\ from\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ granths\\ —\\ and\\ says\\ so\\ when\\ the\\ Kosh\\ is\\ silent\\.$"), ["केवल कोश के अपने वर्गीकृत संदर्भों से उत्तर देता है — केवल अचौर्य में $1, $2 ग्रंथों से — और जहाँ कोश मौन है वहाँ यह कहता है।", "ફક્ત કોશના પોતાના વર્ગીકૃત સંદર્ભોમાંથી જવાબ આપે છે — ફક્ત અચૌર્યમાં $1, $2 ગ્રંથોમાંથી — અને જ્યાં કોશ મૌન છે ત્યાં તે કહે છે."]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-subjects\\ across\\ four\\ subjects,\\ classified\\ by\\ the\\ institute's\\ scholars\\ over\\ three\\ decades\\ —\\ the\\ search\\ has\\ been\\ done\\ before\\ you\\ arrive\\.$"), ["चार विषयों में $1 उप-विषय, संस्थान के विद्वानों द्वारा तीन दशकों में वर्गीकृत — आपके आने से पहले खोज हो चुकी है।", "ચાર વિષયોમાં $1 પેટા-વિષયો, સંસ્થાના વિદ્વાનો દ્વારા ત્રણ દાયકામાં વર્ગીકૃત — તમે આવો તે પહેલાં શોધ થઈ ચૂકી છે."]],
+  [new RegExp("^Gitarth\\ Ganga\\ was\\ founded\\ in\\ Ahmedabad\\ on\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ October\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ under\\ the\\ inspiration\\ of\\ Jainacharya\\ Shri\\ Ramchandrasurishwarji\\ Maharaja\\ and\\ the\\ guidance\\ of\\ Muni\\ Shri\\ Mohjitvijayji\\ and\\ Muni\\ Shri\\ Yugbhushanvijayji\\.\\ It\\ works\\ today\\ under\\ the\\ guidance\\ of\\ Jainacharya\\ Yugbhushansuriji\\ Maharaja\\.$"), ["गीतार्थ गंगा की स्थापना अहमदाबाद में $1 अक्टूबर $2 को जैनाचार्य श्री रामचंद्रसूरीश्वरजी महाराजा की प्रेरणा तथा मुनि श्री मोहजितविजयजी और मुनि श्री युगभूषणविजयजी के मार्गदर्शन में हुई। आज यह जैनाचार्य युगभूषणसूरिजी महाराजा के मार्गदर्शन में कार्य करती है।", "ગીતાર્થ ગંગાની સ્થાપના અમદાવાદમાં $1 ઓક્ટોબર $2ના રોજ જૈનાચાર્ય શ્રી રામચંદ્રસૂરીશ્વરજી મહારાજાની પ્રેરણા તથા મુનિ શ્રી મોહજિતવિજયજી અને મુનિ શ્રી યુગભૂષણવિજયજીના માર્ગદર્શનમાં થઈ. આજે તે જૈનાચાર્ય યુગભૂષણસૂરિજી મહારાજાના માર્ગદર્શનમાં કાર્ય કરે છે."]],
+  [new RegExp("^Authentic\\ references\\ compiled\\ from\\ more\\ than\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ scriptures\\ across\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ major\\ subjects\\ and\\ over\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-topics;\\ the\\ Arya\\ Yug\\ Vishay\\ Kosh,\\ the\\ Aagam\\ and\\ Kruti\\ directories,\\ the\\ Parivarik\\ Kosh,\\ and\\ the\\ Aagamkalanidhan\\ charts\\ now\\ in\\ preparation\\.$"), ["$1 से अधिक शास्त्रों से, $2 मुख्य विषयों और $3 से अधिक उप-विषयों में संकलित प्रामाणिक संदर्भ; आर्य युग विषय कोश, आगम और कृति निर्देशिकाएँ, पारिवारिक कोश, और तैयारी में आगमकलानिधान चार्ट।", "$1થી વધુ શાસ્ત્રોમાંથી, $2 મુખ્ય વિષયો અને $3થી વધુ પેટા-વિષયોમાં સંકલિત પ્રમાણિત સંદર્ભો; આર્ય યુગ વિષય કોશ, આગમ અને કૃતિ નિર્દેશિકાઓ, પારિવારિક કોશ, અને તૈયારીમાં આગમકલાનિધાન ચાર્ટ."]],
+  [new RegExp("^Authentic\\ references\\ compiled\\ from\\ more\\ than\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ scriptures\\ across\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ major\\ subjects\\ and\\ over\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-topics;\\ the\\ Arya\\ Yug\\ Vishay\\ Kosh,\\ the\\ Aagam\\ and\\ Kruti\\ directories,\\ the\\ Parivarik\\ Kosh,\\ and\\ the\\ Aagam\\ Kalanidhan\\ book\\ series\\ \\(not\\ yet\\ on\\ the\\ site\\)\\.$"), ["$1 से अधिक शास्त्रों से, $2 मुख्य विषयों और $3 से अधिक उप-विषयों में संकलित प्रामाणिक संदर्भ; आर्य युग विषय कोश, आगम और कृति निर्देशिकाएँ, पारिवारिक कोश, और आगम कलानिधान ग्रंथ-श्रृंखला (अभी साइट पर नहीं)।", "$1થી વધુ શાસ્ત્રોમાંથી, $2 મુખ્ય વિષયો અને $3થી વધુ પેટા-વિષયોમાં સંકલિત પ્રમાણિત સંદર્ભો; આર્ય યુગ વિષય કોશ, આગમ અને કૃતિ નિર્દેશિકાઓ, પારિવારિક કોશ, અને આગમ કલાનિધાન ગ્રંથ-શ્રેણી (હજી સાઇટ પર નથી)."]],   /* v44.5 K2: K1-P1, the new ending of the institute sentence (DRAFT) */
+  [new RegExp("^Authentic\\ references\\ compiled\\ from\\ more\\ than\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ scriptures\\ across\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ major\\ subjects\\ and\\ over\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-topics;\\ the\\ Arya\\ Yug\\ Vishay\\ Kosh,\\ the\\ Aagam\\ and\\ Kruti\\ directories,\\ the\\ Parivarik\\ Kosh,\\ and\\ the\\ Aagam\\ Kalanidhan\\ book\\ series\\ \\(Volume\\ 1\\ as\\ draft\\ text\\)\\.$"), ["$1 से अधिक शास्त्रों से, $2 मुख्य विषयों और $3 से अधिक उप-विषयों में संकलित प्रामाणिक संदर्भ; आर्य युग विषय कोश, आगम और कृति निर्देशिकाएँ, पारिवारिक कोश, और आगम कलानिधान ग्रंथ-श्रृंखला (खंड 1 प्रारूप पाठ के रूप में)।", "$1થી વધુ શાસ્ત્રોમાંથી, $2 મુખ્ય વિષયો અને $3થી વધુ પેટા-વિષયોમાં સંકલિત પ્રમાણિત સંદર્ભો; આર્ય યુગ વિષય કોશ, આગમ અને કૃતિ નિર્દેશિકાઓ, પારિવારિક કોશ, અને આગમ કલાનિધાન ગ્રંથ-શ્રેણી (ખંડ 1 મુસદ્દા પાઠ રૂપે)."]],   /* v44.6: the institute sentence ends "(Volume 1 as draft text)." (DRAFT) */
+  [new RegExp("^Recognised\\ by\\ the\\ Government\\ of\\ India\\ under\\ Section\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\(iii\\)\\ of\\ the\\ Income\\-tax\\ Act\\ as\\ a\\ scientific\\ research\\ institution,\\ a\\ distinction\\ held\\ by\\ a\\ select\\ few\\ institutions\\ in\\ the\\ country\\.$"), ["भारत सरकार द्वारा आयकर अधिनियम की धारा $1($2)(iii) के अंतर्गत वैज्ञानिक शोध संस्थान के रूप में मान्यता प्राप्त — यह विशेषता देश के गिने-चुने संस्थानों के पास है।", "ભારત સરકાર દ્વારા આવકવેરા અધિનિયમની કલમ $1($2)(iii) હેઠળ વૈજ્ઞાનિક સંશોધન સંસ્થા તરીકે માન્યતા પ્રાપ્ત — આ વિશેષતા દેશની ગણીગાંઠી સંસ્થાઓ પાસે છે."]],
+  [new RegExp("^From\\ the\\ Arya\\ Yug\\ Vishay\\ Kosh\\ of\\ Gitarth\\ Ganga,\\ a\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\-year\\ encyclopaedic\\ classification\\ of\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\+\\ authentic\\ Jain\\ and\\ Indian\\ scriptures\\.\\ Achaurya\\ alone\\ carries\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ references\\ from\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ granths,\\ each\\ typed\\ as\\ etymology,\\ definition,\\ synonym,\\ illustration\\ and\\ so\\ on\\.$"), ["गीतार्थ गंगा के आर्य युग विषय कोश से, जो $2+ प्रामाणिक जैन और भारतीय शास्त्रों का $1 वर्षों का विश्वकोशीय वर्गीकरण है। केवल अचौर्य में $4 ग्रंथों से $3 संदर्भ हैं, हर एक व्युत्पत्ति, परिभाषा, पर्याय, दृष्टांत आदि के रूप में चिह्नित।", "ગીતાર્થ ગંગાના આર્ય યુગ વિષય કોશમાંથી, જે $2+ પ્રમાણિત જૈન અને ભારતીય શાસ્ત્રોનું $1 વર્ષનું વિશ્વકોશીય વર્ગીકરણ છે. ફક્ત અચૌર્યમાં $4 ગ્રંથોમાંથી $3 સંદર્ભો છે, દરેક વ્યુત્પત્તિ, વ્યાખ્યા, પર્યાય, દૃષ્ટાંત વગેરે તરીકે ચિહ્નિત."]],
+  [new RegExp("^Free:\\ three\\ questions\\ a\\ day\\.\\ Tiny:\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ /\\ \\$([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ a\\ month\\ for\\ one\\ product\\.\\ Individual:\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ /\\ \\$([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ for\\ every\\ product\\ and\\ every\\ model\\.\\ Institutional:\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ /\\ \\$([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ for\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ users\\.\\ Rupee\\ and\\ dollar\\ prices\\ are\\ billed\\ separately;\\ the\\ institute\\ recovers\\ running\\ costs\\ only\\.$"), ["निःशुल्क: दिन के तीन प्रश्न। टाइनी: एक उत्पाद के लिए ₹$1 / $$$2 प्रति माह। इंडिविजुअल: हर उत्पाद और हर मॉडल के लिए ₹$3 / $$$4। संस्थागत: $7 उपयोगकर्ताओं के लिए ₹$5 / $$$6। रुपये और डॉलर की कीमतें अलग-अलग ली जाती हैं; संस्थान केवल संचालन लागत वसूलता है।", "મફત: દિવસના ત્રણ પ્રશ્નો. ટાઇની: એક ઉત્પાદન માટે ₹$1 / $$$2 દર મહિને. ઇન્ડિવિજ્યુઅલ: દરેક ઉત્પાદન અને દરેક મોડલ માટે ₹$3 / $$$4. સંસ્થાગત: $7 વપરાશકર્તાઓ માટે ₹$5 / $$$6. રૂપિયા અને ડોલરની કિંમતો અલગ લેવાય છે; સંસ્થા ફક્ત સંચાલન ખર્ચ વસૂલે છે."]],
+  [new RegExp("^A\\ spiritual\\ research\\ institute,\\ Ahmedabad\\.\\ Established\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ under\\ the\\ aegis\\ of\\ Jainacharya\\ Yugbhushansuriji\\ Maharaja\\ —\\ perpetuating\\ the\\ flow\\ of\\ samyag\\ jñāna\\ for\\ generations\\ to\\ come\\.$"), ["एक आध्यात्मिक शोध संस्थान, अहमदाबाद। जैनाचार्य युगभूषणसूरिजी महाराजा के सान्निध्य में $1 में स्थापित — आने वाली पीढ़ियों के लिए सम्यग् ज्ञान के प्रवाह को निरंतर रखते हुए।", "એક આધ્યાત્મિક સંશોધન સંસ્થા, અમદાવાદ. જૈનાચાર્ય યુગભૂષણસૂરિજી મહારાજાના સાંનિધ્યમાં $1માં સ્થાપિત — આવનારી પેઢીઓ માટે સમ્યગ્ જ્ઞાનનો પ્રવાહ સતત રાખતાં."]],
+  [new RegExp("^©\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Gitarth\\ Ganga\\ ·\\ Research\\ \\&\\ Publication\\ ·\\ Not\\-for\\-profit$"), ["© $1 गीतार्थ गंगा · शोध एवं प्रकाशन · गैर-लाभकारी", "© $1 ગીતાર્થ ગંગા · સંશોધન અને પ્રકાશન · બિન-નફાકારક"]],
+  [new RegExp("^₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ /\\ month$"), ["₹$1 / माह", "₹$1 / મહિનો"]],
+  [new RegExp("^The\\ scope\\ selector\\ at\\ the\\ top\\ of\\ the\\ chat\\ widens\\ Ask\\ from\\ Vishay\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ to\\ any\\ vishay,\\ or\\ to\\ all\\ four\\.$"), ["चैट के ऊपर का दायरा-चयनकर्ता पूछें को विषय $1 से किसी भी विषय, या चारों तक बढ़ाता है।", "ચેટની ઉપરનો વ્યાપ-પસંદકર્તા પૂછોને વિષય $1થી કોઈ પણ વિષય, અથવા ચારેય સુધી વધારે છે."]],
+  [new RegExp("^—\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ or\\ \\$([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ a\\ month\\.\\ One\\ product,\\ with\\ the\\ AI\\ assistant,\\ research\\ notes\\ and\\ citations\\.$"), ["— ₹$1 या $$$2 प्रति माह। एक उत्पाद, एआई सहायक, शोध टिप्पणियों और उद्धरणों के साथ।", "— ₹$1 કે $$$2 દર મહિને. એક ઉત્પાદન, એઆઈ સહાયક, સંશોધન નોંધો અને ઉદ્ધરણો સાથે."]],
+  [new RegExp("^—\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ or\\ \\$([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ a\\ month\\.\\ Every\\ product\\ and\\ every\\ feature,\\ including\\ Ask\\ a\\ scholar,\\ for\\ one\\ person\\.$"), ["— ₹$1 या $$$2 प्रति माह। हर उत्पाद और हर सुविधा, विद्वान से पूछें सहित, एक व्यक्ति के लिए।", "— ₹$1 કે $$$2 દર મહિને. દરેક ઉત્પાદન અને દરેક સુવિધા, વિદ્વાનને પૂછો સહિત, એક વ્યક્તિ માટે."]],
+  [new RegExp("^—\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ or\\ \\$([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ a\\ month\\.\\ Every\\ feature,\\ for\\ up\\ to\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ accounts\\.$"), ["— ₹$1 या $$$2 प्रति माह। हर सुविधा, $3 खातों तक।", "— ₹$1 કે $$$2 દર મહિને. દરેક સુવિધા, $3 ખાતાં સુધી."]],
+  [new RegExp("^©\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Gitarth\\ Ganga\\ ·\\ Not\\-for\\-profit$"), ["© $1 गीतार्थ गंगा · गैर-लाभकारी", "© $1 ગીતાર્થ ગંગા · બિન-નફાકારક"]],
+  [new RegExp("^·\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ a\\ month$"), ["· ₹$1 प्रति माह", "· ₹$1 દર મહિને"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ of\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-subjects\\ looked\\ at;\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ with\\ a\\ saved\\ passage\\.\\ Click\\ any\\ cell\\ to\\ open\\ it\\.$"), ["$2 में से $1 उप-विषय देखे; $3 में पाठ सहेजा। खोलने के लिए किसी भी खाने पर क्लिक करें।", "$2માંથી $1 પેટા-વિષયો જોયા; $3માં પાઠ સાચવ્યો. ખોલવા માટે કોઈ પણ ખાના પર ક્લિક કરો."]],
+  [new RegExp("^plan\\ —\\ ₹([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ a\\ month\\.$"), ["योजना — ₹$1 प्रति माह।", "યોજના — ₹$1 દર મહિને."]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ star$"), ["$1 तारा", "$1 તારો"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ stars$"), ["$1 तारे", "$1 તારા"]],
+  [new RegExp("^Draft\\ for\\ the\\ institute’s\\ review\\ ·\\ October\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)$"), ["संस्थान की समीक्षा हेतु प्रारूप · अक्टूबर $1", "સંસ્થાની સમીક્ષા માટે મુસદ્દો · ઓક્ટોબર $1"]],
+  [new RegExp("^Call\\ \\+([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)$"), ["कॉल करें +$1 $2 $3 $4", "કૉલ કરો +$1 $2 $3 $4"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ terms$"), ["$1 शब्द", "$1 શબ્દો"]],
+  [new RegExp("^Sub\\-subject\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ of$"), ["उप-विषय $1, इसमें:", "પેટા-વિષય $1, આમાં:"]],
+  [new RegExp("^Prepare\\ a\\ one\\-page\\ lesson\\ handout\\ on\\ चौर्यफल\\ \\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\):\\ the\\ scriptural\\ definition\\ with\\ its\\ granth,\\ a\\ plain\\ translation,\\ one\\ illustration,\\ and\\ three\\ discussion\\ questions\\.$"), ["चौर्यफल ($1) पर एक पृष्ठ का पाठ-पत्र तैयार करें: ग्रंथ सहित शास्त्रीय परिभाषा, सरल अनुवाद, एक दृष्टांत, और तीन चर्चा-प्रश्न।", "ચૌર્યફળ ($1) પર એક પાનાનું પાઠ-પત્ર તૈયાર કરો: ગ્રંથ સહિત શાસ્ત્રીય વ્યાખ્યા, સરળ અનુવાદ, એક દૃષ્ટાંત, અને ત્રણ ચર્ચા-પ્રશ્નો."]],
+  [new RegExp("^Give\\ five\\ discussion\\ questions\\ on\\ चौर्यफल\\ \\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\ for\\ a\\ graduate\\ seminar,\\ each\\ anchored\\ in\\ a\\ quoted\\ passage\\.$"), ["स्नातकोत्तर संगोष्ठी के लिए चौर्यफल ($1) पर पाँच चर्चा-प्रश्न दें, हर एक किसी उद्धृत पाठ पर आधारित।", "અનુસ્નાતક પરિસંવાદ માટે ચૌર્યફળ ($1) પર પાંચ ચર્ચા-પ્રશ્નો આપો, દરેક કોઈ ટાંકેલા પાઠ પર આધારિત."]],
+  [new RegExp("^Explain\\ चौर्यफल\\ \\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\ as\\ if\\ to\\ a\\ first\\-year\\ student:\\ quote\\ the\\ passage,\\ then\\ say\\ what\\ it\\ means\\ in\\ simple\\ words\\.$"), ["चौर्यफल ($1) को प्रथम वर्ष के विद्यार्थी की तरह समझाएँ: पाठ उद्धृत करें, फिर सरल शब्दों में उसका अर्थ बताएँ।", "ચૌર્યફળ ($1)ને પ્રથમ વર્ષના વિદ્યાર્થીની જેમ સમજાવો: પાઠ ટાંકો, પછી સરળ શબ્દોમાં તેનો અર્થ કહો."]],
+  [new RegExp("^Which\\ terms\\ in\\ चौर्यफल\\ \\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\ should\\ I\\ learn\\ first,\\ and\\ what\\ does\\ each\\ one\\ mean\\?$"), ["चौर्यफल ($1) के कौन-से शब्द मुझे पहले सीखने चाहिए, और हर एक का अर्थ क्या है?", "ચૌર્યફળ ($1)ના કયા શબ્દો મારે પહેલાં શીખવા જોઈએ, અને દરેકનો અર્થ શું છે?"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ kṛtis\\ ·\\ open\\ directory\\ →$"), ["$1 कृतियाँ · निर्देशिका खोलें →", "$1 કૃતિઓ · નિર્દેશિકા ખોલો →"]],
+  [new RegExp("^What\\ does\\ the\\ Kosh\\ record\\ under\\ अचौर्यफल\\ \\(([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\)\\?$"), ["कोश अचौर्यफल ($1) के अंतर्गत क्या दर्ज करता है?", "કોશ અચૌર્યફળ ($1) હેઠળ શું નોંધે છે?"]],
+  [new RegExp("^\\.\\ पापस्थानक,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ शीलांग\\ रथ,\\ अनशन\\ are\\ classified\\ but\\ their\\ references\\ are\\ still\\ being\\ entered,\\ so\\ the\\ Kosh\\ cannot\\ quote\\ them\\ yet\\.$"), ["। पापस्थानक, $1 शीलांग रथ, अनशन वर्गीकृत हैं पर उनके संदर्भ अभी दर्ज हो रहे हैं, इसलिए कोश उन्हें अभी उद्धृत नहीं कर सकता।", ". પાપસ્થાનક, $1 શીલાંગ રથ, અનશન વર્ગીકૃત છે પણ તેમના સંદર્ભો હજી દાખલ થઈ રહ્યા છે, તેથી કોશ તેમને હજી ટાંકી શકતો નથી."]],
+  [new RegExp("^Seven\\ subjects,\\ classified\\ from\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\+\\ authentic\\ scriptures\\.\\ Choose\\ one\\ to\\ open\\ its\\ research\\ workspace\\.$"), ["सात विषय, $1+ प्रामाणिक शास्त्रों से वर्गीकृत। उसका शोध-कार्यक्षेत्र खोलने के लिए एक चुनें।", "સાત વિષયો, $1+ પ્રમાણિત શાસ્ત્રોમાંથી વર્ગીકૃત. તેનું સંશોધન-કાર્યક્ષેત્ર ખોલવા એક પસંદ કરો."]],
+  [new RegExp("^Subject\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ of\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)$"), ["विषय $1, कुल $2 में से", "વિષય $1, કુલ $2માંથી"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-subjects\\ ·\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ scriptural\\ references\\ from\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ granths\\.\\ Ask\\ a\\ research\\ question\\ and\\ the\\ answer\\ quotes\\ the\\ scripture\\ first\\.$"), ["$1 उप-विषय · $3 ग्रंथों से $2 शास्त्रीय संदर्भ। शोध-प्रश्न पूछें और उत्तर पहले शास्त्र उद्धृत करेगा।", "$1 પેટા-વિષયો · $3 ગ્રંથોમાંથી $2 શાસ્ત્રીય સંદર્ભો. સંશોધન-પ્રશ્ન પૂછો અને જવાબ પહેલાં શાસ્ત્ર ટાંકશે."]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Paap\\ Sthanak$"), ["$1 पापस्थानक", "$1 પાપસ્થાનક"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-subjects\\ are\\ classified\\.\\ The\\ scriptural\\ references\\ for\\ this\\ subject\\ are\\ still\\ being\\ entered\\.$"), ["$1 उप-विषय वर्गीकृत हैं। इस विषय के शास्त्रीय संदर्भ अभी दर्ज हो रहे हैं।", "$1 પેટા-વિષયો વર્ગીકૃત છે. આ વિષયના શાસ્ત્રીય સંદર્ભો હજી દાખલ થઈ રહ્યા છે."]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Shilang\\ Rath$"), ["$1 शीलांग रथ", "$1 શીલાંગ રથ"]],
+  [new RegExp("^The\\ chariot\\ of\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ virtues$"), ["$1 गुणों का रथ", "$1 ગુણોનો રથ"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ kṛtis\\ across\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ named\\ works\\.\\ Covers\\ all\\ Jain\\ literature\\ —\\ Āgamic,\\ commentarial,\\ devotional\\ —\\ with\\ type,\\ author,\\ date,\\ extent\\ and\\ publication\\ number\\.\\ Search\\ by\\ work\\ name,\\ author,\\ type\\ or\\ alternative\\ title\\.$"), ["$2 नामित ग्रंथों में $1 कृतियाँ। समस्त जैन साहित्य — आगमिक, टीका, भक्ति — प्रकार, लेखक, तिथि, विस्तार और प्रकाशन संख्या सहित। ग्रंथ-नाम, लेखक, प्रकार या वैकल्पिक नाम से खोजें।", "$2 નામવાળા ગ્રંથોમાં $1 કૃતિઓ. સમગ્ર જૈન સાહિત્ય — આગમિક, ટીકા, ભક્તિ — પ્રકાર, લેખક, તારીખ, વિસ્તાર અને પ્રકાશન ક્રમાંક સાથે. ગ્રંથ-નામ, લેખક, પ્રકાર કે વૈકલ્પિક નામથી શોધો."]],
+  [new RegExp("^Structured\\ directory\\ ·\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ kṛtis$"), ["संरचित निर्देशिका · $1 कृतियाँ", "સંરચિત નિર્દેશિકા · $1 કૃતિઓ"]],
+  [new RegExp("^A\\ complete\\ bibliographic\\ catalogue\\ of\\ printed\\ Agamic\\ literature,\\ drawn\\ from\\ the\\ institute's\\ Āgama\\ Prakāśana\\ Sūcī\\.\\ Search\\ by\\ Āgama\\ sūtra,\\ by\\ editor\\ or\\ by\\ publisher\\ and\\ see\\ every\\ recension,\\ commentary\\ and\\ translation\\ that\\ has\\ appeared\\ in\\ print,\\ with\\ the\\ series,\\ year\\ \\(Vikram\\ Saṁvat\\),\\ page\\ count\\ and\\ edition\\ size\\ for\\ each\\.\\ Every\\ fact\\ comes\\ from\\ the\\ printed\\ catalogue\\ —\\ structured\\ search\\ keeps\\ it\\ exact\\.\\ AI\\ helps\\ you\\ read\\ it:\\ ask\\ in\\ plain\\ language,\\ get\\ any\\ record\\ explained,\\ or\\ translate\\ it\\ into\\ English\\ or\\ Hindi\\.\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ publication\\ entries\\ indexed\\ across\\ the\\ canonical\\ corpus\\.$"), ["मुद्रित आगमिक साहित्य की पूर्ण ग्रंथसूची, संस्थान की आगम प्रकाशन सूची से। आगम सूत्र, संपादक या प्रकाशक से खोजें और छपे हर पाठ-रूप, टीका और अनुवाद को देखें — श्रृंखला, वर्ष (विक्रम संवत्), पृष्ठ-संख्या और संस्करण-आकार सहित। हर तथ्य मुद्रित सूची से आता है — संरचित खोज उसे सटीक रखती है। एआई पढ़ने में सहायता करता है: सरल भाषा में पूछें, किसी भी प्रविष्टि की व्याख्या पाएँ, या अंग्रेज़ी या हिंदी में अनुवाद करें। संपूर्ण आगमिक संग्रह में $1 प्रकाशन-प्रविष्टियाँ अनुक्रमित।", "મુદ્રિત આગમિક સાહિત્યની સંપૂર્ણ ગ્રંથસૂચિ, સંસ્થાની આગમ પ્રકાશન સૂચિમાંથી. આગમ સૂત્ર, સંપાદક કે પ્રકાશકથી શોધો અને છપાયેલું દરેક પાઠ-રૂપ, ટીકા અને અનુવાદ જુઓ — શ્રેણી, વર્ષ (વિક્રમ સંવત્), પૃષ્ઠ-સંખ્યા અને આવૃત્તિ-કદ સાથે. દરેક તથ્ય મુદ્રિત સૂચિમાંથી આવે છે — સંરચિત શોધ તેને ચોક્કસ રાખે છે. એઆઈ વાંચવામાં સહાય કરે છે: સરળ ભાષામાં પૂછો, કોઈ પણ પ્રવિષ્ટિની સમજૂતી મેળવો, કે અંગ્રેજી કે હિન્દીમાં અનુવાદ કરો. સમગ્ર આગમિક સંગ્રહમાં $1 પ્રકાશન-પ્રવિષ્ટિઓ અનુક્રમિત."]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ published\\ editions\\ found\\ ·\\ showing\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)$"), ["$1 प्रकाशित संस्करण मिले · $2 दिखाए जा रहे हैं", "$1 પ્રકાશિત આવૃત્તિઓ મળી · $2 બતાવાય છે"]],
+  [new RegExp("^Search\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ editions\\ —\\ title,\\ publisher,\\ editor\\ or\\ year$"), ["$1 संस्करण खोजें — शीर्षक, प्रकाशक, संपादक या वर्ष", "$1 આવૃત્તિઓ શોધો — શીર્ષક, પ્રકાશક, સંપાદક કે વર્ષ"]],
+  [new RegExp("^Or\\ ask\\ in\\ plain\\ language\\ —\\ e\\.g\\.\\ Gujarati\\ translations\\ of\\ Nishith\\ Sutra\\ printed\\ after\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)$"), ["या सरल भाषा में पूछें — जैसे $1 के बाद छपे निशीथ सूत्र के गुजराती अनुवाद", "અથવા સરળ ભાષામાં પૂછો — જેમ કે $1 પછી છપાયેલા નિશીથ સૂત્રના ગુજરાતી અનુવાદ"]],
+  [new RegExp("^([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ kritis\\ found\\ ·\\ showing\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)$"), ["$1 कृतियाँ मिलीं · $2 दिखाई जा रही हैं", "$1 કૃતિઓ મળી · $2 બતાવાય છે"]],
+  [new RegExp("^Search\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ kritis\\ —\\ author,\\ agam,\\ type\\ or\\ number$"), ["$1 कृतियाँ खोजें — लेखक, आगम, प्रकार या संख्या", "$1 કૃતિઓ શોધો — લેખક, આગમ, પ્રકાર કે ક્રમાંક"]],
+  [new RegExp("^A\\ family\\ index\\ of\\ composed\\ works\\ across\\ the\\ whole\\ of\\ Jain\\ literature\\.\\ For\\ each\\ named\\ work,\\ every\\ kṛti\\ is\\ listed\\ with\\ its\\ type\\ \\(mūla,\\ ṭīkā,\\ bhāṣya,\\ bālāvabodha,\\ anuvāda,\\ sājjhāya,\\ and\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ more\\),\\ the\\ author,\\ the\\ saṁvat\\ date,\\ the\\ language,\\ extent\\ \\(prose/verse,\\ grantha\\ count\\),\\ opening\\ and\\ closing\\ words,\\ and\\ the\\ publication\\ number\\ in\\ the\\ Aagam\\ Suchi\\.\\ Covers\\ Āgamic\\ sūtras,\\ commentaries,\\ devotional\\ verse,\\ philosophical\\ treatises,\\ legal\\ texts,\\ biographical\\ works\\ and\\ miscellaneous\\ Jain\\ literature\\ —\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ named\\ works\\ from\\ अकबरसहस्रनाममाला\\ to\\ औपाशमिक\\-क्षायिक\\-क्षायोपशमिक\\.\\ Every\\ fact\\ comes\\ from\\ the\\ printed\\ volume;\\ AI\\ helps\\ you\\ read\\ it\\ —\\ plain\\-language\\ search,\\ per\\-record\\ explanation,\\ and\\ translation\\.$"), ["समस्त जैन साहित्य में रचित कृतियों की पारिवारिक अनुक्रमणिका। हर नामित ग्रंथ के लिए हर कृति उसके प्रकार (मूल, टीका, भाष्य, बालावबोध, अनुवाद, सज्झाय और $1 अन्य), लेखक, संवत् तिथि, भाषा, विस्तार (गद्य/पद्य, ग्रंथाग्र), आरंभ और अंत के शब्दों, तथा आगम सूची में प्रकाशन संख्या सहित सूचीबद्ध है। आगमिक सूत्र, टीकाएँ, भक्ति-काव्य, दार्शनिक ग्रंथ, विधि-ग्रंथ, जीवनी और अन्य जैन साहित्य — अकबरसहस्रनाममाला से औपाशमिक-क्षायिक-क्षायोपशमिक तक $2 नामित ग्रंथ। हर तथ्य मुद्रित खंड से आता है; एआई पढ़ने में सहायता करता है — सरल भाषा में खोज, प्रविष्टि की व्याख्या, और अनुवाद।", "સમગ્ર જૈન સાહિત્યમાં રચિત કૃતિઓની પારિવારિક અનુક્રમણિકા. દરેક નામવાળા ગ્રંથ માટે દરેક કૃતિ તેના પ્રકાર (મૂળ, ટીકા, ભાષ્ય, બાલાવબોધ, અનુવાદ, સજ્ઝાય અને $1 અન્ય), લેખક, સંવત્ તારીખ, ભાષા, વિસ્તાર (ગદ્ય/પદ્ય, ગ્રંથાગ્ર), આરંભ અને અંતના શબ્દો, તથા આગમ સૂચિમાં પ્રકાશન ક્રમાંક સાથે સૂચિબદ્ધ છે. આગમિક સૂત્રો, ટીકાઓ, ભક્તિ-કાવ્ય, દાર્શનિક ગ્રંથો, વિધિ-ગ્રંથો, જીવનચરિત્રો અને અન્ય જૈન સાહિત્ય — અકબરસહસ્રનામમાલાથી ઔપશમિક-ક્ષાયિક-ક્ષાયોપશમિક સુધી $2 નામવાળા ગ્રંથો. દરેક તથ્ય મુદ્રિત ખંડમાંથી આવે છે; એઆઈ વાંચવામાં સહાય કરે છે — સરળ ભાષામાં શોધ, પ્રવિષ્ટિની સમજૂતી, અને અનુવાદ."]],
+  [new RegExp("^Search\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ kritis\\ —\\ work\\ name,\\ author,\\ type\\ or\\ alternative\\ title$"), ["$1 कृतियाँ खोजें — ग्रंथ-नाम, लेखक, प्रकार या वैकल्पिक नाम", "$1 કૃતિઓ શોધો — ગ્રંથ-નામ, લેખક, પ્રકાર કે વૈકલ્પિક નામ"]],
+  [new RegExp("^The\\ institute's\\ own\\ encyclopedic\\ classification\\ of\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\+\\ authentic\\ scriptures,\\ arranged\\ by\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ vishays\\ \\(subjects\\)\\.\\ One\\ search\\ reaches\\ every\\ subject\\ strand:\\ Achaurya\\ \\(Vishay\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ sub\\-subjects,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ references\\),\\ Arihant,\\ Aparigrah,\\ Anuyog\\ Shaili,\\ Ashtak\\ Prakaran,\\ Anashan,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Paap\\ Sthanak,\\ ([\\d\\u0966-\\u096F][\\d\\u0966-\\u096F,]*(?:\\.[\\d\\u0966-\\u096F]+)?)\\ Shilang\\ Rath\\ and\\ the\\ further\\ vishays\\ as\\ they\\ are\\ opened\\.\\ AI\\-assisted,\\ because\\ the\\ value\\ here\\ is\\ scholarly\\ —\\ the\\ model\\ reads\\ the\\ references\\ the\\ Kosh\\ returns\\ and\\ draws\\ the\\ line\\ to\\ law,\\ criminology,\\ ethics\\ or\\ whatever\\ field\\ the\\ question\\ comes\\ from,\\ always\\ quoting\\ the\\ scripture\\ verbatim\\ first\\.$"), ["संस्थान का अपना विश्वकोशीय वर्गीकरण, $1+ प्रामाणिक शास्त्रों का, $2 विषयों में व्यवस्थित। एक खोज हर विषय-धारा तक पहुँचती है: अचौर्य (विषय $3, $4 उप-विषय, $5 संदर्भ), अरिहंत, अपरिग्रह, अनुयोग शैली, अष्टक प्रकरण, अनशन, $6 पापस्थानक, $7 शीलांग रथ और आगे खुलने वाले विषय। एआई-सहायित, क्योंकि यहाँ मूल्य विद्वत्तापूर्ण है — मॉडल कोश के लौटाए संदर्भ पढ़ता है और उन्हें कानून, अपराधशास्त्र, नैतिकता या प्रश्न जिस भी क्षेत्र से हो उससे जोड़ता है, सदा पहले शास्त्र को शब्दशः उद्धृत करते हुए।", "સંસ્થાનું પોતાનું વિશ્વકોશીય વર્ગીકરણ, $1+ પ્રમાણિત શાસ્ત્રોનું, $2 વિષયોમાં ગોઠવાયેલું. એક શોધ દરેક વિષય-ધારા સુધી પહોંચે છે: અચૌર્ય (વિષય $3, $4 પેટા-વિષયો, $5 સંદર્ભો), અરિહંત, અપરિગ્રહ, અનુયોગ શૈલી, અષ્ટક પ્રકરણ, અનશન, $6 પાપસ્થાનક, $7 શીલાંગ રથ અને આગળ ખૂલનારા વિષયો. એઆઈ-સહાયિત, કારણ કે અહીં મૂલ્ય વિદ્વત્તાપૂર્ણ છે — મોડલ કોશે આપેલા સંદર્ભો વાંચે છે અને તેને કાયદો, ગુનાશાસ્ત્ર, નીતિશાસ્ત્ર કે પ્રશ્ન જે પણ ક્ષેત્રનો હોય તેની સાથે જોડે છે, હંમેશાં પહેલાં શાસ્ત્રને શબ્દશઃ ટાંકીને."]],
+  /* ---- v40: prompts built around a sub-subject name ---- */
+  [new RegExp("^Prepare a one-page lesson handout on ([\\u0900-\\u097F\\u0A80-\\u0AFF]+) \\(([\\d.]+)\\): the scriptural definition with its granth, a plain translation, one illustration, and three discussion questions\\.$"), ["$1 ($2) पर एक पृष्ठ का पाठ-पत्र तैयार करें: ग्रंथ सहित शास्त्रीय परिभाषा, सरल अनुवाद, एक दृष्टांत, और तीन चर्चा-प्रश्न।", "$1 ($2) પર એક પાનાનું પાઠ-પત્ર તૈયાર કરો: ગ્રંથ સહિત શાસ્ત્રીય વ્યાખ્યા, સરળ અનુવાદ, એક દૃષ્ટાંત, અને ત્રણ ચર્ચા-પ્રશ્નો."]],
+  [new RegExp("^Give five discussion questions on ([\\u0900-\\u097F\\u0A80-\\u0AFF]+) \\(([\\d.]+)\\) for a graduate seminar, each anchored in a quoted passage\\.$"), ["स्नातकोत्तर संगोष्ठी के लिए $1 ($2) पर पाँच चर्चा-प्रश्न दें, हर एक किसी उद्धृत पाठ पर आधारित।", "અનુસ્નાતક પરિસંવાદ માટે $1 ($2) પર પાંચ ચર્ચા-પ્રશ્નો આપો, દરેક કોઈ ટાંકેલા પાઠ પર આધારિત."]],
+  [new RegExp("^Explain ([\\u0900-\\u097F\\u0A80-\\u0AFF]+) \\(([\\d.]+)\\) as if to a first-year student: quote the passage, then say what it means in simple words\\.$"), ["$1 ($2) को प्रथम वर्ष के विद्यार्थी की तरह समझाएँ: पाठ उद्धृत करें, फिर सरल शब्दों में उसका अर्थ बताएँ।", "$1 ($2)ને પ્રથમ વર્ષના વિદ્યાર્થીની જેમ સમજાવો: પાઠ ટાંકો, પછી સરળ શબ્દોમાં તેનો અર્થ કહો."]],
+  [new RegExp("^Which terms in ([\\u0900-\\u097F\\u0A80-\\u0AFF]+) \\(([\\d.]+)\\) should I learn first, and what does each one mean\\?$"), ["$1 ($2) के कौन-से शब्द मुझे पहले सीखने चाहिए, और हर एक का अर्थ क्या है?", "$1 ($2)ના કયા શબ્દો મારે પહેલાં શીખવા જોઈએ, અને દરેકનો અર્થ શું છે?"]],
+  [new RegExp("^What does the Kosh record under ([\\u0900-\\u097F\\u0A80-\\u0AFF]+) \\(([\\d.]+)\\)\\?$"), ["कोश $1 ($2) के अंतर्गत क्या दर्ज करता है?", "કોશ $1 ($2) હેઠળ શું નોંધે છે?"]],
+  [new RegExp("^Which references bear on (.+)\\?$"), ["$1 से कौन-से संदर्भ जुड़े हैं?", "$1 સાથે કયા સંદર્ભો સંકળાયેલા છે?"]],
+  [new RegExp("^Explain ([\\u0900-\\u097F\\u0A80-\\u0AFF]+) and how it connects to my field\\.$"), ["$1 को समझाएँ और यह मेरे क्षेत्र से कैसे जुड़ता है।", "$1 સમજાવો અને તે મારા ક્ષેત્ર સાથે કેવી રીતે જોડાય છે."]],
+  /* v44.13 C-S3 (3 Dec 2026), DRAFTS. The name after "recorded in the Kosh as" and the names after "also known as" are data and stay as stored. */
+  [/^recorded in the Kosh as (.+)$/, ['कोश में $1 के रूप में दर्ज', 'કોશમાં $1 તરીકે નોંધાયેલું']],
+  [/^— also known as: (.+)$/, ['— अन्य नाम: $1', '— અન્ય નામ: $1']],
+  [/^© (\d[\d,]*) Gitarth Ganga · Not-for-profit ·$/, ['© $1 गीतार्थ गंगा · गैर-लाभकारी ·', '© $1 ગીતાર્થ ગંગા · બિન-નફાકારક ·']],   /* the short footer of the Kosh page: the build number follows the last dot */
+];
+
+var SKIP = 'script,style,textarea,select,option,code,pre,[data-no-i18n],#aiMsgs .m-body,#aiMsgs .m-qtools .m-qtime[data-raw],.shloka,#rnEd,.dc-para,.dc-ety,.dc-blk blockquote,.tr-body,.my-body,.ac-policy,.nt-item p';
+var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];   /* v44.5 K2: alt text too */
+var origText = new WeakMap(), lastSet = new WeakMap(), origAttr = new WeakMap();
+
+try { document.documentElement.setAttribute('data-lang', (localStorage.getItem('gg.lang') || 'en')); } catch(e){}
+function lang(){ try { var l = localStorage.getItem('gg.lang'); return LANGS[l] ? l : 'en'; } catch(e){ return 'en'; } }
+function idx(L){ return L === 'hi' ? 0 : 1; }
+function tr(s, L){
+  if (L === 'en') return null;
+  var k = String(s).replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-z]/.test(k)) return null;
+  var d = T[k]; if (d) return d[idx(L)];
+  for (var i = 0; i < P.length; i++) if (P[i][0].test(k)) return k.replace(P[i][0], P[i][1][idx(L)]);
+  return null;
+}
+function skip(node){ var e = node.nodeType === 1 ? node : node.parentElement; return !e || (e.closest && e.closest(SKIP)); }
+
+function doText(n, L){
+  if (skip(n)) return;
+  var cur = n.nodeValue;
+  /* the page changed this text itself since we last set it: that is the new English */
+  if (origText.has(n) && lastSet.get(n) !== cur){ origText.delete(n); }
+  var o = origText.has(n) ? origText.get(n) : cur;
+  if (L === 'en'){ if (origText.has(n) && cur !== o){ n.nodeValue = o; lastSet.set(n, o); } return; }
+  var t = tr(o, L); if (t == null) return;
+  var m = o.match(/^(\s*)[\s\S]*?(\s*)$/), val = (m ? m[1] : '') + t + (m ? m[2] : '');
+  if (!origText.has(n)) origText.set(n, o);
+  if (cur !== val){ n.nodeValue = val; }
+  lastSet.set(n, val);
+}
+function doAttrs(e, L){
+  if (skip(e) && e.tagName !== 'TEXTAREA') return;
+  var store = origAttr.get(e) || {};
+  ATTRS.forEach(function(a){
+    if (!e.hasAttribute(a)) return;
+    var cur = e.getAttribute(a);
+    if (store[a] && store[a].set !== cur){ delete store[a]; }
+    var o = store[a] ? store[a].o : cur;
+    if (L === 'en'){ if (store[a] && cur !== o){ e.setAttribute(a, o); store[a].set = o; } return; }
+    var t = tr(o, L); if (t == null) return;
+    store[a] = { o:o, set:t }; if (cur !== t) e.setAttribute(a, t);
+  });
+  origAttr.set(e, store);
+}
+var busy = false;
+function apply(root, L){
+  if (!root) return; busy = true;
+  try {
+    if (root.nodeType === 3){ doText(root, L); return; }
+    if (root.nodeType !== 1) return;
+    var w = D.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) doText(n, L);
+    if (root.hasAttribute && ATTRS.some(function(a){ return root.hasAttribute(a); })) doAttrs(root, L);
+    root.querySelectorAll && root.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(function(e){ doAttrs(e, L); });
+  } finally { busy = false; }
+}
+
+/* text the scripts add later (windows, chat buttons, toasts) */
+var queue = [], scheduled = false;
+var mo = new MutationObserver(function(muts){
+  if (busy) return;
+  muts.forEach(function(m){
+    if (m.type === 'characterData') queue.push(m.target);
+    else m.addedNodes.forEach(function(n){ queue.push(n); });
+  });
+  if (!scheduled){ scheduled = true; requestAnimationFrame(function(){ scheduled = false; var L = lang(); var q = queue; queue = []; q.forEach(function(n){ if (n.isConnected) apply(n, L); }); }); }
+});
+
+function paintSwitch(){
+  var L = lang();
+  D.querySelectorAll('.lang-sw button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === L); b.setAttribute('aria-pressed', b.getAttribute('data-l') === L ? 'true' : 'false'); });
+  D.documentElement.setAttribute('lang', L === 'en' ? 'en' : L);
+  D.documentElement.classList.toggle('lang-indic', L !== 'en');
+}
+function setLang(L){
+  try { D.documentElement.setAttribute('data-lang', L); } catch(e){}
+  if (!LANGS[L]) return;
+  try { localStorage.setItem('gg.lang', L); var s = JSON.parse(localStorage.getItem('gg.session') || 'null'); if (s && s.user){ s.user.lang = L; localStorage.setItem('gg.session', JSON.stringify(s)); } } catch(e){}
+  apply(D.body, L); paintSwitch();
+  try { W.dispatchEvent(new CustomEvent('gg-lang', { detail:{ lang:L } })); } catch(e){}
+}
+function mountSwitch(){
+  var links = D.querySelector('nav .nav-links'); if (!links || links.querySelector('.lang-sw')) return;
+  var sw = D.createElement('span'); sw.className = 'lang-sw'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Language');
+  sw.setAttribute('data-no-i18n', '');
+  sw.innerHTML = Object.keys(LANGS).map(function(k){ return '<button type="button" data-l="' + k + '" title="' + LANGS[k] + '">' + SHORT[k] + '</button>'; }).join('');
+  sw.addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) setLang(b.getAttribute('data-l')); });
+  links.insertBefore(sw, links.firstChild);
+}
+
+W.ggI18n = { lang:lang, setLang:setLang, t:function(s){ return tr(s, lang()) || s; }, LANGS:LANGS };
+paintSwitch();   /* v43 notes round: no switch in the header; the language is chosen in Options, account Settings and the menu */
+if (lang() !== 'en') apply(D.body, lang());
+mo.observe(D.body, { childList:true, subtree:true, characterData:true });
+})();

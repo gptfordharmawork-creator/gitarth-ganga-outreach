@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- v44.3: /browse, /browse/1 and /browse/1/1.4 are this page (vercel.json and server.py serve it there). Its files are named
+     relative to the site root; this base keeps them loading from there on every one of those addresses. -->
+<base id="ggBase" href="/achaurya.html">
+<script>
+(function(){
+  var b = document.getElementById('ggBase'), p = location.pathname;
+  /* opened as a file, or kept in a sub-folder: no base, the page's own address is used, as before */
+  if (!/^https?:$/.test(location.protocol) || !(p === '/achaurya.html' || /^\/browse(\/|$)/.test(p))){ if (b) b.parentNode.removeChild(b); return; }
+  /* with a base, a bare "#name" link or history address would mean the Ask page's own address: both stay on the address in view */
+  window.addEventListener('click', function(e){
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+    var h = a.getAttribute('href') || ''; if (h.charAt(0) !== '#') return;
+    e.preventDefault();
+    if (h.length < 2) return;
+    if (location.hash !== h) location.hash = h;
+    else { var t = document.getElementById(h.slice(1)); if (t && t.scrollIntoView) t.scrollIntoView(); }
+  });
+  ['pushState', 'replaceState'].forEach(function(n){
+    var f = history[n]; if (typeof f !== 'function') return;
+    try { history[n] = function(st, t, url){ if (typeof url === 'string' && url.charAt(0) === '#') url = location.pathname + location.search + url; return f.call(history, st, t, url); }; } catch(e){}
+  });
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
+<title>Kosh workspace · Gitarth Ganga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Poppins:wght@500;600;700&family=Oswald:wght@500;600&family=Jaini&display=swap" rel="stylesheet">
+<script>
+/* Early stubs: on a slow phone the page can be tapped before the scripts arrive. */
+window.openModal=window.openModal||function(id){var m=document.getElementById(id);if(m){m.classList.add('open');document.body.style.overflow='hidden';}};
+window.closeModal=window.closeModal||function(id){var m=document.getElementById(id);if(m){m.classList.remove('open');document.body.style.overflow='';}};
+window.toggleMenu=window.toggleMenu||function(){var m=document.getElementById('menu');if(m)m.classList.toggle('open');};window.toggleMenu.__stub=true;
+window.toggleTheme=window.toggleTheme||function(){document.documentElement.classList.toggle('dark');};
+</script>
+<link rel="stylesheet" href="style.css?v=v44.13-2026-12-03">
+<link rel="stylesheet" href="gg-v44.css?v=v44.13-2026-12-03">
+<script>try{if(localStorage.getItem("gg.theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
+<script>
+/* If a script file has a typo (for example a missing quote after pasting the
+   AI key), the page would otherwise go silently blank. This shows where. */
+window.addEventListener('error', function(e){
+  if (!e.filename) return;
+  var f = e.filename.split('/').pop(), b = document.getElementById('scriptErr');
+  if (!b){ b = document.createElement('div'); b.id = 'scriptErr'; document.body.prepend(b); }
+  b.textContent = 'A script did not load: ' + f + ' — line ' + e.lineno + ' — ' + e.message +
+                  '. Open the file, fix that line (usually a missing quote or comma), save, refresh.';
+});
+</script>
+<script src="protect.js?v=v44.13-2026-12-03"></script>
+<script src="gg-arrange.js?v=v44.13-2026-12-03"></script>
+<script src="gg-find.js?v=v44.13-2026-12-03"></script>
+</head>
+<body>
+<div class="wipe" id="wipe" aria-hidden="true"></div>
+<div class="sky" aria-hidden="true"><div class="sky-in"><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b><b></b></div></div>
+
+<div class="prism-edge"></div>
+
+<nav>
+  <div class="nav-inner">
+    <a class="lockup" href="index.html" aria-label="Gitarth Ganga home">
+      <img src="logo-circle.png?v=v43-2026-10-19" alt="" class="nav-logo">
+      <span class="dev">गीतार्थ गंगा</span>
+      <span class="latin">Gitarth Ganga</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-home">Home</a>
+      <a href="#" class="btn btn-ghost" id="navAuth" onclick="openModal('regModal');return false;">Sign in</a>
+      <a href="#workspace" class="btn btn-solid btn-arrow">Begin research</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="prod-hero prod-hero-min on-dark" data-theme="home">
+  <svg class="jal-rekha" viewBox="0 0 1400 700" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 60 700 A 640 640 0 0 1 1340 700" fill="none" stroke="#276598" stroke-width="2.5"/>
+    <path d="M 160 700 A 540 540 0 0 1 1240 700" fill="none" stroke="#0DB6E7" stroke-width="1.8" opacity=".7"/>
+    <path d="M 260 700 A 440 440 0 0 1 1140 700" fill="none" stroke="#A8DCF5" stroke-width="1.2" opacity=".5"/>
+    <circle cx="285" cy="205" r="5" fill="#0DB6E7"/><circle cx="1150" cy="240" r="4" fill="#A8DCF5"/><circle cx="1080" cy="160" r="6" fill="#276598"/>
+  </svg>
+  <div class="wrap">
+    <div>
+      <a class="back" href="index.html#products">← All products</a>
+      <span class="eyebrow" id="wsEyebrow">Arya Yug Vishay Kosh</span>
+      <span class="dev prod-dev" id="wsDev">आर्य युग विषय कोश</span>
+      <h1 id="wsTitle">Arya Yug Vishay Kosh</h1>
+    </div>
+    <aside class="hero-card" id="heroCard" aria-hidden="true">
+      <span class="k-dev">अचौर्य</span> <span class="k-no">1.1</span>
+      <div class="sc-text">अचौर्य - न चौर्यं इति अचौर्यम्।</div>
+      <div class="sc-granth"><span class="sc-ref">समासविग्रह</span><span class="sc-ref">व्युत्पत्तिअर्थ</span></div>
+    </aside>
+  </div>
+</header>
+<div class="prism-edge"></div>
+
+<section class="workspace panel" id="workspace" data-theme="research">
+  <div class="wrap">
+    <div class="subject-strip" id="subjectStrip" aria-label="Subjects covered by this workspace"></div>
+    <div class="steps">
+      <div class="step reveal"><b>01</b><strong>Ask</strong><span>Put a research question in the language of your own discipline — English or Hindi.</span></div>
+      <div class="step reveal"><b>02</b><strong>Scripture first</strong><span>The answer opens with the reference itself — verse or sūtra, with its granth — then a scholarly reading.</span></div>
+      <div class="step reveal"><b>03</b><strong>Check the source</strong><span>Every citation under an answer opens the full set of references for that sub-subject.</span></div>
+    </div>
+
+
+    <!-- ============ v44 (13 Nov 2026): ASK / BROWSE (gg-v44.js) ============ -->
+    <div class="ws-tabs" id="wsTabs" role="tablist" aria-label="Ask or Browse">
+      <a class="ws-tab on" id="tabAsk" href="#ask" role="tab" aria-selected="true" aria-controls="panel-special">Ask</a>
+      <a class="ws-tab" id="tabBrowse" href="#browse" role="tab" aria-selected="false" aria-controls="panel-browse" tabindex="-1">Browse</a>
+      <span class="ws-working" id="wsWorking" role="status" aria-live="polite" hidden>Working…</span>
+      <span class="ws-sp"></span>
+      <span class="lang-sw" id="wsLang" role="group" aria-label="Language" data-no-i18n><button type="button" data-l="en" title="English">EN</button><button type="button" data-l="hi" title="हिन्दी">हि</button><button type="button" data-l="gu" title="ગુજરાતી">ગુ</button></span>
+    </div>
+    <p class="ws-tab-line" id="wsTabLine">Ask a research question. The AI answers from the Kosh and shows the proof lines it used.</p>
+
+    <!-- Browse: the Kosh by Vishay and sub-subject, no AI -->
+    <div id="panel-browse" role="tabpanel" aria-labelledby="tabBrowse" hidden>
+      <div class="bw-top">
+        <div class="bw-crumbs" id="browseCrumbs" aria-label="Where you are"></div>
+        <input class="bw-search" id="browseSearch" type="search" placeholder="Search by name or number" aria-label="Search by name or number" autocomplete="off">
+      </div>
+      <div id="browseBody" aria-live="polite"></div>
+    </div>
+
+    <!-- ============ ASK ============ -->
+    <div class="ai-only" id="panel-special">
+
+      <div class="gate gate-min" id="aiGate">
+        <div class="gate-body">
+          <h2 class="gate-h">Ask the Kosh</h2>
+          <div class="rule"></div>
+          <ul class="gate-list">
+            <li>Answers with scriptural passages in the original Devanagari</li>
+            <li>Scholarly translation and explanation of each passage</li>
+            <li>Connected to your own field of research</li>
+          </ul>
+          <div class="hero-actions">
+            <button class="btn btn-solid" onclick="openModal('regModal')">Subscribe</button>
+          </div>
+        </div>
+        <aside class="gate-eg">
+          <p class="eg-q">“Which references bear on the intention behind theft, before any act?”</p>
+          <p class="eg-a"><span class="dev">भावअदत्तादान</span> <span class="eg-no">1.22</span> — theft in intention. The desire to steal, though unacted, still binds. For criminal science: <em>mens rea</em> without <em>actus reus</em>…</p>
+        </aside>
+      </div>
+
+      <div id="aiRoom" hidden>
+        <div class="ai-grid">
+          <div class="ai-box">
+            <div class="ai-head">
+              <div>
+                <p class="ai-scope" id="aiScope">अचौर्य · 41</p>
+              </div>
+              <!-- model name hidden from researchers -->
+            </div>
+            <div class="ai-msgs" id="aiMsgs"></div>
+            <div class="ai-input">
+              <textarea id="aiIn" rows="2" placeholder="Ask in the language of your own field…"></textarea>
+              <button class="btn btn-solid" id="aiSend" onclick="askAI()">Ask</button>
+            </div>
+          </div>
+          <aside class="ai-side" id="aiSide">
+            <!-- built from the Kosh data by kosh.js: covers every subject
+                 that has references, not one subject only -->
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <div class="also">
+      <h3 class="also-title">Other products</h3>
+      <div class="prod-grid" id="alsoGrid"></div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="on-dark">
+  <div class="wrap">
+    <div class="foot-gg">
+      <div class="foot-row">
+        <div class="foot-addr"><span class="foot-lbl">Address</span><address>5, Shrutdevta Bhavan, Jain Merchant Society,<br>Paldi &ndash; 380007, Ahmedabad, India</address></div>
+        <div class="foot-social"><span class="foot-lbl">Follow us</span><div class="foot-icons"><a href="https://www.facebook.com/gitarthganga7" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3c-2.8 0-4.5 1.8-4.5 4.6V11H7v4h2.5v9h4v-9h3l.5-4h-3.5V9c0-.6.4-1 1-1z"/></svg></a><a href="https://x.com/gitarthganga7" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4.6l13.4 18h-4.6zM20.6 3h-2.7L3.4 21h2.7z"/></svg></a><a href="https://www.instagram.com/gitarthganga7" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.2-1.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/></svg></a><a href="https://www.youtube.com/@gitarthganga" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12a31 31 0 0 0 .4 3.8 3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .4-3.8 31 31 0 0 0-.4-3.8zM10 15.2V8.8l5.2 3.2z"/></svg></a></div></div>
+      </div>
+    </div>
+    
+    <div class="foot-base foot-base-only">
+      <span>© 2026 Gitarth Ganga · Not-for-profit · <span class="foot-build">Build v44</span></span>
+      <span><a href="help.html">Help</a> · <a href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a></span>
+    </div>
+  </div>
+</footer>
+<div class="prism-edge"></div>
+
+<!-- ================= RESEARCH TOOLS (kosh-research.js) ================= -->
+<div class="modal-backdrop" id="rsSrc" onclick="if(event.target===this)closeModal('rsSrc')">
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Source">
+    <button class="close" aria-label="Close" onclick="closeModal('rsSrc')">&times;</button>
+    <h3>The source</h3>
+    <div id="rsSrcBody"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="rsFeedback" onclick="if(event.target===this)closeModal('rsFeedback')">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Feedback">
+    <button class="close" aria-label="Close" onclick="closeModal('rsFeedback')">&times;</button>
+    <h3>Tell us what got in the way</h3>
+    <p class="sub">Hurdles, gaps in the references, things you wish the Kosh did. The institute reads every note.</p>
+    <div class="field">
+      <label for="fbKind">This is about</label>
+      <select id="fbKind">
+        <option value="hurdle">A hurdle in my research process</option>
+        <option value="reference">A reference that is wrong or missing</option>
+        <option value="answer">An answer that missed the point</option>
+        <option value="suggestion">A suggestion</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="fbText">What happened</label>
+      <textarea id="fbText" rows="5" placeholder="Describe it in your own words…"></textarea>
+    </div>
+    <p class="err" id="fbErr"></p>
+    <button class="btn btn-solid btn-full" data-primary onclick="koshResearch.sendFeedback()">Send to the institute</button>
+    <p class="alt">Opens your mail app with the note prefilled; a copy is also kept on this device.</p>
+  </div>
+</div>
+
+<!-- ================= ☰ MENU ================= -->
+<div class="menu-backdrop" id="menu" onclick="if(event.target===this)closeMenu()">
+  <aside class="menu" role="dialog" aria-modal="true" aria-label="Menu">
+    <button class="close" aria-label="Close" onclick="closeMenu()">×</button>
+
+    <div class="m-sec" id="mAccount"></div>
+
+
+    <!-- AI model and key are set in kosh.js or openrouter.key, not shown to users -->
+
+    <div class="m-sec" id="mHistory">
+      <span class="m-lab">Chat history</span>
+      <div class="hist-row">
+        <button class="btn btn-ghost btn-sm" id="mHistToggle" onclick="toggleHistory()">Saving: On</button>
+        <button class="btn btn-ghost btn-sm" onclick="deleteChat()">Delete chat</button>
+      </div>
+      <p class="m-meta" id="mHistNote">Answers are kept on this device so you can return to them.</p>
+    </div>
+
+    <div class="m-sec m-links">
+      <a href="index.html">Home</a>
+      <a href="index.html#fields">Guide · choose your field</a>
+      <a href="index.html#products">Products</a>
+      <a href="index.html#pricing">Access plans</a>
+      <a href="index.html#note">About</a>
+      <a href="help.html">Help</a>
+    </div>
+
+    <div class="m-sec">
+      <button class="btn btn-ghost btn-full" id="mLogout" onclick="logOut()" hidden>Log out</button>
+    </div>
+  </aside>
+</div>
+
+<!-- ================= TOPIC ================= -->
+<div class="modal-backdrop" id="topicModal" onclick="if(event.target===this)closeModal('topicModal')">
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="tmDev">
+    <button class="close" aria-label="Close" onclick="closeModal('topicModal')">×</button>
+    <span class="tm-no" id="tmNo"></span>
+    <h3 class="tm-dev dev" id="tmDev"></h3>
+    <p class="tm-roman" id="tmRoman"></p>
+    <p class="tm-en" id="tmEn"></p>
+    <div class="tm-class" id="tmClass"></div>
+    <div class="tm-scriptures" id="tmScriptures" hidden></div>
+    <div class="tm-app" id="tmApp"></div>
+    <div class="tm-foot">
+      <button class="btn btn-solid" id="tmAsk" onclick="askAboutTopic()">Ask about this</button>
+      <button class="btn btn-ghost" onclick="closeModal('topicModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= REGISTER / SIGN IN ================= -->
+<div class="modal-backdrop" id="regModal" onclick="if(event.target===this)closeModal('regModal')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="regTitle">
+    <button class="close" aria-label="Close" onclick="closeModal('regModal')">×</button>
+    <h3 id="regTitle">Sign in</h3>
+    <p class="sub">One account for every product of your plan.</p>
+    <div class="field"><label for="rName">Name</label><input id="rName" type="text" autocomplete="name"></div>
+    <div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" autocomplete="email"></div>
+    <div class="field"><label for="rInst">Institution <span class="opt">optional</span></label><input id="rInst" type="text"></div>
+    <div class="field">
+      <label for="rField">Field of research</label>
+      <select id="rField">
+        <option>Law and legal studies</option>
+        <option>Criminology and criminal science</option>
+        <option>Psychology</option>
+        <option>Economics and business ethics</option>
+        <option>Sociology and social ethics</option>
+        <option>Philosophy and religious studies</option>
+        <option>Environmental studies and bioethics</option>
+        <option>Indology and Jainology</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label for="rPass">Password</label><input id="rPass" type="password" autocomplete="current-password"></div>
+    <div class="field">
+      <label for="rPlan">Plan</label>
+      <select id="rPlan">
+        <option value="free">Free — three questions a day</option>
+        <option value="tiny">Tiny — ₹85 / $1, 1 product, small AI models</option>
+        <option value="individual" selected>Individual — ₹699 / $8, all products, all models</option>
+        <option value="institutional">Institutional — ₹8,499 / $100, 25 users, all models</option>
+        <option value="partner">Partner — custom, collaboration access</option>
+      </select>
+    </div>
+    <p class="err" id="regErr"></p>
+    <button class="btn btn-solid btn-full" onclick="submitReg()">Continue</button>
+    <p class="alt"><a href="#" onclick="forgotPassword('rEmail','regErr');return false;">Forgot password?</a></p>
+  </div>
+</div>
+
+<!-- ================= PAYMENT ================= -->
+<div class="modal-backdrop" id="koshPayModal" onclick="if(event.target===this)closeModal('koshPayModal')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kpTitle">
+    <button class="close" aria-label="Close" onclick="closeModal('koshPayModal')">×</button>
+    <h3 id="kpTitle">Subscribe</h3>
+    <p class="sub">Secure checkout · Gitarth Ganga</p>
+    <div class="pay-cur" role="group" aria-label="Currency">
+      <button class="cur sel" id="kpINR" onclick="kpCur('inr')">₹ INR</button>
+      <button class="cur" id="kpUSD" onclick="kpCur('usd')">$ USD</button>
+    </div>
+    <div class="pay-row"><span class="l" id="kpPlan">Individual</span><span class="r" id="kpAmount">₹699 / month</span></div>
+    <div class="field"><label for="kpEmail">Email for receipt</label><input id="kpEmail" type="email"></div>
+    <label class="mini-label">Pay with</label>
+    <div class="pay-methods" id="kpMethods" role="group" aria-label="Payment method"></div>
+    <div class="field" id="kpCardWrap">
+      <label for="kpCard">Card number</label>
+      <input id="kpCard" type="text" inputmode="numeric" placeholder="4242 4242 4242 4242">
+      <div class="two-up">
+        <div><label for="kpExp">Expiry</label><input id="kpExp" type="text" placeholder="MM / YY"></div>
+        <div><label for="kpCvv">CVV</label><input id="kpCvv" type="text" inputmode="numeric" placeholder="•••"></div>
+      </div>
+    </div>
+    <div class="field" id="kpUpiWrap" hidden><label for="kpUpi">UPI ID</label><input id="kpUpi" type="text" placeholder="name@bank"></div>
+    <div class="jj">
+      <p>Nothing is charged in this trial flow. Write <strong>Jai Jinendra</strong> to complete.</p>
+      <input id="kpJJ" type="text" placeholder="Jai Jinendra" autocomplete="off">
+    </div>
+    <p class="err" id="kpErr"></p>
+    <button class="btn btn-solid btn-full" onclick="completePay()">Complete</button>
+  </div>
+</div>
+
+<!-- ================= DONE ================= -->
+<div class="modal-backdrop" id="doneModal" onclick="if(event.target===this)closeModal('doneModal')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dnTitle">
+    <button class="close" aria-label="Close" onclick="closeModal('doneModal')">×</button>
+    <span class="dev dn-dev">जय जिनेन्द्र</span>
+    <h3 id="dnTitle">Ask is open</h3>
+    <p class="sub" id="dnWho"></p>
+    <button class="btn btn-solid btn-full" onclick="closeModal('doneModal');showProduct('special')">Open Ask</button>
+  </div>
+</div>
+
+<script src="products.js?v=v44.13-2026-12-03"></script>
+<script src="kosh-data.js?v=v44.13-2026-12-03"></script>
+<script src="books/parts.js?v=v44.13-2026-12-03"></script>
+<script src="books/names.js?v=v44.13-2026-12-03"></script>
+<script src="browse-data.js?v=v44.13-2026-12-03"></script>
+<script src="books/english.js?v=v44.13-2026-12-03"></script>
+<script src="books/everyday.js?v=v44.13-2026-12-03"></script>
+<script src="kosh-books.js?v=v44.13-2026-12-03"></script>
+<script src="gg-firebase.js?v=v44.13-2026-12-03"></script>
+<script src="site.js?v=v44.13-2026-12-03"></script>
+<script src="gg-match.js?v=v44.13-2026-12-03"></script>
+<script src="gg-notices.js?v=v44.13-2026-12-03"></script>
+<script src="gg-clarifications.js?v=v44.13-2026-12-03"></script>
+<script src="suchi.js?v=v44.13-2026-12-03"></script>
+<script src="kosh.js?v=v44.13-2026-12-03"></script>
+<script src="kosh-research.js?v=v44.13-2026-12-03"></script>
+<script src="gg-tools.js?v=v44.13-2026-12-03"></script>
+<script src="gg-dash.js?v=v44.13-2026-12-03"></script>
+<script src="gg-i18n.js?v=v44.13-2026-12-03"></script>
+<script src="round6.js?v=v44.13-2026-12-03"></script>
+<script src="round7.js?v=v44.13-2026-12-03"></script>
+<script src="kosh-plus.js?v=v44.13-2026-12-03"></script>
+<script src="kosh-layout.js?v=v44.13-2026-12-03"></script>
+<script src="round9.js?v=v44.13-2026-12-03"></script>
+<script src="round10.js?v=v44.13-2026-12-03"></script>
+<script src="round11.js?v=v44.13-2026-12-03"></script>
+<script src="round12.js?v=v44.13-2026-12-03"></script>
+<script src="gg-shortlist.js?v=v44.13-2026-12-03"></script>
+<script src="round13.js?v=v44.13-2026-12-03"></script>
+<script src="gg-v44.js?v=v44.13-2026-12-03"></script>
+<script src="motion.js?v=v44.13-2026-12-03"></script>
+<script src="gg-analytics.js?v=v44.13-2026-12-03" defer></script>
+</body>
+</html>

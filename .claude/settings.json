@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./openrouter.key)",
+      "Read(./_source/keep-private/**)",
+      "Bash(cat .env*)",
+      "Bash(cat openrouter.key)",
+      "Bash(printenv*)",
+      "Bash(env)"
+    ]
+  }
+}

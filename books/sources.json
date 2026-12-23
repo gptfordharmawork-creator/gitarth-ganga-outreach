@@ -1,0 +1,53 @@
+{
+  "note": "Approved sites for the Beyond-the-Kosh web section (v43 round 11, 28 Oct 2026). The site reads books/sources.json; this file is the shipped copy to restore from. One entry per site: domain (host name, no https://), path (optional: only pages under it count as the site's Jain section), name, tier, tradition, use ('answer' = may be summarised and quoted briefly; 'verify' = original text, shown as a link only), quote ('short quote' | 'link only'), label (optional, shown with the tier), note (for the institute, not shown). A malformed file is ignored and sources.default.json is used instead.",
+  "sites": [
+    {
+      "domain": "wisdomlib.org",
+      "path": "/jainism",
+      "name": "Wisdom Library (Jainism section)",
+      "tier": "Jain / English translations",
+      "tradition": "mixed",
+      "use": "answer",
+      "quote": "short quote",
+      "note": "No terms page found (28 Oct 2026); texts carry the translator's name (Jacobi: public domain; Vijay K. Jain and other modern translations: their own copyright). Short quotes with the translator named; never long passages."
+    },
+    {
+      "domain": "sacred-texts.com",
+      "path": "/jai",
+      "name": "Internet Sacred Text Archive (Jaina Sutras)",
+      "tier": "older public-domain translations",
+      "label": "older translation",
+      "tradition": "Śvetāmbara canon (Jaina Sutras, Jacobi 1884 / 1895)",
+      "use": "answer",
+      "quote": "short quote",
+      "note": "Its terms (tos.htm): the texts are public domain; copies must keep the attribution notice and a link back; the site's own index pages and introductions are copyrighted. Linking and short quotes are fine."
+    },
+    {
+      "domain": "gretil.sub.uni-goettingen.de",
+      "name": "GRETIL (Göttingen Register of Electronic Texts in Indian Languages)",
+      "tier": "original-language texts",
+      "tradition": "mixed",
+      "use": "verify",
+      "quote": "link only",
+      "note": "E-texts freely available for scholarly purposes; the licence is stated per text in its header (many CC BY-NC-SA 4.0). Link only."
+    },
+    {
+      "domain": "muktabodha.org",
+      "name": "Muktabodha Digital Library",
+      "tier": "original-language texts",
+      "tradition": "mostly Śaiva / Tantric",
+      "use": "verify",
+      "quote": "link only",
+      "note": "Some access needs registration. Its terms: content for personal, non-commercial, informational use; no automated extraction; e-texts under CC BY-NC 4.0 (2024 notice on the Indology list). Link only."
+    },
+    {
+      "domain": "ambuda.org",
+      "name": "Ambuda",
+      "tier": "Sanskrit reader and library",
+      "tradition": "mixed",
+      "use": "verify",
+      "quote": "link only",
+      "note": "Open volunteer-run library; much of its text data comes from GRETIL; its terms page states no licence for the texts. Link only."
+    }
+  ]
+}

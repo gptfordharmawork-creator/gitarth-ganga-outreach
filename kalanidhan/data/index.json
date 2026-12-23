@@ -1,0 +1,208 @@
+{
+ "series": "Aryayug Aagam Kalanidhan",
+ "volume": 1,
+ "stamp": "kal-draft-2026-11-23",
+ "status": "machine-read, checked twice, NOT proofread",
+ "books": [
+  {
+   "book": "001",
+   "name": "Mangal Presthan",
+   "file": "book-001.json",
+   "pages": 48,
+   "range": null,
+   "charts": [],
+   "omitted_pages": [
+    "Inner PDF p002",
+    "VII",
+    "IX",
+    "XI",
+    "XLII",
+    "XLIII",
+    "XLIV",
+    "XLV",
+    "XLVI",
+    "XLVII",
+    "XLVIII"
+   ]
+  },
+  {
+   "book": "002",
+   "name": "Narak",
+   "file": "book-002.json",
+   "pages": 23,
+   "range": [
+    3,
+    24
+   ],
+   "charts": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "003",
+   "name": "Bhavanpati",
+   "file": "book-003.json",
+   "pages": 16,
+   "range": [
+    27,
+    42
+   ],
+   "charts": [
+    "5",
+    "6",
+    "7"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "004",
+   "name": "Ekendriy",
+   "file": "book-004.json",
+   "pages": 109,
+   "range": [
+    49,
+    171
+   ],
+   "charts": [
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "005",
+   "name": "Viklendriy",
+   "file": "book-005.json",
+   "pages": 54,
+   "range": [
+    177,
+    237
+   ],
+   "charts": [
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "006",
+   "name": "Tiryanch Panchendriy",
+   "file": "book-006.json",
+   "pages": 38,
+   "range": [
+    243,
+    278
+   ],
+   "charts": [
+    "24",
+    "25"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "007",
+   "name": "Manushya",
+   "file": "book-007.json",
+   "pages": 43,
+   "range": [
+    283,
+    322
+   ],
+   "charts": [
+    "26",
+    "27"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "008",
+   "name": "Vyanter",
+   "file": "book-008.json",
+   "pages": 9,
+   "range": [
+    327,
+    334
+   ],
+   "charts": [
+    "28",
+    "29"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "009",
+   "name": "Jyotish",
+   "file": "book-009.json",
+   "pages": 9,
+   "range": [
+    339,
+    347
+   ],
+   "charts": [
+    "30",
+    "31"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "010",
+   "name": "Vaimanik",
+   "file": "book-010.json",
+   "pages": 34,
+   "range": [
+    351,
+    382
+   ],
+   "charts": [
+    "32",
+    "33"
+   ],
+   "omitted_pages": []
+  },
+  {
+   "book": "011",
+   "name": "Remarks",
+   "file": "book-011.json",
+   "pages": 181,
+   "range": [
+    385,
+    542
+   ],
+   "charts": [],
+   "omitted_pages": []
+  },
+  {
+   "book": "012",
+   "name": "Annexure",
+   "file": "book-012.json",
+   "pages": 44,
+   "range": [
+    1,
+    46
+   ],
+   "charts": [],
+   "omitted_pages": [
+    "45",
+    "46"
+   ]
+  }
+ ],
+ "flowchart": "flowchart.json",
+ "charts": "charts.json"
+}

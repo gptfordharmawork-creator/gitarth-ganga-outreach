@@ -1,0 +1,155 @@
+/* v44.2 (18 Nov 2026): group headings bigger and bolder, chips wrap (task A4).
+   v44 (13 Nov 2026): Ask / Browse tabs, the Browse view, the visible language switch, "Working…", the Beyond tick-box in
+   the More menu, the report dialog, the build line. Uses the site's colours (style.css :root and html.dark). */
+
+/* ---------- the tab row ---------- */
+.ws-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 6px;border-bottom:1px solid rgba(16,51,79,.14);padding-bottom:8px}
+.ws-tab{appearance:none;border:1px solid rgba(16,51,79,.16);background:#fff;color:var(--indigo);border-radius:999px;padding:8px 20px;
+  font:600 14px/1 'Poppins','Noto Sans Devanagari','Noto Sans Gujarati',sans-serif;cursor:pointer;text-decoration:none;min-height:var(--ctl-h,36px)}
+.ws-tab:hover{border-color:var(--ganga)}
+.ws-tab.on{background:var(--ganga);border-color:var(--ganga);color:#fff}
+.ws-tab:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.ws-tab.busy:not(.on)::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange);margin-left:7px;vertical-align:middle}
+.ws-working{font:500 13px/1 'Poppins',sans-serif;color:var(--ganga);display:inline-flex;align-items:center;gap:6px}
+.ws-working::before{content:'';width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:wsSpin .8s linear infinite}
+.ws-working[hidden]{display:none}
+@keyframes wsSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ws-working::before{animation:none}}
+.ws-tabs .ws-sp{flex:1 1 auto}
+.ws-tabs .lang-sw{margin-right:0}
+.ws-tab-line{margin:0 0 18px;color:var(--shila);font-size:14px}
+html.dark .ws-tabs{border-bottom-color:rgba(168,220,245,.18)}
+html.dark .ws-tab{background:#12324F;border-color:rgba(168,220,245,.2);color:var(--indigo)}
+html.dark .ws-tab.on{background:var(--ganga);color:#fff}
+
+/* ---------- Browse ---------- */
+.bw-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:0 0 14px}
+.bw-crumbs{font-size:14px;color:var(--shila);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bw-crumbs a{color:var(--ganga);text-decoration:none}
+.bw-crumbs a:hover{text-decoration:underline}
+.bw-sep{opacity:.6}
+.bw-search{min-width:min(320px,100%);flex:0 1 360px;padding:9px 14px;border:1px solid var(--field-border,#6F8397);border-radius:10px;font:inherit;background:#fff;color:var(--indigo)}
+.bw-h{font-family:'Poppins',sans-serif;font-size:22px;color:var(--indigo);margin:0 0 4px;outline:none}
+.bw-h .dev,.bw-row .dev,.bw-vcard .dev{font-family:'Jaini','Noto Sans Devanagari',serif;color:var(--ganga)}
+.bw-h .dev{font-size:26px}
+.bw-h .bw-no{font-size:18px;margin-right:4px}
+.bw-h .bw-en{font-size:16px}
+.bw-count{color:var(--shila);margin:0 0 14px;font-size:14px}
+.bw-note{color:var(--shila);font-size:13px;margin:0 0 12px}
+.bw-none,.bw-wait{color:var(--shila);padding:14px 0}
+.bw-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.bw-vcard{display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid rgba(16,51,79,.12);border-radius:14px;padding:14px 16px;text-decoration:none;color:var(--indigo);transition:border-color .15s ease,box-shadow .15s ease}
+.bw-vcard:hover,.bw-row:hover{border-color:var(--ganga);box-shadow:0 8px 20px rgba(16,51,79,.08)}
+.bw-vcard .dev{font-size:22px;line-height:1.25}
+.bw-vno{font:600 12px/1 'Poppins',sans-serif;color:var(--shila);letter-spacing:.04em;text-transform:uppercase}
+html[data-lang=hi] .bw-vno,html[data-lang=gu] .bw-vno{letter-spacing:0;text-transform:none}
+.bw-vcard small{color:var(--shila);font-size:12.5px}
+.bw-list{display:flex;flex-direction:column;gap:6px}
+.bw-row{display:grid;grid-template-columns:64px 1fr auto auto;gap:4px 14px;align-items:baseline;background:#fff;border:1px solid rgba(16,51,79,.10);border-radius:10px;padding:10px 14px;text-decoration:none;color:var(--indigo)}
+.bw-no{font:600 13px/1.3 'Poppins',sans-serif;color:var(--ganga)}
+.bw-name .dev{font-size:18px}
+.bw-en{color:var(--shila);font-size:13.5px;font-style:italic}
+.bw-vtag{font-size:12px;color:var(--shila)}
+.bw-n{font-size:12.5px;color:var(--shila);white-space:nowrap}
+.bw-zero{color:var(--coral-text,#DB6C72)}
+.bw-all{margin-top:12px}
+.bw-group{margin:18px 0 0}
+/* v44.2 A4: the group headings inside a sub-subject (व्युत्पत्तिअर्थ, विकल्पवाची, पाठ ...) are clearly bigger and bolder; colours unchanged */
+.bw-type{font-size:22px;font-weight:800;margin:0 0 10px;color:var(--indigo)}
+.bw-type .dev{font-family:'Jaini','Noto Sans Devanagari',serif;color:var(--ganga);font-size:27px;font-weight:700}
+.bw-tn{font:600 15px 'Poppins',sans-serif;color:var(--shila)}
+.bw-ref{background:#fff;border:1px solid rgba(16,51,79,.10);border-radius:10px;padding:12px 14px;margin:0 0 8px}
+.bw-text{white-space:pre-wrap;font-family:'Noto Sans Devanagari','Noto Sans Gujarati',serif;font-size:15.5px;line-height:1.7;color:var(--indigo)}
+.bw-granth{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+/* v44.2 A4: a chip may now also hold a page number and a meaning ending: let it wrap instead of running off the card */
+.bw-granth .sc-ref{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+@media (max-width:640px){
+  .bw-row{grid-template-columns:52px 1fr}
+  .bw-row .bw-n,.bw-row .bw-vtag{grid-column:2}
+  .bw-search{flex:1 1 100%}
+}
+html.dark .bw-vcard,html.dark .bw-row,html.dark .bw-ref{background:#12324F;border-color:rgba(168,220,245,.16)}
+html.dark .bw-search{background:#0C2640;color:var(--indigo)}
+
+/* ---------- the More menu: the Beyond tick-box ---------- */
+.gg-menu-check{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13.5px;color:var(--indigo);cursor:pointer}
+.gg-menu-check input{width:16px;height:16px;accent-color:var(--ganga)}
+
+/* ---------- report dialog, notes line, build line ---------- */
+.gg-rep-q{background:rgba(39,101,152,.06);border-radius:8px;padding:8px 10px;margin:4px 0 12px;font-size:14px}
+.gg-rep-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rn-local{font-size:13px;color:var(--shila);margin:-4px 0 10px}
+.rn-local b{color:var(--indigo)}
+.foot-build{opacity:.7;font-size:12px}
+/* v44.3 (18 Nov 2026, task A4b): the same bigger, bolder group headings in the sub-subject's reference list on the Ask page
+   (.sc-type-label inside #tmScriptures), and chips that wrap wherever a chip may now hold a page number and a meaning.
+   Colours unchanged. */
+.tm-scriptures .sc-type-label{font-family:'Jaini','Noto Sans Devanagari',serif;font-size:27px;font-weight:700;line-height:1.25;letter-spacing:0;background:none;padding:0;margin:4px 0 10px;color:var(--ganga)}
+.tm-scriptures .sc-ref,.hero-card .sc-ref{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.sh-addr,.src-addr li{overflow-wrap:anywhere}
+/* v44.7 (20 Nov 2026, task A4c): the sub-subject's परिचय at the top of its Browse page, above the group headings. It is not a
+   reference card: a tinted box with a rule on its left, its label, a one-line note, the stored text (folded like a long card). */
+.bw-parichay{margin:4px 0 6px;padding:14px 16px 12px;border-left:4px solid var(--ganga);border-radius:0 10px 10px 0;background:rgba(39,101,152,.06)}
+.bw-parichay .bw-type{margin:0 0 2px}
+.bw-parichay .bw-note{margin:0 0 8px}
+.bw-parichay .bw-par-text{overflow-wrap:anywhere}
+html.dark .bw-parichay{background:rgba(168,220,245,.07)}
+@media (max-width:640px){ .bw-parichay{padding:12px 12px 10px} }
+/* v44.9 A6: "· N granth" beside a count line. The count line keeps its own element; the granth number follows it on the same line. */
+.bw-countrow{margin:0 0 14px}
+.bw-countrow .bw-count{display:inline;margin:0}
+.bw-ng{color:var(--shila);font-size:14px}
+.bw-vline{display:block}
+.bw-vcard .bw-ng{font-size:12.5px}
+/* v44.10 A7: step-by-step filters, the granth picker, spelling-tolerant search */
+.bw-filters{margin:0 0 14px}
+.bw-filters:empty{display:none}
+.bw-vgrid[hidden]{display:none}
+.bf-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bf-lbl{font:600 12px/1 'Poppins',sans-serif;color:var(--shila);letter-spacing:.04em;text-transform:uppercase;margin-right:2px}
+html[data-lang=hi] .bf-lbl,html[data-lang=gu] .bf-lbl{letter-spacing:0;text-transform:none}
+.bf-btn{font:inherit;font-size:13.5px;padding:6px 14px;border-radius:999px;border:1px solid rgba(16,51,79,.2);background:#fff;color:var(--indigo);cursor:pointer}
+.bf-btn::after{content:' \25BE';font-size:11px;color:var(--shila)}
+.bf-btn.on,.bf-btn:hover{border-color:var(--ganga)}
+.bf-panel{margin-top:10px;background:#fff;border:1px solid rgba(16,51,79,.12);border-radius:14px;padding:12px;max-width:720px}
+.bf-panel[hidden]{display:none}
+.bf-opts,.bf-glist{display:flex;flex-direction:column;gap:4px}
+.bf-opt,.bf-grow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:14px;padding:7px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--indigo);cursor:pointer}
+.bf-opt:hover,.bf-grow:hover,.bf-opt.on{background:rgba(39,101,152,.07);border-color:rgba(39,101,152,.25)}
+.bf-opt i,.bf-grow i{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--shila);white-space:nowrap}
+.bf-opt .dev,.bf-gname{font-family:'Jaini','Noto Sans Devanagari',serif;color:var(--ganga);font-size:16px;overflow-wrap:anywhere}
+.bf-gtext{display:flex;flex-direction:column;min-width:0}
+.bf-also{font-size:12px;color:var(--shila);overflow-wrap:anywhere}
+.bf-find{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;border:1px solid rgba(16,51,79,.25);margin-bottom:10px;background:#fff;color:var(--indigo)}
+.bf-letters{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.bf-let{font:inherit;font-size:14px;min-width:34px;padding:4px 6px;border-radius:8px;border:1px solid rgba(16,51,79,.15);background:#fff;color:var(--indigo);cursor:pointer;line-height:1.2}
+.bf-let i{display:block;font-style:normal;font-size:10px;color:var(--shila)}
+.bf-let.on,.bf-let:hover{border-color:var(--ganga);background:rgba(39,101,152,.08)}
+.bf-hint{margin:4px 0 6px;font-size:12.5px;color:var(--shila)}
+.bf-hint[hidden]{display:none}
+.bf-dym{font-weight:600;color:var(--indigo)}
+.bf-pager{display:flex;gap:8px;margin-top:8px}
+.bf-pager:empty{display:none}
+.bf-more,.bf-prev,.bf-clear{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid rgba(16,51,79,.2);background:#fff;color:var(--ganga);cursor:pointer}
+.bf-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.bf-chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:4px 6px 4px 12px;border-radius:999px;background:rgba(39,101,152,.1);color:var(--indigo);max-width:100%}
+.bf-chip .dev{overflow-wrap:anywhere}
+.bf-x{font:inherit;font-size:15px;line-height:1;width:22px;height:22px;flex:none;border-radius:50%;border:0;background:rgba(16,51,79,.12);color:var(--indigo);cursor:pointer}
+.bf-result{margin:10px 0 0;font-size:14px;color:var(--shila)}
+.bf-result[hidden]{display:none}
+.bw-results{margin-top:4px}
+.bw-gfind{margin-top:16px;max-width:720px}
+html.dark .bf-btn,html.dark .bf-panel,html.dark .bf-let,html.dark .bf-more,html.dark .bf-prev,html.dark .bf-clear,html.dark .bf-find{background:#12324F;border-color:rgba(168,220,245,.2);color:#E8F0F6}
+html.dark .bf-opt,html.dark .bf-grow,html.dark .bf-chip,html.dark .bf-dym{color:#E8F0F6}
+html.dark .bf-x{background:rgba(168,220,245,.2);color:#E8F0F6}
+/* v44.11 A8: "Sort: Number order | A-Z" (two buttons, one of them on) and the first-letter strip of sub-subject names */
+.bf-sort{margin-top:10px;gap:6px}
+.bf-sortb{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid rgba(16,51,79,.2);background:#fff;color:var(--indigo);cursor:pointer}
+.bf-sortb:hover{border-color:var(--ganga)}
+.bf-sortb.on{background:var(--ganga);border-color:var(--ganga);color:#fff}
+.bf-subl{margin-bottom:0}
+.bf-slet.on{background:var(--ganga);border-color:var(--ganga);color:#fff}
+.bf-slet.on i{color:rgba(255,255,255,.85)}
+html.dark .bf-sortb{background:#12324F;border-color:rgba(168,220,245,.2);color:#E8F0F6}
+html.dark .bf-sortb.on,html.dark .bf-slet.on{background:#A8DCF5;border-color:#A8DCF5;color:#0C2640}
+html.dark .bf-slet.on i{color:#0C2640}
