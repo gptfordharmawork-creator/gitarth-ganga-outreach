@@ -1,0 +1,18 @@
+# Files that belong in the repository but must never be served by the site.
+# (The rewrite in vercel.json is a second guard: Vercel serves an existing file before it applies a rewrite.)
+/.env
+/.env.*
+/openrouter.key
+/limits.config
+/.claude
+/_source
+/_backups
+/_notes
+/_audit-a5
+/server.py
+/START SERVER.bat
+/kosh-testbar.js
+/kosh-runner.js
+/questions-core.txt
+/*.md
+/*.lnk
