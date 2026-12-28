@@ -187,6 +187,10 @@ need their contents, it does not: the code reads them at runtime via
 - Privacy policy (gg-tools.js): facts in it must match the code. Any change to where data goes changes that text, in three languages.
 - Older suites compare fixed files through `tests/_v4414/approved.mjs`: after an APPROVED change to one of its files, run it with `--record <site>`.
 
+## v44.15 (24 Dec 2026): "Delete my data from this device" (`_notes/CHANGELOG-v44.15.md`)
+- `accountWipe` (gg-tools.js) removes every `gg.*` name in localStorage and sessionStorage, empties the notes in IndexedDB (`gg-notes`) and signs
+  out of Firebase. `gg.quota` stays on purpose. A new storage name must begin with `gg.`; a new IndexedDB store must be added to `rnWipe`.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

@@ -171,6 +171,14 @@ function rnFlush(){
 function rnSaved(){ return new Promise(function(res){ if (!RN_W.busy && !RN_W.dirty) res(); else RN_W.waiters.push(res); }); }
 /* leaving the page while large notes are still being written: the browser asks first */
 W.addEventListener('beforeunload', function(ev){ if ((RN_W.busy || RN_W.dirty) && W.GG_RN_STATE && W.GG_RN_STATE.localStorage === false){ ev.preventDefault(); ev.returnValue = ''; } });
+/* v44.15: "Delete my data from this device" - the notes go from memory and from the larger store too; a write under way ends first */
+function rnWipe(){
+  RN_W.dirty = null; RN = { cur:'', papers:[] };
+  if (!W.indexedDB) return Promise.resolve();
+  return RN_READY.then(rnSaved).then(function(){ RN = { cur:'', papers:[] }; return rnIdb(); }).then(function(db){
+    return new Promise(function(res, rej){ var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').clear(); tx.oncomplete = res; tx.onerror = tx.onabort = function(){ rej(tx.error); }; });
+  }).catch(function(){ try { W.indexedDB.deleteDatabase('gg-notes'); } catch(e){} });
+}
 function rnSave(n){
   RN = n; n.seq = (n.seq || 0) + 1;
   var s = JSON.stringify(n), lsOk = true;
@@ -1335,9 +1343,24 @@ function accountSave(){
 function accountWipe(){
   dialog({ title:'Delete your data from this device?', body:'Conversations, research notes, search history and settings stored in this browser will be removed, and you will be signed out. This cannot be undone.', ok:'Delete', danger:true }).then(function(y){
     if (!y) return;
-    ['gg.session','gg.chats','gg.rnotes','gg.notes','gg.scholar','gg.contrib','gg.rating','gg.srchhist','gg.persp','gg.role','gg.sideopts'].forEach(function(k){ try { localStorage.removeItem(k); } catch(e){} });
-    toast('Your data has been removed'); setTimeout(function(){ location.href = 'index.html'; }, 900);
+    wipeStores();
+    /* at most 3 seconds for the notes and the sign-out, then the page leaves in any case */
+    Promise.race([Promise.all([rnWipe(), wipeSignOut()]), new Promise(function(res){ setTimeout(res, 3000); })]).then(function(){
+      wipeStores();
+      toast('Your data has been removed'); setTimeout(function(){ wipeStores(); location.href = 'index.html'; }, 900);
+    });
   });
+}
+/* v44.15: everything this site keeps in the browser goes, not a fixed list of names (the list had missed most of the newer ones). Every name
+   begins with "gg.". Kept on purpose: gg.quota, today's question count (a date and a number, nothing about the reader). */
+function wipeStores(){
+  ['localStorage', 'sessionStorage'].forEach(function(w){
+    try { var s = W[w]; Object.keys(s).forEach(function(k){ if (/^gg\./.test(k) && k !== 'gg.quota') s.removeItem(k); }); } catch(e){}
+  });
+}
+/* accounts are held by Firebase (v44.1): without this the reader stayed signed in there */
+function wipeSignOut(){
+  return Promise.resolve(W.ggAuth && W.ggAuth.ready).then(function(){ if (W.ggAuth && W.ggAuth.mode === 'firebase') return W.ggAuth.signOut(); }).catch(function(){});
 }
 function planCancel(){
   var ses = session(); if (!ses) return; var pl = planOf(ses);
