@@ -1138,7 +1138,7 @@ function ggVerseBlock(units, CSK, cap){   /* v44.16: cap = the most letters it m
 function contextBlock(list){
   var units = window.GG_SENT_UNITS = [];   /* exactly the Kosh text sent: the proofs of an answer must be found in it */
   /* the verses found across the Kosh come off the top (at most a quarter with several sub-subjects), so that they never crowd out the sub-subjects themselves */
-  var vUnits = [], vBlock = ggVerseBlock(vUnits, ggConceptSkels(), list.length > 1 ? Math.floor((window.GG_CTX_NOW || CTX_BUDGET) / 4) : 0);
+  var vUnits = [], vBlock = ggVerseBlock(vUnits, ggConceptSkels(), Math.floor((window.GG_CTX_NOW || CTX_BUDGET) / (list.length > 1 ? 4 : 2)));   /* v44.21: half at most with one sub-subject */
   return list.map(function(t, tn){
     var budget = Math.floor(((window.GG_CTX_NOW || CTX_BUDGET) - vBlock.length) / list.length), q = S.askQ || '', u0 = units.length;
     var p = 'REFERENCE ' + t.no + ' — ' + t.dev + ' (Vishay ' + t.v + ': ' + vishayName(t.vishay) + ')\n';
@@ -1173,6 +1173,8 @@ function contextBlock(list){
          words here). Without the search the order above stands. */
       var bestP = (S.mean && S.mean.within && S.mean.within[t.no]) || [];
       if (bestP.length){ plan.forEach(function(x, i){ var r = bestP.indexOf((t.sc || []).indexOf(x.s)); x.r = r < 0 ? 1e6 + i : r; }); plan.sort(function(a, b){ return a.r - b.r; }); }
+      /* v44.21: the passages the reader sees above the answer (स्वरूप first) are always among the first sent: after the best three, never crowded out */
+      if (lead.length && plan.length > 3){ var L0 = plan.filter(function(x, i){ return x.lead && i > 2; }); if (L0.length){ plan = plan.filter(function(x){ return L0.indexOf(x) < 0; }); plan.splice.apply(plan, [3 - Math.min(L0.length, 2), 0].concat(L0)); } }
       var over = 90;   /* type, markers, label line */
       /* pass 1: each passage whole (if 3,000 or less), or its first piece plus the best pieces up to 3,000 */
       plan.forEach(function(x){
@@ -1669,7 +1671,7 @@ function ggProofPart(qt, txt){
 /* v44.14 F6 (ASK-P2): the summary above the points, and "Where the texts differ", carry no quotation of their own. A sentence of them is
    shown only when at least BACK_MIN of its content words stand in the points shown, or in their quotations. It is a word check: it stops
    a claim the points do not speak of; it does not judge a sentence that uses the points' own words wrongly. A sentence saying that the
-   texts do not speak of the matter is kept (it claims nothing from them). For an answer by analogy the question's own words count. */
+   texts do not speak of the matter is kept (it claims nothing from them). For an answer by analogy the question's own words are not held against the sentence. */
 var BACK_MIN = 0.6, BACK_STOP = null;
 function ggBackStops(){ BACK_STOP = {}; ('है हैं था थी थे हो होने होकर तथा एवं और यह वह इस उस इन उन जो जिस जिसमें जिससे नहीं एक किसी कोई कुछ सब साथ लिए द्वारा रूप अनुसार कारण बहुत अर्थात् अर्थात जैसे जब तब गया गयी गई किया करना करने करता करती करते बताया तक बिना अथवा केवल वाला वाली वाले उसे इसे इसमें इसकी उसकी अपने अपनी अपना इसलिए क्योंकि परंतु लेकिन अन्य यानी आदि आता आती आते शामिल ' +
  'છે અને તથા તે આ એક જે માટે દ્વારા નથી પણ અથવા કરવું કરે થાય હોય તેમાં આમાં ' +
@@ -1677,11 +1679,13 @@ function ggBackStops(){ BACK_STOP = {}; ('है हैं था थी थे 
 function ggBacked(text, kept, q){
   var sup = {}, left = 0; if (!text) return { text:'', left:0 };
   kept.forEach(function(p){ ggStems(p.text + ' ' + p.proofs.map(function(x){ return x.quote + ' ' + x.label; }).join(' ')).forEach(function(k){ sup[k] = 1; }); });
-  ggStems(q || '').forEach(function(k){ sup[k] = 1; });
+  /* v44.21: the question's own words prove nothing: they are left out of the count. A sentence made only of them (a loaded question given back as a statement) is not shown */
+  var asked = {}; ggStems(q || '').forEach(function(k){ if (!sup[k]) asked[k] = 1; });
   var out = String(text).split(/\n\s*\n/).map(function(para){
     return para.split(/(?<=[।॥.?!])\s+/).filter(function(s){
       var w = ggStems(s); if (!w.length || ggLeadNotInTexts(s)) return true;
-      if (w.filter(function(k){ return sup[k]; }).length / w.length >= BACK_MIN) return true;
+      var own = w.filter(function(k){ return !asked[k]; });
+      if (own.length && own.filter(function(k){ return sup[k]; }).length / own.length >= BACK_MIN) return true;
       left++; return false;
     }).join(' ').trim();
   }).filter(Boolean).join('\n\n');
@@ -1710,6 +1714,8 @@ function groundCheck(obj, units, refs, prev){
   var U = (units || []).map(function(u){ return { u:u, h:HN(u.text) }; });
   var CSK = (S.analogy || obj.fit === 'analogy') ? ggConceptSkels() : [];   /* real-engine round 7: by analogy, a proof must name a concept behind the question */
   var CIT = ggCitations(U);   /* step C 1 */
+  /* v44.21: a sentence may quote a verse found across the Kosh, which was sent too. verifyQuotes (unchanged) looked only in the chosen sub-subjects and threw such a point out */
+  var pool = (refs || []).concat([{ sc:(units || []).filter(function(u){ return u.kind === 'verse'; }).map(function(u){ return { t:u.type, s:u.text }; }) }]);
   var kept = [], dropped = [], seenQ = (prev && prev.quotes || []).slice(), seenT = (prev && prev.texts || []).map(HN);
   (obj.points || []).forEach(function(p, i){
     var n = 'point ' + (i + 1), txt = String((p && p.text) || '').trim(), pf = p && p.proof;
@@ -1738,7 +1744,7 @@ function groundCheck(obj, units, refs, prev){
     if (lost.length) dropped.push(n + ' kept with ' + proofs.length + ' proof' + (proofs.length === 1 ? '' : 's') + ' (left out: ' + lost.join('; ') + ')');   /* step 4 A: a note, not a drop */
     if (CSK.length && !proofs.some(function(x){ return ggConceptHits(x.quote, CSK) > 0; }) && !ggTermFits(p && p.term, proofs, CSK)){ dropped.push(n + ': no proof names a concept behind the question'); return; }
     txt = ggExactQuotes(txt, U, refs); if (txt === null){ dropped.push(n + ': a quotation in its own text is not exactly in the Kosh'); return; }   /* v44.16 */
-    var vq = verifyQuotes(txt, refs || []);
+    var vq = verifyQuotes(txt, pool);
     if (vq.missing){ dropped.push(n + ': a quotation in its own text is not in the Kosh'); return; }
     /* v43 depth round: filler (only "the texts agree", with no difference named) and repeats are dropped */
     var ht = HN(txt);
@@ -1753,7 +1759,7 @@ function groundCheck(obj, units, refs, prev){
      differences and gaps are kept only if they pass the same leak and quotation checks as a point */
   var c3 = ggTrimPoints(kept, dropped); kept = c3.kept;   /* step C3 2: off-topic points out, at most MAX_POINTS */
   var fit = (obj.fit === 'none' || obj.fit === 'partial' || obj.fit === 'full' || obj.fit === 'analogy') ? obj.fit : (obj.covered === false ? 'none' : 'full');   /* round 13: analogy */   /* "covered": false with points = padding */
-  function fld(k){ var s = String(obj[k] || '').trim(); if (!s || LEAK_RE.test(s)) return ''; s = ggExactQuotes(s, U, refs); if (s === null || verifyQuotes(s, refs || []).missing) return ''; return s.slice(0, 1200); }
+  function fld(k){ var s = String(obj[k] || '').trim(); if (!s || LEAK_RE.test(s)) return ''; s = ggExactQuotes(s, U, refs); if (s === null || verifyQuotes(s, pool).missing) return ''; return s.slice(0, 1200); }
   var direct = fld('direct'), differs = fld('differs'), gaps = fld('gaps'), example = fld('example');   /* round 10: the example, marked as not from the Kosh */
   if (fit === 'none'){ if (kept.length) dropped.push(kept.length + ' point' + (kept.length === 1 ? '' : 's') + ' not shown: the sub-subject does not answer the question (fit: none)'); kept = []; direct = ''; differs = ''; }
   if (!kept.length) direct = '';
@@ -2285,7 +2291,7 @@ async function askAI(){
   S.quoted = null;
   if (window.ggQuoted && !/(^|[^\d.])\d{1,2}\.\d{1,3}(?![\d.])/.test(ggDigits(q))){ try { S.quoted = await ggQuoted(q); } catch (eq) { console.warn('[Kosh] quoted passage search failed', eq); } }
   if (S.quoted){ refs = [S.quoted.t].concat(S.quoted.also); S.how = 'quoted'; S.verseHits = [S.quoted.hit]; }
-  else if (S.lastRefs && S.lastRefs.length && isFollowUp(q, refs) && !namedSub){ refs = S.lastRefs; S.how = 'follow-up'; S.analogy = !!S.lastAnalogy; }   /* v40 (A2); round 10: no re-matching, no router */
+  else if (S.lastRefs && S.lastRefs.length && isFollowUp(q, refs) && !namedSub){ refs = S.lastRefs; S.how = 'follow-up'; S.analogy = !!S.lastAnalogy; S.verseHits = S.lastVerseHits || []; }   /* v44.21: with the verses that answer was built on */   /* v40 (A2); round 10: no re-matching, no router */
   else if (window.ggRoute){
     /* v43 round 10: name match -> English keywords -> one small routing call (Min engine); a question outside the Kosh's purpose,
        or one meant to insult, gets a short polite refusal that costs only that call */
@@ -2387,7 +2393,7 @@ async function askAI(){
     if (primary.length === 1) addMoreButton(shown.box, primary[0], out.result.points);
     if (primary[0] && window.ggRelated) ggRelated(shown.box, primary[0], seeAlso);   /* round 9: related sub-subjects, built by the page */
     if (out.result.example && window.ggExampleLine) ggExampleLine(shown.box, out.result.example);   /* round 10: an example of the engine's own, marked */
-    S.lastRefs = refs; S.lastMulti = primary.length; S.prevQ = q; S.lastAnalogy = S.analogy;   /* round 9: the last question that got a Kosh answer, for isFollowUp */
+    S.lastRefs = refs; S.lastMulti = primary.length; S.prevQ = q; S.lastAnalogy = S.analogy; S.lastVerseHits = S.quoted ? [] : (S.verseHits || []).slice();   /* round 9: the last question that got a Kosh answer, for isFollowUp */
     histSave(q, shown.text, cites);
     /* round 9: the wider section (modes 2 and 3) is a separate call after the Kosh part; the note waits for it */
     var by = (primary[0] && window.ggBeyond) ? await ggBeyond.run({ q:q, t:primary[0], box:shown.box, direct:out.result.direct, fit:out.result.fit }) : null;

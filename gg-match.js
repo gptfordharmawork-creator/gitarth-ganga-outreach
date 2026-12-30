@@ -20,7 +20,8 @@ function loose(s){
   s = String(s || '');
   if (/[\u0900-\u097F]/.test(s)) s = dev2lat(s);
   s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  s = s.replace(/[^a-z0-9\s]/g, ' ')
+  /* v44.21: on a page without suchi.js (home, help) there is no transliteration: Devanagari stays Devanagari there. It used to become an empty key, which matched every entry */
+  s = s.replace(typeof W.iast === 'function' ? /[^a-z0-9\s]/g : /[^a-z0-9\u0900-\u097f\s]/g, ' ')
        .replace(/chh/g, 'c').replace(/ch/g, 'c').replace(/sh/g, 's').replace(/ksh/g, 'ks')
        .replace(/w/g, 'v').replace(/ph/g, 'f').replace(/th/g, 't').replace(/dh/g, 'd').replace(/bh/g, 'b')
        .replace(/kh/g, 'k').replace(/gh/g, 'g').replace(/jh/g, 'j')
@@ -29,7 +30,7 @@ function loose(s){
        .replace(/\s+/g, ' ').trim();
   return s;
 }
-function has(hay, term){ return loose(hay).indexOf(loose(term)) > -1; }
+function has(hay, term){ var k = loose(term); return k ? loose(hay).indexOf(k) > -1 : String(hay || '').toLowerCase().indexOf(String(term || '').toLowerCase()) > -1; }
 function dist(a, b){
   var m = a.length, n = b.length; if (!m) return n; if (!n) return m;
   var prev = [], cur = [], i, j;

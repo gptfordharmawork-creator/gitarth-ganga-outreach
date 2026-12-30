@@ -249,6 +249,12 @@ need their contents, it does not: the code reads them at runtime via
   never among the Kosh's references, cards or conversation. A remedy, mantra or omen is reported as what an old text records, never as advice; another religion without contempt.
 - Lines with a phone number, web or email address are left out by the build.
 
+## v44.21 (30 Dec 2026): four faults from an outside review, each reproduced first
+- `groundCheck` gives `verifyQuotes` the cross-Kosh verses that were sent (kind `verse`), so a true quotation of one no longer costs the point. `verifyQuotes` itself is unchanged; the परिचय is not added.
+- `ggBacked`: the question's own words are left out of the count; they used to count as support, so a loaded question could come back as a statement. It is still a word check: it cannot see a wrong "not".
+- `contextBlock`: the verses take at most half of the room, and the passages shown above the answer are always among those sent.
+- A follow-up keeps the verses of the answer it follows (`S.lastVerseHits`).
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

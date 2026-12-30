@@ -30,15 +30,12 @@
 var SUCHI_AI = {
   proxy: '',                 /* set to /api/chat when a backend key is found */
   /* Paid engines first (billed to the OpenRouter key) — fast and reliable
-     with Devanagari. If the key has no credit (402), the free rotation
-     below still answers. */
+     with Devanagari. The server chooses the engine by the number of the attempt
+     and never uses a free one (v44.21: the free names are gone from this list). */
   models: [
     'openai/gpt-4.1-mini',
     'google/gemini-2.5-flash',
-    'anthropic/claude-haiku-4.5',
-    'deepseek/deepseek-chat-v3-0324:free',
-    'meta-llama/llama-3.3-70b-instruct:free',
-    'openrouter/free'
+    'anthropic/claude-haiku-4.5'
   ],
   timeoutSec: 30
 };
@@ -84,7 +81,7 @@ async function suchiAsk(system, user, maxTokens){
       var res = await fetch(SUCHI_AI.proxy, {
         method:'POST', headers:{ 'Content-Type':'application/json' }, signal:c.signal,
         body: JSON.stringify({
-          model: SUCHI_AI.models[i],
+          model: SUCHI_AI.models[i], level: 'min', attempt: i,
           max_tokens: maxTokens || 500,
           temperature: 0.2,
           messages: [{ role:'system', content:system }, { role:'user', content:user }]
@@ -92,7 +89,7 @@ async function suchiAsk(system, user, maxTokens){
       });
       clearTimeout(t);
       if (res.status === 401) throw new Error('badkey');
-      if (res.status === 402){ lastErr = 'no credit'; continue; }  /* fall to the free engines */
+      if (res.status === 402){ lastErr = 'no credit'; break; }
       if (!res.ok){ lastErr = 'http ' + res.status; continue; }
       var data = await res.json();
       if (data.error){ lastErr = data.error.message || 'error'; continue; }
