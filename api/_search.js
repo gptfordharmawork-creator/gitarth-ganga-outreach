@@ -39,16 +39,16 @@ function unit(a, dim) {
   return v.map(x => x / s);
 }
 /* ---------- the learned settings and the word index ---------- */
-let RAG = null, WORDS = null;
+let RAG = null, WORDS = {};
 export function settings(dir = DIR) { return RAG || (RAG = JSON.parse(readFileSync(join(dir, "_rag.json"), "utf8"))); }
-export function loadWords(dir = DIR) {
-  if (WORDS) return WORDS;
-  const meta = JSON.parse(readFileSync(join(dir, "_kosh-words.json"), "utf8")), b = readFileSync(join(dir, "_kosh-words.bin")), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), L = {};
+export function loadWords(dir = DIR, name = "_kosh-words") {
+  if (WORDS[name]) return WORDS[name];
+  const meta = JSON.parse(readFileSync(join(dir, name + ".json"), "utf8")), b = readFileSync(join(dir, name + ".bin")), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), L = {};
   for (const f in meta.lists) {
     const x = meta.lists[f];
     L[f] = { keys: new Uint32Array(buf, x.k, x.n), start: new Uint32Array(buf, x.s, x.n + 1), sub: new Uint16Array(buf, x.sub, x.p), cnt: new Uint8Array(buf, x.cnt, x.p), len: x.len, avg: x.len.reduce((p, q) => p + q, 0) / x.len.length };
   }
-  return (WORDS = { nos: meta.nos, L });
+  return (WORDS[name] = { nos: meta.nos, L });
 }
 /* BM25 of every sub-subject in one list. A word that stands in most sub-subjects weighs almost nothing by itself. */
 export function wordScores(text, list, W, bm) {
@@ -98,6 +98,37 @@ export function nearestPieces(q, ix, n) {
   for (let r = 0; r < meta.rows.length; r++) { let s = 0; for (let d = 0, o = r * meta.dim; d < meta.dim; d++) s += q[d] * vec[o + d]; out.push([meta.rows[r][1], round(s / len[r])]); }
   return out.sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, n);
 }
+/* ---------- v44.20: the institute's other books (api/_books.json, built by _source/hybrid-search/books.py) ----------
+   Their text stays on the server. A piece is given out only when its book is OPEN: from the day in "opens" (Indian time), or when the owner names the
+   book in the Vercel setting BOOKS_OPEN ("M2,M5" or "all"); BOOKS_CLOSED does the opposite and is the stronger. */
+let BOOKS = null;
+export function loadBooks(dir = DIR) { return BOOKS || (BOOKS = JSON.parse(readFileSync(join(dir, "_books.json"), "utf8"))); }
+export function openBooks(books, now = Date.now(), env = process.env) {
+  const names = k => String(env[k] || "").split(/[\s,]+/).filter(Boolean), yes = names("BOOKS_OPEN"), no = names("BOOKS_CLOSED"), has = (L, id) => L.includes("all") || L.includes(id);
+  return Object.keys(books).filter(id => !has(no, id) && (has(yes, id) || (/^\d{4}-\d\d-\d\d$/.test(books[id].opens) && now >= Date.parse(books[id].opens + "T00:00:00+05:30"))));
+}
+/* every piece of the open books, scored like the sub-subjects of the Kosh: words + meaning, with the learned weights in _rag.json (books) */
+export function scoreBooks(text, q, open, dir = DIR, w = settings(dir).books) {
+  const B = loadBooks(dir), n = B.pieces.length, total = new Float32Array(n), near = new Float32Array(n).fill(-1), ok = B.pieces.map(p => open.includes(p[0]));
+  const W = loadWords(dir, "_book-words"), top = a => { let m = -1; for (let i = 0; i < n; i++) if (ok[i] && a[i] > m) m = a[i]; return m; };
+  for (const f in w.words) { if (!w.words[f]) continue; const s = wordScores(text, f, W, settings(dir).bm25), at = new Float32Array(n); W.nos.forEach((k, i) => { at[+k.slice(2)] = s[i]; }); const m = top(at); if (m > 0) for (let i = 0; i < n; i++) total[i] += w.words[f] * at[i] / m; }
+  const ix = loadIndex("_book-vectors", dir), dim = ix.meta.dim, L = ix.meta.lists.map(() => new Float32Array(n).fill(-1));
+  ix.meta.rows.forEach(([, i, l], r) => { if (!ok[i]) return; let s = 0; for (let d = 0, o = r * dim; d < dim; d++) s += q[d] * ix.vec[o + d]; s /= ix.len[r]; L[l][i] = s; if (s > near[i]) near[i] = s; });
+  ix.meta.lists.forEach((name, l) => { const g = w.meaning[name] || 0, m = top(L[l]); if (g) for (let i = 0; i < n; i++) total[i] += g * (L[l][i] - m) * settings(dir).scale; });
+  return { order: [...total.keys()].filter(i => ok[i]).sort((a, b) => total[b] - total[a] || a - b), near };
+}
+export function searchBooks(text, q, dir = DIR) {
+  const B = loadBooks(dir), open = openBooks(B.books); if (!open.length) return null;
+  const w = settings(dir).books, { order, near } = scoreBooks(text, q, open, dir), best = order.length ? Math.max(...order.slice(0, 10).map(i => near[i])) : 0;
+  if (best < w.near) return null;   /* nothing near enough: the books are not asked */
+  /* the best pieces, then what stands directly beside the first three in the same chapter */
+  const out = []; let size = 0;
+  const add = i => { const p = B.pieces[i]; if (!p || out.includes(i) || size + p[3].length > w.letters) return; size += p[3].length; out.push(i); };
+  order.slice(0, 6).forEach(add);
+  order.slice(0, 3).forEach(i => [i + 1, i - 1].forEach(j => { const p = B.pieces[j], o = B.pieces[i]; if (p && p[0] === o[0] && p[2].split(" · ")[0] === o[2].split(" · ")[0]) add(j); }));
+  order.slice(6, 30).forEach(i => { if (out.length < w.send) add(i); });
+  return { near: round(best), books: Object.fromEntries([...new Set(out.map(i => B.pieces[i][0]))].map(id => [id, B.books[id]])), pieces: out.map(i => B.pieces[i]) };
+}
 /* the whole search. When the engine cannot be used, the word search alone answers (mode "words", why = the reason) */
 export async function hybridSearch(text, key, fetcher = fetch) {
   let out; try { out = await meaningSearch(text, key, fetcher); } catch (e) { out = { ok: false, why: "unreachable" }; }
@@ -120,5 +151,6 @@ async function meaningSearch(text, key, fetcher) {
   if (same < CHECK_MIN) return { ok: false, why: "engine-differs" };
   const q = unit(d[1].embedding, ix.meta.dim), out = { ok: true, ...search(text, q) };
   try { out.kal = nearestPieces(q, loadIndex("_kal-vectors"), 40); } catch (e) { /* no Kalanidhan index: its word search works alone */ }
+  try { const b = searchBooks(text, q); if (b) out.books = b; } catch (e) { console.warn("books: " + (e && e.message)); }
   return out;
 }

@@ -30,7 +30,7 @@ W.ggMeaning = async function(text){
       return null;
     }
     if (j.mode === 'words') console.info('[Kosh] meaning search not used (' + j.why + '): word search alone');
-    return (CACHE[text] = { kal:j.kal || null, subs:j.subs || [], within:j.within || {}, hits:(j.hits || []).map(function(x){ var p = x[0].split('#'); return { no:p[0], i:+p[1], s:x[1] }; }) });
+    return (CACHE[text] = { kal:j.kal || null, books:j.books || null, subs:j.subs || [], within:j.within || {}, hits:(j.hits || []).map(function(x){ var p = x[0].split('#'); return { no:p[0], i:+p[1], s:x[1] }; }) });
   } catch (e){ console.info('[Kosh] meaning search not used'); return null; }
 };
 /* the sub-subjects nearest in meaning: the first n that this site knows */

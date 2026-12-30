@@ -57,7 +57,8 @@ if __name__ == "__main__":
     X = passages(tr); k = np.where(L & tr["Z"].any(1))[0]; k = k[::max(1, len(k) // 600)]     # 600 questions are plenty for four weights
     g = fit(X[k], tr["Z"][k], steps=250); measured["passageBlind"] = report("THE PASSAGE ITSELF, blind", X @ g, tr["Z"], B); measured["passageTest"] = report("THE PASSAGE ITSELF, test", passages(te) @ g, te["Z"])
     r = lambda a: round(float(a), 3)
-    json.dump({"_about": "BUILT by _source/hybrid-search/learn.py from training questions: not to be edited by hand. measured = right place first / among 3 / 5 / 10, of 100.",
+    old = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../api/_rag.json"), encoding="utf-8")).get("books")   # learned apart, by learn_books.mjs
+    json.dump({**({"books": old} if old else {}), "_about": "BUILT by _source/hybrid-search/learn.py from training questions: not to be edited by hand. measured = right place first / among 3 / 5 / 10, of 100.",
                "bm25": w_["bm"] if (w_ := tr["w"]) else None, "scale": SCALE, "weights": {"meaning": {n: r(a) for n, a in zip(ML, w)}, "words": {n: r(a) for n, a in zip(WL, w[len(ML):])}},
                "weightsWordsOnly": {"meaning": {}, "words": {n: r(a) for n, a in zip(WL, wo)}}, "passage": {"perSub": 12, "sub": r(g[0]), **{n: r(a) for (n, _), a in zip(te["H"], g[1:])}},
                "measured": measured, "questions": {"learned": int(L.sum()), "blind": int(B.sum()), "test": int(te["Y"].any(1).sum())}},

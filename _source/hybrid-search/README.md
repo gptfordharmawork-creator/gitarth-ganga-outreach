@@ -31,6 +31,16 @@ about a million vectors, or when texts must be edited live by several people.
 
 `questions.json`: twisted questions written by the AI assistant, not by the institute.
 
+## The institute's other books (v44.20), a separate source
+Which books, their names and their opening day: `sources.json` (kind `book`). Rebuild after a new pack:
+1. `python -I books.py <folder with the pack> <work>` -> `api/_books.json` (text, letter for letter) and texts / lex / questions in `<work>`
+2. `python vectors.py <work>/texts.json <work>/v.npy`, then `python pack.py <work>/texts.json <work>/v.npy check.npy _book-vectors`
+3. `node words.mjs <work>/lex.json _book-words`
+4. vectors of the questions as float32 files, then `node learn_books.mjs ...` -> `books` in `api/_rag.json`, with the measured results
+
+**Opening.** The server gives out a piece only from an open book: from its day in `opens` (Indian time), or when `BOOKS_OPEN` in Vercel names it (`M2,M5` or `all`).
+`BOOKS_CLOSED` closes a book again and is the stronger. A change of a Vercel setting needs a redeploy. Manthan 1 has no day: it opens only by `BOOKS_OPEN`.
+
 ## Aagam Kalanidhan (v44.17), a separate source
 
 After a change to `kalanidhan/data/`, or to its settings in `sources.json` (then step 1 alone is enough):

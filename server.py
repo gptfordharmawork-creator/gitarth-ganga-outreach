@@ -269,16 +269,16 @@ def _hash(t):
     for c in t: h = ((h ^ ord(c)) * 0x01000193) & 0xffffffff
     return h
 _WORDS = {}
-def _words_load():
-    if not _WORDS:
+def _words_load(name="_kosh-words"):
+    if name not in _WORDS:
         import array
-        meta = json.loads(_api("_kosh-words.json")); b = _api("_kosh-words.bin", "rb"); L = {}
+        meta = json.loads(_api(name + ".json")); b = _api(name + ".bin", "rb"); L = {}
         def arr(t, o, n):
             a = array.array(t); a.frombytes(b[o:o + n * a.itemsize]); return a
         for f, x in meta["lists"].items():
             L[f] = dict(keys=arr("I", x["k"], x["n"]), start=arr("I", x["s"], x["n"] + 1), sub=arr("H", x["sub"], x["p"]), cnt=arr("B", x["cnt"], x["p"]), len=x["len"], avg=sum(x["len"]) / len(x["len"]))
-        _WORDS.update(nos=meta["nos"], L=L)
-    return _WORDS
+        _WORDS[name] = dict(nos=meta["nos"], L=L)
+    return _WORDS[name]
 def _word_scores(text, x, n, bm):
     import math, bisect
     out = [0.0] * n
@@ -320,6 +320,50 @@ def _search(text, q=None):
     subs = [[nos[i], round(s, 3)] for i, s in sorted(enumerate(total), key=lambda x: -x[1])[:20]]
     return {"subs": subs, "hits": hits, "within": {no: within[no] for no, _ in subs if no in within}}
 
+# v44.20: the institute's other books, the same as searchBooks in api/_search.js (which explains it)
+_BOOKS = {}
+def open_books(books):
+    import datetime
+    names = lambda k: [x for x in re.split(r"[\s,]+", os.environ.get(k, "")) if x]
+    yes, no = names("BOOKS_OPEN"), names("BOOKS_CLOSED"); has = lambda L, i: "all" in L or i in L
+    today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+    return [i for i, b in books.items() if not has(no, i) and (has(yes, i) or (re.fullmatch(r"\d{4}-\d\d-\d\d", b["opens"]) and today >= b["opens"]))]
+def search_books(text, q):
+    from operator import mul
+    if not _BOOKS: _BOOKS.update(json.loads(_api("_books.json")))
+    B, P = _BOOKS["books"], _BOOKS["pieces"]; opened = open_books(B)
+    if not opened: return None
+    R = json.loads(_api("_rag.json")); w = R["books"]; n = len(P); ok = [p[0] in opened for p in P]; ids = [i for i in range(n) if ok[i]]; total = [0.0] * n; near = [-1.0] * n
+    W = _words_load("_book-words"); where = [int(k[2:]) for k in W["nos"]]
+    for f, g in w["words"].items():
+        if g:
+            at = [0.0] * n
+            for i, s in zip(where, _word_scores(text, W["L"][f], n, R["bm25"])): at[i] = s
+            m = max(at[i] for i in ids)
+            if m > 0:
+                for i in ids: total[i] += g * at[i] / m
+    ix = _vec_load("_book-vectors"); names = ix["meta"]["lists"]; L = [[-1.0] * n for _ in names]
+    for (_, i, l), row, ln in zip(ix["meta"]["rows"], ix["rows"], ix["len"]):
+        if ok[i]: L[l][i] = s = sum(map(mul, q, row)) / ln; near[i] = max(near[i], s)
+    for l, name in enumerate(names):
+        g = w["meaning"].get(name, 0)
+        if g:
+            m = max(L[l][i] for i in ids)
+            for i in ids: total[i] += g * (L[l][i] - m) * R["scale"]
+    order = sorted(ids, key=lambda i: (-total[i], i)); best = max(near[i] for i in order[:10])
+    if best < w["near"]: return None
+    out = []; size = [0]
+    def add(i):
+        if not 0 <= i < n or i in out or size[0] + len(P[i][3]) > w["letters"]: return
+        size[0] += len(P[i][3]); out.append(i)
+    for i in order[:6]: add(i)
+    for i in order[:3]:
+        for j in (i + 1, i - 1):
+            if 0 <= j < n and P[j][0] == P[i][0] and P[j][2].split(" · ")[0] == P[i][2].split(" · ")[0]: add(j)
+    for i in order[6:30]:
+        if len(out) < w["send"]: add(i)
+    return dict(near=round(best, 3), books={P[i][0]: B[P[i][0]] for i in out}, pieces=[P[i] for i in out])
+
 def hybrid_search(text, key):
     out = _meaning_search(text, key)
     if out["ok"]:
@@ -359,5 +403,10 @@ def _meaning_search(text, key):
         out["kal"] = [[i, s] for s, i in k[:40]]
     except Exception:
         pass   # no Kalanidhan index: its word search works alone
+    try:
+        b = search_books(text, q)
+        if b: out["books"] = b
+    except Exception as e:
+        print("books:", e)
     return out
 

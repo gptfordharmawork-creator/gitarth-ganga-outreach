@@ -10,7 +10,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof askAI !== 'function' || typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.19-2026-12-30', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.20-2026-12-30', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -102,11 +102,23 @@ async function answer(q, o){
   if (!DATA.settings.ask) return null;   /* switched off in sources.json */
   if (!hit.ids.length || !(hit.strong || hit.mean >= (o && o.status === 'answered' && o.fit === 'full' ? DATA.settings.meanFull : DATA.settings.meanElse))) return null;
   if (S.run) return null;   /* a new question has begun */
-  var d = DATA, units = hit.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', label:where(d, p), type:p[3], text:p[4], piece:p }; });
+  var d = DATA;
+  return checked(q, o, {
+    who:'Aagam Kalanidhan', cls:'', wait:'Looking in Aagam Kalanidhan…', mark:'draft, not proofread',
+    note:'From Aagam Kalanidhan, Volume 1: draft text, not proofread. Compare every quotation with the printed page before you use it.',
+    units:hit.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', label:where(d, p), type:p[3], text:p[4], piece:p }; }),
+    prompt:function(lang, why){ return prompt(d, hit.ids, lang, why); }, link:function(u){ return link(d, u); }
+  });
+}
+/* v44.20: one checked answer from a separate source, in its own box (also used by gg-books.js). C.units = the pieces sent; a point is shown only with a proof
+   found word for word in them. null = nothing to show. */
+async function checked(q, o, C){
+  if (S.run) return null;
+  var units = C.units;
   var virt = [{ no:'', dev:'', sc:units.map(function(u){ return { t:'', s:u.text }; }) }];
   var lang = (S.style && S.style.lang) || askLang(q) || 'English', level = W.ggLevel ? ggLevel() : 'min', run = groundStart(), g = null, why = '';
   var keep = { analogy:S.analogy, multi:S.multi, article:S.article, briefCtx:S.briefCtx };
-  run.wait = push('ai', ''); chat.pop(); var wb = run.wait.querySelector('.m-body'); wb.classList.add('m-wait'); wb.textContent = T('Looking in Aagam Kalanidhan…');
+  run.wait = push('ai', ''); chat.pop(); var wb = run.wait.querySelector('.m-body'); wb.classList.add('m-wait'); wb.textContent = T(C.wait);
   S.briefCtx = null;   /* Stop here must not record the question, which already has its answer, as stopped */
   try {
     var headers = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
@@ -114,28 +126,28 @@ async function answer(q, o){
     else { headers['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
     for (var k = 0; k < 2 && !g && !run.stopped; k++){
       try {
-        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:prompt(d, hit.ids, lang, why) }, { role:'user', content:q }], 3000, GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
+        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why) }, { role:'user', content:q }], 3000, GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
         if (run.stopped) break;
         var obj = parseGround(r.text); if (!obj){ why = 'it was not complete JSON'; continue; }
         if (obj.fit === 'none' || obj.covered === false) break;
         S.analogy = false; S.multi = null; S.article = null;
         var c; try { c = groundCheck(obj, units, virt, null); } finally { S.analogy = keep.analogy; S.multi = keep.multi; S.article = keep.article; }
-        console.info('[Kosh] Aagam Kalanidhan: ' + c.points.length + ' of ' + obj.points.length + ' points have a proof found in its text' + (c.dropped.length ? ' | ' + c.dropped.join(' | ') : ''));
+        console.info('[Kosh] ' + C.who + ': ' + c.points.length + ' of ' + obj.points.length + ' points have a proof found in its text' + (c.dropped.length ? ' | ' + c.dropped.join(' | ') : ''));
         if (c.points.length) g = c; else why = 'no proof was found in the pieces';
       } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)) break; }
     }
   } finally { run.done(); S.briefCtx = keep.briefCtx; }
   if (!g || run.stopped) return null;
-  if (o && o.status !== 'answered') quotaUse();   /* the question got its answer here */
-  return show(d, units, g);
+  if (o && o.status !== 'answered' && !o.counted){ o.counted = true; quotaUse(); }   /* the question got its answer here: counted once, also when two sources answer */
+  return show(C, units, g);
 }
 function link(d, u){
   var p = u.piece, a = el('a', '', 'Aagam Kalanidhan · ' + where(d, p)); a.href = PAGE + '#kal-' + p[0] + '-' + encodeURIComponent(p[1]); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('data-no-i18n', ''); return a;
 }
-function show(d, units, g){
-  var box = push('ai', ''); chat.pop(); box.classList.add('m-kal');
-  box.querySelector('.m-who').textContent = 'Aagam Kalanidhan';
-  var b = box.querySelector('.m-body'), n = el('p', 'm-kal-note', T('From Aagam Kalanidhan, Volume 1: draft text, not proofread. Compare every quotation with the printed page before you use it.')); n.setAttribute('data-i18n-own', '');
+function show(C, units, g){
+  var box = push('ai', ''); chat.pop(); box.classList.add('m-kal'); if (C.cls) box.classList.add(C.cls);
+  box.querySelector('.m-who').textContent = T(C.who);
+  var b = box.querySelector('.m-body'), n = el('p', 'm-kal-note', T(C.note)); n.setAttribute('data-i18n-own', '');
   b.appendChild(n);
   function para(t, cls){ String(t || '').split(/\n\s*\n/).forEach(function(x){ if (x.trim()) b.appendChild(el('p', 'm-para' + (cls ? ' ' + cls : ''), x.trim())); }); }
   para(g.direct, 'm-direct');
@@ -143,8 +155,8 @@ function show(d, units, g){
     para(p.text);
     p.proofs.forEach(function(x){
       var h = HN(x.quote), u = units.filter(function(v){ return v.label === x.label && HN(v.text).indexOf(h) > -1; })[0] || units.filter(function(v){ return HN(v.text).indexOf(h) > -1; })[0]; if (!u) return;
-      var bq = el('blockquote', 'dev m-kal-q', '“' + x.quote + '”'), c = el('cite'); c.appendChild(link(d, u));
-      c.appendChild(D.createTextNode(' · ' + T('draft, not proofread') + (u.type === 'table' ? ' · ' + T('table row, written out by the page') : ''))); bq.appendChild(c); b.appendChild(bq);
+      var bq = el('blockquote', 'dev m-kal-q', '“' + x.quote + '”'), c = el('cite'); c.appendChild(C.link(u));
+      c.appendChild(D.createTextNode((u.mark || C.mark ? ' · ' + T(u.mark || C.mark) : '') + (u.type === 'table' ? ' · ' + T('table row, written out by the page') : ''))); bq.appendChild(c); b.appendChild(bq);
     });
   });
   if (g.differs) b.appendChild(el('p', 'm-para', T('Where the texts differ:') + ' ' + g.differs));
@@ -162,5 +174,5 @@ askAI = W.askAI = async function(){
   if (!busy && q && last && last.q === q && /^(answered|no answer)$/.test(last.status) && last.how !== 'quoted' && !S.run) await answer(q, last);
   return r;
 };
-W.ggKal = { find:find, load:load, answer:answer };
+W.ggKal = { find:find, load:load, answer:answer, checked:checked };
 })();

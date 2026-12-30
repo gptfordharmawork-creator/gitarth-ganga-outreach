@@ -229,7 +229,7 @@ need their contents, it does not: the code reads them at runtime via
 - `api/_words.js` reads Gujarati, Devanagari and English letters alike; `server.py` holds the same rule. Change both, then rebuild `api/_kosh-words.*`.
 - The study cards and everyday questions behind the index were written by AI for the exhibition team. They only FIND a place: their text is never shown, never quoted,
   never sent to the AI and never committed (only numbers are in `api/`). `groundCheck`, `verifyQuotes` and `ggExactQuotes` are unchanged.
-- HELD, not in the site or the repository: Manthan 1 to 5, the 13 Kosh introduction, the 17 charts, Dharmatirth 1 and 4 (23,144 lines). The team's pack says: private until
+- (Changed the same day, see v44.20.) HELD, not in the site or the repository: Manthan 1 to 5, the 13 Kosh introduction, the 17 charts, Dharmatirth 1 and 4 (23,144 lines). The team's pack says: private until
   13 January 2027, and Manthan 1 shown to nobody before Maharaj Saheb's word. Opening one needs that date AND a named yes in `approvedBy`.
 - The team's rule is also that Aagam Kalanidhan is not used for AI answers until checked. `"ask": false` in its settings (then `kal.py`) switches that box off.
 - No vector database, on purpose: see `_source/hybrid-search/README.md`.
@@ -239,6 +239,15 @@ need their contents, it does not: the code reads them at runtime via
   is hurt or is in danger. Then the page shows helplines (112, 14416, 181, 1098) and no passage. Do not remove it, load anything after it that wraps `askAI`, or send its result anywhere.
 - It is the exhibition team's check (gg.py, rule 6). `care/gate.json` is BUILT by `_source/hybrid-search/care.py`; never edit it, never loosen a number to let a harmless question through.
 - A held question is not kept, counted or sent. "sounds" offers "This is a question about the texts"; "stop" does not. It is a net, not a safety check.
+
+## v44.20 (30 Dec 2026): the institute's other books on the Ask page
+- Owner's word of 30 Dec 2026: "All books are available for u ... you have to embed it and work on it properly". This replaces "HELD, not in the repository" of v44.18.
+  Manthan 1 to 5, the 13 Kosh introduction, the charts, Dharmatirth 1 and 4: 23,144 lines, `api/_books.json` (BUILT by `_source/hybrid-search/books.py`, letter for letter).
+- The pack itself says private until 13 January 2027, and Manthan 1 not before Maharaj Saheb's word. The owner's word did not name either, so the SERVER keeps
+  each book closed until its day in `sources.json` (`opens`), and Manthan 1 until the owner sets `BOOKS_OPEN`. Do not open a book in any other way.
+- `api/_books.json` must never be served as a file or moved out of `api/`: pages get only the few pieces near a question. `gg-books.js` shows them in their own box, through `groundCheck`,
+  never among the Kosh's references, cards or conversation. A remedy, mantra or omen is reported as what an old text records, never as advice; another religion without contempt.
+- Lines with a phone number, web or email address are left out by the build.
 
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.

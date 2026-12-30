@@ -7,6 +7,13 @@
       "includeFiles": "api/_*.{json,bin}"
     }
   },
+  "redirects": [
+    {
+      "source": "/api/_:file(.*)",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/(\\.env.*|\\.claude/.*|_source/.*|openrouter\\.key|limits\\.config|levels\\.config|server\\.py|CLAUDE\\.md|CHANGELOG-.*|README-.*|SETUP-.*)",
