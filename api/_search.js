@@ -1,6 +1,6 @@
 /* v44.16 hybrid search: the MEANING leg. Used only by api/chat.js (kind: "search"); a file whose name begins with _ is not a route.
    The question is turned into a vector by EMBED_MODEL (one tiny OpenRouter call) and compared here with the vectors of the
-   Kosh, made once by _source/build-vectors (api/_kosh-vectors.json + .bin; numbers only, no text). It finds WHERE to look:
+   Kosh, made once by _source/hybrid-search (api/_kosh-vectors.json + .bin; numbers only, no text). It finds WHERE to look:
    it returns sub-subject numbers and passage places, never any text, so it cannot add a word to an answer. The passages
    themselves are always read from the Kosh data by the page, and every proof is still checked there word for word.
    If the file is missing, or the engine's vectors do not match the stored ones (the check sentence below), ok:false is
@@ -15,17 +15,18 @@ export const MAX_QUERY = 1200;
 const CHECK_MIN = 0.97;
 const DIR = dirname(fileURLToPath(import.meta.url));
 
-let IDX = null;
-export function loadIndex(dir = DIR) {
-  if (IDX) return IDX;
-  const meta = JSON.parse(readFileSync(join(dir, "_kosh-vectors.json"), "utf8"));
-  const buf = readFileSync(join(dir, "_kosh-vectors.bin"));
+let IDX = {};
+/* name: "_kosh-vectors" or, since v44.17, "_kal-vectors" (the pieces of Aagam Kalanidhan, a separate source that is never mixed with the Kosh) */
+export function loadIndex(name = "_kosh-vectors", dir = DIR) {
+  if (IDX[name]) return IDX[name];
+  const meta = JSON.parse(readFileSync(join(dir, name + ".json"), "utf8"));
+  const buf = readFileSync(join(dir, name + ".bin"));
   const vec = new Int8Array(buf.buffer, buf.byteOffset, buf.length);
   if (meta.model !== EMBED_MODEL || vec.length !== meta.rows.length * meta.dim) throw new Error("vector file does not match");
   /* the length of every stored vector, so that the comparison is a true cosine */
   const len = new Float32Array(meta.rows.length);
   for (let r = 0; r < len.length; r++) { let s = 0; for (let d = 0, o = r * meta.dim; d < meta.dim; d++) s += vec[o + d] * vec[o + d]; len[r] = Math.sqrt(s) || 1; }
-  return (IDX = { meta, vec, len });
+  return (IDX[name] = { meta, vec, len });
 }
 function unit(a, dim) {
   const v = Float32Array.from(a.slice(0, dim)); let s = 0;
@@ -58,5 +59,7 @@ export async function meaningSearch(text, key, fetcher = fetch) {
   const c = unit(d[0].embedding, ix.meta.dim), w = unit(ix.meta.check.vec, ix.meta.dim);
   let same = 0; for (let i = 0; i < c.length; i++) same += c[i] * w[i];
   if (same < CHECK_MIN) return { ok: false, why: "engine-differs" };
-  return { ok: true, ...nearest(unit(d[1].embedding, ix.meta.dim), ix) };
+  const q = unit(d[1].embedding, ix.meta.dim), out = { ok: true, ...nearest(q, ix) };
+  try { out.kal = nearest(q, loadIndex("_kal-vectors"), 0, 40).hits.map(([k, s]) => [+k.split("#")[1], s]); } catch (e) { /* no Kalanidhan index: its word search works alone */ }
+  return out;
 }

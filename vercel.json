@@ -4,7 +4,7 @@
   "trailingSlash": false,
   "functions": {
     "api/chat.js": {
-      "includeFiles": "api/_kosh-vectors.*"
+      "includeFiles": "api/_*-vectors.*"
     }
   },
   "rewrites": [

@@ -12,5 +12,15 @@ It can never put wrong words on the page (the text always comes from the Kosh da
 The first build (30 Dec 2026): the texts of the sub-subjects with the full model, the passages with an 8-bit copy of the same model
 (cosine 0.98 with the full one).
 
+## Aagam Kalanidhan (v44.17), a separate source
+
+After a change to `kalanidhan/data/`:
+
+1. `python kal.py kal.json` (writes `kalanidhan/kal-pieces.json` too)
+2. `python vectors.py kal.json kal.npy <model folder>`
+3. `python pack.py kal.json kal.npy check.npy _kal-vectors`
+
+Do all three: the vectors name a piece by its place in `kal-pieces.json`.
+
 `questions.json`: twisted questions in English, Hindi and Gujarati with the sub-subjects that should answer them. They were written by the AI
 assistant, not by the institute: a scholar should correct and extend them.

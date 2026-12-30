@@ -22,6 +22,11 @@
 var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
+  /* v44.17 (30 Dec 2026): Aagam Kalanidhan on the Ask page. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.17', kind:'new', date:'2026-12-30', title:"v44.17 — Aagam Kalanidhan on the Ask page (draft text)",
+    text:"When a question is answered in Aagam Kalanidhan, Volume 1, Ask now shows that answer in a separate box under the Kosh's own, with links to the pages. The book's text here is a draft and is not proofread, so compare every quotation with the printed page.",
+    title_hi:"v44.17 — पूछने के पृष्ठ पर आगम कलानिधान (प्रारूप पाठ)", text_hi:"जब किसी प्रश्न का उत्तर आगम कलानिधान, भाग 1 में मिलता है, तो वह उत्तर कोश के उत्तर के नीचे एक अलग खाने में, पृष्ठों के लिंक के साथ दिखता है। पुस्तक का यह पाठ प्रारूप है और प्रूफ़ नहीं जाँचा गया है, इसलिए हर उद्धरण को छपे पृष्ठ से मिलाएँ।",
+    title_gu:"v44.17 — પૂછવાના પેજ પર આગમ કલાનિધાન (મુસદ્દો લખાણ)", text_gu:"જ્યારે કોઈ પ્રશ્નનો જવાબ આગમ કલાનિધાન, ભાગ 1માં મળે છે, ત્યારે તે જવાબ કોશના જવાબની નીચે અલગ ખાનામાં, પાનાંની લિંક સાથે દેખાય છે. પુસ્તકનું આ લખાણ મુસદ્દો છે અને પ્રૂફ તપાસ્યું નથી, તેથી દરેક અવતરણ છાપેલા પાના સાથે મેળવો." },
   /* v44.16 (30 Dec 2026): hybrid search. Hindi and Gujarati are DRAFTS pending the institute's review */
   { id:'new-v44.16', kind:'new', date:'2026-12-30', title:"v44.16 — the Kosh understands questions in more wordings",
     text:"Ask now also searches by meaning, so a question in everyday words, in English, Hindi or Gujarati, finds its sub-subject more often. Paste a verse or a line from the Kosh into your question and its passage is shown exactly as the Kosh has it. A quotation inside an answer is shown only when it matches the Kosh text exactly.",

@@ -107,7 +107,7 @@ def access_codes():
     return [c.strip() for c in os.environ.get("ACCESS_CODES", "").split(",") if c.strip()]
 
 LIMIT_DEFAULTS = {"RATE_LIMIT_PER_HOUR": 30, "RATE_LIMIT_MIN": 30, "RATE_LIMIT_MODERATE": 15, "RATE_LIMIT_MAX": 5, "MAX_TOKENS": 9000, "ALLOW_MODEL_PICK": 0,
-                  "WIDER_KNOWLEDGE": 0, "WEB_SEARCH": 0, "WHY_LINE": 0, "SOURCES_FILE_ONLY": 0, "RATE_LIMIT_ARTICLE": 24}   # v43 round 9: Beyond-the-Kosh section and web search exist only where set to 1; round 11: the why line, approved sites only
+                  "WIDER_KNOWLEDGE": 0, "WEB_SEARCH": 0, "WHY_LINE": 0, "SOURCES_FILE_ONLY": 0, "RATE_LIMIT_ARTICLE": 24, "RATE_LIMIT_KAL": 40}   # v43 round 9: Beyond-the-Kosh section and web search exist only where set to 1; round 11: the why line, approved sites only
 def setting(name):
     """v43 Batch 1A: environment variable first, then limits.config beside this file, then the default (same as api/_util.js)."""
     v = os.environ.get(name, "").strip()
@@ -173,7 +173,7 @@ def level_models(level):
     lst = [m for m in lst if m in ALLOWED and not m.endswith(":free")]
     return lst or list(LEVEL_DEFAULTS[level])
 
-def rate_limited(handler, level=None, attempt=0, search=False, section=False):
+def rate_limited(handler, level=None, attempt=0, search=False, section=False, kal=False):
     """v43: the same soft limits as api/_util.js - overall per hour, per answer level, and a retry bucket.
     Counts live in this process; a restart resets them. Returns (refused, remaining, scope)."""
     import time as _t
@@ -183,6 +183,8 @@ def rate_limited(handler, level=None, attempt=0, search=False, section=False):
     for w in ["ip:" + ip] + (["v:" + vid] if vid else []):
         if search:
             checks.append((w + "|search", overall * 3, "hour")); continue   # v44.16: the meaning search has its own bucket (as api/_util.js)
+        if kal:
+            checks.append((w + "|kal", setting("RATE_LIMIT_KAL"), "kal")); continue   # v44.17: the Aagam Kalanidhan part of an answer
         if section:
             checks.append((w + "|article", setting("RATE_LIMIT_ARTICLE"), "article")); continue   # v44.16: the sections of an article (as api/_util.js)
         checks.append((w + ("|retry" if attempt else ""), overall, "hour"))
@@ -217,18 +219,18 @@ def read_key():
 EMBED_MODEL = "baai/bge-m3"
 OR_EMBED = "https://openrouter.ai/api/v1/embeddings"
 _VEC = {}
-def _vec_load():
-    if not _VEC:
+def _vec_load(name="_kosh-vectors"):   # or "_kal-vectors": Aagam Kalanidhan, a separate source (v44.17)
+    if name not in _VEC:
         import array, math
         from operator import mul
-        meta = json.load(open(os.path.join(FOLDER, "api", "_kosh-vectors.json"), encoding="utf-8"))
-        raw = array.array("b", open(os.path.join(FOLDER, "api", "_kosh-vectors.bin"), "rb").read())
+        meta = json.load(open(os.path.join(FOLDER, "api", name + ".json"), encoding="utf-8"))
+        raw = array.array("b", open(os.path.join(FOLDER, "api", name + ".bin"), "rb").read())
         dim = meta["dim"]
         if meta["model"] != EMBED_MODEL or len(raw) != dim * len(meta["rows"]):
             raise ValueError("vector file does not match")
         rows = [raw[o:o + dim] for o in range(0, len(raw), dim)]
-        _VEC.update(meta=meta, rows=rows, len=[math.sqrt(sum(map(mul, r, r))) or 1 for r in rows])
-    return _VEC
+        _VEC[name] = dict(meta=meta, rows=rows, len=[math.sqrt(sum(map(mul, r, r))) or 1 for r in rows])
+    return _VEC[name]
 
 def meaning_search(text, key):
     import math
@@ -260,7 +262,14 @@ def meaning_search(text, key):
         m, k = (subs, no) if i < 0 else (hits, "%s#%d" % (no, i))
         if s > m.get(k, -2): m[k] = s
     top = lambda m, n: [[k, round(s, 3)] for k, s in sorted(m.items(), key=lambda x: -x[1])[:n]]
-    return {"ok": True, "subs": top(subs, 20), "hits": top(hits, 30)}
+    out = {"ok": True, "subs": top(subs, 20), "hits": top(hits, 30)}
+    try:
+        kx = _vec_load("_kal-vectors")
+        k = sorted(((round(sum(map(mul, q, row)) / ln, 3), i) for (n, i), row, ln in zip(kx["meta"]["rows"], kx["rows"], kx["len"])), key=lambda x: (-x[0], x[1]))
+        out["kal"] = [[i, s] for s, i in k[:40]]
+    except Exception:
+        pass   # no Kalanidhan index: its word search works alone
+    return out
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
@@ -342,7 +351,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         web = beyond and _p.get("web") is True
         if web and setting("WEB_SEARCH") != 1:
             return self._json(403, {"error": {"code": "web-off", "message": "Web search is switched off on this server."}})
-        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") == "search", section=_p.get("kind") == "article" and bool(_p.get("section")))
+        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") == "search", section=_p.get("kind") == "article" and bool(_p.get("section")), kal=_p.get("kind") == "kal")
         self._gg_left = remaining
         if refused:
             if scope == "level":

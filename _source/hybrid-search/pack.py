@@ -1,5 +1,5 @@
 """Step 3 of the meaning index: vectors -> api/_kosh-vectors.json + .bin (numbers only, no Kosh text).
-python pack.py <texts.json> <vectors.npy> <check.npy>     check.npy = the vector of CHECK, made with vectors.py from [{"s": CHECK}]"""
+python pack.py <texts.json> <vectors.npy> <check.npy> [_kal-vectors]     check.npy = the vector of CHECK, made with vectors.py from [{"s": CHECK}]"""
 import sys, json, os, numpy as np
 CHECK = "Taking what is not given is theft. अदत्तादान"
 if __name__ == "__main__":
@@ -7,7 +7,8 @@ if __name__ == "__main__":
     assert len(X) == len(V)
     nos = list(dict.fromkeys(x["no"] for x in X)); at = {n: i for i, n in enumerate(nos)}
     B = np.round(V * (127 / np.abs(V).max(axis=1, keepdims=True))).astype(np.int8)
+    N = sys.argv[4] if len(sys.argv) > 4 else "_kosh-vectors"
     A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "api")
     json.dump({"model": "baai/bge-m3", "dim": V.shape[1], "check": {"text": CHECK, "vec": [round(float(x), 5) for x in C]}, "nos": nos, "rows": [[at[x["no"]], x["i"]] for x in X]},
-              open(os.path.join(A, "_kosh-vectors.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    B.tofile(os.path.join(A, "_kosh-vectors.bin")); print(len(X), "vectors,", B.nbytes // 1024, "KB")
+              open(os.path.join(A, N + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    B.tofile(os.path.join(A, N + ".bin")); print(len(X), "vectors,", B.nbytes // 1024, "KB")

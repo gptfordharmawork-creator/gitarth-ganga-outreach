@@ -122,8 +122,8 @@ need their contents, it does not: the code reads them at runtime via
 - `kalanidhan/data/*.json` is BUILT data (by `Aagam Kalanidhan\_inventory\build_kal_data.py`), never typed by hand. Pages on
   the owner's do-not-publish list (colophon, price, contacts, sponsors, letters, portraits, acknowledgements) are stubs with
   no text; keep it that way.
-- The Kalanidhan text is NOT for the AI: not read by kosh.js, not in the quotable list, not checked by verifyQuotes. Do not
-  connect it to the Ask page until the institute has proofread it and the owner says so. No search box on that page.
+- (Changed on 30 Dec 2026, see v44.17: the Ask page now has a SEPARATE Kalanidhan answer.) The Kalanidhan text is still never put among the Kosh's
+  references, cards or quotable list. No search box on that page.
 - Book text sits in `[data-no-i18n]`; only the labels around it are translated (DRAFTS, like all Hindi/Gujarati).
 
 ## Search index (v44.9, task A6, 21 Nov 2026)
@@ -209,6 +209,17 @@ need their contents, it does not: the code reads them at runtime via
   3. A question in English or Hinglish (Latin letters) is answered in PURE ENGLISH, never in Hinglish.
 - `ggExactQuotes` (kosh.js): a quotation inside a sentence is exact, or the Kosh's own spelling replaces it, or it is not shown as a quotation.
   It runs before `verifyQuotes`, which is unchanged. Do not loosen it.
+
+## v44.17 (30 Dec 2026): Aagam Kalanidhan on the Ask page, as a separate draft source
+- Asked for in the session of 30 Dec 2026 ("can you add this in rag? the book and all the listed artifacts"): all 12 books and the Flow Chart of Volume 1.
+  THE SITE OWNER'S OWN OK TO GO LIVE IS TO BE CONFIRMED: it changes the rule of 23 Nov 2026.
+- `gg-kal.js`: after the Kosh's answer (or when it has none) it searches `kalanidhan/kal-pieces.json`, makes ONE more call (`kind: "kal"`, own hourly limit
+  `RATE_LIMIT_KAL`) and shows its own box, only when a point passes `groundCheck` against the pieces sent. The box and every quotation say "draft, not proofread".
+- Keep the two apart: Kalanidhan text never goes into the Kosh's prompt, cards, proofs, articles, or the conversation that is sent back.
+- `kalanidhan/kal-pieces.json` and `api/_kal-vectors.*` are BUILT (`_source/hybrid-search/README.md`). Rebuild both after any change to `kalanidhan/data/`.
+  The do-not-publish pages hold no text there, so they are not in it. A table row is written out as "row — column: value"; an arrow is resolved to the cell
+  on its left and a ditto mark to the cell above, by the book's own key.
+- When the institute has proofread a book, correct `kalanidhan/data/`, rebuild, and only then ask the owner whether the draft wording may go.
 
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
