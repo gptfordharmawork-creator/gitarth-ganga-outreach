@@ -96,7 +96,7 @@ async function write(q){
       var x = plan.sections[i], ts = x.subs.map(function(no){ return entryRec(KN_BY[no]); });
       waiting(run, (i + 1) + ' / ' + plan.sections.length + ' · ' + x.heading);
       try { if (W.ggEnsurePassages) await ggEnsurePassages(ts); } catch (e1){}
-      S.askQ = x.question; S.analogy = false; S.verseInsist = false; S.multi = [ts[0]]; S.article = { title:plan.title, heading:x.heading, n:i + 1 };
+      S.askQ = x.question; S.analogy = false; S.multi = [ts[0]]; S.article = { title:plan.title, heading:x.heading, n:i + 1 };
       S.route = { r13:true, how:'router', restated:x.question, concepts:x.concepts, forms:x.forms, subs:x.subs, refs:ts, terms:[], jain:true }; S.how = 'router';
       S.briefCtx = { q:q, t:ts[0], level:level };
       S.mean = W.ggMeaning ? await ggMeaning(x.question) : null;   /* v44.18: the passages nearest to this section's question go first */

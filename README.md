@@ -3,7 +3,7 @@
 Research website of Gitarth Ganga, Ahmedabad: the Arya Yug Vishay Kosh (ask or browse 7 Vishays, 507 sub-subjects, 11,042 scriptural
 references), three directories (Aagam Suchi, Kruti Suchi, Jain Kruti Parivarik Kosh) and the Aagam Kalanidhan reader (draft text).
 
-**Status:** v44.21. `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
+**Status:** v44.22. `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
 
 > **Read [CLAUDE.md](CLAUDE.md) before changing anything.** It holds the owner's standing decisions, for people as much as for AI tools.
 

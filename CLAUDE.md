@@ -255,6 +255,10 @@ need their contents, it does not: the code reads them at runtime via
 - `contextBlock`: the verses take at most half of the room, and the passages shown above the answer are always among those sent.
 - A follow-up keeps the verses of the answer it follows (`S.lastVerseHits`).
 
+## v44.22 (30 Dec 2026): the AI may say "none" the second time
+- OWNER'S DECISION, 30 Dec 2026: when the first reply says that the Kosh does not answer, the second reading (`S.mayNone`) may say so too. It replaces the insisting of step 4b 5
+  (`S.verseInsist`, removed). The first reading still looks for the nearest principle. Do not bring back an instruction that forbids "none" on the second reading.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
