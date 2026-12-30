@@ -206,7 +206,7 @@ W.ggRefuse = function(q, kind){
    ===================================================================== */
 var AUD_RE = /(?:^|\b)(?:like|for|to|as if (?:i am|i'm|i were)|as if to|as you would to)\s+(?:a |an |the |me, a |me, an )?((?:\d{1,2}[- ]?year[- ]?old\s+)?(?:[a-z][a-z\-]*\s+){0,4}?(?:student|lawyer|child|toddler|kid|beginner|teacher|doctor|engineer|researcher|monk|nun|layman|layperson|reader|professional|scholar|farmer|journalist|accountant|businessman|businesswoman|teenager|grandmother|grandfather|judge|advocate|professor|economist|psychologist|sociologist|historian|philosopher|scientist|nurse|manager|entrepreneur|pupil|schoolchild|five[- ]year[- ]old|ten[- ]year[- ]old))\b/i;
 var SIMPLER_RE = /simpl|easier|easy|plain(?:er| words| english| language)|layman|toddler|child|kid|beginner|basic|dumb it down|in short|सरल|आसान|बच्चे|सहज|સરળ|સહેલ|બાળક/i;
-var EXAMPLE_RE = /\bexample|analogy|illustrat|for instance|उदाहरण|दृष्टांत|मिसाल|ઉદાહરણ|દાખલ/i;
+var EXAMPLE_RE = /\bexample|\budaa?ha?ra?n|\bdri?shtaa?nt|analogy|illustrat|for instance|उदाहरण|दृष्टांत|मिसाल|ઉદાહરણ|દાખલ/i;
 var SHORTER_RE = /\bshort(?:er|ly)?\b|brief(?:ly|er)?|in a few words|one line|summar|संक्षेप|छोटा|थोड़े में|ટૂંક|સંક્ષેપ/i;
 var LANG_RE = /\b(?:in|into|to)\s+(hindi|gujarati|english)\b|(हिंदी|हिन्दी) में|गुजराती में|अंग्रेज़ी में|अंग्रेजी में|ગુજરાતીમાં|હિન્દીમાં|અંગ્રેજીમાં/i;
 W.ggStyle = function(q){

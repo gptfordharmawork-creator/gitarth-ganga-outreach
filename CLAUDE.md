@@ -200,7 +200,13 @@ need their contents, it does not: the code reads them at runtime via
   (that list is for answers). If it fails, the page goes on with the word search.
 - `api/_kosh-vectors.*` is BUILT data: rebuild it after a change to kosh-data.js, books/, english.js or everyday.js (`_source/hybrid-search/README.md`).
 - The परिचय is used to FIND a sub-subject; it is not a passage of the index, not a card and not quotable (rule of 16 Oct 2026 unchanged).
-- The answer still gets ONE sub-subject plus the verses found across the Kosh, as before.
+- OWNER'S DECISIONS, 30 Dec 2026 (they change the 16 Oct rule "the AI gets ONE sub-subject"):
+  1. A question that NAMES or COMPARES several sub-subjects is answered from all of them, up to 4 (`S.multi`; the router's `compare`). Every point
+     carries its sub-subject; one with no checked passage is named as missing. Every other question still gets one, plus the verses found across the Kosh.
+  2. ARTICLE MODE (`gg-article.js`): offered when the question asks for an article or a thesis. Section by section, each through `groundCheck`. The AI's own
+     reasoning stands only in the block "AI reasoning, not from the Kosh" (`ggAnalysis`), never among the points. The outline counts as one question;
+     sections have their own limit (`RATE_LIMIT_ARTICLE`, 24 calls an hour).
+  3. A question in English or Hinglish (Latin letters) is answered in PURE ENGLISH, never in Hinglish.
 - `ggExactQuotes` (kosh.js): a quotation inside a sentence is exact, or the Kosh's own spelling replaces it, or it is not shown as a quotation.
   It runs before `verifyQuotes`, which is unchanged. Do not loosen it.
 

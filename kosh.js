@@ -986,7 +986,7 @@ function overviewScope(q, refs){
   var vx = v ? KN.vishay.filter(function(x){ return x.v === v; })[0] : null;
   named = named.filter(function(e){ return !vx || vx.names.indexOf(e.d) < 0; });   /* "अपरिग्रह के सभी उप-विषय": the Vishay, not 6.3 */
   var fam = named.filter(function(e){ return !named.some(function(o){ return o !== e && o.d.length < e.d.length && e.d.indexOf(o.d) > -1; }); });   /* round 10: one name per family */
-  if (fam.length >= 2 && /\bcompar|तुलना|સરખામણી/i.test(q)) return { v:null, nos:named.slice(0, 6).map(function(e){ return e.no; }) };
+  if (fam.length > 4 && /\bcompar|तुलना|સરખામણી/i.test(q)) return { v:null, nos:named.slice(0, 6).map(function(e){ return e.no; }) };
   if (named.length >= 2 && /\bcompar|तुलना|સરખામણી/i.test(q)) return null;
   if (named.length && !v) return null;
   if (!v && !/kosh|कोश|કોશ|vishay|विषय|વિષય|\b(?:all|every|each)\b|सभी|सारे|प्रत्येक|બધા|બધાં|દરેક|sub-?subjects?|उप-?विषय|પેટા|overview|\blist\b|सूची|यादी|યાદી|how many/i.test(q)) return null;   /* round 10: "how many kinds of theft" is a question, not an overview of the whole Kosh */
@@ -1117,7 +1117,7 @@ async function ggVerseHits(rt){
   return out;
 }
 /* the block for the answer instructions: each verse cut to the piece that names a concept; every piece a unit for the proof check */
-function ggVerseBlock(units, CSK){
+function ggVerseBlock(units, CSK, cap){   /* v44.16: cap = the most letters it may take (0 = no cap) */
   var V = S.verseHits || []; if (!V.length) return '';
   var p = '\n=== VERSES FOUND ACROSS THE KOSH (a search over all ' + ((window.KOSH_VERSE_INDEX && KOSH_VERSE_INDEX.n) || 11042) + ' references for the concepts behind the question; grouped by sub-subject) ===\n' +
           'Some of these may be FALSE HITS - the same letters in another sense (आउ = life-span in आउक्खय, not water; जल named as a danger beside tigers and fire, not water-bodied beings). Use only the verses that really speak of the concept asked about and leave the others unused. If only one verse fits, say so plainly in one sentence in "direct" and give only that point. Never add a claim, exception or condition the quoted text does not state.\n';
@@ -1126,15 +1126,21 @@ function ggVerseBlock(units, CSK){
   V.forEach(function(v){
     var txt = v.text;
     if (txt.length > VERSE_PIECE && !v.quoted){ var ps = passageParts(txt, VERSE_PIECE), best = ps[0], bh = -1; ps.forEach(function(pc){ var h = ggConceptHits(pc, CSK); if (h > bh){ bh = h; best = pc; } }); txt = best; }
+    if (cap && p.length + txt.length > cap) return;
     if (v.no !== last){ p += '\nSUB-SUBJECT ' + v.no + ' ' + v.dev + '\n'; last = v.no; }
     p += '  [' + v.no + ' ' + (v.g || v.type) + '] ' + txt + '\n';
-    units.push({ kind:'verse', label:v.no + ' ' + (v.g || v.type), type:v.type, text:txt });
+    units.push({ kind:'verse', no:v.no, label:v.no + ' ' + (v.g || v.type), type:v.type, text:txt });
   });
   return p;
 }
+/* v44.16 (owner's decision, 30 Dec 2026): a question that names or compares SEVERAL sub-subjects (2 to 4) is answered from all of them;
+   every other question still gets one. The room is shared out; each piece of text keeps the number of its sub-subject. */
 function contextBlock(list){
-  return list.map(function(t){
-    var budget = window.GG_CTX_NOW || CTX_BUDGET, q = S.askQ || '';
+  var units = window.GG_SENT_UNITS = [];   /* exactly the Kosh text sent: the proofs of an answer must be found in it */
+  /* the verses found across the Kosh come off the top (at most a quarter with several sub-subjects), so that they never crowd out the sub-subjects themselves */
+  var vUnits = [], vBlock = ggVerseBlock(vUnits, ggConceptSkels(), list.length > 1 ? Math.floor((window.GG_CTX_NOW || CTX_BUDGET) / 4) : 0);
+  return list.map(function(t, tn){
+    var budget = Math.floor(((window.GG_CTX_NOW || CTX_BUDGET) - vBlock.length) / list.length), q = S.askQ || '', u0 = units.length;
     var p = 'REFERENCE ' + t.no + ' — ' + t.dev + ' (Vishay ' + t.v + ': ' + vishayName(t.vishay) + ')\n';
     if (t.contents_label) p += 'Label in the contents: ' + t.contents_label + '\n';
     if ((t.alt_names || []).length) p += 'Also called: ' + t.alt_names.map(function(a){ return a.name + (a.label ? ' ' + a.label : ''); }).join(', ') + '\n';
@@ -1143,8 +1149,6 @@ function contextBlock(list){
     if (t.sub && t.sub.length) p += 'Sub-fields: ' + t.sub.join(', ') + '\n';
     if (t.app)    p += 'Application note: ' + t.app + '\n';
     var pt = parichayText(t);
-    var units = window.GG_SENT_UNITS = [];   /* exactly the Kosh text sent: the proofs of an answer must be found in it */
-    var vUnits = [], vBlock = ggVerseBlock(vUnits, ggConceptSkels()); budget -= vBlock.length;   /* verse search step 2 */
     if (pt){ p += '\nPARICHAY (the institute\'s own description of this sub-subject: the main source):\n' + pt.hi + '\n'; units.push({ kind:'parichay', label:'परिचय', text:pt.hi }); }
     budget -= p.length;
     var qs = quotable(t), total = 0, sent = 0;
@@ -1153,6 +1157,9 @@ function contextBlock(list){
       p += '\nPASSAGES: none recorded for this sub-subject.\n';
     } else {
       var lead = leadPassages(t), RANK = { 'स्वरूप':0, 'लक्षण':1, 'सान्वर्थलक्षण':1, 'व्याख्या':2, 'विकल्पवाची':3, 'पर्यायवाची':4, 'व्युत्पत्तिअर्थ':5 };
+      /* v44.16: the kind of passage the question asks for by name goes first - its derivation ("why this name", vyutpatti), its mark (lakshan, definition) */
+      if (/vyutpat|etymolog|derivation|(naam|name)\s+(kyu|ky|why|aisa)|why\b[^.?!]{0,30}\b(?:named|called)|व्युत्पत्ति|नाम क्यों|વ્યુત્પત્તિ|નામ કેમ/i.test(q)) RANK['व्युत्पत्तिअर्थ'] = RANK['वयुत्पत्तिअर्थ'] = -1;
+      if (/laksh?an|definition|define|paribhasha|difference|लक्षण|परिभाषा|લક્ષણ|વ્યાખ્યા/i.test(q)) RANK['लक्षण'] = RANK['सान्वर्थलक्षण'] = RANK['लक्षण{चिह्न}'] = -0.5;
       var rest = qs.map(function(s, i){ return { s:s, i:i }; }).filter(function(x){ return lead.indexOf(x.s) < 0; });
       rest.sort(function(a, b){ var ra = RANK.hasOwnProperty(a.s.t) ? RANK[a.s.t] : 2.5, rb = RANK.hasOwnProperty(b.s.t) ? RANK[b.s.t] : 2.5; return ra - rb || a.i - b.i; });
       var CSK = ggConceptSkels();   /* real-engine round 7: the passages that name the concepts behind the question go first */
@@ -1200,7 +1207,8 @@ function contextBlock(list){
       if (omitted.length) p += '  Not given here for length: ' + omitted.length + ' more passage(s) of this sub-subject.\n';
       if (usedOut) p += '  Left out because already used as proof in the earlier answer: ' + usedOut + ' piece(s).\n';
     }
-    if (vBlock){ p += vBlock; vUnits.forEach(function(u){ units.push(u); }); }   /* verse search step 2 */
+    if (list.length > 1 || S.article) for (var ui = u0; ui < units.length; ui++) units[ui].no = t.no;
+    if (vBlock && tn === list.length - 1){ p += vBlock; vUnits.forEach(function(u){ units.push(u); }); }   /* verse search step 2 */
     window.GG_LAST_CTX = { no:t.no, total:total, sent:sent, pct: total ? Math.round(1000 * sent / total) / 10 : 100, chars:p.length, verses:vUnits.length };
     return p;
   }).join('\n---\n\n');
@@ -1407,17 +1415,20 @@ function systemPrompt(list){
   var LEN = ({ min:[250, 400, '4 to 6'], moderate:[500, 700, '6 to 9'], max:[800, 1200, '9 to 13'] })[window.ggLevel ? ggLevel() : 'min'] || [250, 400, '4 to 6'];
   return [
     'You are the research assistant of the Arya Yug Vishay Kosh of Gitarth Ganga, a Jain scriptural research institute.',
-    'Answer ONLY from the Kosh text supplied below' + (t ? ' for sub-subject ' + t.no + ' ' + t.dev : '') + ': its परिचय is the main source' + (refs ? ', and its passages support it' : '') + '.',
+    'Answer ONLY from the Kosh text supplied below' + (t ? ' for sub-subject ' + list.map(function(x){ return x.no + ' ' + x.dev; }).join(', ') : '') + ': its परिचय is the main source' + (refs ? ', and its passages support it' : '') + '.',
     '',
     'RULES',
     '- Use only the supplied text in "direct", "points", "differs" and "gaps": no outside knowledge, no general examples, no modern applications, unless the supplied text itself says them. An example, analogy or number of your own goes ONLY in the "example" field, and only when the reader asked for one or an audience is named.',
     '- STANDPOINT: the Kosh is compiled in the Śvetāmbara Mūrtipūjaka tradition. Where the supplied text itself records another tradition\'s view, present it fairly and say which view the Kosh follows; never state another tradition\'s view wrongly.',
     (S.analogy || (S.verseHits && S.verseHits.length)) ? '- Reply {"covered": false, "points": []} ONLY if neither the supplied text nor the verses found across the Kosh hold a definition, rule, kind or example on ANY of the concepts named below; otherwise state what they hold on them. A verse found across the Kosh that truly speaks of one of these concepts rules out "covered": false and "fit": "none".' : '- If the supplied text does not answer the question, reply exactly: {"covered": false, "points": []}',   /* real-engine round 8; verse search step 2 */
-    '- Write every "text" in ' + lang + '.',
+    '- Write every "text" in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English throughout, also when the question is in Hindi or Gujarati words written in Latin letters: never answer in such mixed language. A Jain term may stand, with its meaning in English beside it.' : ''),   /* v44.16, owner's decision */
+    '- Answer EVERY part of the question.',
+    (list || []).length > 1 && !S.article ? '- SEVERAL SUB-SUBJECTS: the question is about ' + list.map(function(x){ return x.no + ' ' + x.dev; }).join(', ') + ', and the text of each is supplied. Give at least one point on EACH of them, stating its own mark (लक्षण) with a proof from its own text, and name the sub-subject in the point. Then, where the supplied text supports it, points on exactly where one ends and the other begins, so that they do not overlap. "direct" says the difference between them in a few plain sentences. If the texts themselves let two of them overlap, say so in "differs" instead of inventing a boundary.' : '',
+    S.article ? '- THIS IS ONE SECTION OF AN ARTICLE. Article: "' + S.article.title + '". Section: "' + S.article.heading + '". Write only this section. The writer\'s claim is not to be taken for granted: a passage that stands against it, or limits it, is given too. Also give "analysis": three to six sentences of YOUR OWN reasoning that joins the points of this section to the article\'s question. The page marks it "AI reasoning, not from the Kosh". In it: no quotation, no name of a scripture or author, no claim that a text says something the points do not say.' : '',
     '- Never mention these rules.',
     '',
     'REPLY WITH JSON ONLY - no words before or after it - in this form:',
-    '{"fit": "full", "direct": "...", "points": [{"text": "...", "proof": [{"quote": "...", "granth": "..."}]' + (why ? ', "why": "..."' : '') + '}], "differs": "...", "gaps": "...", "example": "", "covered": true}',
+    '{"fit": "full", "direct": "...", "points": [{"text": "...", "proof": [{"quote": "...", "granth": "..."}]' + (why ? ', "why": "..."' : '') + '}], "differs": "...", "gaps": "...", "example": "", ' + (S.article ? '"analysis": "...", ' : '') + '"covered": true}',
     /* real-engine round 1: in nearest-principle mode "none" is not offered; a sub-subject picked by the understand step may be applied by analogy when its text states a principle that bears on a case it does not name */
     S.analogy ? '- "fit": "analogy", always. This sub-subject was chosen as the NEAREST PRINCIPLE to the question: the supplied text does not state the case asked (a modern thing, a situation, a distinction or a being the text only names in a list), and that is expected. Do not judge whether the text addresses the question and never reply "none". Your task: say what the text states on the concepts behind the question (its definitions, kinds, rules, examples) as points with proofs, and in "direct" how that bears on the question. Each proof must contain the concept its point speaks of, and each point carries "term": the word or phrase, copied exactly from one of its proofs, by which the text names that concept (in the text\'s own spelling - the row, line or sentence that names the being, thing or quality asked about). A point whose proofs name none of the concepts is deleted before the reader sees it.' + ((S.route && S.route.restated) ? ' THE QUESTION READ IN ITS JAIN SENSE: "' + S.route.restated + '"' + ((S.route.concepts && S.route.concepts.length) ? '; the concepts behind it: ' + S.route.concepts.join('; ') : '') + '. Look in the supplied text for what it states on these concepts and answer from that.' : '') + ''
               : '- "fit": how far the supplied sub-subject answers THE QUESTION ASKED: "full", "partial" or "none". If the question is about something else (a place, a person, a law case, a different topic), reply exactly: {"fit": "none", "covered": false, "points": []} and nothing more. Never fill the answer with what the text says about its own topic when that is not what was asked.'
@@ -1428,7 +1439,7 @@ function systemPrompt(list){
     (S.verseHits && S.verseHits.length) ? '- VERSES FOUND ACROSS THE KOSH (the last section below): verses from other sub-subjects that name the concepts behind the question. A point may rest on one of them; its "granth" is then the label printed in brackets before that verse (sub-subject number and source). Judge each one: a verse that uses the letters in another sense is a false hit and is left unused. When one or more of these verses TRULY speak of a concept behind the question, do not reply "fit": "none" or "covered": false: give the points those verses support - "fit": "analogy" when the texts do not state the question itself directly - and say plainly in "gaps" what the texts do not say. Each point still says only what its quoted verse states: never add a claim, exception or condition the text does not state.' : '',   /* verse search step 2; step 4 C */
     '- NOTHING ADDED: no exception, condition, permission, qualification, consequence or claim that the supplied text does not state - not in "direct", not in any "text". The text is read as it stands. If only one passage bears on the question, say so plainly in one sentence in "direct" and give only that point.',   /* real-engine round 7 */
     '- PROSE GUARD: a name of a source, text or author, a number, a count or a list that stands in "direct" or in a "text" must stand in the supplied text itself (its परिचय, its passages or the verses sent) - never from memory. When the supplied text names the members of a list, give them ALL, exactly as it names them; when it does not name them all, say that the list is not fully in the text instead of completing it. Never name a source or author that the supplied text does not name.',   /* step 5d 4 */
-    '- "points": ' + LEN[2] + ' developed points' + (strict ? ' (fewer, each exact)' : '; all the "text" fields together about ' + LEN[0] + ' to ' + LEN[1] + ' words') + '. Each "text": two to four sentences for the reader that say only what its proofs say. Explain a technical term the first time it is used, with the meaning the supplied text gives it (if the text gives none, leave the term as it stands). With "fit": "partial", give only the points that answer the question.',
+    '- "points": ' + ((list || []).length > 1 && !S.article ? 'at least ' + (list.length + 1) + ', at most ' + ggMaxPoints() : LEN[2]) + ' developed points' + (strict ? ' (fewer, each exact)' : '; all the "text" fields together about ' + LEN[0] + ' to ' + LEN[1] + ' words') + '. Each "text": two to four sentences for the reader that say only what its proofs say. Explain a technical term the first time it is used, with the meaning the supplied text gives it (if the text gives none, leave the term as it stands). With "fit": "partial", give only the points that answer the question.',
     why ? '- "why": with each point, at most 25 words in ' + lang + ' saying how THAT point answers the question that was asked. No new facts, no new quotes, nothing the point does not already rest on; "" if it would only repeat the point.' : '',   /* round 11 */
     '- "differs": one or two sentences on where the supplied texts differ from one another on the question, only if the supplied text states a difference; otherwise "".',
     '- "gaps": one or two sentences on what the question asks that the supplied text does not cover; "" if nothing.',
@@ -1609,6 +1620,7 @@ function ggLeadNotInTexts(direct){
    shapes count, never a bare "not", never the quoted proofs, never the last remaining point; (b) then at most MAX_POINTS points
    are shown, in their order, removed from the end (every kept point carries a checked proof, so proofs always stay on screen). */
 var MAX_POINTS = 6;
+function ggMaxPoints(){ return S.multi && S.multi.length > 1 ? Math.min(10, 3 * S.multi.length + 1) : MAX_POINTS; }   /* v44.16: room for several sub-subjects */
 var OFFTOPIC_RES = [
   /\b(?:concerns?|is about|are about|speaks? of|deals? with|refers? to|relates? to)\s+[^.,;:]{1,40},\s*not\s+(?!merely\b|only\b|just\b|simply\b|because\b|by\b|through\b|as\b)(?:about\s+|of\s+|on\s+)?[^.,;:]{1,40}/i,   /* "concerns water, not fire" */
   /\b(?:is|are)\s+not\s+(?:directly\s+)?(?:about|related to|relevant to|concerned with)\s+(?:the\s+|this\s+)?(?:question|case asked|topic asked|matter asked)\b/i,
@@ -1627,9 +1639,9 @@ function ggTrimPoints(kept, dropped){
   var off = kept.filter(function(p){ return ggOffTopic(p.text); });
   if (off.length && off.length === kept.length) off = off.slice(1);   /* never the last remaining point: the first one stays */
   var out = kept.filter(function(p){ if (off.indexOf(p) < 0) return true; dropped.push('point ' + p.n + ': says it is not about the question (step C3 2a)'); return false; });
-  var capped = out.slice(MAX_POINTS);
-  capped.forEach(function(p){ dropped.push('point ' + p.n + ': over the ' + MAX_POINTS + '-point limit (step C3 2b)'); });
-  return { kept: out.slice(0, MAX_POINTS), offTopic: off.length, capped: capped.length };
+  var MP = ggMaxPoints(), capped = out.slice(MP);
+  capped.forEach(function(p){ dropped.push('point ' + p.n + ': over the ' + MP + '-point limit (step C3 2b)'); });
+  return { kept: out.slice(0, MP), offTopic: off.length, capped: capped.length };
 }
 /* v44.14 F7 (ASK-P3): a quotation that was found word for word but is longer than PROOF_MAX letters is shown in part: the run of whole
    sentences of it that shares most words with the point. It is always a continuous piece of the found text, never a joined one. */
@@ -1719,7 +1731,7 @@ function groundCheck(obj, units, refs, prev){
       }
       if (ggLabelOnly(qt, CIT)){ lost.push('proof is only a source label: "' + qt.slice(0, 70) + (qt.length > 70 ? '…' : '') + '"'); return; }   /* step C 1 (a) */
       var dict = ggDictUnit(hit.u);   /* step C 1 (b): a dictionary line counts, labelled as a word meaning */
-      proofs.push({ quote:qt, label:(dict ? DICT_LABEL : '') + hit.u.label, kind:hit.u.kind, tolerant:!!tol, dict:dict });
+      proofs.push({ quote:qt, label:(dict ? DICT_LABEL : '') + hit.u.label, kind:hit.u.kind, tolerant:!!tol, dict:dict, no:hit.u.no || '' });
     });
     if (!proofs.length){ dropped.push(n + ': ' + (lost[0] || 'no proof')); return; }
     if (lost.length) dropped.push(n + ' kept with ' + proofs.length + ' proof' + (proofs.length === 1 ? '' : 's') + ' (left out: ' + lost.join('; ') + ')');   /* step 4 A: a note, not a drop */
@@ -1748,13 +1760,22 @@ function groundCheck(obj, units, refs, prev){
   var bq = (fit === 'analogy' || fit === 'partial' || S.analogy) ? ((S.briefCtx && S.briefCtx.q) || '') : '', bd = ggBacked(direct, kept, bq), bx = ggBacked(kept.length ? differs : '', kept, '');
   direct = bd.text; differs = bx.text;
   var par = kept.filter(function(p){ return p.proofs.some(function(x){ return x.kind === 'parichay'; }); }).length;
-  return { covered: obj.covered !== false, points: kept, dropped: dropped, offTopic: c3.offTopic, capped: c3.capped, parPoints: par, fit: fit, direct: direct, differs: differs, gaps: gaps, unbacked: bd.left + bx.left, example: (kept.length ? example : ''),
+  return { covered: obj.covered !== false, points: kept, dropped: dropped, offTopic: c3.offTopic, capped: c3.capped, parPoints: par, fit: fit, direct: direct, differs: differs, gaps: gaps, unbacked: bd.left + bx.left, example: (kept.length ? example : ''), analysis: (S.article && kept.length) ? ggAnalysis(obj.analysis, U, refs) : '', missing: ggMissing(kept),
            parSent: (units || []).some(function(u){ return u.kind === 'parichay'; }) };
 }
 /* v43 cards round: is a checked answer full enough to show at once? At least 3 proven points, and - when the
    परिचय was sent - at least one of them proven from the परिचय. Otherwise the second attempt is made (with the
    reason), and the better of the two is shown. Nothing here loosens the word-for-word check. */
+/* v44.16: with several sub-subjects, the ones no shown point rests on */
+function ggMissing(kept){ return (S.multi && S.multi.length > 1) ? S.multi.filter(function(t){ return !kept.some(function(p){ return p.proofs.some(function(x){ return x.no === t.no; }); }); }) : []; }
+/* v44.16: the reasoning part of an article section. It is the AI's own and is marked so; a sentence that quotes, or that names a scripture or a
+   verse, would pass for a source and is left out */
+function ggAnalysis(s, U, refs){
+  s = String(s || '').trim(); if (!s || LEAK_RE.test(s)) return '';
+  return s.split(/(?<=[।॥.?!])\s+/).filter(function(x){ return !/["\u201c\u201d\u00ab\u00bb]/.test(x) && !/s[uū]tra\b|g[aā]th[aā]\b|[sś]h?lok|\bverse\b|bh[aā][sṣ]h?ya|niryukti|सूत्र|गाथा|श्लोक|टीका|निर्युक्ति|भाष्य|સૂત્ર|ગાથા|શ્લોક|ટીકા/i.test(x); }).join(' ').slice(0, 1600);
+}
 function groundWeak(g, ov){
+  if (g.missing && g.missing.length) return 'no point with a proof was given for ' + g.missing.map(function(t){ return t.no + ' ' + t.dev; }).join(', ');
   if (ov || g.fit === 'partial') return '';   /* round 9: a partial fit is allowed fewer points */
   if (g.fit === 'analogy') return (g.points.length < 2 && (g.dropped || []).length >= 2) ? 'only ' + g.points.length + ' point' + (g.points.length === 1 ? '' : 's') + ' by analogy had a proof found in the text (' + g.dropped.length + ' dropped)' : '';   /* real-engine round 8: a misquoted analogy answer gets the strict attempt */
   if (g.parSent && !g.parPoints) return 'no proof was taken from the परिचय';
@@ -1763,11 +1784,13 @@ function groundWeak(g, ov){
 }
 function groundBetter(a, b){
   if (!b) return true;
+  if ((a.missing || []).length !== (b.missing || []).length) return (a.missing || []).length < (b.missing || []).length;   /* v44.16 */
   if (!!a.parPoints !== !!b.parPoints) return !!a.parPoints;
   return a.points.length > b.points.length;
 }
 
 /* ---------- showing a checked answer ---------- */
+function ggProofLabel(x, label){ return (x.no && String(label).indexOf(x.no + ' ') !== 0) ? x.no + ' · ' + label : label; }   /* v44.16: the number once, never twice */
 function showGrounded(points, cites, closing, extra){
   extra = extra || {};
   var text = (extra.direct ? extra.direct + '\n\n' : '') + points.map(function(p){ return p.text; }).join('\n\n') + (closing ? '\n\n' + closing : '');
@@ -1777,6 +1800,10 @@ function showGrounded(points, cites, closing, extra){
      only when a passage is boxed, and a checked answer's points are never boxed) */
   var bodyEl = box.querySelector('.m-body');
   if (bodyEl){ bodyEl.innerHTML = text.split(/\n\s*\n/).filter(function(p){ return p.trim(); }).map(function(p, i){ var h = esc(p).replace(/\n/g, '<br>'); return '<p class="m-para' + (i === 0 && extra.direct ? ' m-direct' : '') + '">' + (window.ggMarkNames ? ggMarkNames(h) : h) + '</p>'; }).join('');
+    /* v44.16: with several sub-subjects every point carries the name of its own */
+    if (S.multi && S.multi.length > 1){ var ps = bodyEl.querySelectorAll('.m-para'), pa = extra.direct ? String(extra.direct).split(/\n\s*\n/).filter(function(p){ return p.trim(); }).length : 0;
+      points.forEach(function(p){ var nos = []; p.proofs.forEach(function(x){ if (x.no && nos.indexOf(x.no) < 0) nos.push(x.no); }); var first = ps[pa]; pa += String(p.text).split(/\n\s*\n/).filter(function(x){ return x.trim(); }).length;
+        if (first && nos.length) first.insertBefore(ggEl('span', 'm-sub', nos.map(function(n){ var t = byNo(n); return '<span class="dev">' + esc(t ? t.dev : '') + '</span> ' + esc(n); }).join(' · ')), first.firstChild); }); }
     /* round 11: the "why this answers your question" line under its point (the paragraphs of the direct answer and of each point are counted) */
     var paras = bodyEl.querySelectorAll('.m-para'), at = extra.direct ? String(extra.direct).split(/\n\s*\n/).filter(function(p){ return p.trim(); }).length : 0, whyLab = (window.GG_R11_TEXT ? GG_R11_TEXT.why : 'Why this answers your question:'), tr = (window.ggI18n && ggI18n.t) ? ggI18n.t(whyLab) : whyLab;
     points.forEach(function(p){ var n = String(p.text).split(/\n\s*\n/).filter(function(x){ return x.trim(); }).length, last = paras[at + n - 1]; at += n; if (!p.why || !last) return; var w = ggEl('p', 'm-why', '<b>' + esc(tr) + '</b> ' + esc(p.why)); last.parentNode.insertBefore(w, last.nextSibling); });
@@ -1789,13 +1816,20 @@ function showGrounded(points, cites, closing, extra){
   all.forEach(function(x){
     var b = document.createElement('blockquote'); b.className = 'dev'; b.textContent = '“' + ggDispText(x.quote) + '”';
     var c = document.createElement('cite');
-    c.textContent = x.kind === 'parichay' ? 'परिचय — the institute’s description of this sub-subject' : x.label;
+    c.textContent = ggProofLabel(x, x.kind === 'parichay' ? 'परिचय — the institute’s description of this sub-subject' : x.label);
     b.appendChild(c); d.appendChild(b);
   });
   var body = box.querySelector('.m-body');
   if (body && body.parentNode) body.parentNode.insertBefore(d, body.nextSibling); else box.appendChild(d);
   /* round 9: where the texts differ, and what the Kosh does not cover of the question */
   var tail = '';
+  if (extra.analysis){
+    var an = ggEl('div', 'm-analysis', '<b>' + esc(window.ggI18n && ggI18n.t ? ggI18n.t('AI reasoning, not from the Kosh') : 'AI reasoning, not from the Kosh') + '</b> ' + esc(extra.analysis)); d.parentNode.insertBefore(an, d.nextSibling); d = an;
+    tail += '\n\nAI reasoning, not from the Kosh: ' + extra.analysis;
+  }
+  if (extra.missing && extra.missing.length){
+    var ms = ggEl('p', 'm-gaps m-missing', '<b>' + esc(window.ggI18n && ggI18n.t ? ggI18n.t('No checked passage could be given for:') : 'No checked passage could be given for:') + '</b> ' + extra.missing.map(function(t){ return '<span class="dev">' + esc(t.dev) + '</span> ' + esc(t.no); }).join(', ')); d.parentNode.insertBefore(ms, d.nextSibling); d = ms;
+  }
   if (extra.differs || extra.gaps || extra.fit === 'partial'){
     var g = document.createElement('div'); g.className = 'm-gaps';
     if (extra.differs){ g.appendChild(ggEl('p', 'm-gaps-p', '<b>' + esc('Where the texts differ:') + '</b> ' + esc(extra.differs))); tail += '\n\nWhere the texts differ: ' + extra.differs; }
@@ -1842,7 +1876,7 @@ function groundCall(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv){
      A model id is sent only when the test copy forces one engine (the server honours it only where limits.config allows). */
   var body = lv ? { level:lv.level, attempt:lv.attempt, messages:msgs, max_tokens:maxTokens, temperature:0.1 }
                 : { model:id, messages:msgs, max_tokens:maxTokens, temperature:0.1 };
-  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = 0.3; if (lv.approved) body.approved = true; }   /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
+  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = lv.kind === 'article' ? 0.1 : 0.3; if (lv.kind === 'article') body.section = lv.section || 0; if (lv.approved) body.approved = true; }   /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
   return fetch(endpoint, { method:'POST', headers:headers, signal:ctrl.signal, body: JSON.stringify(body) })
     .then(function(res){
       var left = res.headers && res.headers.get && res.headers.get('X-RateLimit-Remaining');
@@ -2225,11 +2259,12 @@ async function askAI(){
     push('ai', 'The Free plan allows three questions a day, and today\'s are used. Come back tomorrow, or see Plans in the top bar (or My account → My subscription) to move to a larger plan.');
     return;
   }
+  if (window.ggArticle && ggArticle.offer(q)) return;   /* v44.16: the question asks for an article or a thesis: the reader chooses which */
   ta.value = '';
   push('me', q);
 
   S.askQ = q;
-  S.route = null; S.how = ''; S.analogy = false; S.verseHits = []; S.fell = null; S.fellOnce = false; S.style = window.ggStyle ? ggStyle(q) : null;   /* round 13: nearest-principle mode is decided by the router */   /* v43 round 10: style request / audience in the question */
+  S.route = null; S.how = ''; S.analogy = false; S.verseHits = []; S.fell = null; S.fellOnce = false; S.multi = null; S.article = null; S.style = window.ggStyle ? ggStyle(q) : null;   /* round 13: nearest-principle mode is decided by the router */   /* v43 round 10: style request / audience in the question */
   var refs = retrieve(q, 3);
   /* v43 (quality fix): a question about the whole Kosh or a whole Vishay gets the overview of the names; a short
      follow-up ("explain more", "why?") keeps the previous sub-subject; a question that identifies no sub-subject
@@ -2270,7 +2305,9 @@ async function askAI(){
   /* v41 (N2): the AI sees ONE sub-subject - the best match - its परिचय and its passages. The other
      matches stay as "see also" chips under the answer. This is the institute's rule: every answer
      refers to that sub-subject's परिचय only. */
-  var seeAlso = refs.slice(1), primary = refs.slice(0, 1);
+  /* v44.16 (owner's decision, 30 Dec 2026): when the question names or compares several sub-subjects, all of them (up to 4) */
+  var many = (S.route && S.route.compare && refs.length > 1) ? Math.min(4, refs.length) : (S.how === 'follow-up' && S.lastMulti) ? S.lastMulti : 1;
+  var seeAlso = refs.slice(many), primary = refs.slice(0, many); S.multi = primary;
   /* a Vishay that is classified but has no references anywhere yet: say so plainly */
   var hit = ov ? null : subjectWithoutRefs(q);
   if (hit && !refs.some(function(t){ return scN(t) > 0; })){
@@ -2287,13 +2324,13 @@ async function askAI(){
      off by the token limit keeps only its complete points; 40 seconds per attempt; "Explain in more detail" runs one
      more pass on the same sub-subject with the pieces already used as proof left out (groundMore). */
   var run = groundStart();
-  var cites = primary[0] ? [primary[0].no] : [];
+  var cites = primary.map(function(t){ return t.no; });
   /* brief research notes (22 Oct 2026): what a stopped run needs to record itself */
   S.briefCtx = { q:q, t:primary[0] || null, level:(window.ggLevel ? ggLevel() : 'min') };
   try { if (window.ggEnsurePassages) await ggEnsurePassages(refs); } catch (e0) {}
   if (run.stopped) return;
   var hadCards = !!(primary[0] && quotable(primary[0]).length);
-  if (hadCards){ showLeadCards(primary[0]); chat.pop(); }   /* the passages, verbatim; not part of the conversation sent back */
+  if (hadCards || many > 1) primary.forEach(function(t){ if (quotable(t).length){ hadCards = true; showLeadCards(t); chat.pop(); } });   /* the passages, verbatim; not part of the conversation sent back */
   if (S.quoted && leadPassages(primary[0]).indexOf(S.quoted.s) < 0) ggQuotedCard(S.quoted);   /* v44.16: then the passage the reader quoted, unless it is one of them */
   groundWait(run);
   S.moreMode = null;
@@ -2320,7 +2357,7 @@ async function askAI(){
       fellRefs = rt2.refs || [];
     }
     if (fellRefs.length){
-      refs = fellRefs; primary = refs.slice(0, 1); seeAlso = refs.slice(1); cites = [primary[0].no];
+      refs = fellRefs; primary = refs.slice(0, 1); S.multi = primary; seeAlso = refs.slice(1); cites = [primary[0].no];
       S.route = rt2; S.how = rt2.how; S.analogy = !!rt2.analogy; S.briefCtx.t = primary[0];
       try { if (window.ggEnsurePassages) await ggEnsurePassages(refs); } catch (e5) {}
       if (run.stopped) return;
@@ -2346,10 +2383,10 @@ async function askAI(){
     if (S.analogy && window.ggAnalogyLabel) ggAnalogyLabel(shown.box);   /* round 13: applied by analogy, said at the top */
     addAttemptNote(shown.box, run.log);
     if (out.result.salvaged) addCutNote(shown.box);
-    if (primary[0]) addMoreButton(shown.box, primary[0], out.result.points);
+    if (primary.length === 1) addMoreButton(shown.box, primary[0], out.result.points);
     if (primary[0] && window.ggRelated) ggRelated(shown.box, primary[0], seeAlso);   /* round 9: related sub-subjects, built by the page */
     if (out.result.example && window.ggExampleLine) ggExampleLine(shown.box, out.result.example);   /* round 10: an example of the engine's own, marked */
-    S.lastRefs = refs; S.prevQ = q; S.lastAnalogy = S.analogy;   /* round 9: the last question that got a Kosh answer, for isFollowUp */
+    S.lastRefs = refs; S.lastMulti = primary.length; S.prevQ = q; S.lastAnalogy = S.analogy;   /* round 9: the last question that got a Kosh answer, for isFollowUp */
     histSave(q, shown.text, cites);
     /* round 9: the wider section (modes 2 and 3) is a separate call after the Kosh part; the note waits for it */
     var by = (primary[0] && window.ggBeyond) ? await ggBeyond.run({ q:q, t:primary[0], box:shown.box, direct:out.result.direct, fit:out.result.fit }) : null;
@@ -2449,7 +2486,7 @@ async function groundAttempts(run, ov, primary, hist, prev){
       var att = { model:(viaLevel ? 'level ' + level + ' #' + (k + 1) : id.replace(/^[^\/]*\//, '')), t0:Date.now() };
       run.log.push(att);
       try {
-        var r = await groundCall(endpoint, headers, id, msgs, MAX_TOKENS, GROUND_MS, run, viaLevel ? { level:level, attempt:k } : null);
+        var r = await groundCall(endpoint, headers, id, msgs, MAX_TOKENS, GROUND_MS, run, viaLevel ? { level:level, attempt:k, kind:S.article ? 'article' : '', section:S.article ? S.article.n : 0 } : null);
         if (viaLevel && r.model && r.model !== id) att.model = r.model.replace(/^[^\/]*\//, '');   /* the test copy's server names the engine; the live one does not */
         att.secs = Math.round((Date.now() - att.t0) / 1000); att.tokens = r.tokens; att.cut = r.finish === 'length';
         if (run.stopped) break;
@@ -2463,7 +2500,7 @@ async function groundAttempts(run, ov, primary, hist, prev){
         if (g.fit === 'none' && !prev && !ov){ att.outcome = 'the engine said this sub-subject does not answer the question (fit: none) - nothing from it is shown'; att.returned = obj.points.length; att.kept = 0; noFit = true; break; }
         att.outcome = g.points.length + ' of ' + obj.points.length + ' points have a proof found in the Kosh text' + cut + (g.fit === 'partial' ? ' (fit: partial)' : '') +
           (g.parSent ? ' (' + g.parPoints + ' from the परिचय)' : '') + (obj.covered === false ? ' (it said the text does not cover the question)' : '');
-        if (g.offTopic || g.capped) att.outcome += ' (step C3: ' + (g.offTopic || 0) + ' off-topic, ' + (g.capped || 0) + ' over the ' + MAX_POINTS + '-point limit)';   /* step C3 2c */
+        if (g.offTopic || g.capped) att.outcome += ' (step C3: ' + (g.offTopic || 0) + ' off-topic, ' + (g.capped || 0) + ' over the ' + ggMaxPoints() + '-point limit)';   /* step C3 2c */
         att.offTopic = g.offTopic || 0; att.capped = g.capped || 0;
         if (g.unbacked) att.outcome += ' (' + g.unbacked + ' summary sentence' + (g.unbacked === 1 ? '' : 's') + ' left out: not carried by the points)';   /* v44.14 F6 */
         att.said = obj.covered === false ? 'no' : (obj.points.length ? 'points' : '');   /* v44.14 F7: for the message when nothing can be shown */
@@ -2510,6 +2547,7 @@ async function groundMore(t, btn){
   push('me', q);
   var run = groundStart();
   groundWait(run);
+  S.multi = [t]; S.article = null;
   S.askQ = q; S.moreMode = { no:t.no, quotes:m.quotes.slice(), texts:m.texts.slice() };
   S.briefCtx = { q:q, t:t, level:(window.ggLevel ? ggLevel() : 'min'), more:true };
   var hist = [];   /* the instructions carry the earlier points; the conversation is not sent again */

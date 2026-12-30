@@ -107,7 +107,7 @@ def access_codes():
     return [c.strip() for c in os.environ.get("ACCESS_CODES", "").split(",") if c.strip()]
 
 LIMIT_DEFAULTS = {"RATE_LIMIT_PER_HOUR": 30, "RATE_LIMIT_MIN": 30, "RATE_LIMIT_MODERATE": 15, "RATE_LIMIT_MAX": 5, "MAX_TOKENS": 9000, "ALLOW_MODEL_PICK": 0,
-                  "WIDER_KNOWLEDGE": 0, "WEB_SEARCH": 0, "WHY_LINE": 0, "SOURCES_FILE_ONLY": 0}   # v43 round 9: Beyond-the-Kosh section and web search exist only where set to 1; round 11: the why line, approved sites only
+                  "WIDER_KNOWLEDGE": 0, "WEB_SEARCH": 0, "WHY_LINE": 0, "SOURCES_FILE_ONLY": 0, "RATE_LIMIT_ARTICLE": 24}   # v43 round 9: Beyond-the-Kosh section and web search exist only where set to 1; round 11: the why line, approved sites only
 def setting(name):
     """v43 Batch 1A: environment variable first, then limits.config beside this file, then the default (same as api/_util.js)."""
     v = os.environ.get(name, "").strip()
@@ -173,7 +173,7 @@ def level_models(level):
     lst = [m for m in lst if m in ALLOWED and not m.endswith(":free")]
     return lst or list(LEVEL_DEFAULTS[level])
 
-def rate_limited(handler, level=None, attempt=0, search=False):
+def rate_limited(handler, level=None, attempt=0, search=False, section=False):
     """v43: the same soft limits as api/_util.js - overall per hour, per answer level, and a retry bucket.
     Counts live in this process; a restart resets them. Returns (refused, remaining, scope)."""
     import time as _t
@@ -183,6 +183,8 @@ def rate_limited(handler, level=None, attempt=0, search=False):
     for w in ["ip:" + ip] + (["v:" + vid] if vid else []):
         if search:
             checks.append((w + "|search", overall * 3, "hour")); continue   # v44.16: the meaning search has its own bucket (as api/_util.js)
+        if section:
+            checks.append((w + "|article", setting("RATE_LIMIT_ARTICLE"), "article")); continue   # v44.16: the sections of an article (as api/_util.js)
         checks.append((w + ("|retry" if attempt else ""), overall, "hour"))
         if level and not attempt:
             checks.append((w + "|L:" + level, setting("RATE_LIMIT_" + level.upper()), "level"))
@@ -340,7 +342,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         web = beyond and _p.get("web") is True
         if web and setting("WEB_SEARCH") != 1:
             return self._json(403, {"error": {"code": "web-off", "message": "Web search is switched off on this server."}})
-        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") == "search")
+        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") == "search", section=_p.get("kind") == "article" and bool(_p.get("section")))
         self._gg_left = remaining
         if refused:
             if scope == "level":

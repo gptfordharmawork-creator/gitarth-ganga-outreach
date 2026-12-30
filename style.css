@@ -3490,3 +3490,10 @@ html.dark .kal-about-a:hover{color:inherit}
    search box mended in v44.11. Now the column may shrink to the box, and a word longer than the row breaks. */
 .results{grid-template-columns:minmax(0,1fr)}
 .results > .result{min-width:0;overflow-wrap:anywhere}
+/* v44.16: the sub-subject of a point, the AI's own reasoning, articles */
+.m-sub{display:block;font-size:.8rem;font-weight:600;color:var(--ganga,#276598);margin-bottom:2px}
+.m-analysis{margin:.6em 0;padding:.6em .8em;border:1px dashed rgba(127,140,155,.6);border-radius:8px;font-size:.95em;line-height:1.55}
+.m-analysis b{display:block;font-size:.78rem;margin-bottom:.2em}
+.m-art-h{font-size:1.12rem;font-weight:700;color:var(--indigo,#10334f);margin:.2em 0 .4em;overflow-wrap:anywhere}
+.m-art-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:.6em}
+html.dark .m-sub,html.dark .m-art-h{color:#8fd0f4}

@@ -49,6 +49,7 @@ var TXT = W.GG_R13_TEXT = {
   exported: 'Exported.'
 };
 /* a question that names Jain dharma is never refused as outside, and never gets "no sub-subject" */
+W.ggSeveral = function(q){ q = String(q || ''); return /\bcompar|\bdiffer|\bdistin(?:ct|gu)|\bversus\b|\bvs\b|\bteeno?n?\b|\bdono?n?\b|\bfar[ak]*k\b|\bantar\b|अंतर|अन्तर|फ़?र्क|तुलना|तीनों|दोनों|તફાવત|ફરક|તુલના|સરખામણી|ત્રણેય|બંને/i.test(q) || q.split(/\s+/).length > 45; };
 var JAIN_Q = /\bjain(?:a|s|ism|ا)?\b|\bjin(?:a|e|as)?\b|t[iī]rtha?[nṅ]?kar|mah[aā]v[iī]r|arih?ant|\barhat|\b[aā]gam(?:a|as)?\b|[sś]rama[nṇ]|shraman|\bmuni\b|s[aā]dhu|[sś]r[aā]vak|shravak|\bkosh\b|जैन|जिन|तीर्थंकर|तीर्थकर|महावीर|अरिहंत|अरहंत|आगम|श्रमण|साधु|श्रावक|कोश|જૈન|જિન|તીર્થંકર|મહાવીર|અરિહંત|આગમ|શ્રમણ|સાધુ|શ્રાવક|કોશ/i;
 W.ggJainWords = function(q){ return JAIN_Q.test(String(q || '')); };
 
@@ -95,6 +96,7 @@ function understandPrompt(list, again){
     '2b. "forms": for EACH concept, in the same order, 3 to 8 spellings by which the Kosh texts could write it - the Sanskrit term in Devanagari, its Prakrit form, the Hindi and Gujarati words, the Latin transliteration (for example ["अप्काय", "अपकाय", "आउकाय", "अपकायिक", "apkāya", "पाणी", "जल"]). Closest first: the category term\'s own spellings (Sanskrit, Prakrit) first, then its Hindi / Gujarati words, the everyday phrase\'s words last; when a concept is a compound or a long technical term, ALSO give its bare core word or words as separate forms, placed right after the term\'s own spellings (for a compound meaning "revealing a secret", the word for "secret" on its own). Only words a text would use, never a sentence.',   /* verse search step 2; step 4 B; step 4c 2 */
     '3. "subs": up to 3 sub-subject numbers FROM THE SHORTLIST whose sub-subject speaks to the restated question or to one of the concepts, best first. Only numbers printed above; never invent one. A sub-subject fits when the question asks what it is about, or when it states the principle the question turns on - not merely when a word is shared.',
     '4. "analogy": false ONLY when the question asks about the chosen sub-subject\'s own topic (what it is, its kinds, what the texts say about it by that name or its plain meaning). true in every other case: a modern topic (passwords, the internet, medicine, business), a situation or case, or a being, thing or practice that the sub-subject only names inside a list or table (water-bodied beings inside a chariot table, a deposit inside the kinds of theft); then that sub-subject goes first in "subs". When in doubt, true.',
+    '4b. "compare": true ONLY when the question itself names, or asks for the difference between, two to four topics that are different sub-subjects of the shortlist (for example "maya, mrishavada and maya-mrishavada"); then "subs" lists EVERY one of them, in the order of the question, up to 4. The names may be written loosely in Latin letters. Otherwise false.',   /* v44.16 */
     again ? '5. This is the second reading: the first found no sub-subject. Choose the nearest principle from the shortlist and set "analogy": true. Leave "subs" empty only if the question has nothing to do with Jain dharma, its texts, practices, philosophy or history.' : '',
     '- ' + (R.scope || '"scope": "in", "nearby" or "out".') + ' A question that names Jain dharma, Jainism, a Jina, a Tirthankara, Mahavira or the Kosh is never "out".',
     '- ' + (R.respect || '"respect": "ok" or "decline".'),
@@ -102,7 +104,7 @@ function understandPrompt(list, again){
     '- "lang": the language of the question: "English", "Hindi" or "Gujarati".',
     '- "jain": true when the question is about Jain dharma, its texts, practices, philosophy or history (also a modern case read for a Jain principle); false otherwise.',   /* verse search step 2 */
     '',
-    'JSON form: {"restated":"...","concepts":["..."],"forms":[["..."]],"subs":["3.12"],"analogy":true,"scope":"in","respect":"ok","terms":["..."],"lang":"English","jain":true}'
+    'JSON form: {"restated":"...","concepts":["..."],"forms":[["..."]],"subs":["3.12"],"analogy":true,"compare":false,"scope":"in","respect":"ok","terms":["..."],"lang":"English","jain":true}'
   ].filter(Boolean).join('\n');
 }
 function addTokens(rt, t){ if (!t) return; rt.tokens = rt.tokens || { in:0, out:0 }; rt.tokens.in += t.in || 0; rt.tokens.out += t.out || 0; }
@@ -156,8 +158,10 @@ W.ggRoute = async function(q, refs, namedSub, opts){
      sub-subject exactly (Devanagari name, number, alternate name) is not second-guessed and makes no call. */
   var sure = namedSub && exactName, mean = (W.ggMeaning && (force || bare || !sure)) ? await ggMeaning(q) : null;
   var near = W.ggMeaningSubs ? ggMeaningSubs(mean, 15) : []; rt.near = near;
-  function agrees(no){ return !near.length || near.slice(0, 10).indexOf(no) > -1; }
-  if (!force && !bare && strong && refs.length && (sure || agrees(refs[0].no))){ rt.how = 'name'; rt.terms = tf(refs[0]); S.route = rt; return rt; }
+  /* v44.16: a question on the difference between things, or a long one with several parts, is never settled by one matching word */
+  var several = W.ggSeveral(q);
+  function agrees(no){ if (several) return false; return !near.length || near.slice(0, 3).indexOf(no) > -1; }
+  if (!force && !bare && strong && refs.length && ((sure && !several) || agrees(refs[0].no))){ rt.how = 'name'; rt.terms = tf(refs[0]); S.route = rt; return rt; }
   /* (b) the code scores (keywords, meanings, everyday phrases): a clear match needs no call */
   var sc = SL.score(q); rt.en = sc.slice(0, 5).map(function(x){ return x.no + ':' + x.s; });
   var gap = sc.length > 1 ? sc[0].s - sc[1].s : 99;
@@ -195,8 +199,9 @@ W.ggRoute = async function(q, refs, namedSub, opts){
     rt.terms = Array.isArray(o.terms) ? o.terms.map(String).slice(0, 6) : [];
     rt.lang = typeof o.lang === 'string' ? o.lang : '';
     var subs = Array.isArray(o.subs) ? o.subs.map(String) : [];
-    rt.subs = okSubs(o).slice(0, 3); rt.badSubs = subs.filter(function(n){ return !(W.KN_BY && KN_BY[n.trim()]); });
-    rt.analogy = o.analogy === true;
+    rt.compare = o.compare === true && okSubs(o).length > 1;   /* v44.16 */
+    rt.subs = okSubs(o).slice(0, rt.compare ? 4 : 3); rt.badSubs = subs.filter(function(n){ return !(W.KN_BY && KN_BY[n.trim()]); });
+    rt.analogy = o.analogy === true && !rt.compare;
     if (rt.respect === 'decline'){ rt.refused = 'decline'; rt.how = 'router'; rt.refs = []; }
     else if (rt.scope === 'out'){ rt.refused = 'out'; rt.how = 'router'; rt.refs = []; }
     else if (rt.subs.length){ rt.how = rt.analogy ? 'analogy' : 'router'; rt.refs = rt.subs.map(function(n){ return entryRec(KN_BY[n]); }); }

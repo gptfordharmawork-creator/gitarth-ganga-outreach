@@ -563,6 +563,7 @@ function loadDocx(){
   if (W.docx) return Promise.resolve();
   return new Promise(function(res, rej){ var sc = D.createElement('script'); sc.src = 'vendor-docx.js'; sc.onload = function(){ res(); }; sc.onerror = rej; D.head.appendChild(sc); });
 }
+W.ggDocxLoad = loadDocx;   /* v44.16: gg-article.js makes its own Word document */
 function exportWord(p){
   toast('Preparing the Word document\u2026');
   Promise.all([loadDocx(), logoData(), fadedLogo(0.07)]).then(function(r){
