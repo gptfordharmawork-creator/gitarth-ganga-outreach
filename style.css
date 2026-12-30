@@ -3498,6 +3498,10 @@ html.dark .kal-about-a:hover{color:inherit}
 .m-art-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:.6em}
 html.dark .m-sub,html.dark .m-art-h{color:#8fd0f4}
 /* v44.17: the Aagam Kalanidhan box (a draft source, apart from the Kosh's answer) */
+.m-care{border:2px solid var(--ganga,#276598);border-radius:12px;padding:14px 16px}
+.m-care-lines{list-style:none;margin:.6em 0;padding:0;display:grid;gap:8px}
+.m-care-lines a{display:inline-block;min-width:4.2em;font-size:1.25rem;font-weight:700}
+.m-care-note{font-size:.85rem}
 .m-kal{border:1px dashed var(--coral-text,#DB6C72);border-radius:12px;padding:14px 16px}
 .m-kal-note{font-size:.85rem;margin:0 0 .7em;color:var(--coral-text,#b3474e)}
 .m-kal-q{margin:.4em 0 .9em;padding:.4em .8em;border-left:3px solid var(--ganga,#276598);overflow-wrap:anywhere;white-space:pre-line}

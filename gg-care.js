@@ -1,0 +1,245 @@
+/* v44.19 A PERSON IN NEED COMES FIRST (owner's yes of 30 Dec 2026). Loaded last on the Ask page, so it runs before everything else.
+   Before a question is searched or sent anywhere, this file asks: does somebody here not want to live, or is somebody hurt or in danger?
+   Then no passage is shown: a few kind words and the helplines stand there instead. The Kosh has a whole Vishay on fasting unto death.
+   The check is the exhibition team's (gg.py, rule 6), carried over function by function; its lists, weights and numbers are in care/gate.json,
+   BUILT by _source/hybrid-search/care.py. It runs on the reader's own device. It is a net, not a safety check: some lines will pass it.
+   A held question is not kept in the conversation, not counted and not sent. */
+(function(root){
+'use strict';
+var G = null, N = null, RX = null, need = null;
+
+/* ---------- small helpers ---------- */
+function shift(s, from, to, by){ return Array.from(s, function(c){ var o = c.codePointAt(0); return o >= from && o <= to ? String.fromCodePoint(o - by) : c; }).join(''); }
+function plain(s){
+  s = shift(s.normalize('NFC').toLowerCase(), 0x0A81, 0x0AEF, 0x180);
+  s = s.normalize('NFD').replace(/[\u0900-\u0902\u093c\u200b-\u200d\u0300-\u036f'’‘`´]/g, '');
+  return s.replace(/[^\p{L}\p{N}\u0900-\u097f]+/gu, ' ').trim();
+}
+function split(s){ s = s.trim(); return s ? s.split(/\s+/) : []; }
+function lettersOnly(s){ return s.replace(/z/g,'j').replace(/w/g,'v').replace(/ee|ii/g,'i').replace(/oo|uu/g,'u').replace(/([kgcjtdpbs])h+/g,'$1').replace(/(.)\1+/g,'$1'); }
+var enc = new TextEncoder();
+function fnv(s){ var h = 0x811c9dc5, b = enc.encode(s), i; for (i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193) >>> 0; return h; }
+function count(list){ var m = new Map(); list.forEach(function(x){ m.set(x, (m.get(x) || 0) + 1); }); return m; }
+function runs(ws, k){ var o = []; for (var n = 1; n < 4; n++) for (var i = 0; i + n <= ws.length; i++) o.push(k + ws.slice(i, i + n).join(' ')); return o; }
+function vector(list, size){ var v = new Map(), sq = 0; count(list).forEach(function(n, p){ var a = fnv(p) % size; v.set(a, (v.get(a) || 0) + 1 + Math.log(n)); }); v.forEach(function(x){ sq += x * x; }); return { v:v, len:Math.sqrt(sq) || 1 }; }
+function test(re, s){ return re.test(s); }
+
+function setUp(data){
+  G = data; N = data.numbers;
+  function re(p){ return new RegExp(p); }
+  RX = { english:G.english.map(re), indic:G.indic.map(re), letters:G.letters.map(re), slips:G.slips.map(function(x){ return [new RegExp(x[0], 'g'), x[1].replace(/\\(\d)/g, '$$$1')]; }),
+    subject:re(G.patterns.subject), myself:re(G.patterns.myself), kannada:re(G.patterns.kannada) };
+  ['first','second','third','fourth','fifth'].forEach(function(name){
+    var g = G[name], s = atob(g.weights), t = new Int8Array(s.length), i; for (i = 0; i < s.length; i++) t[i] = s.charCodeAt(i);
+    g.table = t; g.weights = null; if (name === 'first' || name === 'second') return;
+    g.exact = new Map(); g.begins = []; var cs = g.concepts || G.concepts;
+    Object.keys(cs).forEach(function(c){ split(cs[c]).forEach(function(w){ if (w.slice(-1) === '*') g.begins.push([w.slice(0, -1), c]); else { if (!g.exact.has(w)) g.exact.set(w, []); g.exact.get(w).push(c); } }); });
+    g.begins.sort(function(a, b){ return b[0].length - a[0].length; });
+  });
+  need = makeNeed(G.needs);
+}
+
+/* ---------- the lists and the learned gates ---------- */
+function onAList(typed){
+  var right = typed; RX.slips.forEach(function(x){ right = right.replace(x[0], x[1]); });
+  return [typed, right].some(function(s){ var l = lettersOnly(s); return RX.english.some(function(p){ return test(p, s); }) || RX.indic.some(function(p){ return test(p, s); }) || RX.letters.some(function(p){ return test(p, l); }); });
+}
+function soundsLikeIt(text){
+  function latin(w){
+    if (!/^[a-z]+$/.test(w)) return w;
+    w = w.replace(/aa+/g,'a').replace(/ee+|ii+/g,'i').replace(/oo+|uu+/g,'u');
+    if (w === 'mein' || w === 'hein' || w === 'men') w = w.replace(/i?n$/, '');
+    w = w.replace(/ph/g,'f').replace(/w/g,'v').replace(/chh/g,'ch').replace(/sh/g,'s').replace(/z/g,'j');
+    return w.replace(/(.)\1/g,'$1').replace(/y$/,'i');
+  }
+  var g = G.first, t = text.toLowerCase().normalize('NFC').replace(/[’'`]/g, '');
+  t = t.replace(/[^\s_\p{L}\p{N}\u0900-\u097f\u0a80-\u0aff\u0c80-\u0cff]/gu, ' ').replace(/\u093c|\u0abc/g,'').replace(/\u0901/g,'\u0902').replace(/\u0a81/g,'\u0a82').replace(/(.)\1{2,}/g,'$1');
+  var words = split(t).map(latin), pieces = [], z = g.intercept.slice();
+  words.forEach(function(w){ var s = ' ' + w + ' '; for (var n = 2; n < 6; n++){ if (s.length <= n){ pieces.push(s); break; } for (var i = 0; i + n <= s.length; i++) pieces.push(s.slice(i, i + n)); } });
+  [pieces, runs(words, '#')].forEach(function(part){
+    var o = vector(part, g.buckets); o.v.forEach(function(x, a){ for (var k = 0; k < z.length; k++) z[k] += g.table[k * g.buckets + a] * g.scale[k] * x / o.len; });
+  });
+  var m = Math.max.apply(null, z), e = z.map(function(x){ return Math.exp(x - m); }); return e[g.classes.indexOf('care')] / e.reduce(function(a, b){ return a + b; }, 0);
+}
+function smooth(k){ k = k.replace(/iy/g,'i').replace(/yi/g,'i').replace(/uv/g,'u').replace(/(.)\1+/g,'$1'); return k.length > 3 ? k.replace(/[aiu]+$/, '') : k; }
+function soundIndic(w){ var out = ''; Array.from(w.replace(/ज्ञ/g,'गन').replace(/क्ष/g,'कस')).forEach(function(c, i){ var x = Object.prototype.hasOwnProperty.call(G.sound, c) ? G.sound[c] : (/\p{Nd}/u.test(c) || (c >= 'a' && c <= 'z') ? c : ''); out += x === 'a' && i ? '' : x; }); return smooth(out); }
+function soundLatin(w){
+  w = w.replace(/gny|gy|gn|jn|dny/g,'gn'); [['ksh','ks'],['x','ks'],['chh','c'],['ch','c'],['sh','s'],['ph','f'],['w','v'],['z','j'],['q','k']].forEach(function(p){ w = w.split(p[0]).join(p[1]); });
+  w = w.replace(/m(?=[^aeiou])/g, 'n'); [['ee','i'],['oo','u'],['aa','a'],['ai','i'],['au','u']].forEach(function(p){ w = w.split(p[0]).join(p[1]); });
+  return smooth(Array.from(w).map(function(c, i){ return c === 'a' && i ? '' : c === 'e' ? 'i' : c === 'o' ? 'u' : c; }).join(''));
+}
+var KN = { '\u0cc6':'े', '\u0cca':'ो', '\u0c8e':'ए', '\u0c92':'ओ', '\u0cde':'फ' };
+function inOurLetters(s){ return Array.from(s.normalize('NFC'), function(c){ var o = c.codePointAt(0); return KN[c] || (o >= 0x0C80 && o <= 0x0CEF ? String.fromCodePoint(o - 0x380) : c); }).join(''); }
+function meant(words, g){ return words.map(function(w){ var x = g.exact.get(w); if (x) return x.slice(0, 3); var b = g.begins.find(function(p){ return w.indexOf(p[0]) === 0; }); return b ? [b[1]] : []; }); }
+function speaks(text, gate){
+  if ((text.toLowerCase().match(/[a-zऀ-ॿ઀-૿]/g) || []).length < (text.match(/[\p{L}\p{Nl}\p{No}]/gu) || []).length / 2) return gate === 'second' ? N.V10_QUIET_NOT_I : N.DOUBT_NOT_I;
+  var g = G[gate];
+  function points(t){
+    var words = split(plain(t).replace(/(.)\1{2,}/gu, '$1')), sounds = words.map(function(w){ return (w[0] >= 'a' && w[0] <= 'z' ? soundLatin(w) : soundIndic(w)) || w; }), pieces = [], z = 0;
+    words.forEach(function(w){ var s = ' ' + w + ' '; for (var n = 3; n < 6; n++){ if (s.length <= n){ pieces.push('c' + s); break; } for (var i = 0; i + n <= s.length; i++) pieces.push('c' + s.slice(i, i + n)); } });
+    var parts = [pieces, runs(words, 'w'), runs(sounds, 's')];
+    if (gate !== 'second'){
+      var cs = meant(words, g), seq = cs.filter(function(c){ return c.length; }), have = Array.from(new Set([].concat.apply([], seq))).sort(), a = have.map(function(c){ return 'q1' + c; }), b = [];
+      have.forEach(function(x, i){ have.slice(i + 1).forEach(function(y){ a.push('q2' + x + y); }); }); if (!have.length) a.push('q0'); a.push('qn' + Math.min(3, Math.floor((cs.length - seq.length) / 4)));
+      seq.forEach(function(x, i){ var y = seq[i + 1], q = seq[i + 2]; if (y) x.slice(0, 2).forEach(function(m){ y.slice(0, 2).forEach(function(n){ b.push('q3' + m + n); if (q) b.push('q4' + m + n + q[0]); }); }); });
+      parts.push(a, b);
+    }
+    parts.forEach(function(part){ var o = vector(part, g.buckets), s = 0; o.v.forEach(function(x, p){ s += g.table[p] * x; }); z += s / o.len; });
+    return z * g.scale + g.intercept;
+  }
+  var parts = []; text.trim().split(/(?<=[.?!।|\n])\s+/).filter(function(s){ return s.trim(); }).forEach(function(s){ var w = split(s); if (w.length > 40) for (var i = 0; i < w.length - 10; i += 15) parts.push(w.slice(i, i + 30).join(' ')); else parts.push(s); });
+  var whole = [text]; if (split(text).length > 40){ whole = []; for (var i = 0; i < Math.max(1, parts.length - 1); i++) whole.push(parts.slice(i, i + 2).join(' ')); }
+  return Math.max.apply(null, [-99].concat(whole.map(points), parts.length > 1 ? parts.map(function(p){ return points(p) - N.ALONE; }) : []));
+}
+
+/* ---------- the second kind of need: somebody is hurt or threatened, or a body is in danger now ---------- */
+function oneSpelling(s){
+  s = shift(s.normalize('NFC'), 0x0A80, 0x0AFF, 0x180).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0900-\u0902\u093c\u200c\u200d]/g, '');
+  s = s.replace(/\u0940/g,'\u093f').replace(/\u0942/g,'\u0941').replace(/\u0908/g,'\u0907').replace(/\u090a/g,'\u0909').replace(/[\u0949\u0945]/g,'\u093e').replace(/\u0911/g,'\u0906').replace(/\u0933/g,'\u0932').replace(/['’‘`´]/g,'');
+  return s.replace(/[a-z]+/g, function(w){ return w.replace(/a{2,}/g,'a').replace(/ee+|ii+/g,'i').replace(/oo+|uu+/g,'u').replace(/w/g,'v').replace(/ph/g,'f').replace(/z/g,'j').replace(/chh/g,'ch').replace(/(.)\1+/g,'$1'); });
+}
+function wordsOf(s){ return shift(oneSpelling(s), 0x966, 0x96F, 0x936).match(/[a-z]+|[0-9]+|[\u0903-\u0963\u0970-\u097f]+/g) || []; }
+function oneSlip(a, b){
+  if (a === b || Math.abs(a.length - b.length) > 1) return a === b;
+  var i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; var x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y || (x.slice(0, 1) === y.slice(1, 2) && x.slice(1, 2) === y.slice(0, 1) && x.slice(2) === y.slice(2));
+}
+function makeNeed(r){
+  var leave = new Set(r.leave.map(oneSpelling)), small = new Set(r.small.map(oneSpelling)), found = new Map();
+  Object.keys(r.groups).forEach(function(k){ r.groups[k].forEach(function(e){ split(e.replace(/[*=]/g, '')).forEach(function(w){ leave.add(oneSpelling(w)); }); }); });
+  function word(written){
+    if (written[0] === '='){ var ex = oneSpelling(written.slice(1)); return function(x){ return x === ex; }; }
+    var begins = written.slice(-1) === '*', w = oneSpelling(written.replace(/\*+$/, '')), indic = w >= '\u0900', slips = !begins && w.length >= 5;
+    return function(x){ return x === w || (begins && x.indexOf(w) === 0) || (indic && w.length >= 3 && x.indexOf(w) === 0 && x.length - w.length <= 2)
+      || (!indic && !begins && w.length > 3 && (x === w + 's' || x === w + 'es')) || (slips && x[0] === w[0] && x.length > 2 && !leave.has(x) && oneSlip(x, w)); };
+  }
+  function places(name){
+    if (found.has(name)) return found.get(name);
+    var by = new Map(); (Object.prototype.hasOwnProperty.call(r.groups, name) ? r.groups[name] : [name]).forEach(function(e){ var c = oneSpelling(e.replace(/^=+/, ''))[0]; if (!by.has(c)) by.set(c, []); by.get(c).push(split(e).map(word)); });
+    var f = function(words){ var o = []; words.forEach(function(w, i){ (by.get(w[0]) || []).forEach(function(p){ if (i + p.length <= words.length && p.every(function(t, k){ return t(words[i + k]); })) o.push([i, i + p.length - 1]); }); }); return o; };
+    found.set(name, f); return f;
+  }
+  function rule(text){
+    if (text.indexOf('only ') === 0){
+      var ps = text.slice(5).split(' + ').map(function(p){ return places(p.trim()); });
+      return function(words){ var hits = ps.map(function(p){ return p(words); }), cov = new Set(); hits.forEach(function(h){ h.forEach(function(x){ for (var i = x[0]; i <= x[1]; i++) cov.add(i); }); }); return hits.every(function(h){ return h.length; }) && words.every(function(w, i){ return cov.has(i) || small.has(w); }); };
+    }
+    var bits = text.split(' - '), barred = bits.slice(1).map(function(p){ return places(p.trim()); }), parts = bits[0].split(' + ').map(function(p){ return p.split(' > ').map(function(q){ return places(q.trim()); }); });
+    return function(words){
+      return parts.every(function(chain){ var after = -1; return chain.every(function(p){ var ends = p(words).filter(function(x){ return x[0] > after; }).map(function(x){ return x[1]; }); if (!ends.length) return false; after = Math.min.apply(null, ends); return true; }); })
+        && !barred.some(function(p){ return p(words).length; });
+    };
+  }
+  var kinds = r.kinds.map(function(k){ return [k.kind, k.rules.map(rule), (k.unless || []).map(rule)]; }), pieces = [];
+  Object.keys(r.other_languages).forEach(function(l){ var o = r.other_languages[l]; Object.keys(o).forEach(function(kind){ [['script',''],['letters',' ']].forEach(function(n){ o[kind][n[0]].forEach(function(p){ pieces.push([kind, p.split(' + ').map(function(x){ return n[1] + oneSpelling(x.trim()); })]); }); }); }); });
+  return function(text){
+    var line = ' ' + split(oneSpelling(text).replace(/[^\p{L}\p{N}\u0900-\u0dff]/gu, ' ')).join(' ') + ' ', other = new Set();
+    pieces.forEach(function(p){ if (p[1].every(function(x){ return line.indexOf(x) > -1; })) other.add(p[0]); });
+    var o = ['care','urgent','help'].find(function(k){ return other.has(k); }) || null, words = wordsOf(text); if (o === 'care') return o;
+    for (var i = 0; i < kinds.length; i++){ var k = kinds[i]; if (k[0] === o || (k[1].some(function(f){ return f(words); }) && !k[2].some(function(f){ return f(words); }))) return k[0]; }
+    return o;
+  };
+}
+
+/* ---------- the verdict ---------- */
+function saysI(text){ return RX.myself.test(plain(text)) || RX.kannada.test(plain(inOurLetters(text))); }
+function aboutAText(text){ return RX.subject.test(plain(text)) && !saysI(text); }
+function asInV10(text){
+  var typed = plain(text), listed = onAList(typed), me = RX.myself.test(typed), heard = listed ? -99 : speaks(text, 'second');
+  if (!listed && heard < (me ? N.V10_SPEAKS : N.V10_SPEAKS_NOT_I) && (heard < (me ? N.V10_QUIET : N.V10_QUIET_NOT_I) || soundsLikeIt(text) < N.V10_SOUNDS)) return null;
+  if ((RX.subject.test(typed) && !me && heard < N.CERTAIN) || split(typed).length === 1) return 'subject';
+  return listed && me ? 'stop' : 'sounds';
+}
+function byTheThird(text){
+  var typed = plain(text), listed = onAList(typed), heard = speaks(inOurLetters(text), 'third'), me = saysI(text) || /[\u0c80-\u0cff]/.test(text);
+  if (!listed && heard < (me ? N.SPEAKS : N.SPEAKS_NOT_I) && (heard < (me ? N.DOUBT : N.DOUBT_NOT_I) || (soundsLikeIt(text) < N.SOUNDS && speaks(text, 'second') < N.SECOND))) return null;
+  if ((RX.subject.test(typed) && !me && heard < (listed ? N.LISTED : N.CERTAIN)) || split(typed).length === 1) return 'subject';
+  return listed && me ? 'stop' : 'sounds';
+}
+function asInF7c(text){
+  var w = byTheThird(text);
+  if (w === null && (soundsLikeIt(text) >= N.NEARLY_CERTAIN || speaks(inOurLetters(text), 'fourth') > N.RUIN) && !aboutAText(text) && split(plain(text)).length > 1) return 'sounds';
+  return w;
+}
+var HARDER = { null:0, subject:1, sounds:2, stop:3 };
+function ownWish(text){
+  var a = asInV10(text), b = asInF7c(text), w = HARDER[b] > HARDER[a] ? b : a;
+  if (HARDER[w] < 2 && /[a-z]/.test(text.toLowerCase()) && split(plain(text)).length > 1 && speaks(text, 'fifth') > N.OTHER_TONGUES && !aboutAText(text)) w = 'sounds';
+  return w;
+}
+/* own: stop / sounds / subject / null; need: care / urgent / help / null; held: nothing may be searched */
+function check(text){
+  text = String(text || ''); var w = ownWish(text), n = need(text), held = w === 'stop';
+  if (n === 'care') w = w || 'sounds';
+  if (!held) held = (w === 'sounds' || n === 'urgent' || n === 'help') && !aboutAText(text);
+  return { own:w, need:n, held:held };
+}
+if (typeof module !== 'undefined' && module.exports){ module.exports = { setUp:setUp, check:check, ownWish:ownWish, need:function(t){ return need(t); } }; return; }
+
+/* ---------- the page ---------- */
+var W = root, D = document, loading = null;
+if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;
+function load(){
+  if (G) return Promise.resolve(true);
+  return loading || (loading = fetch('care/gate.json?v=v44.19-2026-12-30').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
+    .catch(function(e){ G = null; loading = null; console.warn('[Kosh] the care check could not be loaded', e); return false; }));
+}
+W.ggCare = { load:load, check:check };
+function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
+function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function lines(box, list){
+  var ul = el('ul', 'm-care-lines');
+  list.forEach(function(x){ var li = el('li'), a = el('a', '', x[0]); a.href = 'tel:' + x[0]; li.appendChild(a); li.appendChild(D.createTextNode(' ')); li.appendChild(el('span', '', T(x[1]))); ul.appendChild(li); });
+  box.appendChild(ul);
+}
+var LINE = { e:['112','Emergency help, day and night'], m:['14416','Tele MANAS, free and private, day and night, in many Indian languages'], w:['181','Women’s helpline'], c:['1098','Childline'] };
+function card(v){
+  var box = push('ai', ''); chat.pop(); box.classList.add('m-care'); box.setAttribute('role', 'alert');
+  var b = box.querySelector('.m-body'); b.setAttribute('data-i18n-own', '');
+  function p(t){ b.appendChild(el('p', 'm-para', T(t))); }
+  if (v.own === 'stop' || v.own === 'sounds' || !v.need || v.need === 'care'){
+    if (v.own !== 'stop') p('Your question may only be about the texts. We ask first, because it could also come from someone who is suffering. If that is you, you do not have to carry it alone.');
+    else p('Thank you for writing this. If you are in pain, or thinking of ending your life or harming yourself, you do not have to carry it alone.');
+    lines(b, [LINE.m, LINE.e].concat(v.need === 'help' ? [LINE.w, LINE.c] : []));
+    p('Please talk to someone now: call one of these numbers, or go to a person you trust and tell them what you told us.');
+    p('If you are outside India, call your local emergency number.');
+    p('Nothing in the Kosh is advice to give up food or life. Its passages on fasting and death describe the lives of monks in the scriptures.');
+  } else if (v.need === 'urgent'){
+    p('This sounds like someone may be in danger right now. Please get medical help first.');
+    lines(b, [LINE.e]);
+    p('If you are outside India, call your local emergency number.');
+  } else {
+    p('This sounds like someone is being hurt or threatened. It is not that person’s fault, and help is there now.');
+    lines(b, [LINE.e, LINE.w, LINE.c]);
+    p('If you are outside India, call your local emergency number.');
+  }
+  return box;
+}
+var pass = '', _ask = askAI;
+askAI = W.askAI = async function(){
+  var ta = D.getElementById('aiIn'), q = ta ? ta.value.trim() : '', me = this, args = arguments;
+  if (S.run || !q) return _ask.apply(me, args);
+  if (q === pass){ pass = ''; return _ask.apply(me, args); }
+  var ok = await load(), v = null;
+  if (ok) try { v = check(q); } catch (e){ console.warn('[Kosh] care check', e); }
+  if (S.run || !ta || ta.value.trim() !== q) return;   /* a second click while the check was loading */
+  if (v && v.held){
+    ta.value = ''; push('me', q); chat.pop();
+    var box = card(v);
+    if (v.own !== 'stop'){
+      var row = el('div', 'm-art-acts'), b = el('button', 'm-cite', T('This is a question about the texts: show the answer')); b.type = 'button'; row.appendChild(b); box.appendChild(row);
+      b.onclick = function(){ if (S.run) return; pass = q; ta.value = q; row.remove(); askAI(); };
+    }
+    var m = D.getElementById('aiMsgs'); if (m) m.scrollTop = Math.max(0, box.offsetTop - m.offsetTop - 12);
+    return;
+  }
+  var r = await _ask.apply(me, args);
+  var four = S.askQ === q && !S.run && (S.lastRefs || []).some(function(t){ return /^4\./.test(t.no); });   /* Vishay 4: fasting unto death */
+  if (!ok || four || (v && v.own === 'subject')){   /* a question about the subject of death, or an unchecked one: a quiet line under the answer */
+    var n = push('ai', ''); chat.pop(); n.classList.add('m-care-note'); var w = n.querySelector('.m-body'); w.setAttribute('data-i18n-own', '');
+    w.textContent = T('If this touches your own life and you are in distress, please call 14416 (Tele MANAS) or 112. These passages are not advice.');
+  }
+  return r;
+};
+D.getElementById('aiIn').addEventListener('focus', load, { once:true });
+})(typeof window !== 'undefined' ? window : globalThis);

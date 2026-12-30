@@ -234,6 +234,12 @@ need their contents, it does not: the code reads them at runtime via
 - The team's rule is also that Aagam Kalanidhan is not used for AI answers until checked. `"ask": false` in its settings (then `kal.py`) switches that box off.
 - No vector database, on purpose: see `_source/hybrid-search/README.md`.
 
+## v44.19 (30 Dec 2026): a person in need comes first
+- Owner's yes of 30 Dec 2026. `gg-care.js` is the LAST wrapper of `askAI`, so it runs first: before a question is searched or sent it asks whether somebody does not want to live,
+  is hurt or is in danger. Then the page shows helplines (112, 14416, 181, 1098) and no passage. Do not remove it, load anything after it that wraps `askAI`, or send its result anywhere.
+- It is the exhibition team's check (gg.py, rule 6). `care/gate.json` is BUILT by `_source/hybrid-search/care.py`; never edit it, never loosen a number to let a harmless question through.
+- A held question is not kept, counted or sent. "sounds" offers "This is a question about the texts"; "stop" does not. It is a net, not a safety check.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

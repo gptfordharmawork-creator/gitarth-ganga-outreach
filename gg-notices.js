@@ -22,6 +22,11 @@
 var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
+  /* v44.19 (30 Dec 2026): a person in need comes first. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.19', kind:'new', date:'2026-12-30', title:"v44.19 — helplines for a person in distress",
+    text:"If a question on the Ask page sounds like it comes from someone in distress or danger, the page shows helpline numbers first, before any passage. The check runs on your own device.",
+    title_hi:"v44.19 — कष्ट में पड़े व्यक्ति के लिए हेल्पलाइन", text_hi:"यदि प्रश्न पृष्ठ पर कोई प्रश्न ऐसा लगे कि लिखने वाला कष्ट या ख़तरे में है, तो पृष्ठ किसी भी पाठ से पहले हेल्पलाइन नंबर दिखाता है। यह जाँच आपके अपने उपकरण पर होती है।",
+    title_gu:"v44.19 — મુશ્કેલીમાં હોય તેવી વ્યક્તિ માટે હેલ્પલાઇન", text_gu:"જો પ્રશ્ન પેજ પર કોઈ પ્રશ્ન એવો લાગે કે લખનાર મુશ્કેલી કે જોખમમાં છે, તો પેજ કોઈ પણ પાઠ પહેલાં હેલ્પલાઇન નંબર બતાવે છે. આ તપાસ તમારા પોતાના ઉપકરણ પર થાય છે." },
   /* v44.18 (30 Dec 2026): the search joins many lists with learned weights. Hindi and Gujarati are DRAFTS pending the institute's review */
   { id:'new-v44.18', kind:'new', date:'2026-12-30', title:"v44.18 — everyday questions find their sub-subject far more often",
     text:"Ask now compares your question with everyday questions and with the plain meaning of every passage, and reads Gujarati, Devanagari and English letters alike. These only help to find the place: every answer and every quotation still comes from the Kosh's own text.",
