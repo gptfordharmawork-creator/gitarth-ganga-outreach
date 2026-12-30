@@ -39,7 +39,7 @@ Which books, their names and their opening day: `sources.json` (kind `book`). Re
 4. vectors of the questions as float32 files, then `node learn_books.mjs ...` -> `books` in `api/_rag.json`, with the measured results
 
 **Opening.** The server gives out a piece only from an open book: from its day in `opens` (Indian time), or when `BOOKS_OPEN` in Vercel names it (`M2,M5` or `all`).
-`BOOKS_CLOSED` closes a book again and is the stronger. A change of a Vercel setting needs a redeploy. Manthan 1 has no day: it opens only by `BOOKS_OPEN`.
+`BOOKS_CLOSED` closes a book again and is the stronger. A change of a Vercel setting needs a redeploy. All nine are open since 30 December 2026, by the owner's word.
 
 **Measured** on 777 everyday questions not used for the weights, all nine books open: the one right piece is among those sent for 60 of 100, some piece of the right book for 85.
 Hindi or Gujarati in Latin letters is weak by itself (25 to 30 of 100); the page therefore searches again with the router's English wording (not measured: it needs the engine).

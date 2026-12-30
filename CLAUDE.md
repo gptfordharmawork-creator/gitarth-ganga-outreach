@@ -243,8 +243,8 @@ need their contents, it does not: the code reads them at runtime via
 ## v44.20 (30 Dec 2026): the institute's other books on the Ask page
 - Owner's word of 30 Dec 2026: "All books are available for u ... you have to embed it and work on it properly". This replaces "HELD, not in the repository" of v44.18.
   Manthan 1 to 5, the 13 Kosh introduction, the charts, Dharmatirth 1 and 4: 23,144 lines, `api/_books.json` (BUILT by `_source/hybrid-search/books.py`, letter for letter).
-- The pack itself says private until 13 January 2027, and Manthan 1 not before Maharaj Saheb's word. The owner's word did not name either, so the SERVER keeps
-  each book closed until its day in `sources.json` (`opens`), and Manthan 1 until the owner sets `BOOKS_OPEN`. Do not open a book in any other way.
+- The pack says private until 13 January 2027, and Manthan 1 not before Maharaj Saheb's word. The owner was told of both and answered on 30 Dec 2026: "open them all". All nine are
+  OPEN from that day (`opens` in `sources.json`). To close one again: `BOOKS_CLOSED=M1` (ids, or `all`) in Vercel and redeploy. A NEW book stays closed until the owner says so.
 - `api/_books.json` must never be served as a file or moved out of `api/`: pages get only the few pieces near a question. `gg-books.js` shows them in their own box, through `groundCheck`,
   never among the Kosh's references, cards or conversation. A remedy, mantra or omen is reported as what an old text records, never as advice; another religion without contempt.
 - Lines with a phone number, web or email address are left out by the build.
