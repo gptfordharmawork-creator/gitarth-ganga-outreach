@@ -155,9 +155,10 @@ W.ggRoute = async function(q, refs, namedSub, opts){
   if (bare) rt.bareName = bare;
   /* v44.16 hybrid search: the sub-subjects nearest in MEANING. They join the shortlist (its English lists cannot read a Hindi or Gujarati
      question), and a direct match by code that is not among them is not taken as certain: the router decides. A question that names a
-     sub-subject exactly (Devanagari name, number, alternate name) is not second-guessed and makes no call. */
-  var sure = namedSub && exactName, mean = (W.ggMeaning && (force || bare || !sure)) ? await ggMeaning(q) : null;
-  var near = W.ggMeaningSubs ? ggMeaningSubs(mean, 15) : []; rt.near = near;
+     sub-subject exactly (Devanagari name, number, alternate name) is not second-guessed; the search then only orders its passages. */
+  var sure = namedSub && exactName, mean = W.ggMeaning ? await ggMeaning(q) : null;
+  S.mean = mean;   /* v44.18: kosh.js contextBlock puts the passages it found first */
+  var near = (W.ggMeaningSubs && (force || bare || !sure)) ? ggMeaningSubs(mean, 15) : []; rt.near = near;
   /* v44.16: a question on the difference between things, or a long one with several parts, is never settled by one matching word */
   var several = W.ggSeveral(q);
   function agrees(no){ if (several) return false; return !near.length || near.slice(0, 3).indexOf(no) > -1; }

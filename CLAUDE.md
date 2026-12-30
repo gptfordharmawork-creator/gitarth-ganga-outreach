@@ -221,6 +221,19 @@ need their contents, it does not: the code reads them at runtime via
   on its left and a ditto mark to the cell above, by the book's own key.
 - When the institute has proofread a book, correct `kalanidhan/data/`, rebuild, and only then ask the owner whether the draft wording may go.
 
+## v44.18 (30 Dec 2026): one search, learned weights, nothing hand-set
+- The user's instruction of 30 Dec 2026: "nothing should be hardcoded", and use the data in the exhibition team's Drive folder. `_source/hybrid-search/sources.json` is
+  THE ONE list of sources: what each may be used for (`live`, `draft`, `search-only`, `held`) and until when. `collect.py` stops if a held source is opened early.
+- `api/_rag.json` (how much each list counts) is LEARNED by `learn.py` from the team's training questions, and carries the measured results. Never edit it by hand, and
+  never choose anything by looking at the test questions. Do not add keyword rules for single questions: improve the lists or the training questions, and rebuild.
+- `api/_words.js` reads Gujarati, Devanagari and English letters alike; `server.py` holds the same rule. Change both, then rebuild `api/_kosh-words.*`.
+- The study cards and everyday questions behind the index were written by AI for the exhibition team. They only FIND a place: their text is never shown, never quoted,
+  never sent to the AI and never committed (only numbers are in `api/`). `groundCheck`, `verifyQuotes` and `ggExactQuotes` are unchanged.
+- HELD, not in the site or the repository: Manthan 1 to 5, the 13 Kosh introduction, the 17 charts, Dharmatirth 1 and 4 (23,144 lines). The team's pack says: private until
+  13 January 2027, and Manthan 1 shown to nobody before Maharaj Saheb's word. Opening one needs that date AND a named yes in `approvedBy`.
+- The team's rule is also that Aagam Kalanidhan is not used for AI answers until checked. `"ask": false` in its settings (then `kal.py`) switches that box off.
+- No vector database, on purpose: see `_source/hybrid-search/README.md`.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

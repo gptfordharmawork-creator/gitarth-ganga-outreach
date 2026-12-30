@@ -22,6 +22,11 @@
 var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
+  /* v44.18 (30 Dec 2026): the search joins many lists with learned weights. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.18', kind:'new', date:'2026-12-30', title:"v44.18 — everyday questions find their sub-subject far more often",
+    text:"Ask now compares your question with everyday questions and with the plain meaning of every passage, and reads Gujarati, Devanagari and English letters alike. These only help to find the place: every answer and every quotation still comes from the Kosh's own text.",
+    title_hi:"v44.18 — रोज़ की भाषा के प्रश्न अब अपना उपविषय कहीं अधिक बार पाते हैं", text_hi:"अब आपका प्रश्न रोज़मर्रा के प्रश्नों से और हर संदर्भ के सरल अर्थ से मिलाया जाता है, और गुजराती, देवनागरी तथा अंग्रेज़ी अक्षर एक समान पढ़े जाते हैं। इनसे केवल स्थान खोजा जाता है: हर उत्तर और हर उद्धरण अब भी कोश के अपने पाठ से ही आता है।",
+    title_gu:"v44.18 — રોજિંદી ભાષાના પ્રશ્નો હવે પોતાનો પેટાવિષય ઘણી વધુ વાર શોધે છે", text_gu:"હવે તમારો પ્રશ્ન રોજિંદા પ્રશ્નો સાથે અને દરેક સંદર્ભના સરળ અર્થ સાથે સરખાવાય છે, અને ગુજરાતી, દેવનાગરી તથા અંગ્રેજી અક્ષરો સરખી રીતે વંચાય છે. આનાથી માત્ર સ્થાન શોધાય છે: દરેક જવાબ અને દરેક અવતરણ હજી પણ કોશના પોતાના લખાણમાંથી જ આવે છે." },
   /* v44.17 (30 Dec 2026): Aagam Kalanidhan on the Ask page. Hindi and Gujarati are DRAFTS pending the institute's review */
   { id:'new-v44.17', kind:'new', date:'2026-12-30', title:"v44.17 — Aagam Kalanidhan on the Ask page (draft text)",
     text:"When a question is answered in Aagam Kalanidhan, Volume 1, Ask now shows that answer in a separate box under the Kosh's own, with links to the pages. The book's text here is a draft and is not proofread, so compare every quotation with the printed page.",

@@ -1157,9 +1157,6 @@ function contextBlock(list){
       p += '\nPASSAGES: none recorded for this sub-subject.\n';
     } else {
       var lead = leadPassages(t), RANK = { 'स्वरूप':0, 'लक्षण':1, 'सान्वर्थलक्षण':1, 'व्याख्या':2, 'विकल्पवाची':3, 'पर्यायवाची':4, 'व्युत्पत्तिअर्थ':5 };
-      /* v44.16: the kind of passage the question asks for by name goes first - its derivation ("why this name", vyutpatti), its mark (lakshan, definition) */
-      if (/vyutpat|etymolog|derivation|(naam|name)\s+(kyu|ky|why|aisa)|why\b[^.?!]{0,30}\b(?:named|called)|व्युत्पत्ति|नाम क्यों|વ્યુત્પત્તિ|નામ કેમ/i.test(q)) RANK['व्युत्पत्तिअर्थ'] = RANK['वयुत्पत्तिअर्थ'] = -1;
-      if (/laksh?an|definition|define|paribhasha|difference|लक्षण|परिभाषा|લક્ષણ|વ્યાખ્યા/i.test(q)) RANK['लक्षण'] = RANK['सान्वर्थलक्षण'] = RANK['लक्षण{चिह्न}'] = -0.5;
       var rest = qs.map(function(s, i){ return { s:s, i:i }; }).filter(function(x){ return lead.indexOf(x.s) < 0; });
       rest.sort(function(a, b){ var ra = RANK.hasOwnProperty(a.s.t) ? RANK[a.s.t] : 2.5, rb = RANK.hasOwnProperty(b.s.t) ? RANK[b.s.t] : 2.5; return ra - rb || a.i - b.i; });
       var CSK = ggConceptSkels();   /* real-engine round 7: the passages that name the concepts behind the question go first */
@@ -1172,6 +1169,10 @@ function contextBlock(list){
         return { s:s, lead:n < lead.length, ps:ps, keep:[], gr:(s.g && s.g.length) ? s.g.join('; ') : '' };
       }).filter(function(x){ return x.ps.length; });
       if (CSK.length){ plan.forEach(function(x, i){ x.ch = ggConceptHits(x.s.s, CSK); x.i0 = i; }); plan.sort(function(a, b){ return b.ch - a.ch || a.i0 - b.i0; }); }
+      /* v44.18: the passages of this sub-subject that the search finds nearest to the question go first, best first (api/_search.js; learned, no rule about
+         words here). Without the search the order above stands. */
+      var bestP = (S.mean && S.mean.within && S.mean.within[t.no]) || [];
+      if (bestP.length){ plan.forEach(function(x, i){ var r = bestP.indexOf((t.sc || []).indexOf(x.s)); x.r = r < 0 ? 1e6 + i : r; }); plan.sort(function(a, b){ return a.r - b.r; }); }
       var over = 90;   /* type, markers, label line */
       /* pass 1: each passage whole (if 3,000 or less), or its first piece plus the best pieces up to 3,000 */
       plan.forEach(function(x){
@@ -2264,7 +2265,7 @@ async function askAI(){
   push('me', q);
 
   S.askQ = q;
-  S.route = null; S.how = ''; S.analogy = false; S.verseHits = []; S.fell = null; S.fellOnce = false; S.multi = null; S.article = null; S.style = window.ggStyle ? ggStyle(q) : null;   /* round 13: nearest-principle mode is decided by the router */   /* v43 round 10: style request / audience in the question */
+  S.route = null; S.how = ''; S.analogy = false; S.verseHits = []; S.mean = null; S.fell = null; S.fellOnce = false; S.multi = null; S.article = null; S.style = window.ggStyle ? ggStyle(q) : null;   /* round 13: nearest-principle mode is decided by the router */   /* v43 round 10: style request / audience in the question */
   var refs = retrieve(q, 3);
   /* v43 (quality fix): a question about the whole Kosh or a whole Vishay gets the overview of the names; a short
      follow-up ("explain more", "why?") keeps the previous sub-subject; a question that identifies no sub-subject

@@ -1,0 +1,74 @@
+{
+ "_about": "BUILT by _source/hybrid-search/learn.py from training questions: not to be edited by hand. measured = right place first / among 3 / 5 / 10, of 100.",
+ "bm25": {
+  "k": 1.2,
+  "b": 0.6
+ },
+ "scale": 10,
+ "weights": {
+  "meaning": {
+   "names": 0.553,
+   "mean": 0.726,
+   "asks": 1.766,
+   "guest": 0.698
+  },
+  "words": {
+   "guest": 2.033,
+   "cards": 4.171,
+   "gloss": 0.622,
+   "names": 1.739
+  }
+ },
+ "weightsWordsOnly": {
+  "meaning": {},
+  "words": {
+   "guest": 3.319,
+   "cards": 6.319,
+   "gloss": 1.226,
+   "names": 2.692
+  }
+ },
+ "passage": {
+  "perSub": 12,
+  "sub": 0.8,
+  "mean": 1.71,
+  "asks": 1.642
+ },
+ "measured": {
+  "blind": [
+   55.9,
+   73.2,
+   80.9,
+   88.0
+  ],
+  "test": [
+   63.3,
+   76.7,
+   82.5,
+   92.5
+  ],
+  "testWordsOnly": [
+   45.8,
+   63.3,
+   70.0,
+   80.8
+  ],
+  "passageBlind": [
+   29.9,
+   43.4,
+   51.1,
+   61.8
+  ],
+  "passageTest": [
+   15.4,
+   30.8,
+   38.5,
+   61.5
+  ]
+ },
+ "questions": {
+  "learned": 2032,
+  "blind": 508,
+  "test": 120
+ }
+}

@@ -10,10 +10,8 @@
 'use strict';
 var W = window, D = document;
 if (typeof askAI !== 'function' || typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.17-2026-12-30', PAGE = 'product.html?id=aagam-kalanidhan', TOP = 14, BUDGET = 14000;
-/* how near in meaning the best piece must be before the book is asked: higher when the Kosh has answered the question in full. Measured on 10 questions the
-   book answers (0.50 to 0.68) and 50 it does not (4 of them at 0.55 or more). The engine's "none" and the proof check still decide what is shown. */
-var MEAN_FULL = 0.55, MEAN_ELSE = 0.47, DATA = null, LOADING = null;
+var STAMP = '?v=v44.18-2026-12-30', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+/* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -55,24 +53,23 @@ async function find(q, rt){
   function rank(L, w){ L.forEach(function(i, r){ f[i] = (f[i] || 0) + w / (12 + r); }); }
   rank(words.map(function(x){ return x.i; }), 1);
   [m, m2].forEach(function(x){ if (!x || !x.kal) return; x.kal.forEach(function(h){ best = Math.max(best, h[1]); }); rank(x.kal.map(function(h){ return h[0]; }), 0.9); });
-  var strong = /[ऀ-ॿ઀-૿]/.test(q) && words.length && words[0].n >= 3 && words[0].share >= 0.5;   /* English words are too common to decide by themselves: meaning decides there */
+  var strong = /[ऀ-ॿ઀-૿]/.test(q) && words.length && words[0].n >= d.settings.wordsMet && words[0].share >= d.settings.wordShare;   /* English words are too common to decide by themselves: meaning decides there */
   var order = Object.keys(f).map(Number).sort(function(a, b){ return f[b] * (d.pieces[b][3] === 'table' ? 0.8 : 1) - f[a] * (d.pieces[a][3] === 'table' ? 0.8 : 1) || a - b; });
   var out = [], per = {}, size = 0;
-  function add(i, cap){ var p = d.pieces[i], k = p[0] + ':' + p[1]; if (out.indexOf(i) > -1 || (cap && (per[k] || 0) >= cap) || size + p[4].length > BUDGET) return; per[k] = (per[k] || 0) + 1; size += p[4].length; out.push(i); }
+  function add(i, cap){ var p = d.pieces[i], k = p[0] + ':' + p[1]; if (out.indexOf(i) > -1 || (cap && (per[k] || 0) >= cap) || size + p[4].length > d.settings.letters) return; per[k] = (per[k] || 0) + 1; size += p[4].length; out.push(i); }
   order.slice(0, 5).forEach(function(i){ add(i, 4); });
   order.slice(0, 3).forEach(function(i){
     var p = d.pieces[i];
     for (var j = Math.max(0, i - 3); j <= i + 6 && j < d.pieces.length; j++) if (d.pieces[j][0] === p[0] && d.pieces[j][1] === p[1] && d.pieces[j][3] !== 'table') add(j);
-    var r = /Analytical remark no\.?\s*(\d)/i.exec(p[4]);
-    if (r) ofRemark(d, texts, p, +r[1]).slice(0, 5).forEach(function(x){ add(x); });
+    if (d.follow[i]) ofRemark(d, texts, p, d.follow[i]).slice(0, 5).forEach(function(x){ add(x); });
   });
-  order.slice(5, 40).forEach(function(i){ if (out.length < TOP) add(i, 3); });
+  order.slice(5, 40).forEach(function(i){ if (out.length < d.settings.send) add(i, 3); });
   return { ids:out, mean:best, strong:!!strong, share:words.length ? words[0].share : 0, n:words.length ? words[0].n : 0 };
 }
 /* the explaining text of one Analytical Remark, in the script of the piece that names it, nearest first to the question and to that piece's own words */
 function ofRemark(d, texts, p, no){
   var gu = /[઀-૿]/.test(p[4]);
-  return byWords(d, texts.concat([{ s:p[4], w:1 }]), 1e9).filter(function(x){ var y = d.pieces[x.i]; return y[0] === '011' && d.remarks[y[1]] === no && y[3] === 'text' && /[઀-૿]/.test(y[4]) === gu; }).map(function(x){ return x.i; });
+  return byWords(d, texts.concat([{ s:p[4], w:1 }]), 1e9).filter(function(x){ var y = d.pieces[x.i]; return d.remarks[y[0] + ':' + y[1]] === no && y[3] === 'text' && /[઀-૿]/.test(y[4]) === gu; }).map(function(x){ return x.i; });
 }
 function where(d, p){ return (d.books[p[0]] || p[0]) + (p[0] === 'FC' ? '' : ', p. ' + p[1]); }
 
@@ -102,7 +99,8 @@ async function answer(q, o){
   var rt = S.route && S.askQ === q ? S.route : null, hit;
   try { hit = await find(q, rt); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return null; }
   W.GG_LAST_KAL = hit;
-  if (!hit.ids.length || !(hit.strong || hit.mean >= (o && o.status === 'answered' && o.fit === 'full' ? MEAN_FULL : MEAN_ELSE))) return null;
+  if (!DATA.settings.ask) return null;   /* switched off in sources.json */
+  if (!hit.ids.length || !(hit.strong || hit.mean >= (o && o.status === 'answered' && o.fit === 'full' ? DATA.settings.meanFull : DATA.settings.meanElse))) return null;
   if (S.run) return null;   /* a new question has begun */
   var d = DATA, units = hit.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', label:where(d, p), type:p[3], text:p[4], piece:p }; });
   var virt = [{ no:'', dev:'', sc:units.map(function(u){ return { t:'', s:u.text }; }) }];

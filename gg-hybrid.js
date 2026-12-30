@@ -1,8 +1,8 @@
 /* v44.16 HYBRID SEARCH for the Ask page (loaded after gg-shortlist.js, before round13.js).
    Three ways of finding the right place in the Kosh, put together:
      1. NAMES AND WORDS - rank(), gg-shortlist.js and the verse search (as before);
-     2. MEANING - ggMeaning(): the question's meaning against every sub-subject and passage (api/_search.js; no text comes
-        back, only numbers), so a question in other words, or in Hindi or Gujarati, still finds its sub-subject;
+     2. THE SERVER'S SEARCH - ggMeaning(): meaning and words of the question against many lists for every sub-subject and
+        passage, joined with learned weights (api/_search.js, api/_rag.json; no text comes back, only numbers);
      3. THE READER'S OWN WORDS - ggQuoted(): a verse or line typed or pasted into the question is looked for word by word
         in all references, in any script, and shown exactly as the Kosh has it.
    ggFuse() joins two rankings (reciprocal rank fusion). All of this only decides WHERE to look. What may be shown is still
@@ -29,7 +29,8 @@ W.ggMeaning = async function(text){
       console.info('[Kosh] meaning search not used: ' + ((j && j.why) || (r && r.status)));
       return null;
     }
-    return (CACHE[text] = { kal:j.kal || null, subs:j.subs || [], hits:(j.hits || []).map(function(x){ var p = x[0].split('#'); return { no:p[0], i:+p[1], s:x[1] }; }) });
+    if (j.mode === 'words') console.info('[Kosh] meaning search not used (' + j.why + '): word search alone');
+    return (CACHE[text] = { kal:j.kal || null, subs:j.subs || [], within:j.within || {}, hits:(j.hits || []).map(function(x){ var p = x[0].split('#'); return { no:p[0], i:+p[1], s:x[1] }; }) });
   } catch (e){ console.info('[Kosh] meaning search not used'); return null; }
 };
 /* the sub-subjects nearest in meaning: the first n that this site knows */

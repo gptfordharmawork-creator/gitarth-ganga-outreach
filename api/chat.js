@@ -1,5 +1,5 @@
 import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList } from "./_util.js";
-import { meaningSearch, MAX_QUERY } from "./_search.js";
+import { hybridSearch, MAX_QUERY } from "./_search.js";
 
 const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -54,8 +54,7 @@ export default async function handler(req, res) {
   if (search) {
     const text = String(payload.q || "").replace(/\s+/g, " ").trim().slice(0, MAX_QUERY);
     if (!text) { res.status(400).json({ error: { message: "No question" } }); return; }
-    let out; try { out = await meaningSearch(text, key); } catch (e) { out = { ok: false, why: "unreachable" }; }
-    res.status(200).json(out); return;
+    res.status(200).json(await hybridSearch(text, key)); return;
   }
 
   const pickAllowed = setting("ALLOW_MODEL_PICK") === 1;

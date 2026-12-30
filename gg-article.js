@@ -99,6 +99,7 @@ async function write(q){
       S.askQ = x.question; S.analogy = false; S.verseInsist = false; S.multi = [ts[0]]; S.article = { title:plan.title, heading:x.heading, n:i + 1 };
       S.route = { r13:true, how:'router', restated:x.question, concepts:x.concepts, forms:x.forms, subs:x.subs, refs:ts, terms:[], jain:true }; S.how = 'router';
       S.briefCtx = { q:q, t:ts[0], level:level };
+      S.mean = W.ggMeaning ? await ggMeaning(x.question) : null;   /* v44.18: the passages nearest to this section's question go first */
       S.verseHits = await ggVerseHits(S.route);
       if (run.stopped) return;
       var log0 = run.log.length, out = await groundAttempts(run, null, ts, [{ role:'me', text:x.question }], { quotes:used.quotes, texts:used.texts });

@@ -215,16 +215,19 @@ def read_key():
     except OSError:
         return ""
 
-# v44.16: the meaning leg of the hybrid search - the same as api/_search.js (which explains it). Numbers only, no text.
+# v44.18: the hybrid search, the same as api/_search.js and api/_words.js (which explain it). Numbers only, no text.
 EMBED_MODEL = "baai/bge-m3"
 OR_EMBED = "https://openrouter.ai/api/v1/embeddings"
 _VEC = {}
+def _api(name, mode="r"):
+    with open(os.path.join(FOLDER, "api", name), mode, encoding=None if "b" in mode else "utf-8") as f:
+        return f.read()
 def _vec_load(name="_kosh-vectors"):   # or "_kal-vectors": Aagam Kalanidhan, a separate source (v44.17)
     if name not in _VEC:
         import array, math
         from operator import mul
-        meta = json.load(open(os.path.join(FOLDER, "api", name + ".json"), encoding="utf-8"))
-        raw = array.array("b", open(os.path.join(FOLDER, "api", name + ".bin"), "rb").read())
+        meta = json.loads(_api(name + ".json"))
+        raw = array.array("b", _api(name + ".bin", "rb"))
         dim = meta["dim"]
         if meta["model"] != EMBED_MODEL or len(raw) != dim * len(meta["rows"]):
             raise ValueError("vector file does not match")
@@ -232,7 +235,100 @@ def _vec_load(name="_kosh-vectors"):   # or "_kal-vectors": Aagam Kalanidhan, a 
         _VEC[name] = dict(meta=meta, rows=rows, len=[math.sqrt(sum(map(mul, r, r))) or 1 for r in rows])
     return _VEC[name]
 
-def meaning_search(text, key):
+_CONS = dict(zip("कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ", "kkggnccjjnttddnttddnppbbmyrlvssshl"))
+_INIT = dict(zip("अआऑइईएऐऍउऊओऔ", "AAAIIIIIUUUU"))
+_squeeze = lambda s: re.sub(r"(.)\1+", r"\1", s)
+def _sound_dev(w):
+    o = ""
+    for c in w.replace("\u091c\u094d\u091e", "\u0917\u094d\u092f"):
+        if c in _CONS: o += _CONS[c]
+        elif c in _INIT: o = o or _INIT[c]
+        elif c in "\u090b\u0943": o += "r"
+        elif c in "\u0902\u0901": o += "n"
+    return _squeeze(o)
+def _sound_lat(w):
+    w = re.sub(r"([kgcjtdpbs])h", r"\1", re.sub(r"jn|dny", "gy", w).replace("chh", "c"))
+    for a, b in (("x", "ks"), ("f", "p"), ("w", "v"), ("z", "j"), ("q", "k")): w = w.replace(a, b)
+    v = re.match(r"[aeiou]+", w); o = ""
+    if v:
+        a = v.group(); w = w[len(a):]
+        o = "I" if a.startswith("ai") else "U" if a.startswith("au") else "A" if a[0] == "a" else "I" if a[0] in "ie" else "U"
+    return _squeeze(o + re.sub(r"[aeiou]", "", w))
+def search_words(text):
+    import unicodedata
+    s = re.sub("[\u0300-\u036f\u093c\u0abc\u200b-\u200f\ufeff]", "", unicodedata.normalize("NFD", str(text or "").lower()))
+    s = re.sub("[\u0a80-\u0aff]", lambda m: chr(ord(m.group()) - 0x180), s); out = []
+    for w in re.split("[^a-z0-9\u0900-\u0963\u0966-\u096f]+", s):
+        if not w: continue
+        k = _sound_dev(w) if re.search("[\u0900-\u097f]", w) else _sound_lat(w)
+        out.append(w)
+        if len(k) >= 2: out.append("~" + k)
+    return out
+def _hash(t):
+    h = 0x811c9dc5
+    for c in t: h = ((h ^ ord(c)) * 0x01000193) & 0xffffffff
+    return h
+_WORDS = {}
+def _words_load():
+    if not _WORDS:
+        import array
+        meta = json.loads(_api("_kosh-words.json")); b = _api("_kosh-words.bin", "rb"); L = {}
+        def arr(t, o, n):
+            a = array.array(t); a.frombytes(b[o:o + n * a.itemsize]); return a
+        for f, x in meta["lists"].items():
+            L[f] = dict(keys=arr("I", x["k"], x["n"]), start=arr("I", x["s"], x["n"] + 1), sub=arr("H", x["sub"], x["p"]), cnt=arr("B", x["cnt"], x["p"]), len=x["len"], avg=sum(x["len"]) / len(x["len"]))
+        _WORDS.update(nos=meta["nos"], L=L)
+    return _WORDS
+def _word_scores(text, x, n, bm):
+    import math, bisect
+    out = [0.0] * n
+    for t in dict.fromkeys(search_words(text)):
+        h = _hash(t); at = bisect.bisect_left(x["keys"], h)
+        if at >= len(x["keys"]) or x["keys"][at] != h: continue
+        a, b = x["start"][at], x["start"][at + 1]; idf = math.log(1 + (n - (b - a) + .5) / (b - a + .5))
+        for i in range(a, b):
+            c, s = x["cnt"][i], x["sub"][i]; out[s] += idf * c * (bm["k"] + 1) / (c + bm["k"] * (1 - bm["b"] + bm["b"] * x["len"][s] / x["avg"]))
+    return out
+def _search(text, q=None):
+    from operator import mul
+    R = json.loads(_api("_rag.json")); W = _words_load(); nos = W["nos"]; n = len(nos); total = [0.0] * n; w = R["weights"] if q else R["weightsWordsOnly"]; hits = []; within = {}
+    for f, g in w["words"].items():
+        if g:
+            s = _word_scores(text, W["L"][f], n, R["bm25"]); m = max(s)
+            if m > 0: total = [t + g * x / m for t, x in zip(total, s)]
+    if q:
+        ix = _vec_load(); meta = ix["meta"]; names = meta["lists"]; at = {k: i for i, k in enumerate(nos)}; to = [at[k] for k in meta["nos"]]
+        L = [[-1.0] * len(to) for _ in names]; P = {}
+        for (no, place, l), row, ln in zip(meta["rows"], ix["rows"], ix["len"]):
+            s = sum(map(mul, q, row)) / ln
+            if s > L[l][no]: L[l][no] = s
+            if place >= 0:
+                p = P.setdefault((no, place), [-1.0] * len(names))
+                if s > p[l]: p[l] = s
+        for l, name in enumerate(names):
+            g = w["meaning"].get(name, 0)
+            if g:
+                m = max(L[l])
+                for i, s in enumerate(L[l]): total[to[i]] += g * (s - m) * R["scale"]
+        best = max(total); g = [R["passage"].get(x, 0) for x in names]
+        hits = [["%s#%d" % (meta["nos"][no], place), R["passage"]["sub"] * (total[to[no]] - best) + sum(a * b * R["scale"] for a, b in zip(g, p))] for (no, place), p in P.items()]
+        hits.sort(key=lambda x: -x[1])
+        for k, _ in hits:
+            no, i = k.split("#"); w = within.setdefault(no, [])
+            if len(w) < R["passage"]["perSub"]: w.append(int(i))
+        hits = [[k, round(s, 3)] for k, s in hits[:30]]
+    subs = [[nos[i], round(s, 3)] for i, s in sorted(enumerate(total), key=lambda x: -x[1])[:20]]
+    return {"subs": subs, "hits": hits, "within": {no: within[no] for no, _ in subs if no in within}}
+
+def hybrid_search(text, key):
+    out = _meaning_search(text, key)
+    if out["ok"]:
+        return dict(out, mode="both")
+    try:
+        return dict(ok=True, mode="words", why=out["why"], **_search(text))
+    except Exception:
+        return out
+def _meaning_search(text, key):
     import math
     from operator import mul
     try:
@@ -256,13 +352,7 @@ def meaning_search(text, key):
         return {"ok": False, "why": "bad-reply"}
     if sum(map(mul, unit(d[0]["embedding"]), unit(meta["check"]["vec"]))) < 0.97:
         return {"ok": False, "why": "engine-differs"}
-    q = unit(d[1]["embedding"]); subs, hits = {}, {}
-    for (n, i), row, ln in zip(meta["rows"], ix["rows"], ix["len"]):
-        s = sum(map(mul, q, row)) / ln; no = meta["nos"][n]
-        m, k = (subs, no) if i < 0 else (hits, "%s#%d" % (no, i))
-        if s > m.get(k, -2): m[k] = s
-    top = lambda m, n: [[k, round(s, 3)] for k, s in sorted(m.items(), key=lambda x: -x[1])[:n]]
-    out = {"ok": True, "subs": top(subs, 20), "hits": top(hits, 30)}
+    q = unit(d[1]["embedding"]); out = dict(ok=True, **_search(text, q))
     try:
         kx = _vec_load("_kal-vectors")
         k = sorted(((round(sum(map(mul, q, row)) / ln, 3), i) for (n, i), row, ln in zip(kx["meta"]["rows"], kx["rows"], kx["len"])), key=lambda x: (-x[0], x[1]))
@@ -271,306 +361,3 @@ def meaning_search(text, key):
         pass   # no Kalanidhan index: its word search works alone
     return out
 
-class Handler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, fmt, *args):
-        pass
-
-    # Force the browser to always re-fetch HTML/CSS/JS so an old cached
-    # copy can never mask a newly installed build.
-    def end_headers(self):
-        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-        self.send_header("Pragma", "no-cache")
-        self.send_header("Expires", "0")
-        super().end_headers()
-
-    # never serve the key file, .env, or the private source folder
-    def translate_path(self, path):
-        p = super().translate_path(path)
-        rel = os.path.relpath(p, FOLDER).replace("\\", "/")
-        if rel.startswith("_source") or rel in ("openrouter.key", ".env", ".env.example", "limits.config", "levels.config") or rel.startswith(".env") or rel.startswith(".claude") or rel.startswith("api/"):
-            return os.path.join(FOLDER, "__blocked__")
-        return p
-
-    def _json(self, code, obj):
-        body = json.dumps(obj).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        # v38: the home page's screens have real addresses (vercel.json does
-        # the same rewrite on the live site).
-        if self.path.split("?")[0].split("#")[0].rstrip("/") in ("", "/home", "/products", "/how-it-works", "/plans", "/about"):
-            self.path = "/index.html"
-        # v44.3: Browse has real addresses too - /browse, /browse/<vishay>, /browse/<vishay>/<sub-subject> are the Ask page
-        # (vercel.json does the same rewrite on the live site). The page's files still load from the site root.
-        elif re.match(r"^/browse(/\d+(/\d+\.\d+)?)?/?$", self.path.split("?")[0].split("#")[0]):
-            self.path = "/achaurya.html"
-        # These three routes stand in for api/health.js, api/models.js
-        # (and, via POST below, api/chat.js) while you work locally.
-        if self.path.startswith("/api/health"):
-            return self._json(200, {"ok": True, "key": bool(read_key()), "v": "43", "testing": bool(access_codes()),
-                                    "wider": setting("WIDER_KNOWLEDGE") == 1, "web": setting("WIDER_KNOWLEDGE") == 1 and setting("WEB_SEARCH") == 1,   # v43 round 9: one switch turns both off
-                                    "why": setting("WHY_LINE") == 1, "sources": dict(sources_list(), only=setting("SOURCES_FILE_ONLY") == 1)})   # v43 round 11
-        if self.path.startswith("/api/models"):
-            try:
-                with urllib.request.urlopen(OR_MODELS, timeout=20) as r:
-                    data = r.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers(); self.wfile.write(data)
-            except Exception as e:
-                self._json(502, {"error": {"message": str(e)}})
-            return
-        return super().do_GET()
-
-    def do_POST(self):
-        if not self.path.startswith("/api/chat"):
-            return self._json(404, {"error": {"message": "not found"}})
-        length = int(self.headers.get("Content-Length", "0"))
-        body = self.rfile.read(length)
-        try:
-            _p = json.loads(body.decode("utf-8", "replace"))
-        except Exception:
-            return self._json(400, {"error": {"message": "Bad request"}})
-        # v43 levels: the page sends a level name and the attempt number; the engine comes from levels.config
-        route = _p.get("kind") == "route"   # v43 round 10: the routing call - always the Min engine, counted like a retry
-        level = ("moderate" if _p.get("level") == "moderate" else "min") if route else (_p.get("level") if _p.get("level") in LEVELS else "min")   # v43 round 13: the retry at Moderate
-        try:
-            attempt = max(0, min(3, int(_p.get("attempt") or 0)))
-        except Exception:
-            attempt = 0
-        # v43 round 9: the Beyond-the-Kosh call is allowed only where WIDER_KNOWLEDGE=1 (web: WEB_SEARCH=1); counted like a retry
-        beyond = _p.get("kind") == "beyond"
-        if beyond and setting("WIDER_KNOWLEDGE") != 1:
-            return self._json(403, {"error": {"code": "wider-off", "message": "The wider-knowledge section is switched off on this server."}})
-        web = beyond and _p.get("web") is True
-        if web and setting("WEB_SEARCH") != 1:
-            return self._json(403, {"error": {"code": "web-off", "message": "Web search is switched off on this server."}})
-        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") == "search", section=_p.get("kind") == "article" and bool(_p.get("section")), kal=_p.get("kind") == "kal")
-        self._gg_left = remaining
-        if refused:
-            if scope == "level":
-                return self._json(429, {"error": {"code": "level-limit", "level": level, "message": "You have used this answer level's questions for this hour. Choose another level, or try again later."}})
-            return self._json(429, {"error": {"code": 429, "message": "You have asked the Kosh many questions in the last hour. Please try again in a little while."}})
-        key = read_key()
-        if not key:
-            return self._json(500, {"error": {"message": "OPENROUTER_API_KEY is not set (openrouter.key is missing next to server.py)"}})
-        if _p.get("kind") == "search":   # v44.16: hybrid search, the meaning leg (as api/chat.js)
-            _codes = access_codes()
-            if _codes and (self.headers.get("X-GG-Access", "").strip() not in _codes):
-                return self._json(403, {"error": {"code": "access", "message": "This copy of the Kosh is in testing; an access code is required."}})
-            _q = " ".join(str(_p.get("q") or "").split())[:1200]
-            return self._json(200, meaning_search(_q, key)) if _q else self._json(400, {"error": {"message": "No question"}})
-        pick = setting("ALLOW_MODEL_PICK") == 1
-        lst = level_models(level)
-        model = _p.get("model") if (pick and _p.get("model") in ALLOWED) else lst[min(attempt, len(lst) - 1)]
-        _cap = setting("MAX_TOKENS")
-        try:
-            _mt = min(int(_p.get("max_tokens") or _cap), _cap)
-        except Exception:
-            _mt = _cap
-        clean = {"model": model, "messages": _p.get("messages") or [], "max_tokens": _mt,
-                 "temperature": _p.get("temperature", 0.3), "stream": False}
-        if web:
-            clean["plugins"] = [{"id": "web", "max_results": 5}]   # OpenRouter web search
-            if setting("SOURCES_FILE_ONLY") == 1 or _p.get("approved") is True:   # v43 round 11: the approved sites on the first pass
-                _sl = sources_list()
-                if _sl["domains"]:
-                    clean["plugins"][0]["include_domains"] = _sl["domains"]
-        body = json.dumps(clean).encode("utf-8")
-        codes = access_codes()
-        if codes and (self.headers.get("X-GG-Access", "").strip() not in codes):
-            return self._json(403, {"error": {"code": "access", "message": "This copy of the Kosh is in testing; an access code is required."}})
-        import time as _t; _t0 = _t.time()
-        req = urllib.request.Request(OR_CHAT, data=body, method="POST", headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + key,
-            "HTTP-Referer": "https://gitarthganga.com",
-            "X-Title": "Gitarth Ganga - Arya Yug Vishay Kosh",
-        })
-        try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                data = r.read(); code = r.status
-        except urllib.error.HTTPError as e:
-            data = e.read(); code = e.code
-        except Exception as e:
-            print("  [chat] could not reach OpenRouter: %s" % e)
-            return self._json(502, {"error": {"message": str(e)}})
-        # v39.3: show EVERY attempt, not only failures - a paid model can answer 200 with
-        # nothing usable (empty content, a refusal, a provider error embedded in a 200), and
-        # until now that was invisible here. Never prints the key or the full answer text.
-        try:
-            _model = json.loads(body.decode("utf-8", "replace")).get("model", "?")
-        except Exception:
-            _model = "?"
-        if code == 200:
-            try:
-                _d = json.loads(data.decode("utf-8", "replace"))
-                _choice = (_d.get("choices") or [{}])[0]
-                _content = ((_choice.get("message") or {}).get("content") or "")
-                _finish = _choice.get("finish_reason", "?")
-                _usage = _d.get("usage", {})
-                print("  [chat] %-38s 200 %5.1fs  finish=%-7s chars=%-5d tokens(in/out)=%s/%s  preview: %s" % (
-                    _model, _t.time() - _t0, _finish, len(_content), _usage.get("prompt_tokens", "?"), _usage.get("completion_tokens", "?"),
-                    _content[:90].replace("\n", " ") or "(EMPTY)"))
-            except Exception as e:
-                print("  [chat] %-42s 200  (could not parse the reply: %s)" % (_model, e))
-        else:
-            print("  [chat] %-38s %d %5.1fs: %s" % (_model, code, _t.time() - _t0, data[:240].decode("utf-8", "replace").replace("\n", " ")))
-            if code == 401: print("         -> the key was refused: wrong, revoked or incomplete")
-            if code == 402: print("         -> the key's account has no credit for this model")
-        if setting("ALLOW_MODEL_PICK") != 1:   # v43 levels: visitors never see engine names
-            try:
-                _j = json.loads(data.decode("utf-8", "replace")); _j.pop("model", None); _j.pop("provider", None); _j["level"] = level
-                data = json.dumps(_j).encode("utf-8")
-            except Exception:
-                pass
-        try:
-            self.send_response(code)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("X-RateLimit-Remaining", str(remaining))
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers(); self.wfile.write(data)
-        except (ConnectionAbortedError, BrokenPipeError, ConnectionResetError):
-            # v39.5: the page had already moved on (another engine answered first, or it stopped waiting).
-            # One plain line instead of a page of traceback.
-            print("         -> (arrived after the page had stopped waiting for it)")
-
-def open_browser():
-    import time; time.sleep(0.8)
-    webbrowser.open(URL)
-
-def self_check():
-    """Tells you at a glance whether this folder has the v14 fixes."""
-    checks = []
-    try:
-        html = open(os.path.join(FOLDER, "index.html"), encoding="utf-8").read()
-        checks.append(("logo in nav",        "logo-circle.png" in html))
-        checks.append(("5-tier pricing",     'class="plan">Tiny' in html and 'class="plan">Partner' in html))
-        checks.append(("products rail",      'class="prod-grid rail"' in html))
-        checks.append(("hero collage",       'heroCollage' in html))   # v39.6: was 'class="collage"', a marker the page no longer uses - caused a false OLD FILES alarm
-        checks.append(("entrance + circle logo", 'id="curtain"' in html and os.path.exists(os.path.join(FOLDER, "logo-circle.png"))))
-        checks.append(("plan flow",          'openReg(' in html))
-        checks.append(("v15: deep panel contrast", ".panel.deep :is(h1,h2" in open("style.css",encoding="utf-8").read()))
-    except OSError:
-        checks.append(("index.html found", False))
-    try:
-        ach = open(os.path.join(FOLDER, "achaurya.html"), encoding="utf-8").read()
-        checks.append(("parichay removed",   'id="tmPar"' not in ach and 'id="aiVishay"' not in ach))
-    except OSError:
-        checks.append(("achaurya.html found", False))
-    try:
-        kj = open(os.path.join(FOLDER, "kosh.js"), encoding="utf-8").read()
-        checks.append(("search cap",         "CAP = 8" in kj))
-        checks.append(("Free/Tiny plans",    "tiny:" in kj and "partner:" in kj))
-        checks.append(("v14: first-ask race fixed",  "proxyReady" in kj))
-        checks.append(("v14: 402 -> free fallback",  "nocredit" in kj))
-    except OSError:
-        checks.append(("kosh.js found", False))
-    try:
-        pj = open(os.path.join(FOLDER, "products.js"), encoding="utf-8").read()
-        n = pj.count("id: \"")
-        checks.append(("v17: four products (%d)" % n, n == 4))
-    except OSError:
-        pass
-    for f, label in (("suchi.js", "v16: glossary + transliteration"),
-                     ("suchi-ai.js", "v16: AI layer (explain/translate)")):
-        checks.append((label, os.path.exists(os.path.join(FOLDER, f))))
-    kd = os.path.join(FOLDER, "kruti-data.js")
-    ad = os.path.join(FOLDER, "aagam-data.js")
-    checks.append(("v15b: kruti data (1568 kritis)", os.path.exists(kd) and os.path.getsize(kd) > 500000))
-    checks.append(("v15c: aagam data (1798 pubs)",   os.path.exists(ad) and os.path.getsize(ad) > 1000000))
-    checks.append(("v15c: kosh hub page",            os.path.exists(os.path.join(FOLDER, "kosh.html"))))
-    try:
-        sj = open(os.path.join(FOLDER, "site.js"), encoding="utf-8").read()
-        checks.append(("v15b: kruti browser",  "function krutiSearch" in sj))
-        checks.append(("v15c: aagam browser",  "function aagamSearch" in sj))
-        checks.append(("v15c: subject cards",  "vishayGrid" in sj))
-        checks.append(("v16: seven subjects",  "KOSH_SUBJECTS" in sj and sj.count("latin:'A") >= 4))
-        checks.append(("v16: readable records", "What the shorthand means" in sj))
-        checks.append(("v16: plain-language ask", "askInPlainLanguage" in sj))
-        checks.append(("v15b: no re-register",  "never ask" in sj))
-    except OSError:
-        pass
-    try:
-        mj = open(os.path.join(FOLDER, "motion.js"), encoding="utf-8").read()
-        checks.append(("v16a: back-button restore fix", "pageshow" in mj))
-    except OSError:
-        pass
-    checks.append(("v17: OpenRouter key found (AI/translate need it)", bool(read_key())))
-    pv = os.path.join(FOLDER, "pariv-data.js")
-    checks.append(("v16b: Parivarik Kosh data (2046 kritis)", os.path.exists(pv) and os.path.getsize(pv) > 1000000))
-    try:
-        sj2 = open(os.path.join(FOLDER, "site.js"), encoding="utf-8").read()
-        checks.append(("v16b: Parivarik browser", "function parivSearch" in sj2))
-        checks.append(("v17: one AI, all subjects",  "every subject searchable" in open(os.path.join(FOLDER,"kosh.js"),encoding="utf-8").read()))
-        checks.append(("v17: subject strip",         "subjectStrip" in sj2 or "subjectStrip" in open(os.path.join(FOLDER,"achaurya.html"),encoding="utf-8").read()))
-        checks.append(("v17: AI help message",       "aiKeyHelp" in sj2))
-        kjs = open(os.path.join(FOLDER,"kosh.js"),encoding="utf-8").read()
-        checks.append(("v17a: suggestions from data",  "buildSuggestions" in kjs))
-        checks.append(("v17a: honest no-reference reply", "subjectWithoutRefs" in kjs))
-    except OSError:
-        pass
-    return checks
-
-print("=" * 52)
-print("  Gitarth Ganga - Achaurya Research Platform")
-print("  BUILD v17a - 2026-09-08  (local reference copy - 3-product catalogue)")
-print("=" * 52)
-if PORT != PORT_PREFERRED:
-    print()
-    print(f"  *** Port {PORT_PREFERRED} was already in use — probably an old  ***")
-    print(f"  *** server.py window left open from before. This new server   ***")
-    print(f"  *** is using port {PORT} instead so you always get the new files. ***")
-    print(f"  *** Close that old black window too, then use the URL below.  ***")
-    print()
-print(f"  Serving: {FOLDER}")
-print(f"  URL:     {URL}")
-print()
-print("  This local server stands in for the three Vercel functions under")
-print("  /api (health, models, chat) so Ask works here exactly as it will")
-print("  once deployed. It is NOT part of the deployment itself — the /api")
-print("  folder (for Vercel) and this file are two separate ways of serving")
-print("  the same front-end.")
-print()
-print("  Build check:")
-_all_ok = True
-for name, ok in self_check():
-    print(f"    [{'OK ' if ok else 'MISSING'}] {name}")
-    if not ok:
-        _all_ok = False
-if _all_ok:
-    print()
-    print("  All v14 fixes present. You are running the correct build.")
-else:
-    print()
-    print("  *** OLD FILES DETECTED ***")
-    print("  This folder still has files from an older build.")
-    print("  Delete every file in this folder, then extract the zip here.")
-    print(f"  Also check there is no nested folder inside: {FOLDER}")
-print()
-print("  AI key (OPENROUTER_API_KEY):  " + key_status())
-for _n in ENV_NOTES:
-    if "OPENROUTER" in _n or "named exactly" in _n or "empty" in _n or "no .env" in _n or "could not be read" in _n or "no '='" in _n:
-        if read_key() and "no .env" in _n: continue      # key came from openrouter.key or the system: fine
-        print("    ! " + _n)
-if not read_key():
-    print("    Where the server looks:  " + os.path.join(FOLDER, ".env"))
-    print("    Fix: create that file, one line:   OPENROUTER_API_KEY=sk-or-v1-...   then close this window and start again.")
-    print("    Check it:  open http://localhost:%d/api/health  -  it should say  \"key\": true" % PORT)
-print()
-print("  Keep this window open while you work.  Ctrl+C stops it.")
-print("=" * 52)
-
-threading.Thread(target=open_browser, daemon=True).start()
-
-with http.server.ThreadingHTTPServer(("localhost", PORT), Handler) as srv:
-    try:
-        srv.serve_forever()
-    except KeyboardInterrupt:
-        print("\n  Server stopped.")

@@ -76,7 +76,7 @@ def main():
         if p['page_type'] in SKIP: continue
         if p['page_type'] != 'chart': title = ''
         m = re.search(r'Analytical Remark\s*-\s*(\d)', p.get('chart') or '')
-        if m: REM[page] = int(m.group(1))   # so that "see Analytical remark no. 2" can be followed
+        if m: REM[book + ':' + page] = int(m.group(1))   # so that "see Analytical remark no. 2" can be followed
         head, buf, fresh = [title] if title else [], '', True
         def flush():
             nonlocal buf
@@ -104,7 +104,10 @@ def main():
             if buf and len(buf) + len(t) > LIM: flush()
             buf += (' ' if buf else '') + t; fresh = False
         flush()
-    json.dump({'status': 'machine-read, checked twice, NOT proofread', 'books': NAMES, 'remarks': REM, 'pieces': P}, open(R + '/kal-pieces.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    # a piece that says "Analytical remark no. 2" leads to that remark: found here once, so the page needs no rule about this book
+    follow = {i: int(m.group(1)) for i, x in enumerate(P) for m in [re.search(r'Analytical remark no\.?\s*(\d)', x[4], re.I)] if m}
+    here = os.path.dirname(os.path.abspath(__file__)); conf = next(s for s in json.load(open(here + '/sources.json', encoding='utf-8'))['sources'] if s['id'] == 'kalanidhan')['settings']
+    json.dump({'status': 'machine-read, checked twice, NOT proofread', 'books': NAMES, 'settings': conf, 'follow': follow, 'remarks': REM, 'pieces': P}, open(R + '/kal-pieces.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(T, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False)
     print(len(P), 'pieces', {k: sum(x[3] == k for x in P) for k in ('text', 'table', 'footnote')}, os.path.getsize(R + '/kal-pieces.json') // 1024, 'KB')
 main()
