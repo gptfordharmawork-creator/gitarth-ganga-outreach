@@ -11,7 +11,9 @@
 var W = window, D = document;
 if (typeof askAI !== 'function' || typeof groundCheck !== 'function' || !W.ggMeaning) return;
 var STAMP = '?v=v44.17-2026-12-30', PAGE = 'product.html?id=aagam-kalanidhan', TOP = 14, BUDGET = 14000;
-var MEAN_MIN = 0.58, DATA = null, LOADING = null;
+/* how near in meaning the best piece must be before the book is asked: higher when the Kosh has answered the question in full. Measured on 10 questions the
+   book answers (0.50 to 0.68) and 50 it does not (4 of them at 0.55 or more). The engine's "none" and the proof check still decide what is shown. */
+var MEAN_FULL = 0.55, MEAN_ELSE = 0.47, DATA = null, LOADING = null;
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -100,7 +102,7 @@ async function answer(q, o){
   var rt = S.route && S.askQ === q ? S.route : null, hit;
   try { hit = await find(q, rt); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return null; }
   W.GG_LAST_KAL = hit;
-  if (!hit.ids.length || !(hit.strong || hit.mean >= MEAN_MIN)) return null;
+  if (!hit.ids.length || !(hit.strong || hit.mean >= (o && o.status === 'answered' && o.fit === 'full' ? MEAN_FULL : MEAN_ELSE))) return null;
   if (S.run) return null;   /* a new question has begun */
   var d = DATA, units = hit.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', label:where(d, p), type:p[3], text:p[4], piece:p }; });
   var virt = [{ no:'', dev:'', sc:units.map(function(u){ return { t:'', s:u.text }; }) }];
