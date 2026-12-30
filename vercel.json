@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
   "trailingSlash": false,
+  "functions": {
+    "api/chat.js": {
+      "includeFiles": "api/_kosh-vectors.*"
+    }
+  },
   "rewrites": [
     {
       "source": "/(\\.env.*|\\.claude/.*|_source/.*|openrouter\\.key|limits\\.config|levels\\.config|server\\.py|CLAUDE\\.md|CHANGELOG-.*|README-.*|SETUP-.*)",

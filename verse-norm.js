@@ -193,6 +193,17 @@
     top.english = english;   /* step 4b: the English forms left out */
     return top;
   }
+  /* v44.16 hybrid search: the reader's own words (a verse typed or pasted into the question) against every reference - each word
+     weighs by how rare it is; a word in a fifth of all references says nothing. Returns { no, i, score, n } (n = words met). */
+  function textSearch(text, index, n){
+    ready(index);
+    var N = index.refs.length, score = {}, met = {};
+    vtokens(text).forEach(function(k){
+      var P = postings(index, k); if (!P || P.length > N / 5) return;
+      var idf = Math.log(1 + N / P.length); P.forEach(function(r){ score[r] = (score[r] || 0) + idf; met[r] = (met[r] || 0) + 1; });
+    });
+    return Object.keys(score).sort(function(a, b){ return score[b] - score[a] || a - b; }).slice(0, n || 8).map(function(r){ var x = index.refs[+r]; return { no:x[0], i:x[1], score:Math.round(score[r] * 100) / 100, n:met[r] }; });
+  }
   /* step 4: how many references a concept's forms reach together (the form, its inflections and compound neighbours) */
   var GENERIC = 0.05;
   function conceptCover(index, forms){
@@ -201,5 +212,5 @@
     Object.keys(keys).forEach(function(k){ var P = postings(index, k); if (P) P.forEach(function(r){ if (!seen[r]){ seen[r] = 1; n++; } }); });
     return n;
   }
-  return { vnorm:vnorm, vtokens:vtokens, stems:stems, verseSearch:verseSearch, toDev:toDev };
+  return { vnorm:vnorm, vtokens:vtokens, stems:stems, verseSearch:verseSearch, textSearch:textSearch, toDev:toDev };
 });

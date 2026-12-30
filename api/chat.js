@@ -1,4 +1,5 @@
 import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList } from "./_util.js";
+import { meaningSearch, MAX_QUERY } from "./_search.js";
 
 const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -36,7 +37,8 @@ export default async function handler(req, res) {
   if (beyond && setting("WIDER_KNOWLEDGE") !== 1) { res.status(403).json({ error: { code: "wider-off", message: "The wider-knowledge section is switched off on this server." } }); return; }
   const web = beyond && payload.web === true;
   if (web && setting("WEB_SEARCH") !== 1) { res.status(403).json({ error: { code: "web-off", message: "Web search is switched off on this server." } }); return; }
-  const rl = rateLimit(req, { level, attempt: (beyond || route) ? 1 : attempt });
+  const search = payload.kind === "search";   /* v44.16: the meaning leg of the hybrid search - no text is generated; its own bucket, so it never uses up a question or a retry */
+  const rl = rateLimit(req, { level, attempt: (beyond || route) ? 1 : attempt, search });
   res.setHeader("X-RateLimit-Remaining", String(rl.remaining));
   res.setHeader("X-GG-Level", level);
   if (!rl.ok) {
@@ -48,6 +50,13 @@ export default async function handler(req, res) {
   }
   const key = getKey();
   if (!key) { res.status(500).json({ error: { message: "OPENROUTER_API_KEY is not set on the server" } }); return; }
+
+  if (search) {
+    const text = String(payload.q || "").replace(/\s+/g, " ").trim().slice(0, MAX_QUERY);
+    if (!text) { res.status(400).json({ error: { message: "No question" } }); return; }
+    let out; try { out = await meaningSearch(text, key); } catch (e) { out = { ok: false, why: "unreachable" }; }
+    res.status(200).json(out); return;
+  }
 
   const pickAllowed = setting("ALLOW_MODEL_PICK") === 1;
   const list = levelModels(level);

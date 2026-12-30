@@ -173,7 +173,7 @@ def level_models(level):
     lst = [m for m in lst if m in ALLOWED and not m.endswith(":free")]
     return lst or list(LEVEL_DEFAULTS[level])
 
-def rate_limited(handler, level=None, attempt=0):
+def rate_limited(handler, level=None, attempt=0, search=False):
     """v43: the same soft limits as api/_util.js - overall per hour, per answer level, and a retry bucket.
     Counts live in this process; a restart resets them. Returns (refused, remaining, scope)."""
     import time as _t
@@ -181,6 +181,8 @@ def rate_limited(handler, level=None, attempt=0):
     ip = handler.client_address[0]; vid = handler.headers.get("X-GG-Visitor", "")[:64]
     checks = []
     for w in ["ip:" + ip] + (["v:" + vid] if vid else []):
+        if search:
+            checks.append((w + "|search", overall * 3, "hour")); continue   # v44.16: the meaning search has its own bucket (as api/_util.js)
         checks.append((w + ("|retry" if attempt else ""), overall, "hour"))
         if level and not attempt:
             checks.append((w + "|L:" + level, setting("RATE_LIMIT_" + level.upper()), "level"))
@@ -208,6 +210,55 @@ def read_key():
         return open(KEYFILE, encoding="utf-8").read().strip()
     except OSError:
         return ""
+
+# v44.16: the meaning leg of the hybrid search - the same as api/_search.js (which explains it). Numbers only, no text.
+EMBED_MODEL = "baai/bge-m3"
+OR_EMBED = "https://openrouter.ai/api/v1/embeddings"
+_VEC = {}
+def _vec_load():
+    if not _VEC:
+        import array, math
+        from operator import mul
+        meta = json.load(open(os.path.join(FOLDER, "api", "_kosh-vectors.json"), encoding="utf-8"))
+        raw = array.array("b", open(os.path.join(FOLDER, "api", "_kosh-vectors.bin"), "rb").read())
+        dim = meta["dim"]
+        if meta["model"] != EMBED_MODEL or len(raw) != dim * len(meta["rows"]):
+            raise ValueError("vector file does not match")
+        rows = [raw[o:o + dim] for o in range(0, len(raw), dim)]
+        _VEC.update(meta=meta, rows=rows, len=[math.sqrt(sum(map(mul, r, r))) or 1 for r in rows])
+    return _VEC
+
+def meaning_search(text, key):
+    import math
+    from operator import mul
+    try:
+        ix = _vec_load()
+    except Exception:
+        return {"ok": False, "why": "no-index"}
+    meta = ix["meta"]; dim = meta["dim"]
+    def unit(a):
+        a = [float(x) for x in a[:dim]]; n = math.sqrt(sum(map(mul, a, a))) or 1
+        return [x / n for x in a]
+    try:
+        req = urllib.request.Request(OR_EMBED, method="POST", data=json.dumps({"model": EMBED_MODEL, "input": [meta["check"]["text"], text], "encoding_format": "float"}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://gitarthganga.com", "X-Title": "Gitarth Ganga - Arya Yug Vishay Kosh"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            d = sorted(json.loads(r.read().decode("utf-8")).get("data") or [], key=lambda x: x.get("index", 0))
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "why": "engine-%d" % e.code}
+    except Exception:
+        return {"ok": False, "why": "unreachable"}
+    if len(d) != 2 or len(d[1].get("embedding") or []) < dim:
+        return {"ok": False, "why": "bad-reply"}
+    if sum(map(mul, unit(d[0]["embedding"]), unit(meta["check"]["vec"]))) < 0.97:
+        return {"ok": False, "why": "engine-differs"}
+    q = unit(d[1]["embedding"]); subs, hits = {}, {}
+    for (n, i), row, ln in zip(meta["rows"], ix["rows"], ix["len"]):
+        s = sum(map(mul, q, row)) / ln; no = meta["nos"][n]
+        m, k = (subs, no) if i < 0 else (hits, "%s#%d" % (no, i))
+        if s > m.get(k, -2): m[k] = s
+    top = lambda m, n: [[k, round(s, 3)] for k, s in sorted(m.items(), key=lambda x: -x[1])[:n]]
+    return {"ok": True, "subs": top(subs, 20), "hits": top(hits, 30)}
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
@@ -289,7 +340,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         web = beyond and _p.get("web") is True
         if web and setting("WEB_SEARCH") != 1:
             return self._json(403, {"error": {"code": "web-off", "message": "Web search is switched off on this server."}})
-        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt)
+        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") == "search")
         self._gg_left = remaining
         if refused:
             if scope == "level":
@@ -298,6 +349,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         key = read_key()
         if not key:
             return self._json(500, {"error": {"message": "OPENROUTER_API_KEY is not set (openrouter.key is missing next to server.py)"}})
+        if _p.get("kind") == "search":   # v44.16: hybrid search, the meaning leg (as api/chat.js)
+            _codes = access_codes()
+            if _codes and (self.headers.get("X-GG-Access", "").strip() not in _codes):
+                return self._json(403, {"error": {"code": "access", "message": "This copy of the Kosh is in testing; an access code is required."}})
+            _q = " ".join(str(_p.get("q") or "").split())[:1200]
+            return self._json(200, meaning_search(_q, key)) if _q else self._json(400, {"error": {"message": "No question"}})
         pick = setting("ALLOW_MODEL_PICK") == 1
         lst = level_models(level)
         model = _p.get("model") if (pick and _p.get("model") in ALLOWED) else lst[min(attempt, len(lst) - 1)]

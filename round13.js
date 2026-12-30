@@ -151,11 +151,17 @@ W.ggRoute = async function(q, refs, namedSub, opts){
   var strong = (namedSub && exactName) || (top && top.raw >= 24 && lang !== 'English' && (!second || top.raw - second.raw >= 8));
   var bare = (W.ggBareName && ggBareName()) || null;   /* step 5d 2: a one-word name match beside a sub-subject covering another question word - the router decides */
   if (bare) rt.bareName = bare;
-  if (!force && !bare && strong && refs.length){ rt.how = 'name'; rt.terms = tf(refs[0]); S.route = rt; return rt; }
+  /* v44.16 hybrid search: the sub-subjects nearest in MEANING. They join the shortlist (its English lists cannot read a Hindi or Gujarati
+     question), and a direct match by code that is not among them is not taken as certain: the router decides. A question that names a
+     sub-subject exactly (Devanagari name, number, alternate name) is not second-guessed and makes no call. */
+  var sure = namedSub && exactName, mean = (W.ggMeaning && (force || bare || !sure)) ? await ggMeaning(q) : null;
+  var near = W.ggMeaningSubs ? ggMeaningSubs(mean, 15) : []; rt.near = near;
+  function agrees(no){ return !near.length || near.slice(0, 10).indexOf(no) > -1; }
+  if (!force && !bare && strong && refs.length && (sure || agrees(refs[0].no))){ rt.how = 'name'; rt.terms = tf(refs[0]); S.route = rt; return rt; }
   /* (b) the code scores (keywords, meanings, everyday phrases): a clear match needs no call */
   var sc = SL.score(q); rt.en = sc.slice(0, 5).map(function(x){ return x.no + ':' + x.s; });
   var gap = sc.length > 1 ? sc[0].s - sc[1].s : 99;
-  if (!force && sc.length && sc[0].direct && ((sc[0].s >= 24 && gap >= 8) || (sc[0].s >= 16 && gap >= 6 && sc[0].rareHit))){   /* a clear match on the sub-subject's own keywords or a whole phrase */
+  if (!force && sc.length && sc[0].direct && ((sc[0].s >= 24 && gap >= 8) || (sc[0].s >= 16 && gap >= 6 && sc[0].rareHit)) && agrees(sc[0].no)){   /* a clear match on the sub-subject's own keywords or a whole phrase */
     var band = sc.filter(function(x){ return x.s >= sc[0].s * 0.6; }).map(function(x, i){ return { x:x, i:i }; });
     band.sort(function(a, b){ return (b.x.hits - a.x.hits) || (a.i - b.i); });   /* step 5d 2: within the band, the match covering most distinct question words first; ties keep the order */
     var picks = band.slice(0, 3).map(function(p){ return entryRec(p.x.e); });
@@ -164,11 +170,19 @@ W.ggRoute = async function(q, refs, namedSub, opts){
   /* (c) the understand step with the shortlist */
   var first = (S.rankAll || []).filter(function(x){ return x.named || x.raw >= 12; }).map(function(x){ return x.e.no; });
   if (bare) bare.alts.forEach(function(no){ if (first.indexOf(no) < 0) first.push(no); });   /* step 5d 2 */
+  near.forEach(function(no){ if (first.indexOf(no) < 0) first.push(no); });   /* v44.16 */
   var list = SL.shortlist(q, 40, { first:first }); rt.shortlist = list.map(function(x){ return x.no; });
   var o = await understandCall(q, list, rt, 'min', false);
   if (rt.stopped){ S.route = rt; return rt; }
   if (!force && ((!o && !rt.fatal) || (o && o.respect !== 'decline' && !okSubs(o).length && !(o.scope === 'out' && !rt.jain)))){   /* step 5d 1: forced = one reading only */   /* real-engine round 5: a timed-out first reading gets the Moderate reading too */
     rt.retried = true;
+    /* v44.16: the second reading gets a new list, made from what the first one understood (its restated question, concepts and terms) */
+    if (o){
+      var und = [o.restated || ''].concat(Array.isArray(o.concepts) ? o.concepts : [], Array.isArray(o.terms) ? o.terms : []).join('. ');
+      var first2 = (W.ggMeaningSubs && und.length > 3) ? ggMeaningSubs(await ggMeaning(und), 15) : [];
+      near.forEach(function(no){ if (first2.indexOf(no) < 0) first2.push(no); });
+      if (und.length > 3){ list = SL.shortlist(und, 40, { first:first2 }); rt.shortlist = list.map(function(x){ return x.no; }); }
+    }
     var o2 = await understandCall(q, list, rt, 'moderate', true);
     if (rt.stopped){ S.route = rt; return rt; }
     if (o2){ if (!o2.restated && o) o2.restated = o.restated; if (!(Array.isArray(o2.concepts) && o2.concepts.length) && o) o2.concepts = o.concepts; o = o2; }

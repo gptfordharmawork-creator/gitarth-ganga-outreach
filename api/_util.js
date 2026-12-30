@@ -131,6 +131,7 @@ export function rateLimit(req, opts) {
   const overall = limitPerHour();
   const checks = [];
   for (const w of who) {
+    if (opts.search) { checks.push([w + "|search", overall * 3, "hour"]); continue; }   /* v44.16: up to three meaning searches for each question of the hour */
     checks.push([w + (retry ? "|retry" : ""), overall, "hour"]);
     if (level && !retry) checks.push([w + "|L:" + level, setting("RATE_LIMIT_" + level.toUpperCase()), "level"]);
   }

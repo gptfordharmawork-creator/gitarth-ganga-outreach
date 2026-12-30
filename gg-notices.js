@@ -22,6 +22,11 @@
 var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
+  /* v44.16 (30 Dec 2026): hybrid search. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.16', kind:'new', date:'2026-12-30', title:"v44.16 — the Kosh understands questions in more wordings",
+    text:"Ask now also searches by meaning, so a question in everyday words, in English, Hindi or Gujarati, finds its sub-subject more often. Paste a verse or a line from the Kosh into your question and its passage is shown exactly as the Kosh has it. A quotation inside an answer is shown only when it matches the Kosh text exactly.",
+    title_hi:"v44.16 — कोश अब प्रश्न को अधिक रूपों में समझता है", text_hi:"अब पूछने पर अर्थ के आधार पर भी खोज होती है, इसलिए अंग्रेज़ी, हिंदी या गुजराती में साधारण शब्दों में पूछा गया प्रश्न अपने उप-विषय तक अधिक बार पहुँचता है। कोश की कोई गाथा या पंक्ति प्रश्न में चिपकाएँ, तो उसका पाठ ठीक वैसा ही दिखाया जाता है जैसा कोश में है। उत्तर के भीतर का उद्धरण तभी दिखता है जब वह कोश के पाठ से ठीक-ठीक मिलता हो।",
+    title_gu:"v44.16 — કોશ હવે પ્રશ્નને વધુ રીતે સમજે છે", text_gu:"હવે પૂછવા પર અર્થના આધારે પણ શોધ થાય છે, તેથી અંગ્રેજી, હિન્દી કે ગુજરાતીમાં સાદા શબ્દોમાં પૂછેલો પ્રશ્ન પોતાના પેટા-વિષય સુધી વધુ વાર પહોંચે છે. કોશની કોઈ ગાથા કે પંક્તિ પ્રશ્નમાં મૂકો, તો તેનો પાઠ કોશમાં છે તેવો જ બતાવાય છે. જવાબની અંદરનું અવતરણ ત્યારે જ દેખાય છે જ્યારે તે કોશના પાઠ સાથે બરાબર મળતું હોય." },
   /* v44.14 (23 Dec 2026): the notes for v44.12, v44.13 and v44.14. Hindi and Gujarati are DRAFTS pending the institute's review */
   { id:'new-v44.14', kind:'new', date:'2026-12-23', title:"v44.14 — more careful AI answers, and a clearer privacy policy",
     text:"The short summary above an AI answer now shows only sentences that the quoted points support. When an answer cannot be checked against the Kosh text, the page says so plainly. A name written in two words, such as लौकिक अदत्तादान, now finds its own sub-subject. The privacy policy has been rewritten, and more of the site can be read in Hindi and Gujarati.",

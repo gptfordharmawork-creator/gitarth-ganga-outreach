@@ -191,6 +191,19 @@ need their contents, it does not: the code reads them at runtime via
 - `accountWipe` (gg-tools.js) removes every `gg.*` name in localStorage and sessionStorage, empties the notes in IndexedDB (`gg-notes`) and signs
   out of Firebase. `gg.quota` stays on purpose. A new storage name must begin with `gg.`; a new IndexedDB store must be added to `rnWipe`.
 
+## v44.16 (30 Dec 2026): hybrid search
+- Three ways of finding the place, joined: names and words (as before), MEANING (`api/_search.js`), and the reader's own words
+  (`ggQuoted` in gg-hybrid.js: a verse pasted into the question is found word for word and shown as stored). Search only decides WHERE to look;
+  what is shown is still decided by `groundCheck` and `verifyQuotes`. Never let a search result reach the page without them.
+- The meaning search goes through `api/chat.js` (`kind: "search"`), so that file is still the only route to OpenRouter. It has its own rate bucket.
+  It uses `baai/bge-m3`; the same model made `api/_kosh-vectors.*`, so changing one means rebuilding the other. It is not in ALLOWED_MODELS
+  (that list is for answers). If it fails, the page goes on with the word search.
+- `api/_kosh-vectors.*` is BUILT data: rebuild it after a change to kosh-data.js, books/, english.js or everyday.js (`_source/hybrid-search/README.md`).
+- The परिचय is used to FIND a sub-subject; it is not a passage of the index, not a card and not quotable (rule of 16 Oct 2026 unchanged).
+- The answer still gets ONE sub-subject plus the verses found across the Kosh, as before.
+- `ggExactQuotes` (kosh.js): a quotation inside a sentence is exact, or the Kosh's own spelling replaces it, or it is not shown as a quotation.
+  It runs before `verifyQuotes`, which is unchanged. Do not loosen it.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

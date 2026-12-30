@@ -893,7 +893,7 @@ function rank(query){
     var dev = e.d.toLowerCase();
     if (q.indexOf(dev) > -1){ s += 60 + Math.min(15, dev.length >> 1); named = true; }   /* a longer name found in the question wins over a shorter one inside it */
     else if (joined[dev]){ s += 60 + Math.min(15, dev.length >> 1); named = true; }   /* v44.14 F9 */
-    if (namesNo(q, e.no)){ s += 60; named = true; }
+    if (namesNo(q, e.no)){ s += 60; named = true; }   /* v44.16 (see the end of rank): a number is exact - "आचार्य 5.45" is 5.45, not अचौर्य (1.1), whose name only sounds like a word of the question */
     (e.a || []).forEach(function(a){ if (a.n && q.indexOf(a.n.toLowerCase()) > -1){ s += 50; named = true; } });
     var en = (t.en || e.en || '').toLowerCase();
     if (en && q.indexOf(en) > -1){ s += 25; named = true; }
@@ -933,7 +933,10 @@ function rank(query){
     });
   }
   out.sort(function(a, b){ return b.s - a.s || (a.e.v === PV ? -1 : 0) - (b.e.v === PV ? -1 : 0); });
-  return ggCoverOrder(out, ctoks);   /* step 5d 2 */
+  out = ggCoverOrder(out, ctoks);   /* step 5d 2 */
+  var byNum = out.filter(function(x){ return namesNo(q, x.e.no); });   /* v44.16: the sub-subjects named by number go first, and nothing else is then in doubt */
+  if (byNum.length){ S.bareName = null; out = byNum.concat(out.filter(function(x){ return byNum.indexOf(x) < 0; })); }
+  return out;
 }
 /* the confident matches, best first, as records (records are made for them from the index when needed) */
 function retrieve(query, n){
@@ -1102,9 +1105,12 @@ async function ggVerseHits(rt){
   if (!(await ggVerseLoad())) return [];
   var sub0 = (rt.refs || [])[0], subName = sub0 ? ((sub0.dev || '') + ' ' + (sub0.vishay || '')).trim() : '';   /* step 4b 3: the chosen sub-subject's name words */
   var t0 = Date.now(), hits = ggVerse.verseSearch(concepts, KOSH_VERSE_INDEX, VERSE_N, subName), out = [], seen = {};
+  /* v44.16 hybrid search: the passages nearest in MEANING to the question as the understand step restated it, joined with those that name its concepts */
+  var mean = window.ggMeaning ? await ggMeaning([rt.restated || S.askQ].concat(rt.concepts || []).join('. ')) : null;
+  if (mean){ var ig = hits.ignored, en0 = hits.english; hits = ggFuse(hits, mean.hits.map(function(x){ return { no:x.no, i:x.i, score:x.s, hits:[] }; }), VERSE_N, 3); hits.ignored = ig; hits.english = en0; rt.meaning = true; }
   var ts = []; hits.forEach(function(h){ if (seen[h.no]) return; seen[h.no] = 1; var t = KN_BY[h.no] ? entryRec(KN_BY[h.no]) : byNo(h.no); if (t) ts.push(t); });
   try { if (window.ggEnsurePassages) await ggEnsurePassages(ts); } catch(e){}
-  hits.forEach(function(h){ var t = byNo(h.no), s = t && t.sc && t.sc[h.i]; if (!s || typeof s.s !== 'string') return; out.push({ no:h.no, i:h.i, dev:t.dev, type:s.t, g:(s.g && s.g.length) ? s.g.join('; ') : '', text:s.s, keys:h.hits.map(function(x){ return x.key; }), score:h.score }); });
+  hits.forEach(function(h){ var t = byNo(h.no), s = t && t.sc && t.sc[h.i]; if (s && s.t === 'परिचय') return; if (!s || typeof s.s !== 'string') return; out.push({ no:h.no, i:h.i, dev:t.dev, type:s.t, g:(s.g && s.g.length) ? s.g.join('; ') : '', text:s.s, keys:h.hits.map(function(x){ return x.key; }), score:h.score }); });
   rt.verseMs = Date.now() - t0; rt.verses = out.map(function(v){ return v.no + '#' + v.i + ' ' + v.keys.join(','); });
   rt.verseIgnored = (hits.ignored || []).map(function(x){ return (rt.concepts || [])[x.concept] + (x.echo ? ' (echoes the chosen sub-subject\'s own name)' : x.empty ? ' (only English forms - nothing to search)' : ' (' + x.share + '% of all references)'); });   /* step 4 D; step 4b 3 */
   rt.verseEnglish = hits.english || [];   /* step 4b 2: English forms left out of the search */
@@ -1115,10 +1121,11 @@ function ggVerseBlock(units, CSK){
   var V = S.verseHits || []; if (!V.length) return '';
   var p = '\n=== VERSES FOUND ACROSS THE KOSH (a search over all ' + ((window.KOSH_VERSE_INDEX && KOSH_VERSE_INDEX.n) || 11042) + ' references for the concepts behind the question; grouped by sub-subject) ===\n' +
           'Some of these may be FALSE HITS - the same letters in another sense (आउ = life-span in आउक्खय, not water; जल named as a danger beside tigers and fire, not water-bodied beings). Use only the verses that really speak of the concept asked about and leave the others unused. If only one verse fits, say so plainly in one sentence in "direct" and give only that point. Never add a claim, exception or condition the quoted text does not state.\n';
+  if (V[0].quoted) p = '\n=== THE PASSAGE THE READER QUOTED (found word for word in the Kosh; the question is about this passage first) ===\n';   /* v44.16 */
   var last = '';
   V.forEach(function(v){
     var txt = v.text;
-    if (txt.length > VERSE_PIECE){ var ps = passageParts(txt, VERSE_PIECE), best = ps[0], bh = -1; ps.forEach(function(pc){ var h = ggConceptHits(pc, CSK); if (h > bh){ bh = h; best = pc; } }); txt = best; }
+    if (txt.length > VERSE_PIECE && !v.quoted){ var ps = passageParts(txt, VERSE_PIECE), best = ps[0], bh = -1; ps.forEach(function(pc){ var h = ggConceptHits(pc, CSK); if (h > bh){ bh = h; best = pc; } }); txt = best; }
     if (v.no !== last){ p += '\nSUB-SUBJECT ' + v.no + ' ' + v.dev + '\n'; last = v.no; }
     p += '  [' + v.no + ' ' + (v.g || v.type) + '] ' + txt + '\n';
     units.push({ kind:'verse', label:v.no + ' ' + (v.g || v.type), type:v.type, text:txt });
@@ -1667,6 +1674,25 @@ function ggBacked(text, kept, q){
   }).filter(Boolean).join('\n\n');
   return { text:out, left:left };
 }
+/* v44.16: A QUOTATION INSIDE A SENTENCE IS EXACT OR IT IS NOT A QUOTATION. verifyQuotes (unchanged, still run after this) lets a quoted
+   passage through when 60% of it is found, and does not look at one of under 30 letters. Here every scripture-script quotation of 12
+   letters or more, in a point, the direct answer, the differences or the gaps, is looked for letter by letter (spaces and
+   punctuation apart) in the text sent and in the sub-subject's passages: found - kept; the same words in another spelling - the Kosh's own
+   text takes its place; not found - 30 letters or more: null (the sentence is not shown), shorter: its quote marks are taken off, so
+   that it does not pass for scripture. */
+function ggExactQuotes(txt, U, refs){
+  var bad = false, L = U.slice();
+  (refs || []).forEach(function(t){ quotable(t).forEach(function(s){ if (typeof s.s === 'string') L.push({ u:{ kind:'passage', label:(s.g || []).join('; '), type:s.t, text:s.s } }); }); });
+  var out = String(txt || '').replace(/(["\u201c\u00ab\u2018])([^"\u201c\u201d\u00ab\u00bb\u2018\u2019]{8,}?)(["\u201d\u00bb\u2019])/g, function(m, a, q, z){
+    if ((q.match(/[\u0900-\u097F\u0A80-\u0AFF]/g) || []).length < 12) return m;
+    var n = normDev(q);
+    if (L.some(function(o){ return (o.d || (o.d = normDev(o.u.text))).indexOf(n) > -1; })) return m;
+    var tol = ggProofTolerant(q, L); if (tol) return a + tol.text + z;
+    if (q.length >= 30) bad = true;
+    return q;
+  });
+  return bad ? null : out;
+}
 function groundCheck(obj, units, refs, prev){
   var U = (units || []).map(function(u){ return { u:u, h:HN(u.text) }; });
   var CSK = (S.analogy || obj.fit === 'analogy') ? ggConceptSkels() : [];   /* real-engine round 7: by analogy, a proof must name a concept behind the question */
@@ -1698,6 +1724,7 @@ function groundCheck(obj, units, refs, prev){
     if (!proofs.length){ dropped.push(n + ': ' + (lost[0] || 'no proof')); return; }
     if (lost.length) dropped.push(n + ' kept with ' + proofs.length + ' proof' + (proofs.length === 1 ? '' : 's') + ' (left out: ' + lost.join('; ') + ')');   /* step 4 A: a note, not a drop */
     if (CSK.length && !proofs.some(function(x){ return ggConceptHits(x.quote, CSK) > 0; }) && !ggTermFits(p && p.term, proofs, CSK)){ dropped.push(n + ': no proof names a concept behind the question'); return; }
+    txt = ggExactQuotes(txt, U, refs); if (txt === null){ dropped.push(n + ': a quotation in its own text is not exactly in the Kosh'); return; }   /* v44.16 */
     var vq = verifyQuotes(txt, refs || []);
     if (vq.missing){ dropped.push(n + ': a quotation in its own text is not in the Kosh'); return; }
     /* v43 depth round: filler (only "the texts agree", with no difference named) and repeats are dropped */
@@ -1713,7 +1740,7 @@ function groundCheck(obj, units, refs, prev){
      differences and gaps are kept only if they pass the same leak and quotation checks as a point */
   var c3 = ggTrimPoints(kept, dropped); kept = c3.kept;   /* step C3 2: off-topic points out, at most MAX_POINTS */
   var fit = (obj.fit === 'none' || obj.fit === 'partial' || obj.fit === 'full' || obj.fit === 'analogy') ? obj.fit : (obj.covered === false ? 'none' : 'full');   /* round 13: analogy */   /* "covered": false with points = padding */
-  function fld(k){ var s = String(obj[k] || '').trim(); if (!s || LEAK_RE.test(s)) return ''; if (verifyQuotes(s, refs || []).missing) return ''; return s.slice(0, 1200); }
+  function fld(k){ var s = String(obj[k] || '').trim(); if (!s || LEAK_RE.test(s)) return ''; s = ggExactQuotes(s, U, refs); if (s === null || verifyQuotes(s, refs || []).missing) return ''; return s.slice(0, 1200); }
   var direct = fld('direct'), differs = fld('differs'), gaps = fld('gaps'), example = fld('example');   /* round 10: the example, marked as not from the Kosh */
   if (fit === 'none'){ if (kept.length) dropped.push(kept.length + ' point' + (kept.length === 1 ? '' : 's') + ' not shown: the sub-subject does not answer the question (fit: none)'); kept = []; direct = ''; differs = ''; }
   if (!kept.length) direct = '';
@@ -2217,7 +2244,12 @@ async function askAI(){
   /* a follow-up ("and …", "what about …", "और …") that names nothing keeps the previous mode and scope */
   if (!ov && !namedSub && FOLLOW_RE.test(q) && S.lastOv) ov = S.lastOv;
   if (ov){ var ovBox = showOverview(ov, q); if (window.ggBriefDone) ggBriefDone({ q:q, status:'overview', box:ovBox, ov:ov }); return; }   /* built by the page from the names index; no AI call */
-  if (S.lastRefs && S.lastRefs.length && isFollowUp(q, refs) && !namedSub){ refs = S.lastRefs; S.how = 'follow-up'; S.analogy = !!S.lastAnalogy; }   /* v40 (A2); round 10: no re-matching, no router */
+  /* v44.16 hybrid search: a verse or line of the Kosh typed or pasted into the question decides by itself - its own sub-subject answers, and the
+     passage is shown exactly as stored. A question that names a sub-subject by number keeps that sub-subject. */
+  S.quoted = null;
+  if (window.ggQuoted && !/(^|[^\d.])\d{1,2}\.\d{1,3}(?![\d.])/.test(ggDigits(q))){ try { S.quoted = await ggQuoted(q); } catch (eq) { console.warn('[Kosh] quoted passage search failed', eq); } }
+  if (S.quoted){ refs = [S.quoted.t].concat(S.quoted.also); S.how = 'quoted'; S.verseHits = [S.quoted.hit]; }
+  else if (S.lastRefs && S.lastRefs.length && isFollowUp(q, refs) && !namedSub){ refs = S.lastRefs; S.how = 'follow-up'; S.analogy = !!S.lastAnalogy; }   /* v40 (A2); round 10: no re-matching, no router */
   else if (window.ggRoute){
     /* v43 round 10: name match -> English keywords -> one small routing call (Min engine); a question outside the Kosh's purpose,
        or one meant to insult, gets a short polite refusal that costs only that call */
@@ -2262,6 +2294,7 @@ async function askAI(){
   if (run.stopped) return;
   var hadCards = !!(primary[0] && quotable(primary[0]).length);
   if (hadCards){ showLeadCards(primary[0]); chat.pop(); }   /* the passages, verbatim; not part of the conversation sent back */
+  if (S.quoted && leadPassages(primary[0]).indexOf(S.quoted.s) < 0) ggQuotedCard(S.quoted);   /* v44.16: then the passage the reader quoted, unless it is one of them */
   groundWait(run);
   S.moreMode = null;
   var hist = chat.filter(function(m){ return (m.role === 'me' || m.role === 'ai') && m.text.indexOf('Reading ') !== 0; }).slice(-7);
@@ -2425,8 +2458,8 @@ async function groundAttempts(run, ov, primary, hist, prev){
         if (r.finish === 'length' && !obj){ att.outcome = 'cut off (finish_reason: length) with no complete point - not shown'; S.groundWhy = 'it was cut off: keep each point shorter'; continue; }
         if (!obj){ att.outcome = LEAK_RE.test(r.text) ? 'recited its instructions - not shown' : 'reply was not complete JSON - not shown'; S.groundWhy = 'it was not complete JSON'; continue; }
         var g = groundCheck(obj, units, ov ? [] : primary, prev);
-        if (g.fit === 'none' && !prev && !ov && k === 0 && !S.analogy && S.verseHits && S.verseHits.length){ att.outcome = 'the engine said fit: none although verses naming the concepts were found across the Kosh - asked again by analogy'; att.returned = obj.points.length; att.kept = 0; S.analogy = true; continue; }   /* step 4 C retry */
-        if (g.fit === 'none' && !prev && !ov && k === 0 && S.analogy && S.verseHits && S.verseHits.length){ att.outcome = 'the engine said none / not covered in analogy mode although verses naming the concepts were found across the Kosh - asked once more, the verses insisted on'; att.returned = obj.points.length; att.kept = 0; S.verseInsist = true; continue; }   /* step 4b 5 */
+        if (g.fit === 'none' && !prev && !ov && k === 0 && !S.analogy && !S.quoted && S.verseHits && S.verseHits.length){ att.outcome = 'the engine said fit: none although verses naming the concepts were found across the Kosh - asked again by analogy'; att.returned = obj.points.length; att.kept = 0; S.analogy = true; continue; }   /* step 4 C retry */
+        if (g.fit === 'none' && !prev && !ov && k === 0 && S.analogy && !S.quoted && S.verseHits && S.verseHits.length){ att.outcome = 'the engine said none / not covered in analogy mode although verses naming the concepts were found across the Kosh - asked once more, the verses insisted on'; att.returned = obj.points.length; att.kept = 0; S.verseInsist = true; continue; }   /* step 4b 5 */
         if (g.fit === 'none' && !prev && !ov){ att.outcome = 'the engine said this sub-subject does not answer the question (fit: none) - nothing from it is shown'; att.returned = obj.points.length; att.kept = 0; noFit = true; break; }
         att.outcome = g.points.length + ' of ' + obj.points.length + ' points have a proof found in the Kosh text' + cut + (g.fit === 'partial' ? ' (fit: partial)' : '') +
           (g.parSent ? ' (' + g.parPoints + ' from the परिचय)' : '') + (obj.covered === false ? ' (it said the text does not cover the question)' : '');
