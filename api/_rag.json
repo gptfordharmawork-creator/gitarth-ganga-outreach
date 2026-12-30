@@ -39,7 +39,7 @@
    55.9,
    73.2,
    80.9,
-   88.0
+   88
   ],
   "test": [
    63.3,
@@ -50,7 +50,7 @@
   "testWordsOnly": [
    45.8,
    63.3,
-   70.0,
+   70,
    80.8
   ],
   "passageBlind": [
@@ -70,5 +70,50 @@
   "learned": 2032,
   "blind": 508,
   "test": 120
+ },
+ "books": {
+  "words": {
+   "text": 0.1,
+   "cards": 0.75
+  },
+  "meaning": {
+   "text": 0,
+   "mean": 0.5
+  },
+  "near": 0.43,
+  "send": 14,
+  "letters": 14000,
+  "measured": {
+   "test": {
+    "questions": 777,
+    "first": 31.4,
+    "five": 55.1,
+    "ten": 61.4
+   },
+   "byLanguage": {
+    "en": {
+     "questions": 267,
+     "first": 39.7,
+     "five": 63.7,
+     "ten": 69.3
+    },
+    "gu": {
+     "questions": 166,
+     "first": 31.9,
+     "five": 63.3,
+     "ten": 69.3
+    },
+    "hi": {
+     "questions": 173,
+     "first": 35.8,
+     "five": 59.5,
+     "ten": 68.8
+    }
+   },
+   "passNear": {
+    "answerable": 96,
+    "notInBooks": 80
+   }
+  }
  }
 }

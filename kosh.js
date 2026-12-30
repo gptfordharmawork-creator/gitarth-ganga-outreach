@@ -989,7 +989,7 @@ function overviewScope(q, refs){
   if (fam.length > 4 && /\bcompar|तुलना|સરખામણી/i.test(q)) return { v:null, nos:named.slice(0, 6).map(function(e){ return e.no; }) };
   if (named.length >= 2 && /\bcompar|तुलना|સરખામણી/i.test(q)) return null;
   if (named.length && !v) return null;
-  if (!v && !/kosh|कोश|કોશ|vishay|विषय|વિષય|\b(?:all|every|each)\b|सभी|सारे|प्रत्येक|બધા|બધાં|દરેક|sub-?subjects?|उप-?विषय|પેટા|overview|\blist\b|सूची|यादी|યાદી|how many/i.test(q)) return null;   /* round 10: "how many kinds of theft" is a question, not an overview of the whole Kosh */
+  if (!v && !/kosh|कोश|કોશ|vishay|विषय|વિષય|\b(?:all|every|each)\b|सभी|सारे|प्रत्येक|બધા|બધાં|દરેક|sub-?subjects?|उप-?विषय|પેટા|overview|\blist\b|सूची|यादी|યાદી|how many\b[^?]{0,30}\b(?:topics?|entries|references|subjects?|passages|granths?)\b/i.test(q)) return null;   /* round 10: "how many kinds of theft" is a question, not an overview of the whole Kosh; v44.20: nor is "how many kinds of trees" */
   return { v:v || null };
 }
 function byNumber(a, b){ var x = a.no.split('.'), y = b.no.split('.'); return (+x[0] - +y[0]) || (+x[1] - +y[1]); }

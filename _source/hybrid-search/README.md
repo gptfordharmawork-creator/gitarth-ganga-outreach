@@ -41,6 +41,10 @@ Which books, their names and their opening day: `sources.json` (kind `book`). Re
 **Opening.** The server gives out a piece only from an open book: from its day in `opens` (Indian time), or when `BOOKS_OPEN` in Vercel names it (`M2,M5` or `all`).
 `BOOKS_CLOSED` closes a book again and is the stronger. A change of a Vercel setting needs a redeploy. Manthan 1 has no day: it opens only by `BOOKS_OPEN`.
 
+**Measured** on 777 everyday questions not used for the weights, all nine books open: the one right piece is among those sent for 60 of 100, some piece of the right book for 85.
+Hindi or Gujarati in Latin letters is weak by itself (25 to 30 of 100); the page therefore searches again with the router's English wording (not measured: it needs the engine).
+Dharmatirth 1 has no test questions in the pack.
+
 ## Aagam Kalanidhan (v44.17), a separate source
 
 After a change to `kalanidhan/data/`, or to its settings in `sources.json` (then step 1 alone is enough):

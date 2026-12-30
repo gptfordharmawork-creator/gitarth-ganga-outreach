@@ -27,8 +27,18 @@ function prompt(B, lang, why){
     '=== PIECES OF THE BOOKS ==='
   ].filter(Boolean).concat(B.pieces.map(function(p){ return '[' + label(B.books, p) + (p[2] ? ' · ' + p[2] : '') + ']\n' + p[3]; })).join('\n');
 }
+/* two lists of pieces, taken in turn, none twice, no longer than one list may be */
+function join(a, b){
+  if (!a || !b) return a || b || null;
+  var out = [], seen = {}, size = 0, max = Math.max.apply(null, [a, b].map(function(x){ return x.pieces.reduce(function(n, p){ return n + p[3].length; }, 0); }));
+  for (var i = 0; i < Math.max(a.pieces.length, b.pieces.length); i++) [a.pieces[i], b.pieces[i]].forEach(function(p){ if (!p || seen[p[3]] || size + p[3].length > max) return; seen[p[3]] = 1; size += p[3].length; out.push(p); });
+  return { near:Math.max(a.near, b.near), books:Object.assign({}, a.books, b.books), pieces:out };
+}
 async function answer(q, o){
-  var m = await ggMeaning(q), B = m && m.books; W.GG_LAST_BOOKS = B || null;
+  /* the question as typed, and as the router restated it (plain English): Hindi or Gujarati in Latin letters finds its piece far more often the second way.
+     The second search was already made for this question by gg-kal.js and is kept, so it is not sent again. */
+  var rt = S.route && S.askQ === q ? S.route : null, m = await ggMeaning(q), m2 = (rt && rt.restated && rt.restated !== q) ? await ggMeaning([rt.restated].concat(rt.concepts || []).join('. ')) : null;
+  var B = join(m && m.books, m2 && m2.books); W.GG_LAST_BOOKS = B;
   if (!B || !B.pieces.length || S.run) return null;
   return ggKal.checked(q, o, {
     who:'Other books of Gitarth Ganga', cls:'m-books', wait:'Looking in the institute’s other books…', mark:'',
