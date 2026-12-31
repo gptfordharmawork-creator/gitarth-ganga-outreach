@@ -7,6 +7,7 @@
 "The summary.":"Ringkasan.",
 "Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.":"Sama ada anda membaca sebagai pelajar, guru atau penyelidik turut dihantar, supaya ringkasan di bawah petikan sesuai dengan anda.",
 "Nothing new was found to add to what you have just read.":"Tiada perkara baharu ditemui untuk ditambah kepada apa yang baru anda baca.",
+"What do the books say next?":"Apakah yang dikatakan oleh buku-buku ini seterusnya?",
 "Other languages.":"Bahasa lain.",
 "A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"Soalan yang bukan dalam bahasa Inggeris, Hindi atau Gujarati dihantar dahulu dengan cara yang sama untuk diterjemahkan, dan jawapannya diterjemahkan semula. Jika semakan tanda bahaya tidak dapat membaca sesuatu bahasa, semakan itu dibuat pada terjemahannya.",
 "My research":"Penyelidikan saya",

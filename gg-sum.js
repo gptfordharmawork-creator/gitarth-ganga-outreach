@@ -27,7 +27,7 @@ function prompt(x, role, lang){
     'REPLY WITH JSON ONLY: {"summary":["paragraph","paragraph"],"lead":"...","ask":"...?","n":1}', '',
     'QUESTION: ' + x.q, x.direct ? 'ANSWER IN SHORT: ' + x.direct : '', '',
     P(x).map(function(p, i){ return 'POINT ' + (i + 1) + ': ' + p.text + p.proofs.map(function(y){ return '\nQUOTATION: "' + y.quote + '"' + (y.link || y.label ? ' (' + (y.link ? y.link.t : y.label) + ')' : ''); }).join(''); }).join('\n\n'), '',
-    x.cand && x.cand.length ? 'WHAT CAN BE ASKED NEXT\n' + x.cand.map(function(c, i){ return (i + 1) + '. ' + c.q; }).join('\n') : ''].filter(function(s, i){ return s || i > 6; }).join('\n');
+    x.cand && x.cand.length ? 'WHAT CAN BE ASKED NEXT\n' + x.cand.map(function(c, i){ return x.only > -1 && x.only !== i ? '' : (i + 1) + '. ' + (x.only === i && x.hookAsk ? x.hookAsk : c.q); }).filter(Boolean).join('\n') : ''].filter(function(s, i){ return s || i > 6; }).join('\n');
 }
 /* the points that say something themselves: one that only sends the reader to a remark is left out (gg-kal.js) */
 function P(x){ return W.ggKal && ggKal.solid ? ggKal.solid(x) : x.points; }
@@ -93,10 +93,11 @@ function block(x, go){
   var box = el('div', 'm-sum'), busy = false;
   function own(e){ e.setAttribute('data-i18n-own', ''); return e; }
   function paint(){
+    fix(x);
     var s = x.sum || plain(x); box.textContent = '';
     var head = own(el('div', 'm-sum-h')); head.appendChild(el('span', 'm-sum-l', T('Summary')));
     ROLES.forEach(function(r){ var b = el('button', 'm-sum-r' + (x.role === r && x.sum ? ' on' : ''), T(r.charAt(0).toUpperCase() + r.slice(1))); b.type = 'button'; b.setAttribute('aria-pressed', String(x.role === r)); b.onclick = function(){ pick(r); }; head.appendChild(b); });
-    box.appendChild(head);
+    if (s.paras.length) box.appendChild(head);
     s.paras.forEach(function(t){ t.split(/\n\s*\n/).forEach(function(z){ box.appendChild(el('p', 'm-para', z)); }); });
     var c = (x.cand || [])[s.n - 1]; if (!s.ask || !c || !go) return;
     var p = el('p', 'm-para m-sum-n'), a = el('span', 'm-sum-q', s.ask); a.setAttribute('role', 'link'); a.tabIndex = 0;   /* not a <button>: that never flows inside a sentence */
@@ -113,12 +114,16 @@ function block(x, go){
     }
     x.role = r; x.sum = x.sums[r]; paint();
   }
-  paint(); return box;
+  paint(); box.ggPaint = paint; return box;
+}
+/* v44.39 (gg-ask.js): the question whose answer lies ready ends every summary of this answer. only = its place in the list; -1 = none could be answered */
+function fix(x){
+  if (x.only == null) return; [x.sum].concat(Object.keys(x.sums || {}).map(function(k){ return x.sums[k]; })).forEach(function(s){ if (!s) return; if (x.only < 0){ s.ask = s.lead = ''; s.n = 0; return; } if (s.n === x.only + 1 && s.ask) return; s.n = x.only + 1; s.lead = ''; s.ask = x.hookAsk; });
 }
 /* the page of the Kosh: quotations first, then the summary (kosh.js, after showGrounded). ask(question) */
 function place(box, x, ask){
   var body = box && box.querySelector('.m-body'), pr = box && box.querySelector('.m-proofs'); if (!body || !x.sum) return;
   body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body);
 }
-W.ggSum = { add:add, block:block, place:place, text:text, plain:plain, check:check };
+W.ggSum = { fix:fix, add:add, block:block, place:place, text:text, plain:plain, check:check };
 })();

@@ -3700,3 +3700,7 @@ html.gg-open :is(.when-plans,nav .nav-views a[data-v="plans"],#pricing,#note,.ac
 .m-sum-q{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:600;color:var(--ganga);text-align:start;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;display:inline;white-space:normal}
 .m-sum-q:hover{text-decoration-thickness:2px}.m-sum-m{white-space:nowrap;font-size:.88em}
 html.dark :is(.m-sum-q,.m-sum-l,.m-sum-r){color:#a8dcf5}html.dark .m-sum-r.on{color:#10334F;background:#a8dcf5}
+
+/* v44.39: change a question already asked */
+.m.me .ask-edit{appearance:none;border:0;background:none;color:var(--ganga);font:inherit;font-size:.8rem;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;min-height:32px;cursor:pointer;display:block;margin-inline-start:auto}
+html.dark .m.me .ask-edit{color:#a8dcf5}

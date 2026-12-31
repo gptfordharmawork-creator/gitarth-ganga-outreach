@@ -23,6 +23,9 @@ var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
   /* v44.19 (30 Dec 2026): a person in need comes first. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.39', kind:'new', date:'2026-12-31', title:"v44.39 — the next answer is ready", text:"While you read, the answer to the question at the end of the summary is prepared, so it opens at once when you press it, and so on. You can also change a question you have asked (Edit question). A question of your own is read with the whole conversation in mind.",
+    title_hi:"v44.39 — अगला उत्तर तैयार", text_hi:"आप पढ़ते हैं, तब तक सारांश के अंत के प्रश्न का उत्तर तैयार होता है, इसलिए दबाते ही खुल जाता है, और ऐसे ही आगे। पूछा हुआ प्रश्न आप बदल भी सकते हैं। आपका अपना प्रश्न पूरी बातचीत को ध्यान में रखकर पढ़ा जाता है।",
+    title_gu:"v44.39 — આગળનો જવાબ તૈયાર", text_gu:"તમે વાંચો છો ત્યાં સુધીમાં સારાંશના અંતના પ્રશ્નનો જવાબ તૈયાર થાય છે, તેથી દબાવતાં જ ખૂલે છે, અને એમ આગળ. પૂછેલો પ્રશ્ન તમે બદલી પણ શકો છો. તમારો પોતાનો પ્રશ્ન આખી વાતચીતને ધ્યાનમાં રાખીને વંચાય છે." },
   { id:'new-v44.38', kind:'new', date:'2026-12-31', title:"v44.38 — reading on", text:"The question at the end of a summary now takes you further: to the place in the book that answers it, not back to a quotation you have just read.",
     title_hi:"v44.38 — आगे पढ़ें", text_hi:"सारांश के अंत का प्रश्न अब आपको आगे ले जाता है: ग्रंथ में जहाँ उसका उत्तर है, वहाँ; अभी पढ़े हुए उद्धरण पर वापस नहीं।",
     title_gu:"v44.38 — આગળ વાંચો", text_gu:"સારાંશના અંતનો પ્રશ્ન હવે તમને આગળ લઈ જાય છે: ગ્રંથમાં જ્યાં તેનો જવાબ છે ત્યાં; હમણાં વાંચેલા ઉદ્ધરણ પર પાછા નહીં." },

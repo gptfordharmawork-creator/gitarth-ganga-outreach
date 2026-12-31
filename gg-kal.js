@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.38-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.39-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -122,13 +122,13 @@ function rescue(raw){
   return { fit:f ? f[1] : 'full', direct:d, points:out };
 }
 async function checked(q, C){
-  if (S.run) return null;
+  if (S.run && !C.run) return null;   /* v44.39: C.run = an answer made ready in the background: nothing on the page is touched (gg-ask.js) */
   var units = C.units;
   var virt = [{ no:'', dev:'', sc:units.map(function(u){ return { t:'', s:u.text }; }) }];
-  var lang = (S.style && S.style.lang) || answerLang(q) || 'English', level = W.ggLevel ? ggLevel() : 'min', run = groundStart(), g = null, why = '';
+  var lang = C.lang || (S.style && S.style.lang) || answerLang(q) || 'English', level = W.ggLevel ? ggLevel() : 'min', run = C.run || groundStart(), g = null, why = '';
   var keep = { analogy:S.analogy, multi:S.multi, article:S.article, briefCtx:S.briefCtx };
-  run.wait = push('ai', ''); chat.pop(); var wb = run.wait.querySelector('.m-body'); wb.classList.add('m-wait'); wb.textContent = T(C.wait);
-  S.briefCtx = null;   /* Stop here must not record the question, which already has its answer, as stopped */
+  if (!C.run){ run.wait = push('ai', ''); chat.pop(); var wb = run.wait.querySelector('.m-body'); wb.classList.add('m-wait'); wb.textContent = T(C.wait); }
+  if (!C.run) S.briefCtx = null;   /* Stop here must not record the question, which already has its answer, as stopped */
   try {
     var headers = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
     if (AI.proxy){ headers['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) headers['X-GG-Access'] = W.GG_ACCESS; }
@@ -153,22 +153,25 @@ async function checked(q, C){
         if (!c.points.length){ why = C.seen ? 'it gave again what the reader has already read, or no proof was found: give what the first pieces say beyond it' : 'no proof was found in the pieces'; continue; }
         c.points.forEach(function(p){ p.proofs.forEach(function(x){ var h = HN(x.quote), u = units.filter(function(y){ return y.label === x.label && HN(y.text).indexOf(h) > -1; })[0]; if (u) x.quote = toEnd(x.quote, u.text); }); });
         if (W.ggSecond){   /* v44.25, gg-verify.js: does each quotation say what its point says, and answer the question? */
-          await ggSecond(q, c, units, run, true); if (run.stopped) break;
+          await ggSecond((C.run && askedOk(obj.asked)) || C.full || q, c, units, run, true); if (run.stopped) break;
           if (!c.points.length){ why = 'the quotations did not carry the points, or did not answer what was asked'; if (k) C.none = true; continue; }
         }
-        c.next = nextOnes(obj.next, units, c.points, q); c.nextAt = nextOnes.at; g = c;
+        c.next = nextOnes(obj.next, units, c.points, q); c.nextAt = nextOnes.at; if (C.run) c.asked = askedOk(obj.asked); g = c;
       } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)){ C.fatal = e; break; } }
     }
     if (g && !run.stopped){
-      C.view = view(C, units, g);
+      C.view = view(C, units, g); if (g.asked) C.view.asked = g.asked;
       if (W.ggSum) await ggSum.add(C.view, run, lang);   /* v44.34: the summary under the quotation */
-      if (W.ggLang && !run.stopped) await ggLang.out(C.view, run);   /* v44.33: back into the language of the question */
+      if (W.ggLang && !run.stopped) await ggLang.out(C.view, run, C.tl);   /* v44.33: back into the language of the question */
     }
-  } finally { run.done(); S.briefCtx = keep.briefCtx; }
+  } finally { run.done(); if (!C.run) S.briefCtx = keep.briefCtx; }
   C.stopped = !!run.stopped; if (!g || run.stopped) return null;
-  quotaUse(); C.direct = g.direct || g.points[0].text; C.points = g.points;
+  if (!C.run) quotaUse(); C.direct = g.direct || g.points[0].text; C.points = g.points;
+  if (C.run) return C.view;
   return (C.box = show(C.view, C.ask, C.askNew));
 }
+/* the question that an answer made ready really answers, in the engine's words */
+function askedOk(t){ t = String(t || '').trim(); return t.length > 9 && t.length < 221 && /[?？؟]$/.test(t) && !LEAK_RE.test(t) && !/remarks?\s*(?:no|\d|section)|\bp(?:age)?\.?\s*\d/i.test(digits(t)) ? t : ''; }
 /* questions a reader could ask next: each must name a piece that was sent and that this answer did not use, so that there is something to answer it from */
 /* v44.38: the piece that answers a suggested question is kept with it, so that a press reads on THERE (gg-ask.js) */
 function keepUnit(u){ if (u.kind === 'kal') return { ix:DATA.pieces.indexOf(u.piece), h:HN(u.text).slice(0, 40) }; var o = {}; Object.keys(u).forEach(function(k){ if (/^(string|number|boolean)$/.test(typeof u[k])) o[k] = typeof u[k] === 'string' ? u[k].slice(0, 4000) : u[k]; }); return { unit:o }; }
@@ -220,8 +223,14 @@ function view(C, units, g){
   v.q = C.q || ''; v.cand = cands(v);
   /* never a question that this conversation has already had, nor one whose piece it has already shown */
   if (C.past){ var Q0 = C.past.qs.map(HN), S1 = C.past.quotes.map(HN); v.cand = v.cand.filter(function(c){ var p = c.at && (c.at.unit ? c.at.unit.text : (DATA.pieces[c.at.ix] || [])[4]), h = HN(p || ''); return Q0.indexOf(HN(c.q)) < 0 && !(c.remark && C.past.remarks.indexOf(c.remark) > -1) && !(h && !c.book && S1.some(function(x){ return x.length > 14 && h.indexOf(x) > -1; })); }); }
-  /* v44.37: nothing to go on with: what other pieces found speak of, when it is near the answer. Only for the AI to make a question of (soft) */
-  if (!v.cand.length){ var L = said(v), seenH = []; units.forEach(function(u){ var h = String(u.head || '').split(' · ').pop().trim(); if (v.cand.length > 2 || h.length < 8 || seenH.indexOf(h) > -1 || near(h + ' ' + u.text.slice(0, 400), L) < 3 || (C.past && C.past.quotes.some(function(x){ return HN(u.text).indexOf(HN(x)) > -1; })) || g.points.some(function(p){ return p.proofs.some(function(y){ return HN(u.text).indexOf(HN(y.quote)) > -1; }); })) return; seenH.push(h); v.cand.push({ q:'What is said about "' + h.slice(0, 160) + '"?', soft:1, at:keepUnit(u) }); }); }
+  /* v44.37: what other pieces found speak of, nearest first; v44.39: and what follows the quotation in the book itself, so that there is always something to read on. Only for the AI to make a question of (soft) */
+  var L = said(v), seenH = [], P1 = ((C.past && C.past.quotes) || []).concat([].concat.apply([], g.points.map(function(p){ return p.proofs.map(function(y){ return y.quote; }); }))).map(HN).filter(function(x){ return x.length > 14; }), soft = [];
+  function fresh(t){ var h = HN(t); return !P1.some(function(x){ return h.indexOf(x) > -1; }); }
+  function put(h, u, w){ h = String(h || '').split(' · ').pop().trim(); if (h.length < 8 || seenH.indexOf(h) > -1 || u.text.length < 80 || (u.kind === 'kal' && /^[ivxl]+$/i.test(u.piece[1])) || !fresh(u.text)) return; seenH.push(h); soft.push({ w:w, c:{ q:'What is said about "' + h.slice(0, 160) + '"?', soft:1, at:keepUnit(u) } }); }
+  if (DATA) g.points.forEach(function(p){ p.proofs.forEach(function(x){ var h = HN(x.quote), u = units.filter(function(y){ return y.kind === 'kal' && HN(y.text).indexOf(h) > -1; })[0]; if (!u) return;
+    var i = DATA.pieces.indexOf(u.piece), n = 0; for (var k = i + 1; k < DATA.pieces.length && k < i + 12 && n < 2; k++){ var y = DATA.pieces[k]; if (y[0] !== u.piece[0]) break; if (y[3] === 'text' && y[4].length > 150 && fresh(y[4])){ n++; put(y[2], { kind:'kal', piece:y, text:y[4] }, 1.5); } } }); });
+  units.forEach(function(u){ var w = near((u.head || '') + ' ' + u.text.slice(0, 400), L); if (w > 0 && u.kind !== 'record') put(u.head || u.label, u, w); });
+  soft.sort(function(a, b){ return b.w - a.w; }); v.cand = v.cand.concat(soft.slice(0, 4).map(function(x){ return x.c; }));
   return v;
 }
 /* v44.30 THE HOOK under an answer (owner's wish of 31 Dec 2026: "natural ... make the reader curious"). Never a number ("see Analytical remark no. 2"): the question the book asks at
@@ -329,20 +338,20 @@ function show(v, ask, askNew){
   /* v44.34 (owner's word): the quotations first, then the summary; its last sentence is the next question */
   v.points.forEach(function(p){ p.proofs.forEach(function(x){ x.quote = ended(x.quote); }); });   /* also in a conversation kept from before */
   /* v44.38: a press reads on: with the piece that answers, and without the quotations that stand here */
-  function on(c, t){ var a = Object.assign({}, c, { q:t, base:c.q, seen:{ quotes:[].concat.apply([], v.points.map(function(p){ return p.proofs.map(function(x){ return x.quote; }); })) } }); if (W.ggAsk && ggAsk.more) ggAsk.more(a); else if (askNew) askNew(a); else ask(t); }
+  function on(c, t, hook){ var a = Object.assign({}, c, { q:t, base:c.q, hook:hook === true ? v : null, seen:{ quotes:[].concat.apply([], v.points.map(function(p){ return p.proofs.map(function(x){ return x.quote; }); })) } }); if (W.ggAsk && ggAsk.more) ggAsk.more(a); else if (askNew) askNew(a); else ask(t); }
   var others = [], first = true; if (!v.cand) v.cand = cands(v);
   solid(v).forEach(function(p){ p.proofs.forEach(function(x){
     var bq = el('blockquote', 'dev m-kal-q' + (first ? ' m-q-lead' : '')), qt = el('span', 'm-kal-t'), c = el('cite'); first = false; marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x, v.who));
     if (x.table) c.appendChild(D.createTextNode(' · ' + T('table row, written out by the page'))); bq.appendChild(c); b.appendChild(bq);
     (x.notes || []).filter(function(y){ return y.kind === 'M' && others.indexOf(y.text) < 0; }).forEach(function(y){ others.push(y.text); b.appendChild(other(y, v.who)); });
   }); });
-  if (W.ggSum) b.appendChild(ggSum.block(v, ask || askNew ? on : null));
+  if (W.ggSum) b.appendChild(ggSum.block(v, ask || askNew ? function(c, t){ on(c, t, true); } : null));
   else para(v.direct || (v.points[0] || {}).text, 'm-direct');
   if (v.differs && !others.some(function(t){ return same(v.differs, [t]); })) b.appendChild(el('p', 'm-para', T('Where the texts differ:') + ' ' + v.differs));
   if (v.gaps) b.appendChild(el('p', 'm-para', T('What the texts do not say here:') + ' ' + v.gaps));
   if (v.note){ var n = el('p', 'm-kal-note', T(v.note)); n.setAttribute('data-i18n-own', ''); b.appendChild(n); }
   /* the others that can be asked: at most two, never the one that ends the summary */
-  var end = v.sum || (W.ggSum ? ggSum.plain(v) : { n:0 }), go = v.cand.filter(function(c, i){ return i !== end.n - 1 && !c.soft; }).slice(0, 2).map(function(c){ return [c.q, function(){ if (ask || askNew) on(c, c.q); }]; });
+  var end = v.sum || (W.ggSum ? ggSum.plain(v) : { n:0 }), go = v.cand.filter(function(c, i){ return i !== end.n - 1 && !c.soft && !c.late; }).slice(0, 2).map(function(c){ return [c.q, function(){ if (ask || askNew) on(c, c.q); }]; });
   if (go.length){
     var nx = el('div', 'm-next'), nh = el('span', 'm-act-l', T('Keep exploring')); nh.setAttribute('data-i18n-own', ''); nx.appendChild(nh);
     go.forEach(function(x){ var z = el('button', 'm-cite', x[0]); z.type = 'button'; z.setAttribute('data-no-i18n', ''); z.onclick = x[1]; nx.appendChild(z); }); box.appendChild(nx);
@@ -350,5 +359,5 @@ function show(v, ask, askNew){
   return box;
 }
 
-W.ggKal = { toEnd:toEnd, asks:asks, ended:ended, find:find, load:load, checked:checked, where:where, leads:leads, show:show, bare:bare, lure:lure, same:same, solid:solid, places:places };
+W.ggKal = { view:view, toEnd:toEnd, asks:asks, ended:ended, find:find, load:load, checked:checked, where:where, leads:leads, show:show, bare:bare, lure:lure, same:same, solid:solid, places:places };
 })();

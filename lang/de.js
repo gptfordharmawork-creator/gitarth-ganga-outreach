@@ -7,6 +7,7 @@
 "The summary.":"Die Zusammenfassung.",
 "Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.":"Ob Sie als Studierende, Lehrende oder Forschende lesen, wird ebenfalls gesendet, damit die Zusammenfassung unter einem Zitat zu Ihnen passt.",
 "Nothing new was found to add to what you have just read.":"Zu dem, was Sie gerade gelesen haben, wurde nichts Neues gefunden.",
+"What do the books say next?":"Was sagen die Bücher weiter?",
 "Other languages.":"Andere Sprachen.",
 "A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"Eine Frage, die nicht auf Englisch, Hindi oder Gujarati gestellt ist, wird zuerst auf demselben Weg zum Übersetzen gesendet, und die Antwort wird zurückübersetzt. Kann die Prüfung auf eine Notlage eine Sprache nicht selbst lesen, wird sie an der Übersetzung vorgenommen.",
 "My research":"Meine Forschung",

@@ -382,6 +382,13 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
   that piece first and names the quotations already read; `groundCheck` gets them as `prev`, so a point that only rests on them is dropped. Nothing new found: the places in the book are offered.
 - `nextOnes`: a question is suggested only when NO piece under its label was used in the answer. A press in "All products" stays in the same conversation.
 
+## v44.39 (31 Dec 2026): the next answer lies ready, and no dead end (owner's word)
+- ask.html only. After every answer `ready` (gg-ask.js) answers the question at its end in the background: same search, `groundCheck`, second reading, summary (`ggKal.checked` with `C.run`: nothing on the page is
+  touched). Only a question with a found answer stays (`only`, `hookAsk`, `ggSum.fix`); else the next of the list, then what earlier answers left open; last, `onInBook`: the book's next passage word for word.
+  A press shows it at once (`release`) and the one after it is made. It is kept with the conversation (`m.ready`), so reopening costs no AI call. A typed question stops it.
+- It roughly DOUBLES the AI calls of a question. If the cost is too high, make `ready` run only on a press.
+- A typed or changed question goes to the AI with the whole conversation (`talk`), as context, never as a source. "Edit question" replaces the question and what came after it.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

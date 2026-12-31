@@ -25,7 +25,7 @@ function own(text){ var b = push('ai', text); chat.pop(); b.querySelector('.m-wh
 async function read(q){
   var sys = [
     'You prepare a question for a search in the books of Gitarth Ganga, a Jain scriptural research institute. You do not answer it. The question may be in any language: English, Hindi, Gujarati, Russian, German, Arabic, Malay or another, or in Hindi or Gujarati words written in Latin letters, with loose spelling.',
-    prev ? 'The question before it was: "' + prev.q + '"' + (prev.direct ? ' and its answer began: "' + prev.direct.slice(0, 400) + '"' : '') + '. Use it only when the new question cannot be understood without it.' : '',
+    talk(100) ? 'THE WHOLE CONVERSATION SO FAR, oldest first:\n' + talk(9000) + '\nEND OF THE CONVERSATION. The message below is the reader\'s next one. Read it in the light of the whole conversation: it may go on from any part of it, doubt it, change it, or ask for more. Then "restated" is the complete question with every "it", "this" or "why" filled in, and "concepts", "forms" and "terms" are what would lead to the chapter where THAT is answered, not again to what was already shown. When the message begins something new, leave the conversation out.' : '',
     'Reply with JSON only: {"restated":"...","concepts":["..."],"forms":[["..."]],"terms":["..."],"works":["..."],"persons":["..."],"lang":"English","respect":"ok"}',
     '- "restated": the question in one plain, complete English sentence, with nothing added.',
     '- "concepts": 1 to 4 Jain concepts it turns on, each with its Sanskrit or Prakrit term in brackets, for example "taking the ungiven (adattādāna)".',
@@ -78,16 +78,25 @@ function pointers(d, i){
 var REMARK = null;   /* the remark behind a hook that was pressed: { q, n } */
 /* v44.38 READING ON: the question at the end of an answer was pressed: { q, at: the piece that answers it, seen: the quotations already read } */
 var MORE = null;
+/* v44.39 (owner's word): a typed or changed question goes to the AI with the whole conversation, so that it finds the right chapter. The newest is kept when it is long */
+function talk(max){
+  var L = ((now && now.msgs) || []).map(function(m){ var v = m.v, t = 'Reader: ' + (m.rq && m.rq !== m.q ? m.q + ' (' + m.rq + ')' : m.q); if (!v) return t + '\nAnswer: none was found.';
+    var a = (v.base ? v.base.direct || v.base.points.map(function(p){ return p.text; }).join(' ') : v.direct || v.points.map(function(p){ return p.text; }).join(' ')).slice(0, 700), f = []; v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (f.indexOf(x.link.t) < 0) f.push(x.link.t); }); });
+    return t + '\nAnswer: ' + a + (f.length ? ' [from: ' + f.slice(0, 5).join('; ').slice(0, 300) + ']' : ''); });
+  if (WAS) L.push('Reader first wrote, and has now changed it: ' + WAS);
+  while (L.length > 1 && L.join('\n').length > max) L.shift(); return L.join('\n').slice(-max);
+}
+var EDIT = null, WAS = '';   /* a question that is being changed: its place in the conversation; and its old words */
 function onward(q){ return MORE && (MORE.q === q || MORE.q === said(q)) ? MORE : null; }
-async function forced(q){
-  var m = onward(q), a = m && m.at; if (!a) return []; if (a.unit) return [a.unit];
+async function forced(q, m){
+  var a = m && m.at; if (!a) return []; if (a.unit) return [a.unit];
   try { var d = await ggKal.load(), p = d.pieces[a.ix]; if (!p || HN(p[4]).slice(0, 40) !== a.h) return [];
     var rm = d.remarks[p[0] + ':' + p[1]], L = [a.ix]; for (var i = a.ix + 1; a.on && i < d.pieces.length && L.length < 6; i++){ var y = d.pieces[i]; if (y[0] !== p[0] || !(y[1] === p[1] || (rm && d.remarks[y[0] + ':' + y[1]] === rm))) break; L.push(i); }   /* a question of the book: its answer follows it */
     return L.map(function(i){ return kalUnit(d, i); }); } catch (e){ return []; }
 }
 function kalUnit(d, i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:(d.remarks[p[0] + ':' + p[1]] ? 'Analytical remark no. ' + d.remarks[p[0] + ':' + p[1]] + ' · ' : '') + p[2], type:p[3], text:p[4], piece:p, points:d.hooks[i] ? pointers(d, i) : '' }; }
-async function fromKal(q, rt){
-  var h; try { h = await ggKal.find(q, rt, REMARK && (REMARK.q === q || REMARK.q === said(q)) ? REMARK.n : 0); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
+async function fromKal(q, rt, more, quiet){
+  var h; try { h = await ggKal.find(q, rt, quiet ? (more && more.remark) || 0 : REMARK && (REMARK.q === q || REMARK.q === said(q)) ? REMARK.n : 0); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
   var d = await ggKal.load(), size = 0;
   if (ALL && !(h.strong || h.mean >= d.settings.meanElse)) return [];   /* all products: only when something is near enough */
   return h.ids.map(function(i){ return kalUnit(d, i); }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
@@ -102,7 +111,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.38-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.39-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -127,12 +136,13 @@ async function fromDirs(rt){
 }
 
 /* everything that is sent for a question; also used by the scholars' test page (gg-tests.js) */
-async function gather(q, rt){
+async function gather(q, rt, quiet){
+  var more = quiet || onward(q);
   var second = (rt.restated && rt.restated !== q) ? ggMeaning([rt.restated].concat(rt.concepts).join('. ')) : Promise.resolve(null), two = await Promise.all([ggMeaning(q), second]);
-  var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); }) ? fromKal(q, rt) : [], fromDirs(rt)]);
+  var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); }) ? fromKal(q, rt, more, !!quiet) : [], fromDirs(rt)]);
   var B = ggBooks.pieces(two[0], two[1], ROOM.books), dirs = got[2], units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
-  var F = await forced(q); if (F.length) units = F.concat(units.filter(function(u){ return !F.some(function(f){ return f.text === u.text; }); }));
-  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '', onward(q), F.length).length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
+  var F = await forced(q, more); if (F.length) units = F.concat(units.filter(function(u){ return !F.some(function(f){ return f.text === u.text; }); }));
+  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '', more, F.length).length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
     var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
     for (var z = units.length - 1; z > 0 && product(units[z].src).id !== most; z--); units.splice(z, 1);
   }
@@ -140,7 +150,7 @@ async function gather(q, rt){
 }
 
 /* ---------- 3. the answer ---------- */
-function prompt(units, found, lang, why, more, lead){
+function prompt(units, found, lang, why, more, lead, full){
   return [
     'You answer a question for Gitarth Ganga, a Jain scriptural research institute of the Śvetāmbara Mūrtipūjaka tradition, ONLY from the pieces below' + (ALL ? ', which come from several of its products' : ', which come from its product ' + P.latin) + '. Each piece has its label in square brackets.',
     'RULES',
@@ -159,6 +169,9 @@ function prompt(units, found, lang, why, more, lead){
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 250 characters from ONE line of ONE piece, whole sentences where possible and never without the words that hold the conclusion; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
     '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (such as self-defence), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
     '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
+    !more && talk(100) ? 'THE CONVERSATION SO FAR, only to understand the question; it is never a source, and nothing is quoted from it:\n' + talk(3500) + '\nEND OF THE CONVERSATION.' : '',
+    !more && full ? 'The reader\'s message, as a complete question: ' + full : '',
+    more && more.make ? '- THIS ANSWER IS MADE READY before the reader asks. When the question is broad, give what is most worth knowing in the first ' + (lead > 1 ? 'pieces' : 'piece') + ' and goes on from what was read. "asked": the question that your points really answer, ONE natural sentence in ' + lang + ' of 10 to 200 letters that makes a reader curious, clear when it stands alone, without the answer and without the name of a remark, a page or a number. Add it to the JSON: "asked":"...?".' : '',
     more && more.seen && more.seen.quotes.length ? '- THE READER IS READING ON: this question was pressed at the end of an answer. What was already read: ' + more.seen.quotes.slice(-8).map(function(x){ return '"' + x.slice(0, 300) + '"'; }).join('; ') + '. Never give those quotations or what they say again: begin where they end, and bring what is new.' + (lead ? ' The first ' + (lead > 1 ? lead + ' pieces were' : 'piece was') + ' chosen for this question: answer from ' + (lead > 1 ? 'them' : 'it') + ' first.' : '') : '',
     why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
     'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',
@@ -204,11 +217,96 @@ function past(){
   var o = { quotes:[], qs:[], remarks:[] }; ((now && now.msgs) || []).forEach(function(m){ o.qs.push(m.q); if (m.rq) o.qs.push(m.rq); if (m.on){ o.qs.push(m.on.q); if (m.on.n) o.remarks.push(m.on.n); } if (m.v) m.v.points.forEach(function(p){ p.proofs.forEach(function(x){ o.quotes.push(x.quote); }); }); });
   var c = onward(S.askQ || ''); if (c){ o.qs.push(c.base); if (c.remark) o.remarks.push(c.remark); } return o;
 }
-function askMore(a){ if (S.run || busy) return; if (a.remark && !ALL && P.shelf === 'volume' && P.id !== 'kal-remarks'){ askNew(a); return; } MORE = { q:a.q, at:a.at || null, base:a.base || a.q, remark:a.remark || 0, seen:{ quotes:past().quotes.concat((a.seen && a.seen.quotes) || []).filter(function(x, i, L){ return L.indexOf(x) === i; }) } }; REMARK = a.remark ? { q:a.q, n:a.remark } : null; askThis(a.q); }
+async function askMore(a){ if (S.run || busy) return; if (a.hook && await pressed(a)) return; if (S.run || busy) return; if (a.remark && !ALL && P.shelf === 'volume' && P.id !== 'kal-remarks'){ askNew(a); return; } MORE = { q:a.q, at:a.at || null, base:a.base || a.q, remark:a.remark || 0, seen:{ quotes:past().quotes.concat((a.seen && a.seen.quotes) || []).filter(function(x, i, L){ return L.indexOf(x) === i; }) } }; REMARK = a.remark ? { q:a.q, n:a.remark } : null; askThis(a.q); }
 function drawn(a){ if (W.ggMap && W.matchMedia('(min-width:1100px)').matches){ MAP = a; ggMap.open(a.q, null, { start:a.link && a }); } }
 function mapped(m){ var a = MAP; MAP = null; if (!a) return; if (m && m.v && m.q === a.q && D.documentElement.classList.contains('ask-panel-on')) ggMap.open(m.q, m.v, { start:a.link && a, ask:askThis, askNew:askNew }); else if (W.ggAnswer) ggAnswer.close(); }
 function said(q){ return W.ggLang ? ggLang.said(q) : q; }   /* v44.33: the question as typed */
-function mine(q){ var b = push('me', q); chat.pop(); return b; }
+function mine(q){
+  var b = push('me', q); chat.pop(); var e = el('button', 'ask-edit', T('Edit question')); e.type = 'button'; e.setAttribute('data-i18n-own', '');
+  e.onclick = function(){ if (S.run || busy) return; var t = D.getElementById('aiIn'), m = b.ggMsg; EDIT = m && now && now.msgs.indexOf(m) > -1 ? { m:m, b:b } : null; t.value = b.querySelector('.m-body').textContent; t.focus(); }; b.appendChild(e); return b;
+}
+/* the changed question takes the place of the old one: what came after it goes */
+function changed(){
+  var e = EDIT; EDIT = null; WAS = ''; if (!e || !now || now.msgs.indexOf(e.m) < 0) return;
+  WAS = e.m.q; now.msgs = now.msgs.slice(0, now.msgs.indexOf(e.m)); for (var n = e.b; n;){ var x = n.nextSibling; n.remove(); n = x; }
+  var l = now.msgs[now.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:'' } : null; if (W.ggAnswer) ggAnswer.close();
+}
+
+/* ---------- 3b. THE NEXT ANSWER LIES READY (v44.39, owner's word) ----------
+   While the reader reads, the question at the end of the summary is answered in the background, by the same search and the same checks. Only a question whose
+   answer was found stays there; else the next of the list takes its place. A press shows the answer at once, and the one after it is made. A typed question stops it */
+var READY = null, TRIES = 6;
+function stopReady(){ var r = READY; READY = null; if (r && !r.msg){ r.run.stopped = true; try { if (r.run.ctrl) r.run.ctrl.abort(); } catch (e){} } }
+function away(c){ return c.remark && !ALL && P.shelf === 'volume' && P.id !== 'kal-remarks'; }   /* its answer is in another book */
+async function answer(c, m, run){
+  var pa = past(); pa.qs.push(c.q); if (c.remark) pa.remarks.push(c.remark);
+  var more = { q:c.q, at:c.at || null, base:c.q, remark:c.remark || 0, seen:{ quotes:pa.quotes }, make:1 }, R = S.route || {}, rt = { restated:c.q, concepts:[], forms:(R.forms || []).slice(0, 2), terms:[], works:[], persons:[] };
+  var G = await gather(c.q, rt, more); if (run.stopped || !G.units.length) return null;
+  var C = { run:run, who:ALL ? 'All products' : P.latin, cls:'m-ask', units:G.units, link:link, q:c.q, lang:m.v.wl || answerLang(m.q) || 'English', tl:m.v.tl, past:pa, seen:more.seen,
+    note:G.units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '', prompt:function(lang, why){ return prompt(G.units, [], lang, why, more, G.lead); } };
+  var v = await ggKal.checked(c.q, C); if (C.fatal) throw C.fatal; if (!v || run.stopped) return null;
+  C.box = 1; return { q:v.asked || c.q, rq:c.q, v:v, more:further(C, [], c.q), on:{ q:c.q, n:c.remark || 0 }, direct:C.direct };
+}
+/* the last way on, when no answer passed the checks: the book itself goes on. The next passage stands there word for word, chosen by the page; the summary is made from it as always */
+async function onInBook(c, m, run){
+  var pa = past(); pa.qs.push(c.q); if (c.remark) pa.remarks.push(c.remark); var U = await forced(c.q, { at:c.at }), S1 = pa.quotes.map(HN).filter(function(x){ return x.length > 14; });
+  for (var i = 0; i < U.length; i++){
+    var u = U[i], t = u.text; if (u.type === 'table' || u.kind === 'record') continue; var at = c.book ? t.indexOf(c.q) : -1; if (at > -1) t = t.slice(at + c.q.length).replace(/^[\s"”’)]+/, '');
+    var line = t.split('\n').filter(function(x){ return x.trim().length > 60; })[0]; if (!line) continue; line = line.trim();
+    var q = ggKal.ended(line.length > 260 ? ggKal.toEnd(line.slice(0, 220).replace(/\s+\S*$/, ''), line) : line), h = HN(q); if (h.length < 30 || q.length > 700 || S1.some(function(x){ return x.indexOf(h) > -1 || h.indexOf(x) > -1; })) continue;
+    var v = ggKal.view({ who:ALL ? 'All products' : P.latin, cls:'m-ask', link:link, q:c.q, past:pa, note:u.kind === 'kal' || u.kind === 'book' ? 'Compare with the printed book before citing.' : '' }, [u], { fit:'full', direct:'', differs:'', gaps:'', next:[], points:[{ text:'', proofs:[{ quote:q, label:u.label }] }] });
+    if (!v.points[0].proofs.length) continue; if (W.ggSum) await ggSum.add(v, run, m.v.wl || 'English'); if (W.ggLang && m.v.tl) await ggLang.out(v, run, m.v.tl); if (run.stopped) return null;
+    return { q:c.book ? c.q : T('What do the books say next?'), rq:c.q, v:v, more:[], on:{ q:c.q, n:c.remark || 0 }, direct:'' };
+  }
+  return null;
+}
+function ready(m, box){
+  stopReady(); if (!m || !m.v) return null; if (!m.v.cand) m.v.cand = [];
+  /* what earlier answers left open comes after its own questions: the thread does not end while there is something unread */
+  if (!m.ready && !m.v.more){ m.v.more = 1; var had = past(), Q0 = had.qs.concat(m.v.cand.map(function(c){ return c.q; })).map(HN), S1 = had.quotes.map(HN).filter(function(x){ return x.length > 14; });
+    now.msgs.slice().reverse().forEach(function(o){ if (o === m || !o.v || !o.v.cand) return; o.v.cand.forEach(function(c){ var h = HN(c.at && c.at.unit ? c.at.unit.text : ''); if (m.v.cand.length > 11 || Q0.indexOf(HN(c.q)) > -1 || (c.remark && had.remarks.indexOf(c.remark) > -1) || (h && S1.some(function(x){ return h.indexOf(x) > -1; }))) return; Q0.push(HN(c.q)); m.v.cand.push(Object.assign({}, c, { late:1 })); }); }); }
+  if (!m.v.cand.length) return null;
+  if (m.ready){ READY = { m:m, msg:m.ready, p:Promise.resolve(m.ready) }; return READY; }
+  var r = READY = { m:m, run:{ stopped:false, ctrl:null, log:[], t0:Date.now(), done:function(){} } }, v = m.v, n0 = v.sum && v.sum.n ? v.sum.n - 1 : -1;
+  r.p = (async function(){
+    var L = v.cand.map(function(c, i){ return i; }).filter(function(i){ return !away(v.cand[i]); }).sort(function(a, b){ return (b === n0) - (a === n0) || a - b; }), t0 = Date.now();
+    try {
+      for (var k = 0; k < L.length && k < TRIES && !r.run.stopped; k++){
+        var i = L[k], c = v.cand[i], x = await answer(c, m, r.run); if (r.run.stopped) return null;
+        if (!x || (c.soft && !x.v.asked && i !== n0)) continue;
+        v.only = i; v.hookAsk = i === n0 && v.sum.ask ? v.sum.ask : x.v.asked || c.q; r.msg = m.ready = x;
+        console.info('[Kosh] the next answer lies ready: ' + Math.round((Date.now() - t0) / 1000) + ' s, question ' + (k + 1)); settle(m, box, c); return x;
+      }
+      for (var z = 0; z < L.length && !r.run.stopped; z++){ var y = v.cand[L[z]], w = await onInBook(y, m, r.run); if (r.run.stopped) return null; if (!w) continue; v.only = L[z]; v.hookAsk = L[z] === n0 && v.sum.ask ? v.sum.ask : w.q; r.msg = m.ready = w; settle(m, box, y); return w; }
+      if (!r.run.stopped && L.length){ v.only = -1; settle(m, box); }
+    } catch (e){ console.info('[Kosh] the next answer was not made ready: ' + (e && e.message)); }   /* no network or no credit: the question stays, and is asked when it is pressed */
+    return null;
+  })();
+  return r;
+}
+function settle(m, box, c){
+  if (W.ggSum) ggSum.fix(m.v); var b = box && box.querySelector && box.querySelector('.m-sum'); if (b && b.ggPaint && !b.classList.contains('m-sum-wait')) b.ggPaint();
+  if (c && box && box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll('.m-next .m-cite'), function(x){ if (x.textContent === c.q) x.remove(); }); saveNow();
+}
+function saveNow(){ if (S.hist && now && now.id) store(kept().map(function(c){ return c.id === now.id ? now : c; })); }
+/* the answer that lies ready is shown under the question as the reader saw it */
+function release(x, m, shown, bubble){
+  var msg = { q:shown || x.q, rq:x.rq, t:Date.now(), v:x.v, more:x.more, on:x.on }; if (m) delete m.ready; READY = null; S.askQ = x.rq;
+  if (!bubble) bubble = mine(msg.q); bubble.ggMsg = msg; var box = ggKal.show(msg.v, askThis, askNew); acts(box, msg); paintMore(box, msg.more); prev = { q:x.rq, direct:x.direct }; quotaUse(); keep(msg); see(bubble); ready(msg, box);
+}
+/* the last question of an answer was pressed. false = not the end of this conversation, or nothing could be made ready: then it is asked as before */
+async function pressed(a){
+  var m = now && now.msgs[now.msgs.length - 1]; if (!m) return false;
+  if (m.v !== a.hook){   /* pressed again further up: its answer already stands below */
+    var B = D.querySelectorAll('#aiMsgs .m.me'), at = now.msgs.filter(function(o){ return o.on && o.on.q === a.base; })[0]; for (var i = 0; at && i < B.length; i++) if (B[i].ggMsg === at){ see(B[i]); return true; } return false;
+  }
+  if (away(a)) return false;
+  var r = READY && READY.m === m ? READY : ready(m, null), bubble = null, wait = null; if (!r) return false;
+  busy = true;
+  try { if (!r.msg){ bubble = mine(a.q); see(bubble); wait = own(T('Reading the pieces found…')); wait.querySelector('.m-body').classList.add('m-wait'); } var x = await r.p; if (wait) wait.remove(); if (!x || READY !== r){ if (bubble) bubble.remove(); return false; }
+    busy = false; release(x, m, m.v.hookAsk && m.v.only > -1 && a.base !== x.rq ? m.v.hookAsk : a.q, bubble); if (bubble && a.base !== x.rq) bubble.querySelector('.m-body').textContent = m.v.hookAsk; return true; }
+  finally { busy = false; }
+}
 function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
 
 /* ---------- 4. conversations, kept in this browser ---------- */
@@ -224,13 +322,14 @@ function keep(m){
   if (S.hist){ if (!now.id) now.id = 'a' + Date.now().toString(36); store(kept().filter(function(c){ return c.id !== now.id; }).concat(now)); }
   address(m.q); paintList();
 }
-function fresh(){ if (S.run || busy) return; if (W.ggAnswer) ggAnswer.close(); now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
+function fresh(){ if (S.run || busy) return; if (W.ggAnswer) ggAnswer.close(); stopReady(); EDIT = null; WAS = ''; now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
 function open(id, once){
   if (S.run || busy) return false; var c = once || kept().filter(function(x){ return x.id === id && mineHere(x); })[0]; if (!c) return false;
   now = c; D.getElementById('aiMsgs').textContent = ''; var b = null;
   /* kept before v44.30: its hook is made when the book is at hand, and the conversation painted once more */
   if (!once && c.msgs.some(function(m){ return m.v && !m.v.made && m.v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); }); })) ggKal.load().then(function(){ c.msgs.forEach(function(m){ if (m.v && !m.v.made) ggKal.lure(m.v, m.q, []); }); if (now === c && !S.run && !busy) open(id, c); }, function(){});
-  c.msgs.forEach(function(m){ b = mine(m.q); var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
+  stopReady(); EDIT = null; WAS = '';
+  c.msgs.forEach(function(m){ b = mine(m.q); b.ggMsg = m; var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
   var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
   address(''); paintList(); shut(); if (b) see(b); return true;
 }
@@ -261,7 +360,7 @@ askAI = W.askAI = async function(){
     if (!code) return; W.GG_ACCESS = String(code).trim(); try { localStorage.setItem('gg.access', W.GG_ACCESS); } catch(e){}
   }
   if (quotaLeft() <= 0){ own(T('The Free plan allows three questions a day, and today\'s are used. Come back tomorrow, or see Plans in the top bar (or My account → My subscription) to move to a larger plan.')); return; }
-  busy = true; S.askQ = q; ta.value = ''; var bubble = mine(q), done = false; see(bubble);
+  busy = true; if (!onward(q)){ stopReady(); changed(); } S.askQ = q; ta.value = ''; var bubble = mine(q), done = false; see(bubble);
   S.verseHits = []; S.lastRefs = []; S.style = null;
   try {
     if (!AI.proxy) await proxyReady;
@@ -272,9 +371,10 @@ askAI = W.askAI = async function(){
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
     try { var G = await gather(q, rt); units = G.units; dirs = G.dirs; } finally { wait.remove(); }
-    var C = { who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
+    var full = now && now.msgs.length && rt.restated !== q ? rt.restated : '';
+    var C = { full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
-      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why){ return prompt(units, dirs.found, lang, why, onward(q), G && G.lead); } };
+      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why){ return prompt(units, dirs.found, lang, why, onward(q), G && G.lead, full); } };
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
     if (!units.length) C.none = true; else await ggKal.checked(q, C);
     if (C.none && onward(q) && units.length) C.none = false;   /* read on, and nothing new was found: the places are offered instead */
@@ -282,12 +382,18 @@ askAI = W.askAI = async function(){
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
       var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; if (onward(q)) msg.on = { q:MORE.base, n:MORE.remark }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
-      keep(msg); mapped(msg); return;
+      bubble.ggMsg = msg; WAS = ''; keep(msg); mapped(msg); ready(msg, C.box); return;
+    }
+    /* a suggested question that led to nothing new: what lies ready under the last answer is shown instead */
+    if (onward(q) && !C.fatal && now && now.msgs.length){
+      var m0 = now.msgs[now.msgs.length - 1], r0 = READY && READY.m === m0 ? READY : ready(m0, null), w0 = own(T('Reading the pieces found…')), x0 = null; w0.querySelector('.m-body').classList.add('m-wait');
+      try { x0 = r0 && await r0.p; } finally { w0.remove(); }
+      if (x0 && READY === r0){ bubble.remove(); done = true; busy = false; release(x0, m0, m0.v.hookAsk); return; }
     }
     var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
     paintMore(b, more2); if (!C.none) return;
-    done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 });
+    done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }); WAS = '';
   } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
 };
 W.ggAsk = { more:askMore, product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
