@@ -74,11 +74,12 @@ async function fromKosh(q, rt, m2){
 function pointers(d, i){
   return d.hooks[i].slice(0, 8).map(function(h){ return (h.length === 6 ? '[' + h[2] + ']' : '"' + h[2] + '"') + ' leads to ' + (h.length === 4 ? 'that remark' : ggKal.where(d, d.pieces[h[3]]) + ': "' + d.pieces[h[3]][4].slice(h[4] && h.length === 6 ? h[4] : 0).slice(0, 50) + '..."'); }).join('; ');
 }
+var REMARK = null;   /* the remark behind a hook that was pressed: { q, n } */
 async function fromKal(q, rt){
-  var h; try { h = await ggKal.find(q, rt); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
+  var h; try { h = await ggKal.find(q, rt, REMARK && REMARK.q === q ? REMARK.n : 0); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
   var d = await ggKal.load(), size = 0;
   if (ALL && !(h.strong || h.mean >= d.settings.meanElse)) return [];   /* all products: only when something is near enough */
-  return h.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:p[2], type:p[3], text:p[4], piece:p, points:d.hooks[i] ? pointers(d, i) : '' }; }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
+  return h.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:(d.remarks[p[0] + ':' + p[1]] ? 'Analytical remark no. ' + d.remarks[p[0] + ':' + p[1]] + ' · ' : '') + p[2], type:p[3], text:p[4], piece:p, points:d.hooks[i] ? pointers(d, i) : '' }; }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
 }
 /* the three directories: records whose work AND person carry the names in the question, in any script (gg-match.js) */
 var DIRS = {
@@ -90,7 +91,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.29-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.30-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -137,15 +138,15 @@ function prompt(units, found, lang, why){
     '- If the question is about a modern matter that the pieces do not name, but they state the principle it turns on, answer with "fit":"analogy", say which principle it is, and claim no more.',
     '- Write "direct", "text", "differs" and "gaps" in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English, also when the question is in Hindi or Gujarati words written in Latin letters. A Jain term may stand, with its meaning beside it.' : ''),
     '- Keep apart what a book says by itself and what it quotes from a scripture: name the scripture only where the piece names it. "સાહેબજી" is the speaker of a discourse and "સભા" a listener: a listener\'s words are a question, never the teaching.',
-    '- Every point must give what is ASKED, not only speak of the same thing. When the question asks WHY something is so, only the reason answers it: a piece that merely says again that it is so, or uses it to explain something else, is no answer. Give each point a "role": "answer" (its proof itself gives what was asked, or a needed part of it), "repeats" (its proof only states what the question already takes for granted) or "background". Only "answer" is shown. One good point is better than two of which one repeats.',
+    '- Every point must give what is ASKED, not only speak of the same thing. When the question asks WHY something is so, only the reason answers it: a piece that merely says again that it is so, or uses it to explain something else, is no answer. Give each point a "role": "answer" (its proof itself gives what was asked, or a needed part of it), "repeats" (its proof only states what the question already takes for granted) or "background". Only "answer" is shown. One good point is better than two of which one repeats. A passage that only asks a question, or only sends the reader to a remark or page, is never a point: give what stands THERE instead.',
     '- THE BOOK\'S OWN POINTERS: a mark in a piece, such as [M3], [A], [4] or [८], or "see Analytical remark no. 2", leads to another piece, named after it under POINTERS. Those pieces are given too. When a piece that answers carries one, read what it leads to: a remark that carries the reason further is a further point; an M note (મતાંતર) is another opinion and goes into "differs", with the text that holds it. Never quote a POINTERS line.',
     '- Where a piece speaks of another religion, its followers or its teachers, say plainly that this is the book\'s own view, keep to its reasoning, and pass on no word of contempt.',
     '- A remedy, a medicine, a mantra, an omen or a fast is what an old text records. Say so, and never put it as advice.',
     '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
     found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 160 characters from ONE line of ONE piece; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
-    '- "direct": one to three sentences that answer the question and say only what the points prove. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "".',
-    '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. No such piece: [].',
+    '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "".',
+    '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
     why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
     'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',
     '',
@@ -181,8 +182,8 @@ function askThis(q){ if (S.run || busy) return; var t = D.getElementById('aiIn')
 /* a question of the book's remarks: a conversation of its own, with the map beside it (on a phone the map would hide the answer: there it opens by its button) */
 var MAP = null;
 function askNew(a){
-  if (S.run || busy) return; if (ALL){ location.href = 'ask.html?in=aagam-kalanidhan&map=1&ask=' + encodeURIComponent(a.q); return; }
-  fresh(); drawn(a); askThis(a.q);
+  if (S.run || busy) return; if (ALL){ location.href = 'ask.html?in=aagam-kalanidhan&map=1' + (a.remark ? '&remark=' + a.remark : '') + '&ask=' + encodeURIComponent(a.q); return; }
+  fresh(); if (a.remark) REMARK = { q:a.q, n:a.remark }; drawn(a); askThis(a.q);
 }
 function drawn(a){ if (W.ggMap && W.matchMedia('(min-width:1100px)').matches){ MAP = a; ggMap.open(a.q, null, { start:a.link && a }); } }
 function mapped(m){ var a = MAP; MAP = null; if (!a) return; if (m && m.v && m.q === a.q && D.documentElement.classList.contains('ask-panel-on')) ggMap.open(m.q, m.v, { start:a.link && a, ask:askThis, askNew:askNew }); else if (W.ggAnswer) ggAnswer.close(); }
@@ -201,9 +202,11 @@ function keep(m){
   address(m.q); paintList();
 }
 function fresh(){ if (S.run || busy) return; if (W.ggAnswer) ggAnswer.close(); now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
-function open(id){
-  if (S.run || busy) return false; var c = kept().filter(function(x){ return x.id === id && x.in === HERE; })[0]; if (!c) return false;
+function open(id, once){
+  if (S.run || busy) return false; var c = once || kept().filter(function(x){ return x.id === id && x.in === HERE; })[0]; if (!c) return false;
   now = c; D.getElementById('aiMsgs').textContent = ''; var b = null;
+  /* kept before v44.30: its hook is made when the book is at hand, and the conversation painted once more */
+  if (!once && c.msgs.some(function(m){ return m.v && !m.v.made && m.v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); }); })) ggKal.load().then(function(){ c.msgs.forEach(function(m){ if (m.v && !m.v.made) ggKal.lure(m.v, m.q, []); }); if (now === c && !S.run && !busy) open(id, c); }, function(){});
   c.msgs.forEach(function(m){ b = mine(m.q); var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
   var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
   address(''); paintList(); shut(); if (b) see(b); return true;
@@ -258,6 +261,7 @@ askAI = W.askAI = async function(){
       keep(msg); mapped(msg); return;
     }
     var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
+    if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
     paintMore(b, more2); if (!C.none) return;
     done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:q, rq:rt.restated, t:Date.now(), none:1, more:more2 });
   } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
@@ -283,6 +287,6 @@ W.addEventListener('load', function(){
   var q = ''; try { q = (new URLSearchParams(location.search).get('ask') || '').trim().slice(0, 1200); } catch(e){}
   if (!q){ ta.focus(); return; }
   ta.value = q; var n = (performance.getEntriesByType('navigation') || [])[0];
-  if (S.user && !(n && /^(reload|back_forward)$/.test(n.type))){ if (P && /[?&]map=1(&|$)/.test(location.search)) drawn({ q:q }); W.askAI(); }
+  if (S.user && !(n && /^(reload|back_forward)$/.test(n.type))){ if (P && /[?&]map=1(&|$)/.test(location.search)) drawn({ q:q }); var rm = /[?&]remark=(\d)(&|$)/.exec(location.search); if (P && rm) REMARK = { q:q, n:+rm[1] }; W.askAI(); }
 });
 })();

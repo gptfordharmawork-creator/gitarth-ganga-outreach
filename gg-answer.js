@@ -13,18 +13,21 @@ function toast(t){ if (W.ggTools && ggTools.toast) ggTools.toast(T(t)); }
 /* ---------- 1. an answer as text ---------- */
 /* v = what was shown (gg-kal.js, view): { who, direct, points:[{ text, proofs:[{ quote, link:{ t, href } }] }], leads, differs, note } */
 function abs(href){ try { return new URL(href, location.href).href; } catch (e){ return ''; } }
+/* v44.30: what the page does not show twice is not copied twice (gg-kal.js; the page of the Kosh has no such file and is as before) */
+function said(t, P){ return !!W.ggKal && ggKal.same(t || '', [].concat.apply([], P.map(function(p){ return p.proofs.map(function(x){ return x.quote; }); }))); }
+function pts(v){ return W.ggKal ? ggKal.solid(v) : v.points; }
 function full(q, v){
   var L = [q, ''];
-  if (v.direct) L.push(v.direct, '');
-  v.points.forEach(function(p){ L.push(p.text); p.proofs.forEach(function(x){ L.push('“' + x.quote + '”', '— ' + x.link.t + (x.link.href ? ' (' + abs(x.link.href) + ')' : '')); }); L.push(''); });
+  if (v.direct && !said(v.direct, pts(v))) L.push(v.direct, '');
+  pts(v).forEach(function(p){ if (!said(p.text, [p])) L.push(p.text); p.proofs.forEach(function(x){ L.push('“' + x.quote + '”', '— ' + x.link.t + (x.link.href ? ' (' + abs(x.link.href) + ')' : '')); }); L.push(''); });
   if (v.differs) L.push(T('Where the texts differ:') + ' ' + v.differs, '');
-  (v.leads || []).forEach(function(x){ if (x.text) L.push(x.text, '— ' + x.link.t, ''); });
+  (v.leads || []).forEach(function(x){ if (x.text && x.kind === 'M') L.push(x.text, '— ' + x.link.t, ''); });
   if (v.note) L.push(T(v.note));
   L.push(v.who + ' · Gitarth Ganga'); return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 function brief(q, v, url){
-  var p = v.points[0], x = p && p.proofs[0], cut = function(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s; };
-  return [cut(q, 300), cut(v.direct || (p && p.text), 500), x ? '“' + cut(x.quote, 250) + '”\n— ' + x.link.t : '', v.who + ' · Gitarth Ganga', url].filter(Boolean).join('\n\n');
+  var p = pts(v)[0], x = p && p.proofs[0], t0 = v.direct || (p && p.text), cut = function(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s; };
+  return [cut(q, 300), p && said(t0, [p]) ? '' : cut(t0, 500), x ? '“' + cut(x.quote, 250) + '”\n— ' + x.link.t : '', v.who + ' · Gitarth Ganga', url].filter(Boolean).join('\n\n');
 }
 
 /* ---------- 2. reports ---------- */
@@ -146,7 +149,7 @@ function board(title, node, from){
   BOX.querySelector('#askPanelT').textContent = title; var b = BOX.querySelector('.ask-panel-body'); b.textContent = ''; b.appendChild(node); BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); b.scrollTop = 0; BOX.focus({ preventScroll:true });
 }
 function leaf(b, want){ return book(b).then(function(P){ return P.filter(function(p){ return String(p.book_page) === String(want); })[0] || null; }); }
-W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.29-2026-12-31' };
+W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.30-2026-12-31' };
 
 /* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
 if (!W.GG_IS_ASK && typeof showGrounded === 'function'){

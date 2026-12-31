@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.29-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.30-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -42,7 +42,17 @@ function byWords(d, texts, max){
 }
 /* the pieces to send: words and meaning joined, explanations before tables; then what the best pieces lead to by the book's own pointers
    (d.hooks, built by kal.py: a mark such as [M3], a footnote, "Analytical remark no. 2", "see the remark of the ... dvar"), and their own page */
-async function find(q, rt){
+/* v44.30: a question that names a remark or a printed page ("what does Analytical remark no. 2 say?", "p. 396") gets those pages. The book does not write the number
+   of a remark on its pages, so no search by words can find it. force = the number of the remark behind a hook that was pressed */
+function digits(s){ return s.replace(/[०-९૦-૯]/g, function(c){ var o = c.charCodeAt(0); return String(o - (o >= 0x0AE6 ? 0x0AE6 : 0x0966)); }); }
+function named(d, q, force){
+  var t = digits(q), sc = script(q), m = force ? [0, force] : /remarks?\s*(?:no\.?|number|-|#)?\s*(\d)(?!\d)/i.exec(t), p = m ? null : /(?:\bp(?:age|g)?\b\.?|પાના|પાનું|પાનાં|પૃષ્ઠ|પેજ|पृष्ठ|पेज|पन्ना)\s*(?:no\.?|number|નં\.?|નંબર|नं\.?)?\s*-?\s*(\d{1,3})(?!\d)/i.exec(t);
+  if (!m && !p) return [];
+  var L = []; d.pieces.forEach(function(y, i){ if (m ? d.remarks[y[0] + ':' + y[1]] === +m[1] : y[1] === p[1]) L.push(i); });
+  var own = L.filter(function(i){ return script(d.pieces[i][4]) === sc; }); if (own.length) L = own;
+  return L.filter(function(i){ return d.pieces[i][3] === 'text'; }).concat(L.filter(function(i){ return d.pieces[i][3] !== 'text'; }));
+}
+async function find(q, rt, force){
   var d = await load(), texts = [{ s:q, w:1 }];
   if (rt){ (rt.forms || []).slice(0, 4).forEach(function(f){ texts.push({ s:(f || []).slice(0, 5).join(' '), w:0.6 }); }); texts.push({ s:(rt.terms || []).join(' '), w:0.4 }); }
   var words = byWords(d, texts), m = await ggMeaning(q), m2 = (rt && rt.restated && rt.restated !== q) ? await ggMeaning([rt.restated].concat(rt.concepts || []).join('. ')) : null;
@@ -54,6 +64,7 @@ async function find(q, rt){
   var order = Object.keys(f).map(Number).sort(function(a, b){ return f[b] * (d.pieces[b][3] === 'table' ? 0.8 : 1) - f[a] * (d.pieces[a][3] === 'table' ? 0.8 : 1) || a - b; });
   var out = [], per = {}, size = 0;
   function add(i, cap){ var p = d.pieces[i], k = p[0] + ':' + p[1]; if (out.indexOf(i) > -1 || (cap && (per[k] || 0) >= cap) || size + p[4].length > d.settings.letters) return; per[k] = (per[k] || 0) + 1; size += p[4].length; out.push(i); }
+  var NM = named(d, q, force); NM.forEach(function(i){ if (size < d.settings.letters * 0.8) add(i); });
   order.slice(0, 5).forEach(function(i){ add(i, 4); });
   function follow(i, deep){
     (d.hooks[i] || []).slice(0, 6).forEach(function(h){
@@ -67,7 +78,7 @@ async function find(q, rt){
     for (var j = Math.max(0, i - 3); j <= i + 6 && j < d.pieces.length; j++) if (d.pieces[j][0] === p[0] && d.pieces[j][1] === p[1] && d.pieces[j][3] !== 'table') add(j);
   });
   order.slice(5, 40).forEach(function(i){ if (out.length < d.settings.send) add(i, 3); });
-  return { ids:out, mean:best, strong:!!strong, share:words.length ? words[0].share : 0, n:words.length ? words[0].n : 0 };
+  return { ids:out, mean:best, strong:!!strong || NM.length > 0, share:words.length ? words[0].share : 0, n:words.length ? words[0].n : 0 };
 }
 /* where a pointer to a whole remark or section leads: its explaining pieces, in the script of the piece that points, nearest first to the question and to
    that piece's own words. h = a pointer of piece i: [from, to, mark, number of the remark] or [from, to, mark, first piece, last piece] */
@@ -96,6 +107,16 @@ function where(d, p){ return (d.books[p[0]] || p[0]) + (p[0] === 'FC' ? '' : ', 
 /* v44.20: one checked answer from a separate source, in its own box. C.units = the pieces sent; a point is shown only with a proof
    found word for word in them. null = nothing to show; then C.fatal (an error that ends it), C.none (the engine said that the pieces do not answer)
    or neither (no usable answer). C.box = what was shown, C.direct = its first lines. */
+/* v44.30: a reply that was cut off: the points that are complete are kept, and go through the same checks as any other */
+function rescue(raw){
+  var s = String(raw || ''), a = s.search(/"points"\s*:\s*\[/), out = []; if (a < 0) return null;
+  for (var i = s.indexOf('[', a) + 1, deep = 0, from = -1, str = false; i < s.length; i++){
+    var c = s[i]; if (str){ if (c === '\\') i++; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true; else if (c === '{'){ if (!deep++) from = i; } else if (c === '}'){ if (!--deep){ try { out.push(JSON.parse(s.slice(from, i + 1))); } catch (e){} } } else if (c === ']' && !deep) break;
+  }
+  if (!out.length) return null; var m = /"direct"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(s), f = /"fit"\s*:\s*"(\w+)"/.exec(s), d = ''; try { d = m ? JSON.parse(m[1]) : ''; } catch (e2){}
+  return { fit:f ? f[1] : 'full', direct:d, points:out };
+}
 async function checked(q, C){
   if (S.run) return null;
   var units = C.units;
@@ -110,9 +131,9 @@ async function checked(q, C){
     else { headers['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
     for (var k = 0; k < 2 && !g && !run.stopped; k++){
       try {
-        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why) }, { role:'user', content:q }], 3000, GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
+        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why) }, { role:'user', content:q }], 7000, GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
         if (run.stopped) break;
-        var obj = parseGround(r.text); if (!obj){ why = 'it was not complete JSON'; continue; }
+        var obj = parseGround(r.text) || rescue(r.text); if (!obj){ why = 'it was not complete JSON: give at most 3 points and short texts'; continue; }
         if (obj.fit === 'none' || obj.covered === false){ C.none = true; break; }
         /* v44.24: the engine says of every point whether its quotation gives what was asked. One that only says again what the question takes for granted, or is
            background, is not shown; when there is no other, the question is asked once more, and then the pieces do not answer it */
@@ -142,7 +163,8 @@ async function checked(q, C){
 function nextOnes(L, units, points, q){
   var out = [];
   (Array.isArray(L) ? L : []).forEach(function(x){
-    var t = String((x && x.q) || '').trim(), from = HN(String((x && x.from) || '').replace(/^\[|\]$/g, '')); if (t.length < 8 || t.length > 200 || from.length < 4 || HN(t) === HN(q)) return;
+    var t = String((x && x.q) || '').trim(), from = HN(String((x && x.from) || '').replace(/^\[|\]$/g, '')); if (/remarks?\s*(?:no|\d|section)|\bp(?:age)?\.?\s*\d|પાના|પૃષ્ઠ|पृष्ठ/i.test(digits(t))) return;   /* a number is no question: what stands there is */
+    if (t.length < 8 || t.length > 200 || from.length < 4 || HN(t) === HN(q)) return;
     var U = units.filter(function(u){ var l = HN(u.label); return l.length > 3 && (from === l || from.indexOf(l + '·') === 0); });
     if (!U.some(function(u){ return !points.some(function(p){ return p.proofs.some(function(y){ return HN(u.text).indexOf(HN(y.quote)) > -1; }); }); }) || out.indexOf(t) > -1) return;
     out.push(t);
@@ -165,22 +187,56 @@ function view(C, units, g){
   });
   var shown = HN(v.points.map(function(p){ return p.proofs.map(function(x){ return x.quote; }).join(' '); }).join(' '));
   v.leads = v.leads.filter(function(l){ return !l.text || shown.indexOf(HN(l.text)) < 0; }).slice(0, 8).map(function(l){ return pointer(C, l); });
-  if (DATA) v.asks = asks(DATA, units, v, C.q || '');
+  if (DATA) lure(v, C.q || '', units);
   return v;
 }
+/* v44.30 THE HOOK under an answer (owner's wish of 31 Dec 2026: "natural ... make the reader curious"). Never a number ("see Analytical remark no. 2"): the question the book asks at
+   that place, and the first lines of the remark that answers it, word for word. By rule, no AI. Also made for a conversation kept from before v44.30 */
+function opening(d, n, sc){
+  var i = d.pieces.findIndex(function(y){ return d.remarks[y[0] + ':' + y[1]] === n && y[3] === 'text' && script(y[4]) === sc; }); if (i < 0) return null;
+  var S0 = d.pieces[i][4].split(/(?<=[.?!।])\s+/), t = ''; for (var k = 0; k < S0.length && (t.length < 60 || t.length + S0[k].length < 190); k++) t += (t ? ' ' : '') + S0[k];
+  return { i:i, text:t, head:d.pieces[i][2].split(' · ')[0] };
+}
+function place(d, i){ var p = d.pieces[i]; return { kal:[p[0], p[1]], link:{ t:where(d, p), href:'product.html?id=aagam-kalanidhan#kal-' + p[0] + '-' + encodeURIComponent(p[1]) } }; }
+function lure(v, q, units){
+  var d = DATA, L = asks(d, units || [], v, q), P0 = [], n = 0, ask = '', at = -1; v.hook = null;
+  v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (x.kal) d.pieces.forEach(function(y, i){ if (y[0] === x.kal[0] && y[1] === x.kal[1] && P0.indexOf(i) < 0 && HN(y[4]).indexOf(HN(x.quote)) > -1) P0.push(i); }); }); });
+  P0.some(function(i){ return (d.hooks[i] || []).some(function(h){
+    if (h.length !== 4 || (d.remarks[d.pieces[i][0] + ':' + d.pieces[i][1]] === h[3])) return false; n = h[3];
+    var t = d.pieces[i][4].slice(h[0], h[1]), z = t.indexOf(h[2]), Q = (t.slice(0, z < 0 ? t.length : z).match(/[^?।.\n!]*\?/g) || []).map(function(x){ return core(x.replace(/^[^\p{L}\p{N}]+/u, '').trim()); }).filter(function(x){ return HN(x).length >= 20 && HN(x) !== HN(q); });
+    if (Q.length){ ask = Q[Q.length - 1]; at = i; } return true;
+  }); });
+  if (!n && L.length){ n = d.remarks[L[0].kal.join(':')] || 0; if (n && P0.some(function(i){ return d.remarks[d.pieces[i][0] + ':' + d.pieces[i][1]] === n; })) n = 0; }
+  if (n){
+    var o = opening(d, n, script(P0.length ? d.pieces[P0[0]][4] : q)); if (o){ if (!ask){ ask = L.length && !d.remarks[L[0].kal.join(':')] ? L[0].q : o.head; at = o.i; } if (HN(ask) !== HN(q)) v.hook = Object.assign({ q:ask, tease:HN(o.text).indexOf(HN(ask)) > -1 ? '' : o.text, remark:n }, place(d, o.i)); }
+  }
+  if (!v.hook && L.length) v.hook = Object.assign({ tease:'', remark:0 }, L[0]);
+  /* the questions of the passage that the hook comes from have the same answer: one of them is enough */
+  var from = v.hook && v.hook.remark && at > -1 ? HN(d.pieces[at][4]) : '';
+  v.asks = L.filter(function(a){ return !v.hook || (from.indexOf(HN(a.q)) < 0 && HN(a.q) !== HN(v.hook.q) && !(v.hook.remark && d.remarks[a.kal.join(':')] === v.hook.remark) && HN(v.hook.q).indexOf(HN(a.q)) < 0); }).slice(0, 2); v.made = 1; return v;
+}
+/* does this only say again what the quotations say? Three letters at a time, so that another spelling counts as the same */
+function same(t, quotes){ function g(s){ var o = {}, h = HN(s); for (var i = 0; i + 3 <= h.length; i++) o[h.slice(i, i + 3)] = 1; return o; } var a = Object.keys(g(t)), b = g(quotes.join(' ')); return a.length > 5 && a.filter(function(x){ return b[x]; }).length / a.length >= 0.8; }
+/* a "point" that only asks a question or sends the reader elsewhere: the hook says it better */
+function sends(p){ return p.proofs.length > 0 && p.proofs.every(function(x){ return HN(x.quote.replace(/[^?।.!]*\?/g, ' ').replace(/[^?।.!]*(?:જુઓ|જોવું|જોવી|देखें|देखिए|देखिये|\bsee\b|\brefer to\b)[^?।!]*$/i, ' ')).length < 15; }); }
+function solid(v){ var L = v.points.filter(function(p){ return !sends(p); }); return L.length ? L : v.points; }
 /* v44.27 THE QUESTIONS THE BOOK ITSELF ASKS, in its own words: in the passages quoted, then the "Analytical remark" they lead to (its heading and its questions),
    then the other pieces found in the Remarks. No AI. A short one ("What is the reason?") cannot stand alone; the pages with Roman numbers are the book's front matter */
 var ALONE = 40;
 function script(t){ return /[\u0A80-\u0AFF]/.test(t) ? 'gu' : /[\u0900-\u097F]/.test(t) ? 'hi' : 'en'; }
+/* "Here the question may arise that, <question>": only the question itself, its words untouched */
+function core(t){ var c = t.replace(/^[^?]*(?:પૂછે|પ્રશ્ન|पूछे|पूछें|प्रश्न)[^,?]*?\s(?:કે|कि),?\s+/, ''); return HN(c).length >= 20 ? c : t; }
 function asks(d, units, v, asked){
   var out = [], had = HN(asked), P0 = [], more = [];
   v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (!x.kal) return; d.pieces.forEach(function(y, i){ if (y[0] === x.kal[0] && y[1] === x.kal[1] && P0.indexOf(i) < 0 && HN(y[4]).indexOf(HN(x.quote)) > -1) P0.push(i); }); }); });
   if (!P0.length) return out; var sc = script(d.pieces[P0[0]][4]);
   function put(t, i){
-    t = t.replace(/^[^\p{L}\p{N}]+/u, '').trim(); var h = HN(t); if (h.length < ALONE || script(t) !== sc || (had && (h.indexOf(had) > -1 || had.indexOf(h) > -1))) return;
+    t = core(t.replace(/^[^\p{L}\p{N}]+/u, '').trim()); var h = HN(t); if (h.length < ALONE || script(t) !== sc || (had && (h.indexOf(had) > -1 || had.indexOf(h) > -1))) return;
     if (out.length < 4 && !out.some(function(x){ return HN(x.q) === h; })) out.push({ q:t.slice(0, 400), kal:[d.pieces[i][0], d.pieces[i][1]], link:{ t:where(d, d.pieces[i]), href:'product.html?id=aagam-kalanidhan#kal-' + d.pieces[i][0] + '-' + encodeURIComponent(d.pieces[i][1]) } });
   }
-  function inside(i){ var y = d.pieces[i]; if (y[3] === 'text' && !/^[ivxl]+$/i.test(y[1])) (y[4].match(/[^?।.\n!]*\?/g) || []).forEach(function(t){ put(t, i); }); }
+  var here = P0.map(function(i){ return d.remarks[d.pieces[i][0] + ':' + d.pieces[i][1]]; }).filter(Boolean);
+  function inside(i){ var y = d.pieces[i]; if ((d.hooks[i] || []).some(function(h){ return h.length === 4 && here.indexOf(h[3]) > -1; })) return;   /* its answer is the remark that has just been read */
+    if (y[3] === 'text' && !/^[ivxl]+$/i.test(y[1])) (y[4].match(/[^?।.\n!]*\?/g) || []).forEach(function(t){ put(t, i); }); }
   P0.forEach(inside);
   P0.forEach(function(i){ (d.hooks[i] || []).forEach(function(h){ if (h.length === 4 && more.indexOf(h[3]) < 0) more.push(h[3]); }); });
   more.forEach(function(n){ var first = 1; d.pieces.forEach(function(y, i){ if (d.remarks[y[0] + ':' + y[1]] !== n || script(y[4]) !== sc) return; if (first){ put(y[2].split(' · ')[0], i); first = 0; } if (out.length < 3) inside(i); }); });
@@ -189,6 +245,7 @@ function asks(d, units, v, asked){
   return out;
 }
 function pointer(C, l){ var p = DATA.pieces[l.i]; return { kind:l.kind, mark:l.mark, text:l.text, head:l.head, kal:[p[0], p[1]], link:C.link({ kind:'kal', src:'kal', piece:p, label:where(DATA, p) }) }; }
+var LEAD = { M:'Another opinion (matantar)', F:'Footnote', N:'Note', R:'See also in the book' };
 /* a link of an answer: { t: its words, href: a page of this site or '' } */
 function linkEl(x){
   var ok = /^(achaurya|product|ask)\.html(?=[?#]|$)/.test(x.href || ''), a = el(ok ? 'a' : 'span', '', x.t); a.setAttribute('data-no-i18n', '');
@@ -215,46 +272,49 @@ function marked(host, text, notes, after){
   });
 }
 function bare(t){ return t.replace(/^(Footnote )?(M?\d+|[A-H]|[०-९૦-૯]+)\s?[.:]?\s+/, ''); }
-var LEAD = { M:'Another opinion (matantar)', F:'Footnote', N:'Note', R:'See also in the book' };
+/* another opinion (a matantar), as one line to be opened */
+function other(y, who){
+  var d = el('details', 'm-other'), s = el('summary', '', T('Not everyone agrees. See the other opinion')), t = el('div', 'dev'), c = el('cite'); s.setAttribute('data-i18n-own', ''); marked(t, bare(y.text), y.notes || [], t); c.appendChild(source(y, who)); t.appendChild(c); d.appendChild(s); d.appendChild(t); return d;
+}
+/* where the book speaks of it, when the AI gave no usable answer: buttons that open the pages */
+function places(units, from){
+  var seen = {}, row = el('div', 'm-next'), h = el('span', 'm-act-l', T('The book speaks of it here')); h.setAttribute('data-i18n-own', ''); row.appendChild(h);
+  units.filter(function(u){ var k = u.kind === 'kal' && u.piece[0] + u.piece[1]; return k && !seen[k] && (seen[k] = 1); }).slice(0, 3).forEach(function(u){ var i = DATA.pieces.indexOf(u.piece), x = place(DATA, i), z = el('button', 'm-cite', x.link.t); z.type = 'button'; z.setAttribute('data-no-i18n', ''); z.onclick = function(){ ggAnswer.panel({ kal:x.kal, link:x.link, quote:u.text.slice(0, 120).replace(/\s+\S*$/, '') }, z, from); }; row.appendChild(z); });
+  return row.children.length > 1 ? row : null;
+}
 function show(v, ask, askNew){
   var box = push('ai', ''); chat.pop(); box.classList.add('m-kal'); if (v.cls) box.classList.add(v.cls);
   box.querySelector('.m-who').textContent = T(v.who);
   var b = box.querySelector('.m-body');
   function para(t, cls){ String(t || '').split(/\n\s*\n/).forEach(function(x){ if (x.trim()) b.appendChild(el('p', 'm-para' + (cls ? ' ' + cls : ''), x.trim())); }); }
   if (v.fit === 'analogy'){ var an = el('p', 'm-kal-note', T('The texts do not speak of this directly. This is their principle, applied to your question.')); an.setAttribute('data-i18n-own', ''); b.appendChild(an); }
-  para(v.direct, 'm-direct');
-  v.points.forEach(function(p, i){
-    para(p.text, !v.direct && !i ? 'm-direct' : '');
-    p.proofs.forEach(function(x){
-      var bq = el('blockquote', 'dev m-kal-q'), qt = el('span', 'm-kal-t'), c = el('cite'); marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x, v.who));
+  /* v44.30: nothing is said twice. A summary or a sentence that only repeats its quotation gives way to the quotation */
+  var P = solid(v), all = [].concat.apply([], P.map(function(p){ return p.proofs.map(function(x){ return x.quote; }); })), top = v.direct && !same(v.direct, all) ? v.direct : '', others = []; para(top, 'm-direct');
+  P.forEach(function(p, i){
+    var Q = p.proofs.map(function(x){ return x.quote; }), said = same(p.text, Q) || (top && same(p.text, [top])); if (!said) para(p.text, !top && !i ? 'm-direct' : '');
+    p.proofs.forEach(function(x, k){
+      var bq = el('blockquote', 'dev m-kal-q' + (!top && !i && !k && said ? ' m-q-lead' : '')), qt = el('span', 'm-kal-t'), c = el('cite'); marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x, v.who));
       if (x.table) c.appendChild(D.createTextNode(' · ' + T('table row, written out by the page'))); bq.appendChild(c); b.appendChild(bq);
+      (x.notes || []).filter(function(y){ return y.kind === 'M' && others.indexOf(y.text) < 0; }).forEach(function(y){ others.push(y.text); b.appendChild(other(y, v.who)); });
     });
   });
-  if (v.differs) b.appendChild(el('p', 'm-para', T('Where the texts differ:') + ' ' + v.differs));
-  if (v.leads && v.leads.length){   /* placed by the page, word for word from the book: the AI cannot forget or change it */
-    var L = el('div', 'm-leads'), t = el('p', 'm-leads-h', T('The book itself points to')); t.setAttribute('data-i18n-own', ''); L.appendChild(t);
-    v.leads.forEach(function(x){
-      var q = el('blockquote', 'dev m-kal-q'), k = el('b', 'm-lead-k', T(LEAD[x.kind] || LEAD.N) + (x.kind === 'R' ? '' : ' ' + x.mark)); k.setAttribute('data-i18n-own', ''); q.appendChild(k);
-      var tx = bare(x.text) || (x.head && HN(x.head) !== HN(x.mark) ? x.mark + ' · ' + x.head : x.mark); var lt = el('span', 'm-lead-t'); marked(lt, tx, v.leads, lt); q.appendChild(lt);
-      var c = el('cite'); c.appendChild(source(x, v.who)); q.appendChild(c); L.appendChild(q);
-    });
-    b.appendChild(L);
-  }
+  if (v.differs && !others.some(function(t){ return same(v.differs, [t]); })) b.appendChild(el('p', 'm-para', T('Where the texts differ:') + ' ' + v.differs));
   if (v.gaps) b.appendChild(el('p', 'm-para', T('What the texts do not say here:') + ' ' + v.gaps));
   if (v.note){ var n = el('p', 'm-kal-note', T(v.note)); n.setAttribute('data-i18n-own', ''); b.appendChild(n); }
-  if (v.asks && v.asks.length && askNew){
-    var rq = el('div', 'm-asks'), rh = el('p', 'm-leads-h', T('The book itself asks')); rh.setAttribute('data-i18n-own', ''); rq.appendChild(rh);
-    v.asks.forEach(function(a){
-      var z = el('button', 'm-askq'), t = el('span', 'dev', a.q), s = el('small', '', a.link.t + ' · '), g = el('b', '', T('Ask in a new chat') + ' →'); z.type = 'button'; t.setAttribute('data-no-i18n', ''); s.setAttribute('data-i18n-own', '');
-      s.appendChild(g); z.appendChild(t); z.appendChild(s); z.onclick = function(){ askNew(a); }; rq.appendChild(z);
-    }); box.appendChild(rq);
+  if (v.hook && askNew){
+    var H = v.hook, hk = el('div', 'm-hook'), hl = el('p', 'm-hook-l', T(H.remark ? 'The book does not stop here. It asks:' : 'The book itself asks:')), hq = el('p', 'm-hook-q dev', H.q), hr = el('div', 'm-hook-r'); hl.setAttribute('data-i18n-own', ''); hq.setAttribute('data-no-i18n', ''); hk.appendChild(hl); hk.appendChild(hq);
+    if (H.tease){ var ht = el('p', 'm-hook-t dev', H.tease.replace(/[.\s]+$/, '') + (/[?!]$/.test(H.tease.trim()) ? '' : '…')); ht.setAttribute('data-no-i18n', ''); hk.appendChild(ht); }
+    var hb = el('button', 'btn btn-solid btn-sm', T('Find out') + ' →'); hb.type = 'button'; hb.onclick = function(){ askNew(H); }; hr.setAttribute('data-i18n-own', ''); hr.appendChild(hb);
+    if (W.ggAnswer){ var hp = el('button', 'm-hook-p', T('Read it in the book')); hp.type = 'button'; hp.onclick = function(){ ggAnswer.panel({ kal:H.kal, link:H.link, quote:H.tease || H.q }, hp, v.who); }; hr.appendChild(hp); }
+    hk.appendChild(hr); box.appendChild(hk);
   }
-  if (v.next && v.next.length && ask){
-    var nx = el('div', 'm-next'), nh = el('span', 'm-act-l', T('Ask next')); nh.setAttribute('data-i18n-own', ''); nx.appendChild(nh);
-    v.next.forEach(function(t){ var z = el('button', 'm-cite', t); z.type = 'button'; z.onclick = function(){ ask(t); }; nx.appendChild(z); }); box.appendChild(nx);
+  var go = (askNew ? (v.asks || []).map(function(a){ return [a.q, function(){ askNew(a); }]; }) : []).concat(ask ? (v.next || []).filter(function(t){ return !/remark/i.test(t); }).map(function(t){ return [t, function(){ ask(t); }]; }) : []).slice(0, 3);
+  if (go.length){
+    var nx = el('div', 'm-next'), nh = el('span', 'm-act-l', T('Keep exploring')); nh.setAttribute('data-i18n-own', ''); nx.appendChild(nh);
+    go.forEach(function(x){ var z = el('button', 'm-cite', x[0]); z.type = 'button'; z.setAttribute('data-no-i18n', ''); z.onclick = x[1]; nx.appendChild(z); }); box.appendChild(nx);
   }
   return box;
 }
 
-W.ggKal = { find:find, load:load, checked:checked, where:where, leads:leads, show:show, bare:bare };
+W.ggKal = { find:find, load:load, checked:checked, where:where, leads:leads, show:show, bare:bare, lure:lure, same:same, solid:solid, places:places };
 })();

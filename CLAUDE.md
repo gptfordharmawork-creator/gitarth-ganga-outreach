@@ -318,6 +318,14 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
   or santhara is answered. No helpline line stands under answers on death or Vishay 4 any more, only under a flagged STATEMENT without a person.
 - After any change run `node _source/hybrid-search/care_test.cjs`: the terms must pass, the personal lines must be held.
 
+## v44.30 (31 Dec 2026): nothing twice, and a hook instead of a pointer (owner's wish)
+- `gg-kal.js`: a summary or a sentence that only says its quotation again gives way to the quotation (`same`); a "point" that only asks or says "see remark no. 2" is not shown (`sends`, `solid`).
+  This is display only: `groundCheck` and `ggSecond` are unchanged.
+- `lure` makes the ONE hook under an answer: the question that the book asks there and the first lines of the remark that answers it, word for word, by rule. `core` cuts off "here the question arises that".
+  Never a number ("Analytical remark no. 2") in a hook or a suggested question, and never words of ours or of the AI as the book's. A matantar is one line that opens (`other`).
+- A question that names a remark or a printed page gets those pages (`named`); a pressed hook sends its remark along (`REMARK` in gg-ask.js, `&remark=` in the address).
+- An AI reply that was cut off keeps its complete points (`rescue`), which go through the same checks. Without a usable answer the page offers the places in the book and "Try again".
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

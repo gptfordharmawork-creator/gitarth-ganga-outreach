@@ -23,8 +23,8 @@ function open(q, v, o){
   var b1 = branch(root);
   if (!v){ var w = el('div', 'mp-n mp-a mp-wait'); w.setAttribute('role', 'status'); w.textContent = T('Reading the pieces found…'); b1(w); }
   else {
-    var top = v.direct ? b1(node('a', 'Answer', v.direct, 1)) : root, put = v.direct ? branch(top) : b1;
-    v.points.forEach(function(p, i){
+    var pts = W.ggKal ? ggKal.solid(v) : v.points, dup = W.ggKal && v.direct && ggKal.same(v.direct, [].concat.apply([], pts.map(function(p){ return p.proofs.map(function(x){ return x.quote; }); }))), top = v.direct && !dup ? b1(node('a', 'Answer', v.direct, 1)) : root, put = v.direct && !dup ? branch(top) : b1;
+    pts.forEach(function(p, i){
       var d = el('details', 'mp-n mp-p'), sm = el('summary'); d.open = i < 2; sm.appendChild(el('span', 'mp-k', T('Point') + ' ' + (i + 1))); var t = el('span', 'mp-t', p.text); t.setAttribute('data-no-i18n', ''); sm.appendChild(t); d.appendChild(sm); put(d);
       var in1 = branch(d);
       p.proofs.forEach(function(x){
@@ -36,8 +36,8 @@ function open(q, v, o){
       if (!L.length || !fn) return; var h = el('div', 'mp-n mp-h', T(label)), li = b1(h), add = branch(li);
       L.forEach(function(x){ var b = el('button', 'mp-n mp-ask ' + cls); b.type = 'button'; var t = el('span', 'mp-t dev', x.q); t.setAttribute('data-no-i18n', ''); b.appendChild(t); b.appendChild(el('span', 'mp-go', T(act) + ' →')); b.onclick = function(){ fn(x); }; add(b); });
     }
-    asks(v.asks || [], 'mp-r', 'The book itself asks', 'Ask in a new chat', o.askNew);
-    asks((v.next || []).map(function(t){ return { q:t }; }), 'mp-nx', 'Ask next', 'Ask', o.ask && function(x){ o.ask(x.q); });
+    asks((v.hook ? [v.hook] : []).concat(v.asks || []), 'mp-r', 'The book itself asks', 'Ask in a new chat', o.askNew);
+    asks((v.next || []).filter(function(t){ return !/remark/i.test(t); }).map(function(t){ return { q:t }; }), 'mp-nx', 'Ask next', 'Ask', o.ask && function(x){ o.ask(x.q); });
   }
   if (!v){ ggAnswer.board(T('The question as a picture'), root, o.from); return; }
   suit(q, v, o, root);
@@ -60,7 +60,7 @@ async function suit(q, v, o, map){
     } catch (e){}
   }
   if (me !== RUN || !D.contains(wrap)) return;
-  var linked = v.points.length > 1 || (v.leads || []).length || (v.asks || []).length || P.some(function(y){ return (y.notes || []).length; });
+  var linked = v.points.length > 1 || v.hook || (v.asks || []).length || P.some(function(y){ return (y.notes || []).length; });
   V.push({ k:'map', n:'Map', e:map }); if (P[0]) V.push({ k:'card', n:'Card', e:null });
   var first = V[0].k === 'map' && !linked && P[0] ? V[V.length - 1] : V[0];
   function show(z){

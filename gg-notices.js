@@ -23,6 +23,11 @@ var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
   /* v44.19 (30 Dec 2026): a person in need comes first. Hindi and Gujarati are DRAFTS pending the institute's review */
+  /* v44.30 */
+  { id:'new-v44.30', kind:'new', date:'2026-12-31', title:"v44.30 — shorter answers, and the book’s own question to go on with",
+    text:"An answer from Aagam Kalanidhan no longer says the same thing twice. Below it stands a question that the book itself asks, with the first lines of what follows: press ‘Find out’ to go on. Another opinion recorded by the book opens with one press.",
+    title_hi:"v44.30 — छोटे उत्तर, और आगे बढ़ने के लिए ग्रंथ का अपना प्रश्न", text_hi:"आगम कलानिधान का उत्तर अब एक ही बात दो बार नहीं कहता। उसके नीचे वह प्रश्न है जो ग्रंथ स्वयं पूछता है, और आगे की पहली पंक्तियाँ: आगे बढ़ने के लिए ‘जानिए’ दबाएँ। ग्रंथ में दिया दूसरा मत एक बार दबाने से खुलता है।",
+    title_gu:"v44.30 — ટૂંકા જવાબ, અને આગળ વધવા ગ્રંથનો પોતાનો પ્રશ્ન", text_gu:"આગમ કલાનિધાનનો જવાબ હવે એક જ વાત બે વાર કહેતો નથી. તેની નીચે ગ્રંથ પોતે જે પ્રશ્ન પૂછે છે તે છે, અને આગળની પહેલી લીટીઓ: આગળ વધવા ‘જાણો’ દબાવો. ગ્રંથમાં આપેલો બીજો મત એક વાર દબાવવાથી ખૂલે છે." },
   { id:'new-v44.28', kind:'new', date:'2026-12-31', title:"v44.28 — easier reading, and a picture that suits the question",
     text:"The pages of Aagam Kalanidhan are easier to read: whole sentences, larger letters if you wish, a bar that stays in view, and marks such as [1] that open their note. ‘See as a picture’ under an answer shows the book’s own diagram or table, a map, or a card with the quotation, whichever suits.",
     title_hi:"v44.28 — पढ़ना आसान, और प्रश्न के अनुरूप चित्र", text_hi:"आगम कलानिधान के पृष्ठ पढ़ना अब आसान है: पूरे वाक्य, चाहें तो बड़े अक्षर, सामने बनी रहने वाली पट्टी, और [1] जैसे चिह्न जो अपनी टिप्पणी खोलते हैं। उत्तर के नीचे ‘चित्र में देखें’ ग्रंथ का अपना आरेख या तालिका, नक़्शा, या उद्धरण का कार्ड दिखाता है, जो अनुरूप हो।",
