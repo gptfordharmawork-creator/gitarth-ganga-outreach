@@ -26,8 +26,10 @@ async function read(q){
   var sys = [
     'You prepare a question for a search in the books of Gitarth Ganga, a Jain scriptural research institute. You do not answer it. The question may be in any language: English, Hindi, Gujarati, Russian, German, Arabic, Malay or another, or in Hindi or Gujarati words written in Latin letters, with loose spelling.',
     talk(100) ? 'THE WHOLE CONVERSATION SO FAR, oldest first:\n' + talk(9000) + '\nEND OF THE CONVERSATION. The message below is the reader\'s next one. Read it in the light of the whole conversation: it may go on from any part of it, doubt it, change it, or ask for more. Then "restated" is the complete question with every "it", "this" or "why" filled in, and "concepts", "forms" and "terms" are what would lead to the chapter where THAT is answered, not again to what was already shown. When the message begins something new, leave the conversation out.' : '',
-    'Reply with JSON only: {"restated":"...","concepts":["..."],"forms":[["..."]],"terms":["..."],"works":["..."],"persons":["..."],"lang":"English","respect":"ok"}',
+    'Reply with JSON only: {"restated":"...","concepts":["..."],"forms":[["..."]],"terms":["..."],"works":["..."],"persons":["..."],"kind":"what","parts":[],"lang":"English","respect":"ok"}',
     '- "restated": the question in one plain, complete English sentence, with nothing added.',
+    '- "kind": what sort of answer it needs. "differ": it asks for the difference between two to four things, or what each of them is as against the others. "why": a reason. "article": material for an article, an essay or a thesis, or a claim to be established with texts and arguments. "what": anything else.',
+    '- "parts": only for "differ": the 2 to 4 things, each by its short name in Latin letters, in the order of the question; then "concepts" are exactly these, in the same order, each with its term. Otherwise [].',
     '- "concepts": 1 to 4 Jain concepts it turns on, each with its Sanskrit or Prakrit term in brackets, in the form "English words (term)".',
     '- "forms": for each concept, in the same order, 3 to 6 spellings the books could use: Devanagari Sanskrit, Prakrit, Hindi, and Gujarati script.',
     '- "terms": 3 to 6 further search words in Gujarati and Devanagari script.',
@@ -46,6 +48,8 @@ async function read(q){
     ['concepts', 'terms', 'works', 'persons'].forEach(function(k){ if (Array.isArray(o[k])) out[k] = o[k].map(String).filter(function(x){ return x.trim(); }).slice(0, 8); });
     if (Array.isArray(o.forms)) out.forms = o.forms.map(function(f){ return Array.isArray(f) ? f.map(String).slice(0, 8) : [String(f)]; });
     out.restated = String(o.restated || '').slice(0, 600); out.respect = o.respect; out.lang = o.lang;
+    out.kind = /^(differ|why|article)$/.test(o.kind) ? o.kind : 'what'; if (out.kind === 'differ' && Array.isArray(o.parts)) out.parts = o.parts.map(function(x){ return String(x).trim().slice(0, 60); }).filter(Boolean).slice(0, 4);
+    if (!out.parts || out.parts.length < 2){ out.parts = null; if (out.kind === 'differ') out.kind = 'what'; }
   } catch (e){
     if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)) out.fatal = e;   /* anything else: the search goes on with the question as typed */
   } finally { run.done(); }
@@ -54,11 +58,11 @@ async function read(q){
 
 /* ---------- 2. the sources ---------- */
 function cut(t, q, max){ t = String(t || '').trim(); if (t.length <= max) return t; var ps = passageParts(t, max); return ps[bestParts(ps, q, 1)[0]]; }
-async function fromKosh(q, rt, m2){
-  var units = [], size = 0, seen = {}, words = q + ' ' + rt.restated + ' ' + rt.forms.concat([rt.terms]).map(function(f){ return f.join(' '); }).join(' ');
+async function fromKosh(q, rt, m2, room){
+  var units = [], size = 0, room = room || ROOM.kosh, seen = {}, words = q + ' ' + rt.restated + ' ' + rt.forms.concat([rt.terms]).map(function(f){ return f.join(' '); }).join(' ');
   function add(t, s, max){
     if (!s || typeof s.s !== 'string' || s.t === 'परिचय') return; var x = cut(s.s, words, max), k = t.no + x.slice(0, 80);
-    if (seen[k] || size + x.length > ROOM.kosh) return; seen[k] = 1; size += x.length;
+    if (seen[k] || size + x.length > room) return; seen[k] = 1; size += x.length;
     units.push({ kind:'verse', src:'kosh', no:t.no, v:t.v, label:t.no + ' ' + t.dev + ((s.g && s.g.length) ? ' · ' + s.g.join('; ') : ''), type:s.t, text:x });
   }
   /* the sub-subjects nearest to the question, and those it names, with their first passages (स्वरूप); then the verses found across the whole Kosh */
@@ -111,7 +115,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.40-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.41-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -136,13 +140,28 @@ async function fromDirs(rt){
 }
 
 /* everything that is sent for a question; also used by the scholars' test page (gg-tests.js) */
+/* v44.41: a question about the difference between several things looks for each of them by itself. Found together, the pieces of the one that is nearest took all the room */
+async function eachPart(rt){
+  var L = rt.parts, n = L.length, M = await Promise.all(L.map(function(p, i){ return ggMeaning(rt.concepts[i] || p); })), out = [];
+  for (var i = 0; i < n; i++){
+    var r1 = { restated:rt.concepts[i] || L[i], concepts:[rt.concepts[i] || L[i]], forms:rt.forms[i] ? [rt.forms[i]] : [], terms:[], works:[], persons:[] }, B = null, U = [];
+    if (FROM.indexOf('kosh') > -1) U = U.concat(await fromKosh(L[i], r1, M[i], ROOM.kosh * .8 / n));
+    if (FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); })){ var s = 0; U = U.concat((await fromKal(L[i], r1, null, true)).filter(function(u){ return (s += u.text.length) <= ROOM.kal * .7 / n; })); }
+    B = ggBooks.pieces(M[i], null, ROOM.books * .7 / n); if (B && (!ALL || B.enough)) U = U.concat(B.units);
+    out.push(U);
+  }
+  var mix = []; for (var k = 0; out.some(function(U){ return U[k]; }); k++) out.forEach(function(U){ if (U[k]) mix.push(U[k]); });   /* one of each in turn, so that a cut at the end takes from all alike */
+  return mix;
+}
 async function gather(q, rt, quiet){
+  var parts = rt.parts && !quiet ? await eachPart(rt) : [];
   var more = quiet || onward(q);
   var second = (rt.restated && rt.restated !== q) ? ggMeaning([rt.restated].concat(rt.concepts).join('. ')) : Promise.resolve(null), two = await Promise.all([ggMeaning(q), second]);
   var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); }) ? fromKal(q, rt, more, !!quiet) : [], fromDirs(rt)]);
   var B = ggBooks.pieces(two[0], two[1], ROOM.books), dirs = got[2], units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
+  if (parts.length){ var had = {}, sum = 0; units = dirs.units.concat(parts, units.slice(dirs.units.length)).filter(function(u){ var k = HN(u.text).slice(0, 200); if (had[k] || sum + u.text.length > 27000) return false; had[k] = 1; sum += u.text.length; return true; }); }
   var F = await forced(q, more); if (F.length) units = F.concat(units.filter(function(u){ return !F.some(function(f){ return f.text === u.text; }); }));
-  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '', more, F.length).length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
+  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '', more, F.length, '', rt).length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
     var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
     for (var z = units.length - 1; z > 0 && product(units[z].src).id !== most; z--); units.splice(z, 1);
   }
@@ -150,7 +169,19 @@ async function gather(q, rt, quiet){
 }
 
 /* ---------- 3. the answer ---------- */
-function prompt(units, found, lang, why, more, lead, full){
+/* v44.41 (owner's word: "the instructions should depend on question"): what is asked decides how the answer is built, who reads decides how far it goes */
+var KIND = {
+  differ:function(rt){ return '- THE QUESTION ASKS FOR THE DIFFERENCE between ' + rt.parts.map(function(p, i){ return (i + 1) + '. ' + p; }).join('; ') + '. Give for EACH of them, in this order, at least one point whose proof states what that one is by itself: its definition, or the mark by which it is known. Add "part": its number to that point. Then, when a piece itself sets them against each other or says how their results differ, a point for that with "part":0. A passage about one of them never proves what another is. "direct" says what separates them. When no piece says what one of them is, "gaps" names it.'; },
+  why:function(){ return '- THE QUESTION ASKS FOR A REASON. Give the reason itself first; then each condition or step of the reasoning that the pieces give, one to a point, so that a reader can follow it from beginning to end. When the pieces give more than one reason, give each.'; },
+  article:function(){ return '- THE READER GATHERS MATERIAL FOR AN ARTICLE. Give 4 to 6 points, each another side of the matter: the definition; the kinds; the cases that come nearest to those the reader names; the ground or reason; and what limits the claim or stands against it. The reader\'s claim is not to be taken as proved: where the pieces do not carry it, say so in "gaps". Add "analysis": two to five sentences of your own reasoning that apply these principles to what the reader asks. It is shown apart, as yours: no quotation, no name of a scripture and no verse number in it.'; }
+};
+var READER = {
+  student:'- THE READER IS A STUDENT: 1 to 3 points. Of the passages that answer, take the plainest.',
+  teacher:'- THE READER IS A TEACHER: 2 to 4 points, in the order in which the matter is best explained.',
+  researcher:'- THE READER IS A RESEARCHER: be thorough. When the pieces hold it, give 3 to 6 points: beside the main statement also its kinds, conditions, exceptions and what other passages add, each with its own proof. Never pad: a point that brings nothing new is left out.'
+};
+function prompt(units, found, lang, why, more, lead, full, rt){
+  var kind = rt && !more && KIND[rt.kind] ? KIND[rt.kind](rt) : '', who = W.ggSum && ggSum.role ? READER[ggSum.role()] : '';
   return [
     'You answer a question for Gitarth Ganga, a Jain scriptural research institute of the Śvetāmbara Mūrtipūjaka tradition, ONLY from the pieces below' + (ALL ? ', which come from several of its products' : ', which come from its product ' + P.latin) + '. Each piece has its label in square brackets.',
     'RULES',
@@ -167,6 +198,7 @@ function prompt(units, found, lang, why, more, lead, full){
     '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
     found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 250 characters from ONE line of ONE piece, whole sentences where possible and never without the words that hold the conclusion; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
+    kind, who,
     '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (a motive, a situation, a time, a person), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
     '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
     !more && talk(100) ? 'THE CONVERSATION SO FAR, only to understand the question; it is never a source, and nothing is quoted from it:\n' + talk(3500) + '\nEND OF THE CONVERSATION.' : '',
@@ -374,7 +406,8 @@ askAI = W.askAI = async function(){
     var full = now && now.msgs.length && rt.restated !== q ? rt.restated : '';
     var C = { full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
-      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why){ return prompt(units, dirs.found, lang, why, onward(q), G && G.lead, full); } };
+      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why){ return prompt(units, dirs.found, lang, why, onward(q), G && G.lead, full, rt); } };
+    if (!onward(q)){ C.parts = rt.parts || null; C.kind = rt.kind; if (rt.kind === 'article' && ALL) C.article = 'achaurya.html?qf=' + encodeURIComponent(q.slice(0, 1500)); }
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
     if (!units.length) C.none = true; else await ggKal.checked(q, C);
     if (C.none && onward(q) && units.length) C.none = false;   /* read on, and nothing new was found: the places are offered instead */

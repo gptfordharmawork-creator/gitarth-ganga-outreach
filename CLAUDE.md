@@ -392,6 +392,13 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
 ## v44.40 (31 Dec 2026): no example from a tester's question in a prompt
 - "Nothing hardcoded" holds for prompts too: an example in an instruction to the AI must not come from a question that somebody uses to test the site. Describe the form instead.
 
+## v44.41 (31 Dec 2026): the instructions depend on the question, the length on the reader (owner's word)
+- ask.html. The router says what is asked (`kind`: differ, why, article, what; `parts`), never a keyword list. `KIND` and `READER` in gg-ask.js are the two sets of instructions.
+- `differ`: each thing is searched by itself (`eachPart`), every point carries its `part`, one missing thing = one more try (gg-kal.js `checked`), then the page says that no passage was found.
+- Researcher = the whole passage with the quotation marked, teacher = the sentences around it, student = the quotation (`span`, `blocks`, `paintQuotes`). The words come from the source, never from the AI; two
+  quotations of one passage stand in it once. The passage is not kept with the conversation: it is read from the book again.
+- `article`: material from several sides, `ggAnalysis` in its own block "AI reasoning, not from the books", and "Write the article" leads to the Kosh's article mode.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

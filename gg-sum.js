@@ -22,6 +22,7 @@ function prompt(x, role, lang){
   return ['You write the summary that stands right under quotations from the books of Gitarth Ganga, a Jain scriptural research institute. The reader is ' + HOW[role], 'RULES',
     '- Say only what the POINTS and QUOTATIONS below say. No outside knowledge, no example, reason, number or name that they do not give. Use the key words of the points, so that it can be checked against them.',
     '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. Nothing is said twice: each sentence brings something new, and when the points hold only one thing, ONE paragraph is enough. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader. The source stands under each quotation: no sentence only to name it, and no page number.',
+    x.parts ? '- The question asks for a difference. What each thing is stands above already. Say what separates them and where two of them could be taken for one another; do not define each again.' : '',
     '- Write in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English.' : ''),
     x.cand && x.cand.length ? '- THE LAST SENTENCE leads on, in two parts. "lead": its beginning, a clause built from the words of your summary, of the form "Even though ... ," or "If ... , then". "ask": the question that completes the sentence and makes the reader want to know. "ask" must also be clear when it stands alone: name the thing, never "it" or "this". It asks the same as ONE entry of WHAT CAN BE ASKED NEXT, whose number is "n"; choose the one that follows most naturally. Take an entry that the points do not already answer. In "lead" say nothing of what the QUESTION names when the points do not speak of it. Do not hint at the answer, and never name a remark, a page or a number of the book.' : '- "lead" and "ask" are "" and "n" is 0.',
     'REPLY WITH JSON ONLY: {"summary":["paragraph","paragraph"],"lead":"...","ask":"...?","n":1}', '',
@@ -43,6 +44,7 @@ function again(t, L){
 }
 /* the checked sentences themselves, each thing once: when there is no usable summary, and for a conversation kept from before */
 function plain(x){
+  if (x.parts && x.direct){ var c0 = (x.cand || []).filter(function(y){ return !y.soft; })[0]; return { paras:[x.direct], lead:'', ask:c0 ? c0.q : '', n:c0 ? x.cand.indexOf(c0) + 1 : 0, fall:1 }; }   /* each point stands under its own name already */
   var out = [], Q = [].concat.apply([], P(x).map(function(p){ return p.proofs.map(function(y){ return y.quote; }); }));
   [x.direct].concat(P(x).map(function(p){ return p.text; })).forEach(function(t){ t = String(t || '').trim(); if (t && !same(t, Q.concat(out)) && !again(t, out)) out.push(t); });
   var c = (x.cand || []).filter(function(y){ return !y.soft; })[0]; return { paras:out, lead:'', ask:c ? c.q : '', n:c ? x.cand.indexOf(c) + 1 : 0, fall:1 };
@@ -89,7 +91,7 @@ async function make(x, role, run){
 async function add(x, run, lang){ x.wl = lang || 'English'; x.role = roleNow(); x.sum = await make(x, x.role, run); x.sums = {}; x.sums[x.role] = x.sum; }
 function text(x){ var s = x.sum || plain(x); return s.paras.join('\n\n') + (s.ask ? '\n\n' + (s.lead ? s.lead + ' ' : '') + s.ask : ''); }
 /* the summary on the page. go(entry of the list, the question as shown) */
-function block(x, go){
+function block(x, go, onRole){
   var box = el('div', 'm-sum'), busy = false;
   function own(e){ e.setAttribute('data-i18n-own', ''); return e; }
   function paint(){
@@ -112,7 +114,7 @@ function block(x, go){
       try { n = await make(x, r, run); if (x.tl && W.ggLang && !run.stopped){ var y = { sum:n }; await ggLang.out(y, run, x.tl); n = y.sum; } } finally { run.done(); busy = false; box.classList.remove('m-sum-wait'); }
       if (run.stopped){ paint(); return; } x.sums[r] = n;
     }
-    x.role = r; x.sum = x.sums[r]; paint();
+    x.role = r; x.sum = x.sums[r]; paint(); if (onRole) onRole();
   }
   paint(); box.ggPaint = paint; return box;
 }
@@ -125,5 +127,5 @@ function place(box, x, ask){
   var body = box && box.querySelector('.m-body'), pr = box && box.querySelector('.m-proofs'); if (!body || !x.sum) return;
   body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body);
 }
-W.ggSum = { fix:fix, add:add, block:block, place:place, text:text, plain:plain, check:check };
+W.ggSum = { role:roleNow, fix:fix, add:add, block:block, place:place, text:text, plain:plain, check:check };
 })();

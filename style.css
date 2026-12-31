@@ -3704,3 +3704,7 @@ html.dark :is(.m-sum-q,.m-sum-l,.m-sum-r){color:#a8dcf5}html.dark .m-sum-r.on{co
 /* v44.39: change a question already asked */
 .m.me .ask-edit{appearance:none;border:0;background:none;color:var(--ganga);font:inherit;font-size:.8rem;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;min-height:32px;cursor:pointer;display:block;margin-inline-start:auto}
 html.dark .m.me .ask-edit{color:#a8dcf5}
+
+/* v44.41: the whole passage for a researcher, the quotation marked in it; a difference, thing by thing */
+.m-kal .m-kal-q.m-kal-full,.m-kal .m-kal-q.m-kal-full.m-q-lead{font-size:1.02rem;font-weight:400}.m-kal-full .m-kal-k{font-weight:600;background:rgba(214,166,64,.24);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.m-part{font-weight:700;font-size:1.02rem;margin:1em 0 .3em;color:var(--ganga,#276598)}html.dark .m-part{color:#9CC7EA}.m-write{display:inline-block;margin:.2em 0 .8em}
