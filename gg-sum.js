@@ -21,6 +21,7 @@ var HOW = {
 function prompt(x, role, lang){
   return ['You write the summary that stands right under quotations from the books of Gitarth Ganga, a Jain scriptural research institute. The reader is ' + HOW[role], 'RULES',
     '- Say only what the POINTS and QUOTATIONS below say. No outside knowledge, no example, reason, number or name that they do not give. Use the key words of the points, so that it can be checked against them.',
+    '- Explain the MEANING in your own words, as a good teacher speaks: whole, natural sentences. Name who or what a sentence is about; never begin with "their", "they", "it" or "this" before that is said. Keep every "not", "only", "some", "except" and every condition. No piece of a quotation, no reference and no verse number in the prose. Never the name of a monk, acharya or other religious teacher (a Tirthankara may be named): say "the author" or "the text". When the points do not carry what the question claims, say so plainly.',
     '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. Nothing is said twice: each sentence brings something new, and when the points hold only one thing, ONE paragraph is enough. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader. The source stands under each quotation: no sentence only to name it, and no page number.',
     x.parts ? '- The question asks for a difference. What each thing is stands above already. Say what separates them and where two of them could be taken for one another; do not define each again.' : '',
     '- Write in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English.' : ''),
@@ -61,6 +62,8 @@ function check(o, x, lost){
     return clean(t).split(CUT).filter(Boolean).filter(function(s){ return !namesOnly(s); }).filter(function(s){
       all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text; if (!ok && all === 1) first = false; if (ok) left++; else lost.push(s); return ok; }).filter(function(s){ if (again(s, told)) return false; told.push(s); return true; }).join(' ');
   }).filter(Boolean);
+  /* v44.45: a summary that begins with nobody ("Their fault is ..."), or pastes a line of the scripture into its own prose, is written again */
+  if (paras.length && (/^(?:their|they|its|his|her|he|she)\b|^(?:this|these|those|such)\s+(?:is|are|was|were|means?|shows?)\b/i.test(paras[0]) || (!/^(Hindi|Gujarati)$/.test(x.wl || '') && paras.some(function(t){ return /(?:[\u0900-\u097F\u0A80-\u0AFF]+[ ,;।-]+){4}[\u0900-\u097F\u0A80-\u0AFF]+/.test(t); })))){ lost.push(paras[0].slice(0, 200)); return null; }
   if (!paras.length || !first || left / all < 0.5) return null;
   console.info('[Kosh] summary: ' + left + ' of ' + all + ' sentences are carried by the points');
   var c = (x.cand || [])[+o.n - 1], ask = clean(o.ask), lead = clean(o.lead), bad = /\b(remarks?|page|p\.)\s*(no\.?\s*)?\d/i;
@@ -85,6 +88,7 @@ async function make(x, role, run){
     }
   } catch (e){ console.info('[Kosh] summary not written: ' + (e && e.message)); }
   r = r || first || plain(src);
+  if (W.ggNoNames){ r.paras = r.paras.map(W.ggNoNames); r.lead = W.ggNoNames(r.lead); r.ask = W.ggNoNames(r.ask); }   /* v44.45 */
   return r;
 }
 /* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum */

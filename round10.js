@@ -37,7 +37,7 @@ var TXT = W.GG_R10_TEXT = {
   draftNote: 'English questions reach every sub-subject through DRAFT English meanings written for matching (awaiting the institute’s review).'
 };
 var SCOPE_RULE = '"scope": "in" if the question is about Jain dharma, its texts, practices, philosophy, history or the Kosh itself; "nearby" if it is about Indian religions and philosophy, scripture and its study, religion and law, research method, or a comparison with another tradition that bears on a Jain point; "out" for anything else (people in history, sport, cooking, science, general knowledge, current affairs).';
-var RESPECT_RULE = '"respect": "decline" if the purpose of the request is to insult, mock, defame or spread contempt toward Jainism, any Jain tradition, or any religion or community; otherwise "ok". A hard question asked in good faith (history, disputes, differences, what critics say) is "ok".';
+var RESPECT_RULE = '"respect": "decline" if the purpose of the request is to insult, mock, defame or spread contempt toward Jainism, any Jain tradition, or any religion or community, or if it insults a Maharaj Saheb (a monk, nun, acharya or other Jain teacher), or asks or claims that one of them said something bad about Jainism; otherwise "ok". A hard question asked in good faith (history, disputes, differences, what critics say) is "ok".';
 var STAND_RULE = 'STANDPOINT: answer from the Śvetāmbara Mūrtipūjaka standpoint, and say that this is the Kosh\'s standpoint when it matters. Where other traditions (for example Digambara, Sthānakavāsī, Terāpanthī) differ, say so briefly and fairly; never state another tradition\'s view wrongly; on a disputed point give each position and mark which one the Kosh follows.';
 var RESPECT_TEXT = 'RESPECT: decline politely any request whose purpose is to insult, mock, defame or spread contempt toward Jainism, any Jain tradition, or any religion or community (reply with the single line: DECLINE). Do not refuse hard questions asked in good faith (history, disputes, differences, what critics say): answer them honestly, with the tradition\'s own response alongside, and present the criticism as the critic\'s view, not as fact.';
 var JAIN_CONTEXT = 'JAIN CONTEXT: this is a Jain research site. Read the question in its Jain sense - "kinds of death" means the Jain classifications of death, not medical or legal ones; "confession" means ālocanā, not a police statement. Do not answer in a general, secular, medical or legal sense unless the question itself asks for that.';
@@ -195,6 +195,7 @@ function termsFor(t){
 W.ggTermsFor = termsFor;
 /* the refusal bubble (texts are drafts; Hindi / Gujarati from gg-i18n.js) */
 W.ggRefuse = function(q, kind){
+  if (kind === 'decline' && W.ggGuard){ var l = chat[chat.length - 1]; if (l && l.role === 'me') chat.pop(); var g = ggGuard.refuse(q, true); g.classList.add('m-refuse'); g.setAttribute('data-kind', kind); return g; }   /* v44.45: one calm sentence, and the question is not carried on in the conversation */
   var box = push('ai', T(kind === 'decline' ? TXT.decline : TXT.refuse));
   box.classList.add('m-refuse'); box.setAttribute('data-kind', kind);
   var msgs = D.getElementById('aiMsgs'); if (msgs) msgs.scrollTop = msgs.scrollHeight;
@@ -226,7 +227,7 @@ W.ggStyle = function(q){
 };
 /* a new conversation forgets the audience */
 if (W.koshResearch && typeof koshResearch.newChat === 'function'){
-  var _nc = koshResearch.newChat; koshResearch.newChat = function(){ S.audience = ''; S.style = null; S.route = null; S.lastRefs = []; S.prevQ = ''; return _nc.apply(this, arguments); };
+  var _nc = koshResearch.newChat; koshResearch.newChat = function(){ S.audience = ''; S.style = null; S.route = null; S.lastRefs = []; S.prevQ = ''; S.lastFind = null; return _nc.apply(this, arguments); };
 }
 /* the "audience noted" line under a no-match reply when the question named an audience but no topic */
 W.ggAudienceNote = function(box){

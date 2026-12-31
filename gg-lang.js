@@ -86,7 +86,7 @@ var _ask = askAI;
 askAI = W.askAI = async function(){
   var ta = D.getElementById('aiIn'), q = ta.value.trim();
   if (S.run || !q) return _ask.apply(this, arguments);
-  now = null; if (plain(q)) return _ask.apply(this, arguments);
+  now = null; if (plain(q) || (W.ggGuard && ggGuard.look(q) === 'no')) return _ask.apply(this, arguments);
   var n = await into(q); if (n && n.stopped) return;
   if (!n || ta.value.trim() !== q) return _ask.apply(this, arguments);
   if (W.ggCare && ggCare.again && ggCare.again(n.en, q)) return;   /* the care check once more, now that it can be read */

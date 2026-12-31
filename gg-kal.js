@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.44-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.45-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -155,7 +155,7 @@ async function checked(q, C){
     for (var k = 0; k < 3 && !g && !C.none && !(best && k > 1) && !run.stopped; k++){
       var N = bad || k > 1 ? numbered(units, 15000) : null; bad = '';
       try {
-        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why, N && N.units) }, { role:'user', content:q }], N ? 4000 : 7000, k ? 45000 : GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
+        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why, N && N.units) }].concat(C.before ? [{ role:'user', content:C.before }] : [], [{ role:'user', content:q }]), N ? 4000 : 7000, k ? 45000 : GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
         if (run.stopped) break;
         var obj = parseGround(r.text) || rescue(r.text); if (!obj){ why = 'it was not complete JSON: give at most 3 points and short texts'; bad = 'format'; C.why.push(bad); continue; }
         if (N) byNumber(obj, N.map);
@@ -179,7 +179,7 @@ async function checked(q, C){
           await ggSecond((C.run && askedOk(obj.asked)) || C.full || q, c, units, run, true); if (run.stopped) break;
           if (!c.points.length){ why = 'the quotations did not carry the points, or did not answer what was asked'; if (k) C.none = true; continue; }
         }
-        c.next = nextOnes(obj.next, units, c.points, q); c.nextAt = nextOnes.at; if (C.run) c.asked = askedOk(obj.asked);
+        c.next = nextOnes(obj.next, units, c.points, q); c.nextAt = nextOnes.at; if (C.run) c.asked = askedOk(obj.asked); if (W.ggNoNames){ c.next = c.next.map(ggNoNames); if (c.asked) c.asked = ggNoNames(c.asked); }
         /* v44.41: a difference needs every one of its things; when one has no point, the question is asked once more and the fuller answer is kept */
         if (C.parts){ var gone = C.parts.filter(function(x, i){ return !c.points.some(function(p){ return p.part === i + 1; }); }); c.gone = gone.length;
           if (gone.length && !k){ best = c; why = 'no point with a proof says what this is: ' + gone.join(', ') + '. Give one for each, with its "part"'; continue; } if (best && best.gone <= c.gone) c = best; }

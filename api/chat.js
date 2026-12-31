@@ -1,5 +1,6 @@
 import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList, shape } from "./_util.js";
-import { hybridSearch, askedFor, MAX_QUERY } from "./_search.js";
+import { hybridSearch, askedFor, MAX_QUERY, loadBooks, openBooks } from "./_search.js";
+import { everyPlace } from "./_all.js";
 
 const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -37,7 +38,8 @@ export default async function handler(req, res) {
   if (beyond && setting("WIDER_KNOWLEDGE") !== 1) { res.status(403).json({ error: { code: "wider-off", message: "The wider-knowledge section is switched off on this server." } }); return; }
   const web = beyond && payload.web === true;
   if (web && setting("WEB_SEARCH") !== 1) { res.status(403).json({ error: { code: "web-off", message: "Web search is switched off on this server." } }); return; }
-  const search = payload.kind === "search";   /* v44.16: the meaning leg of the hybrid search - no text is generated; its own bucket, so it never uses up a question or a retry */
+  const every = payload.kind === "all";   /* v44.45: every place of a word (api/_all.js): no engine, no cost; counted with the searches */
+  const search = every || payload.kind === "search";   /* v44.16: the meaning leg of the hybrid search - no text is generated; its own bucket, so it never uses up a question or a retry */
   const rl = rateLimit(req, { level, attempt: (beyond || route) ? 1 : attempt, search, kal: payload.kind === "kal", verify: payload.kind === "verify", section: payload.kind === "article" && +payload.section > 0 });
   if (rl.remaining !== null) res.setHeader("X-RateLimit-Remaining", String(rl.remaining));
   res.setHeader("X-GG-Level", level);
@@ -48,6 +50,7 @@ export default async function handler(req, res) {
       : { code: 429, message: "You have asked the Kosh many questions in the last hour. Please try again in a little while." } });
     return;
   }
+  if (every) { try { res.status(200).json(everyPlace(payload, openBooks(loadBooks().books))); } catch (e) { console.error("[Kosh] all: " + (e && e.message)); res.status(200).json({ ok: false }); } return; }
   const key = getKey();
   if (!key) { res.status(500).json({ error: { message: "OPENROUTER_API_KEY is not set on the server" } }); return; }
 
@@ -63,7 +66,7 @@ export default async function handler(req, res) {
   const model = forced ? payload.model : list[Math.min(attempt, list.length - 1)];   /* never the free model */
   const clean = {
     model,
-    messages: Array.isArray(payload.messages) ? payload.messages.slice(-12).map(m => ({ role: ["system", "user", "assistant"].includes(m.role) ? m.role : "user", content: String(m.content || "").slice(0, 40000) })) : [],
+    messages: Array.isArray(payload.messages) ? (payload.messages.length > 24 ? [payload.messages[0], ...payload.messages.slice(-23)] : payload.messages).map(m => ({ role: ["system", "user", "assistant"].includes(m.role) ? m.role : "user", content: String(m.content || "").slice(0, 40000) })) : [],
     max_tokens: Math.min(+payload.max_tokens || maxTokensCap(), maxTokensCap()),   /* v43 Batch 1B: MAX_TOKENS from env / limits.config / default */
     temperature: typeof payload.temperature === "number" ? Math.max(0, Math.min(1, payload.temperature)) : 0.3,
     stream: false

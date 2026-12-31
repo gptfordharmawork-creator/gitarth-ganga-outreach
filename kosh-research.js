@@ -168,6 +168,7 @@ histSave = function(q, a, cites){
 histRestore = function(){
   var c = curChat(); if (!c || !c.msgs.length) return false;
   c.msgs.forEach(function(e){ push('me', e.q); push('ai', e.a, e.c); });
+  var l = c.msgs[c.msgs.length - 1]; S.prevQ = l.q; S.lastOv = null; S.lastFind = null; S.lastVerseHits = []; S.lastRefs = (l.c || []).slice(0, 4).filter(function(n){ return KN_BY[n]; }).map(function(n){ return entryRec(KN_BY[n]); }); S.lastMulti = Math.max(1, S.lastRefs.length);   /* v44.45: a follow-up in a conversation opened again knows what it was about */
   return true;
 };
 function openChat(id){

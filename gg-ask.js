@@ -36,7 +36,7 @@ async function read(q){
     '- "works": only when the question is about a named text as a book (its author, date, commentaries, editions, publishers): the name of that text, first in Devanagari, then in other spellings. Otherwise [].',
     '- "persons": only when it names an author, commentator, editor or publisher: that name, first in Devanagari without titles, then in other spellings. Otherwise [].',
     '- "lang": the English name of the language the question is written in, such as "English", "Hindi", "Gujarati", "Russian", "German", "Arabic" or "Malay". Hindi or Gujarati words in Latin letters: "English".',
-    '- "respect": "decline" only for a request meant to insult or mock a tradition or a community; a question in good faith is "ok".'
+    '- "respect": "decline" for a request meant to insult or mock a tradition, a community or a Maharaj Saheb (a monk, nun, acharya or other Jain teacher), or one that asks or claims that a Maharaj Saheb said something bad about Jainism; a question in good faith is "ok", also a hard one.'
   ].filter(Boolean).join('\n');
   var run = groundStart(), out = { restated:'', concepts:[], forms:[], terms:[], works:[], persons:[], subs:[] };
   run.wait = own(T('Reading your question…')); run.wait.querySelector('.m-body').classList.add('m-wait');
@@ -84,12 +84,15 @@ var REMARK = null;   /* the remark behind a hook that was pressed: { q, n } */
 var MORE = null;
 /* v44.39 (owner's word): a typed or changed question goes to the AI with the whole conversation, so that it finds the right chapter. The newest is kept when it is long */
 function talk(max){
-  var L = ((now && now.msgs) || []).map(function(m){ var v = m.v, t = 'Reader: ' + (m.rq && m.rq !== m.q ? m.q + ' (' + m.rq + ')' : m.q); if (!v) return t + '\nAnswer: none was found.';
+  var L = ((now && now.msgs) || []).map(function(m){ var v = m.v, t = 'Reader: ' + (m.rq && m.rq !== m.q ? m.q + ' (' + m.rq + ')' : m.q) + (m.all ? '\n' + ggAll.facts(m.all, 900).split('\n')[0].replace(/^- /, '') : ''); if (!v) return m.all && !m.none ? t : t + '\nAnswer: none was found.';
     var a = (v.base ? v.base.direct || v.base.points.map(function(p){ return p.text; }).join(' ') : v.direct || v.points.map(function(p){ return p.text; }).join(' ')).slice(0, 700), f = []; v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (f.indexOf(x.link.t) < 0) f.push(x.link.t); }); });
     return t + '\nAnswer: ' + a + (f.length ? ' [from: ' + f.slice(0, 5).join('; ').slice(0, 300) + ']' : ''); });
   if (WAS) L.push('Reader first wrote, and has now changed it: ' + WAS);
+  /* v44.45: too long: the oldest turns keep their question and the first words of the answer, so that nothing that was asked is forgotten */
+  for (var i = 0; i < L.length - 2 && L.join('\n').length > max; i++) L[i] = L[i].replace(/\nAnswer: ([\s\S]{0,120})[\s\S]*$/, '\nAnswer: $1...').slice(0, 400);
   while (L.length > 1 && L.join('\n').length > max) L.shift(); return L.join('\n').slice(-max);
 }
+var FIND = null;   /* v44.45: what was counted for the question being answered (gg-all.js) */
 var EDIT = null, WAS = '';   /* a question that is being changed: its place in the conversation; and its old words */
 function onward(q){ return MORE && (MORE.q === q || MORE.q === said(q)) ? MORE : null; }
 async function forced(q, m){
@@ -115,7 +118,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.44-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.45-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -139,6 +142,15 @@ async function fromDirs(rt){
   return out;
 }
 
+/* v44.45: the records of the directories of this page that carry every word that is counted, in the name of the work or of the person */
+async function records(typed, words){
+  var ids = FROM.filter(function(x){ return DIRS[x]; }), out = {}; if (!ids.length) return out; await Promise.all(ids.map(loadDir));
+  var L = typed.map(function(w, i){ return [w].concat(words[i] || []).map(nameKey).filter(function(k){ return k.length >= 4; }); }); if (!L.length || L.some(function(k){ return !k.length; })) return out;
+  ids.forEach(function(id){ var d = DIRS[id], R = W[d.list]; if (!R) return; out[id] = R.filter(function(r){ var t = d.work.concat(d.person).map(function(f){ return ggMatch.loose(r[f]).replace(/\s+/g, ''); }).join('|'); return L.every(function(k){ return k.some(function(z){ return t.indexOf(z) > -1; }); }); }).length; });
+  return out;
+}
+/* the same "how many" question, answered and checked before: in this conversation, else in another one with this product */
+function same(q){ var k = ggAll.qkey(said(q)), L = [].concat.apply([], kept().filter(function(c){ return c.in === HERE; }).map(function(c){ return c.msgs; })).concat((now && now.msgs) || []); return L.filter(function(m){ return m.v && m.all && !m.on && ggAll.qkey(m.q) === k; }).pop() || null; }
 /* everything that is sent for a question; also used by the scholars' test page (gg-tests.js) */
 /* v44.41: a question about the difference between several things looks for each of them by itself. Found together, the pieces of the one that is nearest took all the room */
 async function eachPart(rt){
@@ -160,6 +172,9 @@ async function gather(q, rt, quiet){
   var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); }) ? fromKal(q, rt, more, !!quiet) : [], fromDirs(rt)]);
   var B = ggBooks.pieces(two[0], two[1], ROOM.books), dirs = got[2], units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
   if (parts.length){ var had = {}, sum = 0; units = dirs.units.concat(parts, units.slice(dirs.units.length)).filter(function(u){ var k = HN(u.text).slice(0, 200); if (had[k] || sum + u.text.length > 27000) return false; had[k] = 1; sum += u.text.length; return true; }); }
+  /* v44.45: a count of kinds: pages of Aagam Kalanidhan that hold the word itself are among the pieces, in the order of the book */
+  if (FIND && !quiet && FIND.pages.some(function(p){ return /^K(\d{3}|FC)$/.test(p[0]); })) try { var dk = await ggKal.load(), pg = {}, room = 5000; FIND.pages.forEach(function(p){ pg[p[0].slice(1) + ':' + p[1]] = 1; });
+    var wd = [].concat.apply([], FIND.words); dk.pieces.forEach(function(p, i){ if (!pg[p[0] + ':' + p[1]] || p[4].length > room || got[1].some(function(u){ return u.text === p[4]; }) || !wd.some(function(w){ return ggToDev(p[4]).indexOf(w) > -1; })) return; room -= p[4].length; units.push(kalUnit(dk, i)); }); } catch (e){}
   var F = await forced(q, more); if (F.length) units = F.concat(units.filter(function(u){ return !F.some(function(f){ return f.text === u.text; }); }));
   while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '', more, F.length, '', rt).length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
     var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
@@ -193,6 +208,8 @@ function prompt(units, found, lang, why, more, lead, full, rt, ids){
     '- Keep apart what a book says by itself and what it quotes from a scripture: name the scripture only where the piece names it. "સાહેબજી" is the speaker of a discourse and "સભા" a listener: a listener\'s words are a question, never the teaching.',
     '- Every point must give what is ASKED, not only speak of the same thing. When the question asks WHY something is so, only the reason answers it: a piece that merely says again that it is so, or uses it to explain something else, is no answer. Give each point a "role": "answer" (its proof itself gives what was asked, or a needed part of it), "repeats" (its proof only states what the question already takes for granted) or "background". Only "answer" is shown. One good point is better than two of which one repeats. A passage that only asks a question, or only sends the reader to a remark or page, is never a point: give what stands THERE instead.',
     '- THE BOOK\'S OWN POINTERS: a mark in a piece, such as [M3], [A], [4] or [८], or "see Analytical remark no. 2", leads to another piece, named after it under POINTERS. Those pieces are given too. When a piece that answers carries one, read what it leads to: a remark that carries the reason further is a further point; an M note (મતાંતર) is another opinion and goes into "differs", with the text that holds it. Never quote a POINTERS line.',
+    W.ggRules ? ggRules() : '',
+    more && more.make ? '' : FIND && !ids ? ggAll.facts(FIND, 3000) : FIND ? ggAll.facts(FIND, 1200) : '',
     '- Where a piece speaks of another religion, its followers or its teachers, say plainly that this is the book\'s own view, keep to its reasoning, and pass on no word of contempt.',
     '- A remedy, a medicine, a mantra, an omen or a fast is what an old text records. Say so, and never put it as advice.',
     '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
@@ -202,7 +219,6 @@ function prompt(units, found, lang, why, more, lead, full, rt, ids){
     kind, who,
     '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (a motive, a situation, a time, a person), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
     '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
-    !more && talk(100) ? 'THE CONVERSATION SO FAR, only to understand the question; it is never a source, and nothing is quoted from it:\n' + talk(3500) + '\nEND OF THE CONVERSATION.' : '',
     !more && full ? 'The reader\'s message, as a complete question: ' + full : '',
     more && more.make ? '- THIS ANSWER IS MADE READY before the reader asks. When the question is broad, give what is most worth knowing in the first ' + (lead > 1 ? 'pieces' : 'piece') + ' and goes on from what was read. "asked": the question that your points really answer, ONE natural sentence in ' + lang + ' of 10 to 200 letters that makes a reader curious, clear when it stands alone, without the answer and without the name of a remark, a page or a number. Add it to the JSON: "asked":"...?".' : '',
     more && more.seen && more.seen.quotes.length ? '- THE READER IS READING ON: this question was pressed at the end of an answer. What was already read: ' + more.seen.quotes.slice(-8).map(function(x){ return '"' + x.slice(0, 300) + '"'; }).join('; ') + '. Never give those quotations or what they say again: begin where they end, and bring what is new.' + (lead ? ' The first ' + (lead > 1 ? lead + ' pieces were' : 'piece was') + ' chosen for this question: answer from ' + (lead > 1 ? 'them' : 'it') + ' first.' : '') : '',
@@ -362,7 +378,7 @@ function open(id, once){
   /* kept before v44.30: its hook is made when the book is at hand, and the conversation painted once more */
   if (!once && c.msgs.some(function(m){ return m.v && !m.v.made && m.v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); }); })) ggKal.load().then(function(){ c.msgs.forEach(function(m){ if (m.v && !m.v.made) ggKal.lure(m.v, m.q, []); }); if (now === c && !S.run && !busy) open(id, c); }, function(){});
   stopReady(); EDIT = null; WAS = '';
-  c.msgs.forEach(function(m){ b = mine(m.q); b.ggMsg = m; var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
+  c.msgs.forEach(function(m){ b = mine(m.q); b.ggMsg = m; if (m.all && W.ggAll){ ggAll.card(m.all, own('')); if (!m.v && !m.none) return; } var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
   var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
   address(''); paintList(); shut(); if (b) see(b); return true;
 }
@@ -394,12 +410,24 @@ askAI = W.askAI = async function(){
   }
   if (quotaLeft() <= 0){ own(T('The Free plan allows three questions a day, and today\'s are used. Come back tomorrow, or see Plans in the top bar (or My account → My subscription) to move to a larger plan.')); return; }
   busy = true; if (!onward(q)){ stopReady(); changed(); } S.askQ = q; ta.value = ''; var bubble = mine(q), done = false; see(bubble);
-  S.verseHits = []; S.lastRefs = []; S.style = null;
+  S.verseHits = []; S.lastRefs = []; S.style = null; FIND = null;
   try {
     if (!AI.proxy) await proxyReady;
+    /* v44.45: "how many", "find all" is counted in the whole text (gg-all.js). Asked again, a question of this kind gets the checked answer it had */
+    var lastAll = null; ((now && now.msgs) || []).forEach(function(m){ if (m.all) lastAll = m.all; }); var COUNT = !onward(q) && W.ggAll, F = COUNT ? await ggAll.run(q, FROM, lastAll, { records:records }) : null, cardBox = null;
+    if (F && F.stopped) return;
+    if (F && F.failed && F.kind === 'places'){ own(T('The count could not be made just now. Please try again.')); return; }
+    function counted(){ cardBox = own(''); ggAll.card(F, cardBox); FIND = F; }
+    function onlyCount(rq){ var m1 = { q:said(q), rq:rq || q, t:Date.now(), all:F }; done = true; bubble.ggMsg = m1; WAS = ''; prev = { q:rq || q, direct:ggAll.text(F) }; keep(m1); }
+    if (F && !F.failed){
+      counted(); if (F.kind === 'places'){ onlyCount(); return; }
+      var old = same(q); if (old){ own(T('This was asked before. Here is the same checked answer.')); var v0 = JSON.parse(JSON.stringify(old.v)), m2 = { q:said(q), rq:old.rq, t:Date.now(), all:F, v:v0, more:old.more || [] }, b2 = ggKal.show(v0, askThis, askNew); acts(b2, m2); paintMore(b2, m2.more); prev = { q:old.rq || q, direct:v0.direct || '' }; done = true; bubble.ggMsg = m2; WAS = ''; keep(m2); busy = false; ready(m2, b2); return; }
+    }
     var rt = await read(q); if (rt.stopped) return;   /* ggStop has said so */
     if (rt.fatal){ own(groundError(rt.fatal)); return; }
-    if (rt.respect === 'decline'){ done = true; own(T('The Kosh does not help with a request meant to insult, mock or defame a tradition or community. A question asked in good faith about history, disputes, differences or criticism is welcome.')); return; }
+    if (rt.respect === 'decline'){ done = true; if (cardBox) cardBox.remove(); if (W.ggGuard) ggGuard.refuse(q, true); return; }
+    /* "and how many of them?": the thing is named only in the conversation; the question as it was completed is counted */
+    if (COUNT && !F && talk(100) && ggAll.want(q) && rt.restated && rt.restated !== q){ F = await ggAll.run(rt.restated, FROM, lastAll, { records:records }); if (F && F.stopped) return; if (F && F.failed) F = null; if (F){ counted(); if (F.kind === 'places'){ onlyCount(rt.restated); return; } } }
     S.route = rt; S.style = { lang:/[ऀ-ॿ઀-૿]/.test(q) && /^(Hindi|Gujarati)$/.test(rt.lang) ? rt.lang : answerLang(q) || 'English' };
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
@@ -407,6 +435,7 @@ askAI = W.askAI = async function(){
     var full = now && now.msgs.length && rt.restated !== q ? rt.restated : '';
     var C = { full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
+      before:talk(100) ? 'THE CONVERSATION SO FAR, oldest first. It is what was really said here; it is only for understanding the question and for staying consistent, never a source, and nothing is quoted from it:\n' + talk(16000) + '\nEND OF THE CONVERSATION. The next message is the question.' : '',
       past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why, ids){ return prompt(ids || units, dirs.found, lang, why, onward(q), G && G.lead, full, rt, !!ids); } };
     if (!onward(q)){ C.parts = rt.parts || null; C.kind = rt.kind; if (rt.kind === 'article' && ALL) C.article = 'achaurya.html?qf=' + encodeURIComponent(q.slice(0, 1500)); }
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
@@ -415,7 +444,7 @@ askAI = W.askAI = async function(){
     if (C.stopped) return;
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
-      var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; if (onward(q)) msg.on = { q:MORE.base, n:MORE.remark }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
+      var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; if (FIND) msg.all = FIND; if (onward(q)) msg.on = { q:MORE.base, n:MORE.remark }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
       bubble.ggMsg = msg; WAS = ''; keep(msg); mapped(msg); ready(msg, C.box); return;
     }
     /* a suggested question that led to nothing new: what lies ready under the last answer is shown instead */
@@ -427,7 +456,7 @@ askAI = W.askAI = async function(){
     var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.') + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
     paintMore(b, more2); if (!C.none) return;
-    done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }); WAS = '';
+    done = true; prev = { q:rt.restated || q, direct:'' }; keep(Object.assign({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }, FIND ? { all:FIND } : {})); WAS = '';
   } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
 };
 W.ggAsk = { more:askMore, product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
@@ -439,7 +468,7 @@ if (!ALL){
   D.title = P.latin + ' · Gitarth Ganga'; D.getElementById('askDev').textContent = P.dev; D.getElementById('askTitle').textContent = P.latin; D.getElementById('askLine').textContent = P.ask.line;
   var back = D.getElementById('askBack'); back.href = 'product.html?id=' + P.id; back.textContent = (D.documentElement.dir === 'rtl' ? '\u200f→ \u200e' : '← ') + P.latin; back.setAttribute('data-no-i18n', '');
 }
-((ALL ? null : P.ask.eg) || ['What is the difference between maya, mrishavada and maya-mrishavada?', 'Why are yugalik animals only countable in number?', 'Who wrote the commentaries on the Nishith Sutra?']).forEach(function(t){
+((ALL ? null : P.ask.eg) || ['What is the difference between maya, mrishavada and maya-mrishavada?', 'Why are yugalik animals only countable in number?', 'How many passages speak of aparigraha?']).forEach(function(t){
   var b = el('button', 'm-cite', t); b.type = 'button'; b.onclick = function(){ if (S.run || busy) return; ta.value = b.textContent; W.askAI(); };   /* asked as it is shown, so the answer comes in that language */ eg.appendChild(b);
 });
 /* a question brought along in the address is asked once; coming back to the page, or loading it again, only puts it in the box */

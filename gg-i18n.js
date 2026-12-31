@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.44-2026-12-31';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.45-2026-12-31';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -610,6 +610,20 @@ var T = {
   "Aagam Kalanidhan and the institute’s other books stand at the end of that row.":["उसी पंक्ति के अंत में आगम कलानिधान और संस्थान के अन्य ग्रंथ हैं।", "એ જ પંક્તિના અંતે આગમ કલાનિધાન અને સંસ્થાના અન્ય ગ્રંથો છે."],
   "What the texts do not say here:":["जो ग्रंथ यहाँ नहीं कहते:", "જે ગ્રંથો અહીં કહેતા નથી:"],
   "The texts do not speak of this directly. This is their principle, applied to your question.":["ग्रंथ इस विषय में सीधे कुछ नहीं कहते। यह उनका सिद्धांत है, जो आपके प्रश्न पर लागू किया गया है।", "ગ્રંથો આ વિશે સીધું કંઈ કહેતા નથી. આ તેમનો સિદ્ધાંત છે, જે તમારા પ્રશ્ન પર લાગુ કર્યો છે."],
+  "Counting in the whole text…":["पूरे पाठ में गिन रहे हैं…", "આખા પાઠમાં ગણીએ છીએ…"],
+  "Places found:":["मिले हुए स्थान:", "મળેલાં સ્થાન:"],
+  "Words counted:":["गिने गए शब्द:", "ગણેલા શબ્દો:"],
+  "No place holds all these words together. Each by itself:":["कोई स्थान इन सब शब्दों को एक साथ नहीं रखता। हर एक अलग से:", "કોઈ સ્થાનમાં આ બધા શબ્દો સાથે નથી. દરેક અલગથી:"],
+  "Show every place":["सभी स्थान दिखाएँ", "બધાં સ્થાન બતાવો"],
+  "Only inside a longer word, not in the count:":["केवल किसी लंबे शब्द के भीतर, गिनती में नहीं:", "માત્ર લાંબા શબ્દની અંદર, ગણતરીમાં નહીં:"],
+  "The whole text was looked through. Number of places in it:":["पूरा पाठ देखा गया। उसमें कुल स्थान:", "આખો પાઠ જોવાયો. તેમાં કુલ સ્થાન:"],
+  "A place is a passage of the Kosh or a page of another book.":["स्थान का अर्थ है कोश का एक पाठ या किसी अन्य पुस्तक का एक पृष्ठ।", "સ્થાન એટલે કોશનો એક પાઠ અથવા બીજા પુસ્તકનું એક પાનું."],
+  "This is the same count as before.":["यह पहले जैसी ही गिनती है।", "આ પહેલાં જેવી જ ગણતરી છે."],
+  "The texts on this site were changed since the last count, so the number is different.":["पिछली गिनती के बाद इस साइट के पाठ बदले गए हैं, इसलिए संख्या अलग है।", "છેલ્લી ગણતરી પછી આ સાઇટના પાઠ બદલાયા છે, તેથી સંખ્યા જુદી છે."],
+  "This count differs from the one before because other sources were looked through.":["यह गिनती पहले से अलग है, क्योंकि दूसरे स्रोत देखे गए।", "આ ગણતરી પહેલાંથી જુદી છે, કારણ કે બીજા સ્રોત જોવાયા."],
+  "This count differs from the one before because other words were counted.":["यह गिनती पहले से अलग है, क्योंकि दूसरे शब्द गिने गए।", "આ ગણતરી પહેલાંથી જુદી છે, કારણ કે બીજા શબ્દો ગણાયા."],
+  "The count could not be made just now. Please try again.":["अभी गिनती नहीं हो सकी। कृपया फिर से प्रयास करें।", "હમણાં ગણતરી થઈ શકી નહીં. કૃપા કરીને ફરી પ્રયાસ કરો."],
+  "This was asked before. Here is the same checked answer.":["यह पहले पूछा जा चुका है। यहाँ वही जाँचा हुआ उत्तर है।", "આ પહેલાં પૂછાયું છે. અહીં એ જ ચકાસેલો જવાબ છે."],
   "Reading your question…":["आपका प्रश्न पढ़ रहे हैं…", "તમારો પ્રશ્ન વાંચીએ છીએ…"],
   "Searching all products…":["सभी उत्पादों में खोज रहे हैं…", "બધાં ઉત્પાદનોમાં શોધીએ છીએ…"],
   "Searching…":["खोज रहे हैं…", "શોધીએ છીએ…"],
@@ -782,7 +796,7 @@ var T = {
   "This product does not answer this question. Try other words, or ask all products together.":["यह उत्पाद इस प्रश्न का उत्तर नहीं देता। दूसरे शब्दों में पूछें, या सभी उत्पादों से एक साथ पूछें।", "આ ઉત્પાદન આ પ્રશ્નનો જવાબ આપતું નથી. બીજા શબ્દોમાં પૂછો, કે બધાં ઉત્પાદનોને એકસાથે પૂછો."],
   "Where a claim you have met is missing, tell the institute through Feedback in My research.":["यदि आपका सुना कोई दावा यहाँ नहीं है, तो ‘मेरा शोध’ में प्रतिक्रिया के द्वारा संस्थान को बताएँ।", "તમે સાંભળેલો કોઈ દાવો અહીં ન હોય, તો ‘મારું સંશોધન’માં પ્રતિભાવ દ્વારા સંસ્થાને જણાવો."],
   "December 2026":["दिसंबर 2026", "ડિસેમ્બર 2026"],
-  "Your question, your stated field, the recent messages of that conversation and the text it matched in the products asked go through this site’s server to OpenRouter, which passes them to the AI companies that search by meaning and write the answer. Your name and email address are not added. Please do not put private details in a question.":["आपका प्रश्न, आपका बताया हुआ क्षेत्र, उस बातचीत के हाल के संदेश और जिन उत्पादों से पूछा गया उनमें उससे मेल खाता पाठ इस साइट के सर्वर से होकर OpenRouter को जाते हैं, जो इन्हें अर्थ के आधार पर खोजने वाली और उत्तर लिखने वाली एआई कंपनियों तक पहुँचाता है। आपका नाम और ईमेल पता नहीं जोड़ा जाता। कृपया प्रश्न में निजी जानकारी न लिखें।", "તમારો પ્રશ્ન, તમે જણાવેલું ક્ષેત્ર, એ વાતચીતના તાજેતરના સંદેશા અને જે ઉત્પાદનોને પૂછ્યું તેમાં તેની સાથે મળતો પાઠ આ સાઇટના સર્વર મારફતે OpenRouterને જાય છે, જે તેને અર્થના આધારે શોધનારી અને જવાબ લખનારી એઆઈ કંપનીઓ સુધી પહોંચાડે છે. તમારું નામ અને ઈમેલ સરનામું ઉમેરાતું નથી. કૃપા કરીને પ્રશ્નમાં અંગત વિગતો ન લખો."],
+  "Your question, your stated field, the messages of that conversation and the text it matched in the products asked go through this site’s server to OpenRouter, which passes them to the AI companies that search by meaning and write the answer. Your name and email address are not added. Please do not put private details in a question.":["आपका प्रश्न, आपका बताया हुआ क्षेत्र, उस बातचीत के संदेश और जिन उत्पादों से पूछा गया उनमें उससे मेल खाता पाठ इस साइट के सर्वर से होकर OpenRouter को जाते हैं, जो इन्हें अर्थ के आधार पर खोजने वाली और उत्तर लिखने वाली एआई कंपनियों तक पहुँचाता है। आपका नाम और ईमेल पता नहीं जोड़ा जाता। कृपया प्रश्न में निजी जानकारी न लिखें।", "તમારો પ્રશ્ન, તમે જણાવેલું ક્ષેત્ર, એ વાતચીતના સંદેશા અને જે ઉત્પાદનોને પૂછ્યું તેમાં તેની સાથે મળતો પાઠ આ સાઇટના સર્વર મારફતે OpenRouterને જાય છે, જે તેને અર્થના આધારે શોધનારી અને જવાબ લખનારી એઆઈ કંપનીઓ સુધી પહોંચાડે છે. તમારું નામ અને ઈમેલ સરનામું ઉમેરાતું નથી. કૃપા કરીને પ્રશ્નમાં અંગત વિગતો ન લખો."],
   /* v44.17: Aagam Kalanidhan on the Ask page - DRAFTS */
   "table row, written out by the page":["तालिका की पंक्ति, पृष्ठ द्वारा वाक्य रूप में", "કોષ્ટકની પંક્તિ, પેજે વાક્ય રૂપે લખેલી"],
   "Sources":["स्रोत", "સ્ત્રોત"],

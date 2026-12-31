@@ -334,6 +334,90 @@ def open_books(books):
     return [i for i, b in books.items() if not has(no, i) and (has(yes, i) or (re.fullmatch(r"\d{4}-\d\d-\d\d", b["opens"]) and today >= b["opens"]))]
 def asked_for(x):
     return [i for i in map(str, x[:20]) if re.fullmatch(r"[A-Za-z0-9]{1,6}", i)] if isinstance(x, list) else []   # v44.23
+# v44.45: every place of a word, the same as api/_all.js (which explains it)
+_ALL = {}
+_AL = dict(zip("कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ", "kkggnccjjnttddnttddnppbbmyrlvssshl")); _AV = dict(zip("अआइईउऊऋएऐऑओऔ", "a a i i u u ri e ai o o au".split())); _AS = dict(zip("ािीुूृेैॉोौ", "a i i u u ri e ai o o au".split()))
+_ATAIL = re.compile("^(?:[ािीुूेैोौंः]{1,2}|[नमसय][ािीुूेैोौं]{0,2}|न[ुू]ं|मां|थी|ओ|ओं|ओना|ओने|ओनी|ओनो|ओनुं|ओमां|स्य|भिः|भ्यः|णं|हिं|सु|स्स|णि|णां|नां|त्)$")
+def _all_key(w):
+    import unicodedata
+    w = unicodedata.normalize("NFD", re.sub("[\u0a81-\u0aef]", lambda m: chr(ord(m.group()) - 0x180), unicodedata.normalize("NFC", str(w))))
+    w = re.sub("[\u093c\u0903\u093d\u200b-\u200f\u0951-\u0954]", "", w).replace("\u0901", "\u0902")
+    return re.sub("\u094d$", "", re.sub("[ङञणनम]\u094d(?=[क-ह])(?![ङञणनमयरलवह])", "\u0902", w))
+def _all_tidy(s): return re.sub("(?<=..)a$", "", re.sub(r"(.)\1+", r"\1", re.sub("n(?=[pb])", "m", s)))
+def _all_latin(k):
+    k = k.replace("ज्ञ", "ग्य"); o = ""; i = 0
+    while i < len(k):
+        c = k[i]; n = k[i + 1] if i + 1 < len(k) else ""
+        if c in _AL:
+            o += _AL[c]
+            if n in _AS and n: o += _AS[n]; i += 1
+            elif n == "\u094d": i += 1
+            else: o += "a"
+        elif c in _AV: o += _AV[c]
+        elif c == "\u0902": o += "n"
+        i += 1
+    return _all_tidy(o)
+def _all_typed(w):
+    import unicodedata
+    w = re.sub("[^a-z]", "", re.sub("[\u0300-\u036f]", "", unicodedata.normalize("NFD", re.sub("[ṛṝ]", "ri", w.lower()))))
+    for a, b in (("jn|dny|gny", "gy"), ("chh|ch", "c"), ("sh", "s"), ("([kgjtdpb])h", r"\1"), ("w", "v"), ("z", "j"), ("ph|f", "p"), ("x", "ks"), ("q", "k"), ("ee", "i"), ("oo", "u"), ("m(?=[kgcjtdsvlh])", "n")): w = re.sub(a, b, w)
+    return _all_tidy(w)
+def _all_load():
+    if not _ALL:
+        j = json.loads(_api("_all-words.json")); W = {}; L = {}
+        for line in j["W"].split("\n"):
+            k, _, v = line.partition(" "); W[k] = v; L.setdefault(_all_latin(k), []).append(k)
+        _ALL.update(places=j["places"], names=j["names"], eng=j["eng"], W=W, L=L)
+    return _ALL
+def every_place(j):
+    D = _all_load(); uniq = lambda x: list(dict.fromkeys(x)); is_list = lambda x: x if isinstance(x, list) else []
+    typed = [str(w)[:60] for w in is_list(j.get("words"))[:6]]; src = [str(x) for x in is_list(j.get("from"))[:40]]; F = j.get("forms") if isinstance(j.get("forms"), dict) else {}
+    def single(w): return w[:-3] + "y" if len(w) > 4 and w.endswith("ies") else w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+    def read(w):
+        if re.search("[\u0900-\u097f\u0a80-\u0aff]", w): return [_all_key(w)]
+        t = w.lower().strip(); l = _all_typed(t); one = not re.search(r"\s", t)
+        if len(l) > 2 and one:
+            n = [k for k in D["names"] if _all_latin(k) in (l, _all_typed(single(t)))]
+            if n: return n
+        e = D["eng"].get(t) or D["eng"].get(single(t))
+        if e: return uniq(e)
+        return D["L"].get(l, []) if j.get("last") and one else None
+    R = []; i = 0
+    while i < len(typed):
+        n = min(3, len(typed) - i); k = None
+        while n > 1:
+            p = " ".join(typed[i:i + n]).lower()
+            if p in D["eng"]: k = uniq(D["eng"][p]); break
+            n -= 1
+        R.append([" ".join(typed[i:i + n]), k or read(typed[i])]); i += n
+    for r in R:
+        if not r[1]:
+            f = [k for k in (_all_key(str(x)[:60].strip()) for x in is_list(F.get(r[0]))[:8]) if re.fullmatch("[\u0900-\u097f]{2,}", k)]
+            if f: r[1] = f
+    unknown = [r[0] for r in R if r[1] is None]
+    if unknown: return dict(ok=True, unknown=unknown)
+    def at(k):
+        n = 0; o = []
+        for x in D["W"][k].split(" "): n += int(x, 36); o.append(n)
+        return o
+    whole, part, words = [], [], []
+    for r in R:
+        base = [k for k in uniq(r[1]) if len(k) > 1]; A, B = set(), set()
+        for k in D["W"]:
+            for b in base:
+                p = k.find(b)
+                if p < 0: continue
+                if k == b or (p == 0 and _ATAIL.match(k[len(b):])): A.update(at(k)); break
+                elif len(b) > 2: B.update(at(k))
+        whole.append(A); part.append(B); words.append(base)
+    if not _BOOKS: _BOOKS.update(json.loads(_api("_books.json")))
+    opened = open_books(_BOOKS["books"]); vol = [x[1:] for x in src if re.fullmatch(r"K(\d{3}|FC)", x)]
+    may = lambda p: "kosh" in src if p[0] == "kosh" else ("kal" in src or p[1] in vol) if p[0] == "kal" else p[0] in src and p[0] in opened
+    P = D["places"]; ok = [i for i, p in enumerate(P) if may(p)]; hit, held = [], []
+    for i in ok if R else []:
+        if all(i in A for A in whole): hit.append(P[i])
+        elif all(i in A or i in B for A, B in zip(whole, part)): held.append(P[i])
+    return dict(ok=True, typed=[r[0] for r in R], words=words, looked=len(ok), total=len(hit), places=hit, inside=len(held), insidePlaces=held, each=[sum(1 for i in ok if i in A) for A in whole])
 def search_books(text, q, only):
     from operator import mul
     if not _BOOKS: _BOOKS.update(json.loads(_api("_books.json")))
@@ -497,12 +581,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         web = beyond and _p.get("web") is True
         if web and setting("WEB_SEARCH") != 1:
             return self._json(403, {"error": {"code": "web-off", "message": "Web search is switched off on this server."}})
-        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") == "search", verify=_p.get("kind") == "verify", section=_p.get("kind") == "article" and bool(_p.get("section")), kal=_p.get("kind") == "kal")
+        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") in ("search", "all"), verify=_p.get("kind") == "verify", section=_p.get("kind") == "article" and bool(_p.get("section")), kal=_p.get("kind") == "kal")
         self._gg_left = remaining
         if refused:
             if scope == "level":
                 return self._json(429, {"error": {"code": "level-limit", "level": level, "message": "You have used this answer level's questions for this hour. Choose another level, or try again later."}})
             return self._json(429, {"error": {"code": 429, "message": "You have asked the Kosh many questions in the last hour. Please try again in a little while."}})
+        if _p.get("kind") == "all":   # v44.45: every place of a word (as api/chat.js): no engine
+            _codes = access_codes()
+            if _codes and (self.headers.get("X-GG-Access", "").strip() not in _codes):
+                return self._json(403, {"error": {"code": "access", "message": "This copy of the Kosh is in testing; an access code is required."}})
+            return self._json(200, every_place(_p))
         key = read_key()
         if not key:
             return self._json(500, {"error": {"message": "OPENROUTER_API_KEY is not set (openrouter.key is missing next to server.py)"}})

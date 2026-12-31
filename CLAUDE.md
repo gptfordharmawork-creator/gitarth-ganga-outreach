@@ -414,6 +414,17 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
 - `shape()` (api/_util.js, the same in server.py): no temperature for Claude; low or medium thinking, with room for it added to max_tokens. Without it the short calls come back empty or are refused.
 - "(404 site)" under a failed answer = our own /api did not answer; "(404)" = OpenRouter refused the model.
 
+## v44.45 (31 Dec 2026): counting, memory, respect (owner's word, six points)
+- COUNTED, NOT GUESSED (`gg-all.js`, `api/_all.js`, the same in `server.py`; `kind: "all"`, no engine): "how many", "find all", "list every" looks through the WHOLE text of the page's sources. `want()` and `words()`
+  read by rule what is asked and for which words. `places` = the list itself is the answer; `kinds` = the list, and the AI gets it as a fact (`facts`). A place counts when the word stands there by itself or with a
+  short ending; inside a longer word it is shown apart. An English word is put to the engine once for its spellings (`gg.words`). A checked "how many kinds" answer comes back unchanged (`gg.found`; `gg.asks` on ask.html).
+- `api/_all-words.json` is BUILT (`node _source/hybrid-search/all-words.mjs`; `--check` only checks): rebuild it after a change to kosh-data.js, books/, `kalanidhan/data/` or `api/_books.json`. The परिचय is not counted.
+- MEMORY: `ggTurns` / `ggTalk` (kosh.js) and `talk` (gg-ask.js) send the whole conversation, older turns in short. It is context, never a source. `api/chat.js` keeps the first message and the last 23.
+- `gg-guard.js`: (1) RESPECT: an insult to a Maharaj Saheb or Jainism, or the question whether one said something bad about Jainism, gets one calm sentence; nothing is searched, kept or repeated. Plain cases by rule, unclear
+  ones by one short call, because the texts themselves speak of false teachers. (2) NAMES: `ggNoNames` takes the names of Maharaj Sahebs out of the AI's sentences; quotations, references and directory records keep them.
+  `teacher-names.js` is BUILT (`teacher-names.mjs`) from the directories. (3) `ggRules`: the common sentences of every instruction. gg-care.js stays the last wrapper.
+- Unchanged: `verifyQuotes`, `ggExactQuotes`, the परिचय rule, and Aagam Kalanidhan, which the Kosh's own page still never uses.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

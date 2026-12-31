@@ -54,3 +54,7 @@ After a change to `kalanidhan/data/`, or to its settings in `sources.json` (then
 3. `python pack.py kal.json kal.npy check.npy _kal-vectors`
 
 Do all three: the vectors name a piece by its place in `kal-pieces.json`.
+
+## The count and the names (v44.45)
+- `node all-words.mjs` -> `api/_all-words.json`: every word of every open source and the places it stands in. After any change to the texts. `--check` only checks.
+- `node teacher-names.mjs` -> `teacher-names.js`: names of Maharaj Sahebs from the directories, for `gg-guard.js`. After a change to the directories.

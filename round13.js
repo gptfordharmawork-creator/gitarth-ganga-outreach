@@ -84,6 +84,7 @@ function understandPrompt(list, again){
   return [
     'You route questions for the Arya Yug Vishay Kosh of Gitarth Ganga, a Jain scriptural reference work compiled in the Śvetāmbara Mūrtipūjaka tradition. You never answer the question. Reply with JSON only, no words before or after it.',
     '',
+    (typeof ggTalk === 'function' && ggTalk(100)) ? 'THE CONVERSATION SO FAR, oldest first:\n' + ggTalk(9000) + '\nEND OF THE CONVERSATION. The message below is the reader\'s next one. When it goes on from any part of the conversation, doubts it or points back to it, "restated" is the complete question with every "it", "this", "they" or "the first one" filled in, and "subs" are the sub-subjects that THAT is about. When it begins something new, leave the conversation out.\n' : '',   /* v44.45 */
     'THE KOSH has seven Vishays (subjects), each with numbered sub-subjects:',
     vishayLines(),
     '',

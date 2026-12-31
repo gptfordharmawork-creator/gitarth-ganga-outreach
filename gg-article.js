@@ -88,6 +88,7 @@ async function write(q){
     }
     if (run.stopped) return;
     if (!plan){ ggOwnWords(push('ai', fail ? groundError(fail) : 'The article could not be planned from the Kosh. Ask about one part of it, or name the sub-subjects.')); return; }
+    if (W.ggNoNames){ plan.title = ggNoNames(plan.title); plan.sections.forEach(function(x){ x.heading = ggNoNames(x.heading); }); }   /* v44.45 */
     doc.title = plan.title;
     var head = push('ai', ''); chat.pop(); var hb = head.querySelector('.m-body'); hb.appendChild(el('p', 'm-art-h', plan.title));
     var nt = el('p', 'm-verify'); nt.setAttribute('data-i18n-own', ''); nt.textContent = T('Draft article. The quotations were checked word for word against the Kosh; the wording and the reasoning are the AI’s. Have a scholar review it before you publish it.'); head.appendChild(nt);

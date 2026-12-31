@@ -17,7 +17,7 @@ function sys(q, g, units){
   return [
     'You check an answer written by somebody else about Jain scriptures. You do not answer the question yourself and you use no knowledge of your own. The texts are in Sanskrit, Prakrit, Gujarati, Hindi or English.',
     'For every point decide two things:',
-    '- "supports": true only when its quotation, read where it stands, says what the point says. False when the point says more, the opposite, or something else.',
+    '- "supports": true only when its quotation, read where it stands, says what the point says. False when the point says more, the opposite, or something else, or leaves out a "not", "only", "some", "except" or a condition that changes the meaning. A point in other words than the quotation is right as long as the meaning is the same.',
     '- "answers": true when the point gives what was asked, or a needed part of it. False when it only repeats what the question already takes for granted, or speaks of a neighbouring matter. When the question asks WHY, only a reason answers it. When it asks for a DIFFERENCE, what one of the things is by itself is a needed part.',
     'When in doubt about "answers", say true. When in doubt about "supports", say false.',
     '- "same": the number of an EARLIER point that already says the same thing in other words, or 0. A point that adds a reason, a number, a case or another source is not the same.',
