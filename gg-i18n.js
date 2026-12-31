@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.47-2026-12-31';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.48-2026-12-31';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -643,6 +643,8 @@ var T = {
   "Subjects (Vishay) of the Kosh:":["कोश के विषय:", "કોશના વિષય:"],
   "The Kosh has no sub-subject with this number:":["कोश में इस क्रमांक का कोई उपविषय नहीं है:", "કોશમાં આ ક્રમાંકનો કોઈ પેટાવિષય નથી:"],
   "The numbers of this subject:":["इस विषय के क्रमांक:", "આ વિષયના ક્રમાંક:"],
+  "The passages are found. The summary is being written and checked…":["अंश मिल गए हैं। सारांश लिखा और जाँचा जा रहा है…", "પાઠ મળી ગયા છે. સારાંશ લખાય છે અને તપાસાય છે…"],
+  "Only from this granth:":["केवल इस ग्रंथ से:", "ફક્ત આ ગ્રંથમાંથી:"],
   "Counting in the whole text…":["पूरे पाठ में गिन रहे हैं…", "આખા પાઠમાં ગણીએ છીએ…"],
   "Places found:":["मिले हुए स्थान:", "મળેલાં સ્થાન:"],
   "Words counted:":["गिने गए शब्द:", "ગણેલા શબ્દો:"],
@@ -1367,6 +1369,8 @@ var P = [
   [/^Show fewer$/, ['कम दिखाएँ', 'ઓછા બતાવો']],   /* v43 */
   [/^Overview of (.+): (\d+) sub-subjects? in (\d+) Vishays?\.$/, ['$1 का अवलोकन: $3 विषय में $2 उप-विषय।', '$1 નું અવલોકન: $3 વિષયમાં $2 પેટા-વિષય.']],   /* v43 */
   [/^Read less$/, ['कम पढ़ें', 'ઓછું વાંચો']],   /* v43 */
+  [/^The passages are found\. The summary is being written and checked…( \d+ s)$/, ['अंश मिल गए हैं। सारांश लिखा और जाँचा जा रहा है…$1', 'પાઠ મળી ગયા છે. સારાંશ લખાય છે અને તપાસાય છે…$1']],   /* v44.48 */
+  [/^Reading your question…( \d+ s)$/, ['आपका प्रश्न पढ़ रहे हैं…$1', 'તમારો પ્રશ્ન વાંચીએ છીએ…$1']],
   [/^Reading the Kosh…( (\d+) s)?$/, ['कोश पढ़ा जा रहा है…$1', 'કોશ વંચાઈ રહ્યો છે…$1']],   /* v43 */
   [/^Stopped\. You can ask again\.$/, ['रोक दिया गया। आप फिर पूछ सकते हैं।', 'અટકાવ્યું. તમે ફરી પૂછી શકો છો.']],   /* v43 */
   [/^The Kosh text does not answer this directly\. Here are the passages for this sub-subject\.$/, ['कोश का पाठ इसका सीधा उत्तर नहीं देता। इस उप-विषय के पाठ ऊपर दिए हैं।', 'કોશનો પાઠ આનો સીધો જવાબ આપતો નથી. આ પેટા-વિષયના પાઠ ઉપર આપ્યા છે.']],   /* v43 */

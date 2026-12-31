@@ -165,7 +165,8 @@ export const LEVELS = ["min", "moderate", "max"];
 const LEVEL_DEFAULTS = {
   min: ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6"],   // v44.44: the first; the next on each further attempt
   moderate: ["anthropic/claude-sonnet-5.6", "anthropic/claude-haiku-5.5"],
-  max: ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"]
+  max: ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"],
+  check: ["anthropic/claude-sonnet-5.6"]   // v44.48: no level of the page; the engine that checks the finished text (kind "check")
 };
 function levelsFile() {
   const out = {};
@@ -187,14 +188,14 @@ export function shape(body, kind) {
   if (!/^anthropic\//.test(body.model)) return body;
   delete body.temperature;
   if (/claude-(haiku|sonnet|opus)-5/.test(body.model)) {
-    const deep = /haiku/.test(body.model) && !/^(route|verify|beyond)$/.test(kind || "");
+    const deep = /haiku/.test(body.model) && !/^(route|verify|beyond|answer|check)$/.test(kind || "");   /* v44.48: answer = by the numbers of the sentences (gg-mind.js): short, so little thinking is enough */
     body.reasoning = { effort: deep ? "medium" : "low", exclude: true };
     body.max_tokens += deep ? 6000 : 3000;
   }
   return body;
 }
 export function levelModels(level) {
-  if (!LEVELS.includes(level)) level = "min";
+  if (!LEVELS.includes(level) && level !== "check") level = "min";
   const name = "LEVEL_" + level.toUpperCase();
   const raw = (process.env[name] || "").trim() || levelsFile()[name] || "";
   let list = raw ? raw.split(",").map(x => x.trim()).filter(Boolean) : LEVEL_DEFAULTS[level].slice();

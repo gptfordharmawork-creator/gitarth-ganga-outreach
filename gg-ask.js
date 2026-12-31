@@ -43,6 +43,10 @@ async function read(q){
   var run = groundStart(), out = { restated:'', concepts:[], forms:[], terms:[], works:[], persons:[], subs:[] };
   run.wait = own(T('Reading your question…')); run.wait.querySelector('.m-body').classList.add('m-wait');
   try {
+    /* v44.48 (gg-mind.js, api/_mind.js): one call reads the question AND searches. Without it (null) the older way below */
+    var M = W.ggMind ? await ggMind.read(q, { talk:talk(100) ? talk(9000) : '', from:FROM, run:run }) : null;
+    if (M && M.fatal) out.fatal = M.fatal; else if (M){ out = fromMind(M, q); }
+    if (M || run.stopped){ out.stopped = run.stopped; return out; }
     var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
     if (AI.proxy){ h['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS; } else { h['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
     var r = await groundCall(end, h, AI.proxy ? 'min' : models[0], [{ role:'system', content:sys }, { role:'user', content:q }], 700, 30000, run, AI.proxy ? { level:'min', attempt:0, kind:'route' } : null);
@@ -57,6 +61,13 @@ async function read(q){
     if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)) out.fatal = e;   /* anything else: the search goes on with the question as typed */
   } finally { run.done(); }
   out.stopped = run.stopped; return out;
+}
+
+/* what the mind understood, in the form this page has always worked with */
+function fromMind(M, q){
+  var p = M.plan || {}, parts = (p.parts || []).map(function(x){ return x.name; });
+  return { mind:M, read:!!M.plan, restated:p.asked || q, concepts:p.asked ? [p.asked] : [], forms:p.terms && p.terms.length ? [p.terms] : [], terms:p.terms || [], works:p.works || [], persons:p.persons || [], subs:p.subs || [],
+    kind:p.talk ? 'talk' : p.again ? 'again' : p.unclear ? 'unclear' : parts.length > 1 ? 'differ' : p.kind || 'what', parts:parts.length > 1 ? parts : null, look:p.look || null, asks:p.asks || [], to:p.to || '', lang:p.lang || '', respect:p.respect || 'ok', outside:!!p.outside };
 }
 
 /* ---------- 2. the sources ---------- */
@@ -151,7 +162,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.47-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.48-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -198,71 +209,55 @@ async function eachPart(rt){
   var mix = []; for (var k = 0; out.some(function(U){ return U[k]; }); k++) out.forEach(function(U){ if (U[k]) mix.push(U[k]); });   /* one of each in turn, so that a cut at the end takes from all alike */
   return mix;
 }
+/* v44.48: the pieces for a question that the mind has read: its places, best first, the sources taken in turn */
+function mix(L){ var out = [], had = {}; for (var k = 0; L.some(function(x){ return x.U.length > k * x.n; }); k++) L.forEach(function(x){ x.U.slice(k * x.n, (k + 1) * x.n).forEach(function(u){ var h = u.label + HN(u.text).slice(0, 80); if (!had[h]){ had[h] = 1; out.push(u); } }); }); return out; }
+var KAL_IN = FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); });
+async function placesOf(M, q, rt, room, quiet, more){
+  var K = M.hits ? ggMind.units(M.hits, ggMind.words(q, M), room.kosh) : [], got = await Promise.all([K, KAL_IN ? fromKal(q, Object.assign({}, rt, { mind:M }), more, quiet) : []]), B = ggBooks.pieces(M, null, room.books);
+  return mix([{ U:got[0], n:2 }, { U:B && (!ALL || B.enough) ? B.units : [], n:1 }, { U:got[1], n:1 }]);
+}
+async function gatherMind(q, rt, quiet){
+  var M = rt.mind, more = quiet || onward(q), R = ALL ? { kosh:15000, books:8000 } : { kosh:26000, books:16000 }, n = (M.parts || []).length; if (rt.outside) return { lead:0, units:[], dirs:{ units:[], found:[] }, meaning:true };
+  var L = [fromDirs(rt), placesOf(M, q, rt, R, !!quiet, more)].concat((M.parts || []).map(function(P, i){ return placesOf(P, rt.parts[i], { restated:rt.parts[i], concepts:[rt.parts[i]], forms:[], terms:[] }, { kosh:9000 / n, books:5000 / n }, true); }));
+  if (rt.best && rt.best.length) L.push(ggMind.units(rt.best.map(function(h){ return [h.no + '#' + h.i]; }), q, 5000)); var G = await Promise.all(L), dirs = G[0], sides = G.slice(2, 2 + n);
+  var units = dirs.units.concat(mix([{ U:G[2 + n] || [], n:99 }].concat([{ U:mix(sides.map(function(U){ return { U:U, n:1 }; })), n:99 }], [{ U:G[1], n:99 }])));
+  var F = await forced(q, more); if (F.length) units = F.concat(units.filter(function(u){ return !F.some(function(f){ return f.text === u.text; }); }));
+  units = await counted(units, quiet); if (ALL) units.forEach(function(u){ u.from = product(u.src).latin; }); return { lead:F.length, units:units, dirs:dirs, meaning:true };
+}
+/* v44.45: a count of kinds: pages of Aagam Kalanidhan that hold the word itself are among the pieces, in the order of the book */
+async function counted(units, quiet){
+  if (FIND && !quiet && FIND.pages.some(function(p){ return /^K(\d{3}|FC)$/.test(p[0]); })) try { var dk = await ggKal.load(), pg = {}, room = 5000, wd = [].concat.apply([], FIND.words); FIND.pages.forEach(function(p){ pg[p[0].slice(1) + ':' + p[1]] = 1; });
+    dk.pieces.forEach(function(p, i){ if (!pg[p[0] + ':' + p[1]] || p[4].length > room || units.some(function(u){ return u.text === p[4]; }) || !wd.some(function(w){ return ggToDev(p[4]).indexOf(w) > -1; })) return; room -= p[4].length; units.push(kalUnit(dk, i)); }); } catch (e){}
+  return units;
+}
 async function gather(q, rt, quiet){
+  if (rt.mind) return gatherMind(q, rt, quiet);
   var parts = rt.parts && !quiet ? await eachPart(rt) : [];
   var more = quiet || onward(q);
   var second = (rt.restated && rt.restated !== q) ? ggMeaning([rt.restated].concat(rt.concepts).join('. ')) : Promise.resolve(null), two = await Promise.all([ggMeaning(q), second]);
   var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); }) ? fromKal(q, rt, more, !!quiet) : [], fromDirs(rt)]);
   var B = ggBooks.pieces(two[0], two[1], ROOM.books), dirs = got[2], units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
   if (parts.length){ var had = {}, sum = 0; units = dirs.units.concat(parts, units.slice(dirs.units.length)).filter(function(u){ var k = HN(u.text).slice(0, 200); if (had[k] || sum + u.text.length > 27000) return false; had[k] = 1; sum += u.text.length; return true; }); }
-  /* v44.45: a count of kinds: pages of Aagam Kalanidhan that hold the word itself are among the pieces, in the order of the book */
-  if (FIND && !quiet && FIND.pages.some(function(p){ return /^K(\d{3}|FC)$/.test(p[0]); })) try { var dk = await ggKal.load(), pg = {}, room = 5000; FIND.pages.forEach(function(p){ pg[p[0].slice(1) + ':' + p[1]] = 1; });
-    var wd = [].concat.apply([], FIND.words); dk.pieces.forEach(function(p, i){ if (!pg[p[0] + ':' + p[1]] || p[4].length > room || got[1].some(function(u){ return u.text === p[4]; }) || !wd.some(function(w){ return ggToDev(p[4]).indexOf(w) > -1; })) return; room -= p[4].length; units.push(kalUnit(dk, i)); }); } catch (e){}
+  units = await counted(units, quiet);
   var F = await forced(q, more); if (F.length) units = F.concat(units.filter(function(u){ return !F.some(function(f){ return f.text === u.text; }); }));
-  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '', more, F.length, '', rt).length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
-    var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
-    for (var z = units.length - 1; z > 0 && product(units[z].src).id !== most; z--); units.splice(z, 1);
-  }
   return { lead:F.length, units:units, dirs:dirs, meaning:!!(two[0] || two[1]) };
 }
 
 /* ---------- 3. the answer ---------- */
-/* v44.41 (owner's word: "the instructions should depend on question"): what is asked decides how the answer is built, who reads decides how far it goes */
-var KIND = {
-  differ:function(rt){ return '- THE QUESTION ASKS FOR THE DIFFERENCE between ' + rt.parts.map(function(p, i){ return (i + 1) + '. ' + p; }).join('; ') + '. Give for EACH of them, in this order, at least one point whose proof states what that one is by itself: its definition, or the mark by which it is known. Add "part": its number to that point. Then, when a piece itself sets them against each other or says how their results differ, a point for that with "part":0. A passage about one of them never proves what another is. "direct" says what separates them. When no piece says what one of them is, "gaps" names it.'; },
-  why:function(){ return '- THE QUESTION ASKS FOR A REASON. Give the reason itself first; then each condition or step of the reasoning that the pieces give, one to a point, so that a reader can follow it from beginning to end. When the pieces give more than one reason, give each.'; },
-  article:function(){ return '- THE READER GATHERS MATERIAL FOR AN ARTICLE. Give 4 to 6 points, each another side of the matter: the definition; the kinds; the cases that come nearest to those the reader names; the ground or reason; and what limits the claim or stands against it. The reader\'s claim is not to be taken as proved: where the pieces do not carry it, say so in "gaps". Add "analysis": two to five sentences of your own reasoning that apply these principles to what the reader asks. It is shown apart, as yours: no quotation, no name of a scripture and no verse number in it.'; }
-};
-var READER = {
-  student:'- THE READER IS A STUDENT: 1 to 3 points. Of the passages that answer, take the plainest.',
-  teacher:'- THE READER IS A TEACHER: 2 to 4 points, in the order in which the matter is best explained.',
-  researcher:'- THE READER IS A RESEARCHER: be thorough. When the pieces hold it, give 3 to 6 points: beside the main statement also its kinds, conditions, exceptions and what other passages add, each with its own proof. Never pad: a point that brings nothing new is left out.'
-};
-function prompt(units, found, lang, why, more, lead, full, rt, ids){
-  var kind = rt && !more && KIND[rt.kind] ? KIND[rt.kind](rt) : '', who = W.ggSum && ggSum.role ? READER[ggSum.role()] : '';
-  return [
-    'You answer a question for Gitarth Ganga, a Jain scriptural research institute of the Śvetāmbara Mūrtipūjaka tradition, ONLY from the pieces below' + (ALL ? ', which come from several of its products' : ', which come from its product ' + P.latin) + '. Each piece has its label in square brackets.',
-    'RULES',
-    '- Use only these pieces: no outside knowledge. No exception, reason, number or claim that they do not state.',
-    '- Many pieces were found by a search and have nothing to do with the question: leave those out. Use the ones that answer it' + (ALL ? ', whichever product they are from; when several products speak to it, use each' : '') + '.',
-    '- If no piece answers the question, reply exactly: {"fit":"none","covered":false,"points":[]}. Being near the topic is not enough. Never fill the answer with other facts.',
-    '- If the question is about a modern matter that the pieces do not name, but they state the principle it turns on, answer with "fit":"analogy", say which principle it is, and claim no more.',
-    '- Write "direct", "text", "differs" and "gaps" in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English, also when the question is in Hindi or Gujarati words written in Latin letters. A Jain term may stand, with its meaning beside it.' : ''),
-    '- Keep apart what a book says by itself and what it quotes from a scripture: name the scripture only where the piece names it. "સાહેબજી" is the speaker of a discourse and "સભા" a listener: a listener\'s words are a question, never the teaching.',
-    '- Every point must give what is ASKED, not only speak of the same thing. When the question asks WHY something is so, only the reason answers it: a piece that merely says again that it is so, or uses it to explain something else, is no answer. Give each point a "role": "answer" (its proof itself gives what was asked, or a needed part of it), "repeats" (its proof only states what the question already takes for granted) or "background". Only "answer" is shown. One good point is better than two of which one repeats. A passage that only asks a question, or only sends the reader to a remark or page, is never a point: give what stands THERE instead.',
-    '- THE BOOK\'S OWN POINTERS: a mark in a piece, such as [M3], [A], [4] or [८], or "see Analytical remark no. 2", leads to another piece, named after it under POINTERS. Those pieces are given too. When a piece that answers carries one, read what it leads to: a remark that carries the reason further is a further point; an M note (મતાંતર) is another opinion and goes into "differs", with the text that holds it. Never quote a POINTERS line.',
-    W.ggRules ? ggRules() : '',
-    DK && !more ? ggDesk.facts(DK) : '',
-    PART && !more ? '- THE READER ASKS ABOUT ONE PART OF THE BOOK, "' + PART.head.slice(0, 200) + '". Every piece below is from it' + (PART.of > PART.units.length ? ', ' + PART.units.length + ' of its ' + PART.of + ' pieces, spread evenly from its beginning to its end: give the thread, and say in "gaps" that not every detail is covered' : '') + '. When the question is general, say what this part is about and give its main steps in their order, each a point with its proof.' : '',
-    HOLDS && !more ? '- THE CONTENTS OF THE BOOK stand above your answer already: ' + HOLDS.map(function(b){ return b.list.map(function(x){ return x[0]; }).join('; '); }).join('; ').slice(0, 3000) + '. Do not write them out again. Say from the pieces what the book is about, for whom it is and how it is built.' : '',
-    more && more.make ? '' : FIND && !ids ? ggAll.facts(FIND, 3000) : FIND ? ggAll.facts(FIND, 1200) : '',
-    '- Where a piece speaks of another religion, its followers or its teachers, say plainly that this is the book\'s own view, keep to its reasoning, and pass on no word of contempt.',
-    '- A remedy, a medicine, a mantra, an omen or a fast is what an old text records. Say so, and never put it as advice.',
-    '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
-    found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
-    ids ? '- Every sentence of the pieces has a number, such as #3.2. "points": 1 to 4, each "text" one to three sentences that say only what its proofs say. "proof": the NUMBERS of the one or two sentences that prove it, never their words. The page puts the sentence in.' :
-    '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 250 characters from ONE line of ONE piece, whole sentences where possible and never without the words that hold the conclusion; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
-    kind, who,
-    '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (a motive, a situation, a time, a person), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
-    '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
-    !more && full ? 'The reader\'s message, as a complete question: ' + full : '',
-    more && more.make ? '- THIS ANSWER IS MADE READY before the reader asks. When the question is broad, give what is most worth knowing in the first ' + (lead > 1 ? 'pieces' : 'piece') + ' and goes on from what was read. "asked": the question that your points really answer, ONE natural sentence in ' + lang + ' of 10 to 200 letters that makes a reader curious, clear when it stands alone, without the answer and without the name of a remark, a page or a number. Add it to the JSON: "asked":"...?".' : '',
-    more && more.seen && more.seen.quotes.length ? '- THE READER IS READING ON: this question was pressed at the end of an answer. What was already read: ' + more.seen.quotes.slice(-8).map(function(x){ return '"' + x.slice(0, 300) + '"'; }).join('; ') + '. Never give those quotations or what they say again: begin where they end, and bring what is new.' + (lead ? ' The first ' + (lead > 1 ? lead + ' pieces were' : 'piece was') + ' chosen for this question: answer from ' + (lead > 1 ? 'them' : 'it') + ' first.' : '') : '',
-    why ? '- Your previous reply could not be used (' + why + ').' + (ids ? '' : ' Copy every proof letter for letter; keep proofs short.') : '',
-    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":' + (ids ? '["3.2"]' : '[{"quote":"...","granth":"the label of the piece"}]') + '}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',
-    '',
-    '=== PIECES ==='
-  ].filter(Boolean).concat(units.map(function(u){ return '[' + u.label + (u.head ? ' · ' + u.head : '') + ']' + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + '\n' + u.text + (u.points ? '\nPOINTERS: ' + u.points : ''); })).join('\n');
+/* what the instructions (gg-mind.js, prompt) need to know about this question */
+function about(q, rt, units, found, more, lead){
+  var x = [];
+  if (DK && !more) x.push(ggDesk.facts(DK)); if (FIND && !(more && more.make)) x.push(ggAll.facts(FIND, 3000));
+  if (PART && !more) x.push('- THE READER ASKS ABOUT ONE PART OF THE BOOK, "' + PART.head.slice(0, 200) + '". Every passage below is from it' + (PART.of > PART.units.length ? ', ' + PART.units.length + ' of its ' + PART.of + ' pieces, spread evenly from its beginning to its end: give the thread, and say in "gaps" that not every detail is covered' : '') + '. When the question is general, say what this part is about and give its main steps in their order, each a point with its proof.');
+  if (HOLDS && !more) x.push('- THE CONTENTS OF THE BOOK stand above your answer already: ' + HOLDS.map(function(b){ return b.list.map(function(y){ return y[0]; }).join('; '); }).join('; ').slice(0, 3000) + '. Do not write them out again. Say from the passages what the book is about, for whom it is and how it is built.');
+  return { from:ALL ? 'the institute\'s books; which one is said before each passage' : P.latin, asked:rt && rt.restated, kind:more ? '' : rt && rt.kind, parts:more ? null : rt && rt.parts, extra:x, more:more && more.seen ? more.seen.quotes : null, lead:lead || 0, make:!!(more && more.make),
+    pointers:units.some(function(u){ return u.points; }), tables:units.some(function(u){ return u.type === 'table'; }),
+    found:found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '' };
+}
+/* the second search of a question (gg-mind.js): the engine has said which passage is lacking */
+async function again(missing, units, best, q, rt){
+  var M = await ggMind.read(rt.restated || q, { missing:missing, from:FROM, run:S.run }); if (!M || M.fatal) return null;
+  return ggMind.joinUnits(units, await placesOf(M, missing + ' ' + q, { restated:missing, concepts:[], forms:[], terms:[] }, { kosh:12000, books:6000 }, true), best);
 }
 function link(u){
   var p = product(u.src), href = u.src === 'kosh' ? 'achaurya.html#browse/' + u.v + '/' + u.no : u.kind === 'record' ? 'product.html?id=' + u.src + '&open=' + u.n : u.kind === 'kal' ? 'product.html?id=' + p.id + '#kal-' + u.piece[0] + '-' + encodeURIComponent(u.piece[1]) : '';
@@ -326,9 +321,10 @@ function away(c){ return c.remark && !ALL && P.shelf === 'volume' && P.id !== 'k
 async function answer(c, m, run){
   var pa = past(); pa.qs.push(c.q); if (c.remark) pa.remarks.push(c.remark);
   var more = { q:c.q, at:c.at || null, base:c.q, remark:c.remark || 0, seen:{ quotes:pa.quotes }, make:1 }, R = S.route || {}, rt = { restated:c.q, concepts:[], forms:(R.forms || []).slice(0, 2), terms:[], works:[], persons:[] };
+  if (W.ggMind){ var M = await ggMind.read(c.q, { missing:c.q, from:FROM, run:run }); if (run.stopped) return null; if (M && !M.fatal) rt.mind = M; }
   var G = await gather(c.q, rt, more); if (run.stopped || !G.units.length) return null;
   var C = { run:run, who:ALL ? 'All products' : P.latin, cls:'m-ask', units:G.units, link:link, q:c.q, lang:m.v.wl || answerLang(m.q) || 'English', tl:m.v.tl, past:pa, seen:more.seen,
-    note:G.units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '', prompt:function(lang, why, ids){ return prompt(ids || G.units, [], lang, why, more, G.lead, '', null, !!ids); } };
+    note:G.units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '', p:about(c.q, null, G.units, [], more, G.lead) };
   var v = await ggKal.checked(c.q, C); if (C.fatal) throw C.fatal; if (!v || run.stopped) return null;
   C.box = 1; return { q:v.asked || c.q, rq:c.q, v:v, more:further(C, [], c.q), on:{ q:c.q, n:c.remark || 0 }, direct:C.direct };
 }
@@ -510,8 +506,9 @@ askAI = W.askAI = async function(){
     var full = now && now.msgs.length && rt.restated !== q ? rt.restated : '';
     var C = { lean:!!H.length, full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
-      before:talk(100) ? 'THE CONVERSATION SO FAR, oldest first. It is what was really said here; it is only for understanding the question and for staying consistent, never a source, and nothing is quoted from it:\n' + talk(16000) + '\nEND OF THE CONVERSATION. The next message is the question.' : '',
-      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why, ids){ return prompt(ids || units, dirs.found, lang, why, onward(q), G && G.lead, full, rt, !!ids); } };
+      before:ggMind.past(talk(100) ? talk(9000) : ''),
+      past:past(), seen:(onward(q) || {}).seen || null, p:about(q, rt, units, dirs.found, onward(q), G && G.lead),
+      more:rt.mind && !H.length && !PART && !onward(q) ? function(missing, L, best){ return again(missing, L, best, q, rt); } : null };
     if (!onward(q)){ C.parts = rt.parts || null; C.kind = rt.kind; if (rt.kind === 'article' && ALL) C.article = 'achaurya.html?qf=' + encodeURIComponent(q.slice(0, 1500)); }
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
     if (!units.length) C.none = true; else await ggKal.checked(q, C);

@@ -22,7 +22,7 @@ function prompt(x, role, lang){
   return ['You write the summary that stands right under quotations from the books of Gitarth Ganga, a Jain scriptural research institute. The reader is ' + HOW[role], 'RULES',
     '- Say only what the POINTS and QUOTATIONS below say. No outside knowledge, no example, reason, number or name that they do not give. Use the key words of the points, so that it can be checked against them.',
     '- Explain the MEANING in your own words, as a good teacher speaks: whole, natural sentences. Name who or what a sentence is about; never begin with "their", "they", "it" or "this" before that is said. Keep every "not", "only", "some", "except" and every condition. No piece of a quotation, no reference and no verse number in the prose. Never the name of a monk, acharya or other religious teacher (a Tirthankara may be named): say "the author" or "the text". When the points do not carry what the question claims, say so plainly.',
-    '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. Nothing is said twice: each sentence brings something new, and when the points hold only one thing, ONE paragraph is enough. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader. The source stands under each quotation: no sentence only to name it, and no page number.',
+    '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. The reader does not know the word POINT: write "the text" or "the texts". Nothing is said twice: each sentence brings something new, and when the points hold only one thing, ONE paragraph is enough. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader. The source stands under each quotation: no sentence only to name it, and no page number.',
     x.parts ? '- The question asks for a difference. What each thing is stands above already. Say what separates them and where two of them could be taken for one another; do not define each again.' : '',
     '- Write in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English.' : ''),
     x.cand && x.cand.length ? '- THE LAST SENTENCE leads on, in two parts. "lead": its beginning, a clause built from the words of your summary, of the form "Even though ... ," or "If ... , then". "ask": the question that completes the sentence and makes the reader want to know. "ask" must also be clear when it stands alone: name the thing, never "it" or "this". It asks the same as ONE entry of WHAT CAN BE ASKED NEXT, whose number is "n"; choose the one that follows most naturally. Take an entry that the points do not already answer. In "lead" say nothing of what the QUESTION names when the points do not speak of it. Do not hint at the answer, and never name a remark, a page or a number of the book.' : '- "lead" and "ask" are "" and "n" is 0.',
@@ -34,7 +34,7 @@ function prompt(x, role, lang){
 /* the points that say something themselves: one that only sends the reader to a remark is left out (gg-kal.js) */
 function P(x){ return W.ggKal && ggKal.solid ? ggKal.solid(x) : x.points; }
 /* v44.37: a full stop after "p" or "no" ends no sentence */
-var CUT = /(?<=[।॥.?!])(?<!\b(?:no|nos|p|pp|vol|ch|dr|st|cf|etc|e\.g|i\.e)\.)\s+/i;
+var CUT = /(?<=[।॥.?!])(?<!\b(?:no|nos|p|pp|vol|ch|dr|st|cf|etc|e\.g|i\.e|v\.s|a\.d|b\.c|c|approx)\.)\s+/i;
 function digits(s){ return (String(s).replace(/[\u0966-\u096F\u0AE6-\u0AEF]/g, function(c){ return c.charCodeAt(0) - (c < "\u0AE0" ? 0x966 : 0xAE6); }).match(/\d+/g) || []); }
 function same(a, L){ function g(s){ var o = {}, h = HN(s); for (var i = 0; i + 3 <= h.length; i++) o[h.slice(i, i + 3)] = 1; return o; } var k = Object.keys(g(a)), b = g(L.join(' ')); return k.length > 5 && k.filter(function(z){ return b[z]; }).length / k.length >= 0.8; }
 /* v44.35: a sentence that brings almost nothing new after the ones before it */
@@ -57,7 +57,7 @@ function check(o, x, lost){
   function namesOnly(s){ var w = ggStems(s), r = w.filter(function(k){ return !lab[k]; }); return w.length > r.length && r.length < 3; }   /* it only says where the words stand */
   var nums = digits(JSON.stringify(kept)), all = 0, left = 0, first = true, U = [];
   kept.forEach(function(p){ p.proofs.forEach(function(y){ U.push({ u:{ kind:'passage', label:y.label, text:y.quote } }); }); });
-  function clean(t){ t = String(t || '').trim(); if (!t || LEAK_RE.test(t)) return ''; t = ggExactQuotes(t, U, []); return t === null ? '' : t; }
+  function clean(t){ t = String(t || '').trim().replace(/\b(the|these) (?:given |supplied )?points\b/gi, function(m, a){ return a.charAt(0) === 'T' ? 'The texts' : 'the texts'; }); if (!t || LEAK_RE.test(t)) return ''; t = ggExactQuotes(t, U, []); return t === null ? '' : t; }
   var paras = (Array.isArray(o.summary) ? o.summary : [o.summary]).slice(0, 3).map(function(t){
     return clean(t).split(CUT).filter(Boolean).filter(function(s){ return !namesOnly(s); }).filter(function(s){
       all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text; if (!ok && all === 1) first = false; if (ok) left++; else lost.push(s); return ok; }).filter(function(s){ if (again(s, told)) return false; told.push(s); return true; }).join(' ');
@@ -73,7 +73,7 @@ function check(o, x, lost){
   /* v44.37: a word of the question of which the points do not speak ("self-defence") would be a claim of ours */
   var held = {}, asked = {}; kept.forEach(function(p){ ggStems(p.text + ' ' + p.proofs.map(function(y){ return y.quote; }).join(' ')).forEach(function(k){ held[k] = 1; }); }); ggStems(x.q || '').forEach(function(k){ asked[k] = 1; });
   if (lead.length > 220 || bad.test(lead) || /[.?!।]$/.test(lead) || !digits(lead).every(function(d){ return nums.indexOf(d) > -1; }) || (w.length && w.filter(function(k){ return sup[k]; }).length / w.length < 0.4) || w.some(function(k){ return asked[k] && !held[k]; })) lead = '';
-  if (!lead) ask = ask.charAt(0).toUpperCase() + ask.slice(1);
+  if (!lead) ask = ask.charAt(0).toUpperCase() + ask.slice(1); else ask = ask.replace(/^(?:What|How|Why|Which|Who|Whom|Whose|When|Where|Is|Are|Was|Were|Do|Does|Did|Can|May|In|On|For|By)\b/, function(w){ return w.toLowerCase(); });
   return { paras:paras, lead:lead, ask:ask, n:+o.n };
 }
 async function make(x, role, run){
@@ -91,8 +91,32 @@ async function make(x, role, run){
   if (W.ggNoNames){ r.paras = r.paras.map(W.ggNoNames); r.lead = W.ggNoNames(r.lead); r.ask = W.ggNoNames(r.ask); }   /* v44.45 */
   return r;
 }
-/* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum */
-async function add(x, run, lang, role){ x.wl = lang || 'English'; x.role = role || roleNow(); x.sum = await make(x, x.role, run); x.sums = {}; x.sums[x.role] = x.sum; }
+/* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum. units = the passages that were sent */
+async function add(x, run, lang, role, units){ x.wl = lang || 'English'; x.role = role || roleNow(); x.sum = await make(x, x.role, run); if (!(run && run.stopped)) await settle(x, run, units); x.sums = {}; x.sums[x.role] = x.sum; }
+/* v44.48: every sentence of the summary, the lead, the short answer and the points are held against the passages by an engine that reads them well (ggWeigh in gg-verify.js), and what
+   it finds wrong is corrected or left out. When little of the summary is left, it is written once more from the corrected points and looked at again */
+async function settle(x, run, units){
+  if (!W.ggWeigh || !x.sum || !x.points.length) return;
+  for (var k = 0; k < 2; k++){
+    var s = x.sum, at = [], T = []; s.paras.forEach(function(t, i){ t.split(CUT).filter(Boolean).forEach(function(z){ at.push(i); T.push(z); }); });
+    var n = T.length, l = s.lead ? T.push(s.lead) - 1 : -1, d = x.direct ? T.push(x.direct) - 1 : -1, side = ['gaps', 'differs'].map(function(f){ return x[f] ? [f, T.push(x[f]) - 1] : null; }).filter(Boolean), p0 = T.length; x.points.forEach(function(p){ T.push(p.text); });
+    var w = await W.ggWeigh({ q:x.q, texts:T, points:x.points, units:units, run:run, fit:x.fit }); if (!w || !w.length || run && run.stopped) return;
+    var by = {}, out = 0; w.forEach(function(y){ by[y.n] = y; }); W.ggWeighed(x, w, p0, d); side.forEach(function(y){ if (by[y[1]]) x[y[0]] = by[y[1]].say; });
+    var P1 = s.paras.map(function(t, i){ return T.slice(0, n).map(function(z, m){ if (at[m] !== i) return ''; if (!by[m]) return z; if (!by[m].say) out++; return by[m].say; }).filter(Boolean).join(' '); }).filter(Boolean);
+    if (l > -1 && by[l]){ s.lead = ''; s.ask = s.ask.charAt(0).toUpperCase() + s.ask.slice(1); } s.paras = P1;
+    if (!out || (out / n < 0.4 && P1.length && !LOOSE.test(P1[0])) || k || run && run.stopped) return;
+    x.sum = await make(x, x.role, run); if (run && run.stopped) return;
+  }
+}
+var LOOSE = /^(?:their|they|its?|his|her|he|she|this|these|those|such|yet|but|however|only then|here|there)\b/i;
+/* a point has fallen after the summary was written (gg-mind.js lets both work at the same time): its sentences are held to the points that are left. Only when too little of it stands is it written again */
+async function recheck(x, was, run, lang, units, P0){
+  /* what the check has corrected or dropped meanwhile */
+  if (x.direct) x.direct = was.direct; var key = function(p){ return p.proofs.map(function(y){ return HN(y.quote); }).join('|'); }, L = x.points.filter(function(p){ var m = (P0 || []).filter(function(y){ return key(y) === key(p); })[0]; if (m && m !== p) p.text = m.text; return !m || was.points.indexOf(m) > -1; }); if (L.length) x.points = L;
+  x.cand = was.cand; if (was.hook !== undefined) x.hook = was.hook; x.wl = lang || 'English'; x.role = was.role || roleNow();
+  var s0 = was.sum, r = s0 && !s0.fall && s0.paras.length ? check({ summary:s0.paras, lead:s0.lead, ask:s0.ask, n:s0.n }, x) : null; if (!r || r.bare && !s0.bare) return add(x, run, lang, '', units);
+  if (W.ggNoNames){ r.paras = r.paras.map(W.ggNoNames); r.lead = W.ggNoNames(r.lead); r.ask = W.ggNoNames(r.ask); } x.sum = r; x.sums = {}; x.sums[x.role] = r;
+}
 function text(x){ var s = x.sum || plain(x); return s.paras.join('\n\n') + (s.ask ? '\n\n' + (s.lead ? s.lead + ' ' : '') + s.ask : ''); }
 /* the summary on the page. go(entry of the list, the question as shown) */
 function block(x, go, onRole){
@@ -115,7 +139,7 @@ function block(x, go, onRole){
     x.sums = x.sums || {}; if (x.sum && x.role) x.sums[x.role] = x.sum;
     if (!x.sums[r] || x.sums[r].fall){
       busy = true; box.classList.add('m-sum-wait'); box.querySelector('.m-sum-l').textContent = T('Writing the summary…'); var run = groundStart(), n = null;
-      try { n = await make(x, r, run); if (x.tl && W.ggLang && !run.stopped){ var y = { sum:n }; await ggLang.out(y, run, x.tl); n = y.sum; } } finally { run.done(); busy = false; box.classList.remove('m-sum-wait'); }
+      try { var z = Object.assign({}, x, x.base || {}, { role:r, base:null, direct:(x.base || x).direct || '', points:(x.base || x).points.map(function(p){ return Object.assign({}, p); }) }); z.sum = n = await make(x, r, run); if (!run.stopped){ await settle(z, run); n = z.sum; } if (x.tl && W.ggLang && !run.stopped){ var y = { sum:n }; await ggLang.out(y, run, x.tl); n = y.sum; } } finally { run.done(); busy = false; box.classList.remove('m-sum-wait'); }
       if (run.stopped){ paint(); return; } x.sums[r] = n;
     }
     x.role = r; x.sum = x.sums[r]; paint(); if (onRole) onRole();
@@ -131,5 +155,5 @@ function place(box, x, ask){
   var body = box && box.querySelector('.m-body'), pr = box && box.querySelector('.m-proofs'); if (!body || !x.sum) return;
   body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no && t.indexOf(c.no) < 0 ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body);
 }
-W.ggSum = { role:roleNow, fix:fix, add:add, block:block, place:place, text:text, plain:plain, check:check };
+W.ggSum = { role:roleNow, fix:fix, add:add, recheck:recheck, block:block, place:place, text:text, plain:plain, check:check };
 })();

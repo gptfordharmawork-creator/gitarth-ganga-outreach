@@ -57,6 +57,7 @@ Do all three: the vectors name a piece by its place in `kal-pieces.json`.
 
 ## The count and the names (v44.45)
 - `node all-words.mjs` -> `api/_all-words.json`: every word of every open source and the places it stands in. After any change to the texts. `--check` only checks.
+- `node contents.mjs` -> `api/_contents.json` (v44.48): the contents of every source (507 sub-subjects, their heads, the chapters of the books), which stand before the engine that reads a question (`api/_mind.js`). Rebuild after a change to the names, the books or the data. `--check` only checks.
 - `node also-names.mjs` -> `kosh-also.js` (v44.47): other names of each sub-subject, as the Kosh records them under विकल्पवाची and पर्यायवाची, for `gg-desk.js`. After a change to `kosh-data.js` or `books/`. `--check` only checks.
 - `node desk_test.cjs`: is a question read in the right way? 190 questions with what must be done with each (`desk_test.txt`). After any change to `gg-desk.js`, `gg-all.js` or the names.
 - `node teacher-names.mjs` -> `teacher-names.js`: names of Maharaj Sahebs from the directories, for `gg-guard.js`. After a change to the directories.

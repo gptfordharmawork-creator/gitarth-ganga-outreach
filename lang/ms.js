@@ -655,6 +655,8 @@
 "Subjects (Vishay) of the Kosh:":"Subjek (Vishay) dalam Kosh:",
 "The Kosh has no sub-subject with this number:":"Kosh tidak mempunyai subtopik dengan nombor ini:",
 "The numbers of this subject:":"Nombor-nombor subjek ini:",
+"The passages are found. The summary is being written and checked…":"Petikan sudah ditemui. Ringkasan sedang ditulis dan disemak…",
+"Only from this granth:":"Hanya daripada kitab ini:",
 "Counting in the whole text…":"Mengira dalam keseluruhan teks…",
 "Places found:":"Tempat ditemui:",
 "Words counted:":"Perkataan yang dikira:",

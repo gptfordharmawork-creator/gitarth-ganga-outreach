@@ -29,6 +29,7 @@ var SOFT = 'places?|times|often|frequently|records?|entries|pages?|baar|vaar|jag
   MANY = re('how many|how often|how frequently|(?:total |exact )?number of|(?:total |exact )count|count(?: of| all| the| every)?|kitn[aeiy]|ketl[aiou]|कितन[ेीा]|कितनी|केटल[ाीुंो]+|कुल\\s+संख्या|गिनती|गणतरी'),
   EVERY = re('(?:list|find|show|give|name|tell|get|collect|enumerate)(?: me| us| out)*(?: all| every| each| the (?:complete|full|whole|entire))|list|enumerate|(?:all|every|each)(?: of)?(?: the)? (?:' + PL + '|' + SOFT + ')|sabhi|saare|badha|badhi|सभी|सारे|सारी|हर|सूची|यादी|बधा|बधी|बधां|दरेक'), PLACE = re(PL), SOFTLY = re(SOFT), ORDER = /^\s*(?:please\s+|kindly\s+|(?:can|could|would) you\s+(?:please\s+)?)?(?:list|enumerate|name|(?:find|show|give|tell)(?:\s+me|\s+us)?\s+(?:all|every|each|the (?:list|names)|a list))\b|सूची|यादी/iu,
   NAMES = re('sub-?\\s?subjects?|vishays?|topics|products?|books?|fields?|उप-?\\s?विषय\\S*|विषय\\S*|पेटा\\S*|उत्पाद\\S*'),
+  REF = re('them|these|those|inme(?:n)?|unme(?:n)?|inm[ei]\\s?se|temanthi|temathi|aamanthi|इनमें|उनमें|इनमे|उनमे|इनमें\\S*|उनमें\\S*|आमांथी|तेमांथी|आमां|तेमां'),
   DOUBT = re('you|your|earlier|before|previous(?:ly)?|last time|again|recount|re-?check|sure|wrong|incorrect|really|same|change[ds]?|different|aapne|apne|pehle|pahle|phir|fir|pichhl[ie]|pahela|fari|tame|आपने|पहले|पिछल\\S*|फिर|दोबारा|दुबारा|सही|गलत|ग़लत|पहेला|पहेलां|फरी|तमे|साचुं|खोटुं'), NUM = /[0-9०-९૦-૯]|\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b|कितन|केटल|एक|दो|तीन|चार|पांच|पाँच|त्रण|बे/iu;
 /* words that name nothing to look for */
 var STOP = set('पाठ पाठो पाठोमां पाठों उल्लेख paath path ullekh shlokon shloko gathaon gathao shabd shabda shabdo shabdon prakaron prakaro bhedon bhedo a an the of in on at to for from by with and or not is are was were be been do does did can could would should will shall may might has have had i me my we us our you your he she it its they them their this that these those there here what which who whom whose when where why how ' +
@@ -85,16 +86,20 @@ function tally(P){
 /* before = the last count of this conversation. o.records(words) = the directories of the page (gg-ask.js). null = this question asks for no count */
 async function run(q, from, before, o){
   o = o || {}; var k = o.force ? o.force.kind : want(q), L = o.force ? o.force.words : words(q), again = false, d = dev(q);   /* v44.47: force = what gg-desk.js has read */
-  if (before && !o.force && !L.length && (k || (DOUBT.test(d) && NUM.test(d)))){ L = before.typed; k = before.kind; again = true; if (!from) from = before.from; }
+  /* v44.48: only from one granth. "Which of them are in the Uttaradhyayana?" counts the same words again, in that granth */
+  var G = !o.force && (k || (before && REF.test(d))) && from && from.indexOf('kosh') > -1 && W.ggDesk && ggDesk.granthOf ? await ggDesk.granthOf(q) : null; if (G) L = L.filter(function(w){ return w.toLowerCase() !== dev(G.raw).toLowerCase(); });
+  if (before && !o.force && !L.length && (k || G || (DOUBT.test(d) && NUM.test(d)))){ L = before.typed; k = before.kind; again = true; if (!from) from = before.from; }
   if (!k || !L.length) return null;
   var R = groundStart(); R.wait = push('ai', T('Counting in the whole text…')); chat.pop(); R.wait.querySelector('.m-body').classList.add('m-wait');
   try {
     var r = await count(L, from, R); if (R.stopped) return { stopped:true }; if (!r) return { failed:true, kind:k };
+    if (G && r.places){ var A = await ggDesk.onlyOf(r.places.filter(function(p){ return p[0] === 'kosh'; }), G.key), Z = await ggDesk.onlyOf((r.insidePlaces || []).filter(function(p){ return p[0] === 'kosh'; }), G.key); if (R.stopped) return { stopped:true }; if (!A || !Z) return { failed:true, kind:k }; r = Object.assign({}, r, { places:A, total:A.length, insidePlaces:Z, inside:Z.length, looked:G.n, each:null }); }
     if (!r.words.some(function(w){ return w.length; })) return null;   /* nothing to look for in it */
     var v = Object.assign({ q:q, kind:k, typed:L, words:r.words, total:r.total, inside:r.inside, looked:r.looked, each:r.each, from:from.slice(), more:tally(r.insidePlaces || []) }, tally(r.places));
     if (k === 'kinds' && !v.total && !family(v)) return null;
     if (k === 'places' && !v.total && !v.inside && L.length > 1) return null;   /* v44.47: several words that never stand together say nothing: the question is searched and answered instead */
-    v.fam = family(v); if (o.records) v.rec = await o.records(L, r.words);
+    if (G){ v.granth = G.name; v.at = r.places.slice(0, 12).map(function(p){ return [p[1], p[2]]; }); }
+    v.fam = G ? null : family(v); if (o.records && !G) v.rec = await o.records(L, r.words);
     if (before) v.note = note(before, v, again);
     return v;
   } finally { R.done(); }
@@ -113,9 +118,10 @@ async function listed(v){
   return (t.sc || []).map(function(s, i){ var x = s.t === 'परिचय' || typeof s.s !== 'string' ? '' : dev(s.s); return { no:t.no, i:i, dev:t.dev, type:s.t, g:(s.g && s.g.length) ? s.g.join('; ') : '', text:s.s, keys:[], n:v.fam.filter(function(f){ return x.indexOf(f[1]) > -1; }).length, len:x.length }; })
     .filter(function(h){ return h.n >= Math.max(2, v.fam.length / 2); }).sort(function(a, b){ return b.n - a.n || a.len - b.len; }).slice(0, 2);
 }
-function key(x){ return JSON.stringify(x.words) + '|' + x.from.slice().sort().join(); }
+function key(x){ return (x.granth || '') + JSON.stringify(x.words) + '|' + x.from.slice().sort().join(); }
 function note(a, b, again){
   if (key(a) === key(b)) return a.total === b.total ? 'This is the same count as before.' : 'The texts on this site were changed since the last count, so the number is different.';
+  if ((a.granth || '') !== (b.granth || '')) return '';
   if (JSON.stringify(a.words) === JSON.stringify(b.words)) return 'This count differs from the one before because other sources were looked through.';
   var A = [].concat.apply([], a.words), C = [].concat.apply([], b.words); return again || C.some(function(w){ return A.indexOf(w) > -1; }) ? 'This count differs from the one before because other words were counted.' : '';
 }
@@ -138,9 +144,11 @@ function card(v, box){
   }
   p('Places found:', String(total(v)), 'm-para m-all-n');
   var w = p('Words counted:', null); v.words.forEach(function(x, i){ if (i) w.appendChild(D.createTextNode(' + ')); w.appendChild(el('span', 'dev', x.length ? x.join(' / ') : v.typed[i])); });
+  if (v.granth){ var gp = p('Only from this granth:', null); gp.appendChild(el('span', 'dev', v.granth)); }
   if (v.note) b.appendChild(el('p', 'm-para', T(v.note)));
-  if (!v.total && v.words.length > 1) p('No place holds all these words together. Each by itself:', v.words.map(function(x, i){ return (x[0] || v.typed[i]) + ' ' + v.each[i]; }).join(', '));
+  if (!v.total && v.words.length > 1 && v.each) p('No place holds all these words together. Each by itself:', v.words.map(function(x, i){ return (x[0] || v.typed[i]) + ' ' + v.each[i]; }).join(', '));
   Object.keys(v.rec || {}).forEach(function(k){ var pr = PRODUCTS.filter(function(x){ return x.id === k; })[0]; if (v.rec[k]) b.appendChild(el('p', 'm-kal-note', (pr ? pr.latin : k) + ' · ' + v.rec[k])); });
+  if (v.at && v.at.length && W.ggDesk && ggDesk.passagesAt){ var ph = el('div', 'm-look-in'); b.appendChild(ph); ggDesk.passagesAt(v.at, ph); }   /* few enough: the passages themselves, word for word */
   if (v.total){ var d = el('details', 'm-all-l'), s = el('summary', '', T('Show every place')); d.appendChild(s); lists(v, v, d); if (v.kind === 'places') d.open = v.subs.length + v.pages.length <= 40; b.appendChild(d); }
   if (!total(v) && W.GG_ASK_PAGE && /[?&]in=/.test(location.search)){ var go = el('a', 'm-cite', T('Ask all products')); go.href = 'ask.html?ask=' + encodeURIComponent(v.q); b.appendChild(go); }   /* no dead end */
   if (v.inside){ var d2 = el('details', 'm-all-l'); d2.appendChild(el('summary', '', T('Only inside a longer word, not in the count:') + ' ' + v.inside)); lists(v, v.more, d2); b.appendChild(d2); }
@@ -148,7 +156,7 @@ function card(v, box){
   return box;
 }
 /* the count in words: for the conversation, and as a fact for the AI */
-function text(v){ return 'Counted in the whole text: ' + v.words.map(function(x, i){ return x.join(' / ') || v.typed[i]; }).join(' + ') + ' stands in ' + total(v) + ' places' + (v.inside ? ' (and in ' + v.inside + ' more only inside a longer word)' : '') + ', of ' + v.looked + ' looked through.' + (v.fam ? ' The Kosh records ' + v.fam.length + ' kinds as sub-subjects: ' + v.fam.map(function(f){ return f[0] + ' ' + name(f[0]); }).join(', ') + '.' : ''); }
+function text(v){ return 'Counted in the whole text: ' + v.words.map(function(x, i){ return x.join(' / ') || v.typed[i]; }).join(' + ') + ' stands in ' + total(v) + ' places' + (v.inside ? ' (and in ' + v.inside + ' more only inside a longer word)' : '') + ', of ' + v.looked + ' looked through' + (v.granth ? ' (only the passages from ' + v.granth + ')' : '') + '.' + (v.fam ? ' The Kosh records ' + v.fam.length + ' kinds as sub-subjects: ' + v.fam.map(function(f){ return f[0] + ' ' + name(f[0]); }).join(', ') + '.' : ''); }
 function facts(v, max){
   var L = v.subs.map(function(s){ return s[0] + ' ' + name(s[0]) + ': ' + s[1]; }).concat(Object.keys(v.by).filter(function(k){ return k !== 'kosh'; }).map(function(k){ return book(k) + ' (' + v.by[k] + '): ' + v.pages.filter(function(p){ return p[0] === k; }).map(function(p){ return p[1]; }).join(', '); }), Object.keys(v.rec || {}).map(function(k){ return k + ': ' + v.rec[k] + ' records'; }));
   return '- THE COUNT, made by the page over the ENTIRE text, not only the pieces below. It is exact and final: ' + text(v) + ' EVERY PLACE: ' + L.join('; ').slice(0, max || 5000) + '\n  The reader sees this count above your answer. Never give another number of places, and never count the pieces yourself. How many KINDS, causes or parts a thing has is another matter: give such a number only when a piece states it, with that sentence as the proof; when texts give different numbers, give each with its own proof and say that they differ. When the question itself takes a number for granted that the texts do not give, never reply "none" for that: say kindly in the first sentence which number the texts give, and answer with that.' + (v.fam ? ' The list of sub-subjects in THE COUNT is shown to the reader too: do not write it out again; explain what the kinds are and what they have in common, from the pieces.' : '');

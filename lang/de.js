@@ -650,6 +650,8 @@
 "Subjects (Vishay) of the Kosh:":"Themen (Vishay) des Kosh:",
 "The Kosh has no sub-subject with this number:":"Der Kosh hat kein Unterthema mit dieser Nummer:",
 "The numbers of this subject:":"Die Nummern dieses Themas:",
+"The passages are found. The summary is being written and checked…":"Die Stellen sind gefunden. Die Zusammenfassung wird geschrieben und geprüft…",
+"Only from this granth:":"Nur aus diesem Werk:",
 "Counting in the whole text…":"Im gesamten Text wird gezählt…",
 "Places found:":"Gefundene Stellen:",
 "Words counted:":"Gezählte Wörter:",

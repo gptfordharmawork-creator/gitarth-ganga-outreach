@@ -660,6 +660,8 @@
 "Subjects (Vishay) of the Kosh:":"مواضيع (فيشاي) الكوش:",
 "The Kosh has no sub-subject with this number:":"لا يوجد في الكوش موضوع فرعي بهذا الرقم:",
 "The numbers of this subject:":"أرقام هذا الموضوع:",
+"The passages are found. The summary is being written and checked…":"تم العثور على المقاطع. تجري كتابة الملخص ومراجعته…",
+"Only from this granth:":"من هذا الكتاب فقط:",
 "Counting in the whole text…":"جارٍ العدّ في النص كاملاً…",
 "Places found:":"المواضع التي وُجدت:",
 "Words counted:":"الكلمات المعدودة:",

@@ -38,6 +38,53 @@ W.ggSecond = async function(q, g, units, run, strict){
   if (kept.length < g.points.length) console.info('[Kosh] ' + (g.points.length - kept.length) + ' points left out: said before'); g.points = kept;
   g.points.forEach(function(p){ if (g.direct && within(p.text, g.direct) >= 0.8) p.told = true; if (!g.direct) p.told = false; });
 };
+/* v44.48 THE FINISHED TEXT IS CHECKED AGAINST THE ORIGINAL. The rules of the page hold a sentence to the WORDS of the points; they cannot see that it turns the passage round
+   ("may be given" where the text says "is not allowed"), or gives to one person what is said of another. So every sentence that the reader will read, and the points behind it, go
+   numbered to an engine that reads the languages of the scriptures well (kind "check": levels.config, LEVEL_CHECK), together with the quotations and the text around them. It names
+   the wrong ones and gives each corrected from the passage. A correction is held to rules too (fair). If the call fails, the text stands as the other checks left it.
+   o = { q, texts, points: whose quotations are the source, units, run, fit } -> [{ n: place in texts, why, say }] or null */
+function nums(s){ return String(s).replace(/[\u0966-\u096F\u0AE6-\u0AEF]/g, function(c){ return c.charCodeAt(0) - (c < '\u0AE0' ? 0x966 : 0xAE6); }).match(/\d+/g) || []; }
+function fair(t, was, src, U){
+  if (!t || LEAK_RE.test(t) || t.length > was.length * 1.6 + 60) return ''; t = ggExactQuotes(t, U, []); if (!t) return '';
+  var N = nums(src + ' ' + was); return nums(t).every(function(d){ return N.indexOf(d) > -1; }) ? (W.ggNoNames ? ggNoNames(t) : t) : '';
+}
+W.ggWeigh = async function(o){
+  var run = o.run || {}, L = o.texts || []; if (!L.length || !o.points.length || run.stopped) return null;
+  var room = 30000, had = {}, t0 = Date.now(), thin = true, U = [], h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
+  var rows = [].concat.apply([], o.points.map(function(p){ return p.proofs; })).map(function(x){
+    var hq = HN(x.quote), u = (o.units || []).filter(function(v){ return HN(v.text).indexOf(hq) > -1; })[0], t = u ? String(u.text) : '', a = t.indexOf(x.quote), w = !t ? '' : t.length < 1300 ? t : a < 0 ? t.slice(0, 1200) : t.slice(Math.max(0, a - 450), a + x.quote.length + 450), lab = u && u.label || x.label || x.link && x.link.t || '';
+    U.push({ u:{ kind:'passage', label:lab, text:t || x.quote } }); if (t) thin = false; if (had[w] || w.length > room || HN(w) === hq) w = ''; else if (w){ had[w] = 1; room -= w.length; }
+    return 'QUOTATION: "' + x.quote + '"' + (lab ? ' (' + lab + ')' : '') + (w ? '\nTHE PASSAGE IN WHICH IT STANDS: ' + w : '');
+  }).filter(function(t, i, A){ return A.indexOf(t) === i; }).join('\n\n');
+  var sys = ['You check sentences about Jain scriptures that somebody else wrote from the passages below. The QUOTATIONS and the PASSAGES in which they stand are the only source; they are in Sanskrit, Prakrit, Gujarati, Hindi or English. Use no knowledge of your own.',
+    'First read every quotation closely: who does what to whom, and every "not", "only", "even", "or" and "except" (na, no, m\u0101, eva, api, v\u0101). Then look at every numbered SENTENCE. It is WRONG only when it',
+    '- says the opposite of the source, or loses or adds a "not", "only", "some", "except" or a condition so that the meaning changes,', '- gives to one thing or person what the source says of another,',
+    thin ? '' : '- states a reason, a result, a number, a name or a claim that is nowhere in the source,', '- or cannot be true together with another sentence that is right.',
+    'Other words, a shorter form, the plain everyday meaning of a term, a sentence that joins two statements, one that says what the source does not speak of, and one that only leads on to a question are right as long as nothing in the source is against them. When you are not sure, it is right.' + (o.fit === 'analogy' ? ' The source does not speak of the case of the question itself: a sentence that applies its principle to that case is right when it says so.' : ''),
+    'For a wrong sentence give in "say" the sentence corrected from the source: in the SAME LANGUAGE as the sentence, in the same style, no longer than it was, and so that it still fits between its neighbours. Give "" when nothing of it is in the source.',
+    'Reply with JSON only: {"wrong":[{"n":2,"why":"at most ten words","say":"..."}]}. When nothing is wrong: {"wrong":[]}', '', 'THE QUESTION WAS: ' + o.q, '', rows, '', 'SENTENCES'].filter(function(x, i){ return x || i > 8; }).join('\n').slice(0, 33000) + '\n' + L.map(function(t, i){ return (i + 1) + '. ' + t; }).join('\n').slice(0, 6500);
+  try {
+    if (AI.proxy){ h['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS; } else { h['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
+    for (var k = 0; k < 2 && !run.stopped; k++){
+      try {
+        var r = await groundCall(end, h, AI.proxy ? 'check' : models[Math.min(1, models.length - 1)], [{ role:'system', content:sys }, { role:'user', content:'Check the sentences.' }], 1800, k ? 14000 : 26000, run, AI.proxy ? { level:'min', attempt:0, kind:'check' } : null);
+        var s = r.text, j = JSON.parse(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1)); if (!Array.isArray(j.wrong)) continue;
+        var out = j.wrong.map(function(x){ var n = Math.floor(+x.n) - 1, was = L[n]; return was ? { n:n, why:String(x.why || ''), say:fair(String(x.say || '').trim(), was, rows, U) } : null; }).filter(function(x){ return x && HN(x.say) !== HN(L[x.n]); });
+        console.info('[Kosh] the text checked against the passages: ' + out.length + ' of ' + L.length + ' sentences corrected or left out (' + Math.round((Date.now() - t0) / 1000) + ' s)' + out.map(function(x){ return ' | ' + (x.n + 1) + (x.say ? '' : ' out') + ': ' + x.why; }).join('')); return out;
+      } catch (e){ if (e && e.name === 'AbortError' || /^(ratelimited|badkey|nocredit|access|forbidden)$/.test(e && e.message)) break; }   /* once more only after a failure that came quickly. No weaker engine: its marks were wrong half of the time */
+    }
+  } catch (e2){}
+  if (!run.stopped) console.info('[Kosh] the text could not be checked against the passages this time'); return null;
+};
+/* the points themselves (and the short answer above them), after ggWeigh: T = the places of their texts in its list, d = the place of the short answer or -1 */
+W.ggWeighed = function(g, w, at, d){
+  var off = []; w.forEach(function(x){ if (x.n === d){ g.direct = x.say; return; } var p = g.points[x.n - at]; if (x.n < at || !p) return; if (x.say) p.text = x.say; else off.push(p); });
+  if (off.length && off.length < g.points.length) g.points = g.points.filter(function(p){ return off.indexOf(p) < 0; });
+};
+/* an answer that shows its points themselves (several things beside each other) */
+W.ggWeighPoints = async function(q, g, units, run){
+  var d = g.direct ? 1 : 0, w = await W.ggWeigh({ q:q, texts:(d ? [g.direct] : []).concat(g.points.map(function(p){ return p.text; })), points:g.points, units:units, run:run, fit:g.fit }); if (w && w.length) W.ggWeighed(g, w, d, d - 1);
+};
 async function second(q, g, units, run, strict){
   if (!q || !g.points.length || run.stopped) return;
   var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, o = null, t0 = Date.now();

@@ -204,6 +204,21 @@ async function plan(q, ctx){
   if (P.n > 1 && P.noun && !eight && !o.each && !P.kind && !o.granth && P.n !== fam.length) o.max = P.n;
   return o;
 }
+/* v44.48: a granth named in a question that counts ("how many passages in the Uttaradhyayana ...", "which of them are in the Sthananga?"), for gg-all.js: { key, raw: the word as typed, name, n: its passages } */
+async function granthOf(q){
+  if (!ready()) return null; var I = await index(); if (!I) return null; W.GG_DESK_I = I; var g = read0(q, I).granth; if (!g) return null;
+  var t = tokens(q).filter(function(x){ var y = !stop(x) && granthAt(I, x); return y && y.key === g.key; })[0], c = {}, n = 0; if (!t) return null;
+  g.rows.forEach(function(i){ var r = I.data.granth[i], w = String(r[0]).split(/\s+/)[0]; for (var j = 1; j < r[3].length; j += 2){ n += r[3][j]; c[w] = (c[w] || 0) + r[3][j]; } }); return { key:g.key, raw:t.raw, name:Object.keys(c).sort(function(a, b){ return c[b] - c[a]; })[0], n:n };
+}
+/* the places ['kosh', no, i] that stand in this granth; null when the passages could not be loaded */
+async function onlyOf(P, key){
+  var N = P.map(function(p){ return p[1]; }).filter(function(n, i, A){ return KN_BY[n] && A.indexOf(n) === i; }), L = N.map(function(n){ return entryRec(KN_BY[n]); }); try { await ggEnsurePassages(L); } catch (e){ return null; } var by = {}, bad = false;
+  N.forEach(function(n, i){ by[n] = byNo(n) || L[i]; }); var out = P.filter(function(p){ var s = by[p[1]] && (by[p[1]].sc || [])[p[2]]; if (!s){ bad = true; return false; } return inGranth(W.GG_DESK_I, key, s); }); return bad && !out.length ? null : out;
+}
+/* passages by their place, word for word, under the name of their sub-subject */
+async function passagesAt(L, host){
+  var T0 = L.map(function(p){ return entryRec(KN_BY[p[0]]); }), last = ''; try { await ggEnsurePassages(T0); } catch (e){} L.forEach(function(p, i){ var t = byNo(p[0]) || T0[i], s = (t.sc || [])[p[1]]; if (!s) return; if (last !== p[0]) host.appendChild(name(last = p[0])); host.appendChild(passage(t, s, p[1])); });
+}
 /* the router found the sub-subjects for everyday words that the Kosh does not have ("chori"); the heads were read by the rules */
 async function withSubs(q, nos){ if (!ready()) return null; var I = await index(); if (!I || !nos.length) return null; var P = read0(q, I); if (P.think || P.groups.length || !(P.heads.length || (P.noun && P.rest.length < 3))) return null;
   var o = { k:'look', q:q, subs:nos.slice(0, 4), groups:[], heads:P.heads.slice(), n:P.n, sure:true, each:P.strict && P.kind }; P.heads.forEach(function(h){ (ALSO[h] || []).forEach(function(x){ if (o.heads.indexOf(x) < 0) o.heads.push(x); }); }); if (P.granth) o.granth = P.granth.key; return o; }
@@ -403,5 +418,5 @@ if (typeof askAI === 'function' && D.getElementById && D.getElementById('aiIn') 
     var n = Q.shift(); setTimeout(function(){ S.queued = true; askThis(n); }, 60);
   };
 }
-W.ggDesk = { withSubs:withSubs, part:part, contentsCard:contentsCard, say:say, queue:function(L0){ Q = L0.slice(); }, plan:plan, of:of, card:card, hits:hits, facts:facts, text:text, kinds:kinds, talk:talk, talkCard:talkCard, on:on, source:source, again:again, several:several, contents:contents, index:index, read0:read0, family:family, find:function(s){ return find(tokens(s), true); }, heads:function(){ return HEADS.slice(); } };
+W.ggDesk = { granthOf:granthOf, onlyOf:onlyOf, passagesAt:passagesAt, withSubs:withSubs, part:part, contentsCard:contentsCard, say:say, queue:function(L0){ Q = L0.slice(); }, plan:plan, of:of, card:card, hits:hits, facts:facts, text:text, kinds:kinds, talk:talk, talkCard:talkCard, on:on, source:source, again:again, several:several, contents:contents, index:index, read0:read0, family:family, find:function(s){ return find(tokens(s), true); }, heads:function(){ return HEADS.slice(); } };
 })();

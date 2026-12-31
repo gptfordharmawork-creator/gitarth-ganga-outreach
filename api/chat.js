@@ -1,6 +1,7 @@
 import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList, shape } from "./_util.js";
 import { hybridSearch, askedFor, MAX_QUERY, loadBooks, openBooks, contents } from "./_search.js";
 import { everyPlace } from "./_all.js";
+import { mind, sourcesOf } from "./_mind.js";
 
 const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -39,8 +40,9 @@ export default async function handler(req, res) {
   const web = beyond && payload.web === true;
   if (web && setting("WEB_SEARCH") !== 1) { res.status(403).json({ error: { code: "web-off", message: "Web search is switched off on this server." } }); return; }
   const every = payload.kind === "all";   /* v44.45: every place of a word (api/_all.js): no engine, no cost; counted with the searches */
+  const think = payload.kind === "mind";   /* v44.48: reads the question and searches (api/_mind.js); counted like the router's call */
   const search = every || payload.kind === "search";   /* v44.16: the meaning leg of the hybrid search - no text is generated; its own bucket, so it never uses up a question or a retry */
-  const rl = rateLimit(req, { level, attempt: (beyond || route) ? 1 : attempt, search, kal: payload.kind === "kal", verify: payload.kind === "verify", section: payload.kind === "article" && +payload.section > 0 });
+  const rl = rateLimit(req, { level, attempt: (beyond || route || think) ? 1 : attempt, search, kal: payload.kind === "kal", verify: payload.kind === "verify" || payload.kind === "check", section: payload.kind === "article" && +payload.section > 0 });
   if (rl.remaining !== null) res.setHeader("X-RateLimit-Remaining", String(rl.remaining));
   res.setHeader("X-GG-Level", level);
   if (!rl.ok) {
@@ -60,8 +62,17 @@ export default async function handler(req, res) {
     res.status(200).json(await hybridSearch(text, key, askedFor(payload.from))); return;
   }
 
+  if (think) {
+    const q = String(payload.q || "").replace(/\s+/g, " ").trim().slice(0, 2000), from = sourcesOf(payload.from);
+    if (!q || !from.length) { res.status(400).json({ error: { message: "No question" } }); return; }
+    const L = levelModels(level), model = level === "min" ? L[0] : L.find(m => /sonnet/.test(m)) || L[0];   /* reading needs no Opus */
+    try { res.status(200).json(await mind({ q, talk: String(payload.talk || "").slice(-9000), missing: String(payload.missing || "").slice(0, 600), from, key, model, spare: L.find(m => m !== model) })); }
+    catch (e) { console.error("[Kosh] mind: " + (e && e.message)); res.status(200).json({ ok: false, why: "error" }); }
+    return;
+  }
+
   const pickAllowed = setting("ALLOW_MODEL_PICK") === 1;
-  const list = levelModels(level);
+  const list = levelModels(payload.kind === "check" ? "check" : level);   /* v44.48: the finished text is checked by an engine of its own, whatever the level */
   const forced = pickAllowed && typeof payload.model === "string" && ALLOWED_MODELS.includes(payload.model) && payload.model !== "openrouter/free" && !payload.model.endsWith(":free");
   const model = forced ? payload.model : list[Math.min(attempt, list.length - 1)];   /* never the free model */
   const clean = {

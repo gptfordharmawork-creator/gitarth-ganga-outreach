@@ -129,7 +129,8 @@ _BUCKETS = {}
 LEVELS = ["min", "moderate", "max"]
 LEVEL_DEFAULTS = {"min": ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6"],
                   "moderate": ["anthropic/claude-sonnet-5.6", "anthropic/claude-haiku-5.5"],
-                  "max": ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"]}
+                  "max": ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"],
+                  "check": ["anthropic/claude-sonnet-5.6"]}   # v44.48: checks the finished text (kind "check")
 ALLOWED = ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6", "anthropic/claude-opus-5.6", "openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-sonnet-5.5",
            "deepseek/deepseek-chat-v3-0324", "deepseek/deepseek-chat-v3.2", "minimax/minimax-m2", "minimax/minimax-m2.5",
            "qwen/qwen3-235b-a22b-2507", "qwen/qwen3-30b-a3b"]   # the same allow-list as api/_util.js, without the free model
@@ -157,7 +158,7 @@ def sources_list():
 
 def level_models(level):
     """v43 levels: environment LEVEL_<NAME>, then levels.config, then the defaults (as api/_util.js levelModels)."""
-    if level not in LEVELS:
+    if level not in LEVELS and level != "check":
         level = "min"
     name = "LEVEL_" + level.upper()
     raw = os.environ.get(name, "").strip()
@@ -597,12 +598,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         web = beyond and _p.get("web") is True
         if web and setting("WEB_SEARCH") != 1:
             return self._json(403, {"error": {"code": "web-off", "message": "Web search is switched off on this server."}})
-        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") in ("search", "all"), verify=_p.get("kind") == "verify", section=_p.get("kind") == "article" and bool(_p.get("section")), kal=_p.get("kind") == "kal")
+        refused, remaining, scope = rate_limited(self, level, 1 if (beyond or route) else attempt, search=_p.get("kind") in ("search", "all"), verify=_p.get("kind") in ("verify", "check"), section=_p.get("kind") == "article" and bool(_p.get("section")), kal=_p.get("kind") == "kal")
         self._gg_left = remaining
         if refused:
             if scope == "level":
                 return self._json(429, {"error": {"code": "level-limit", "level": level, "message": "You have used this answer level's questions for this hour. Choose another level, or try again later."}})
             return self._json(429, {"error": {"code": 429, "message": "You have asked the Kosh many questions in the last hour. Please try again in a little while."}})
+        if _p.get("kind") == "mind":   # v44.48: reading and searching in one call is api/_mind.js (Node); here the page goes the older way
+            return self._json(200, {"ok": False, "why": "none"})
         if _p.get("kind") == "all":   # v44.45: every place of a word (as api/chat.js): no engine
             _codes = access_codes()
             if _codes and (self.headers.get("X-GG-Access", "").strip() not in _codes):
@@ -618,7 +621,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             _q = " ".join(str(_p.get("q") or "").split())[:1200]
             return self._json(200, hybrid_search(_q, key, asked_for(_p.get("from")))) if _q else self._json(400, {"error": {"message": "No question"}})
         pick = setting("ALLOW_MODEL_PICK") == 1
-        lst = level_models(level)
+        lst = level_models("check" if _p.get("kind") == "check" else level)
         model = _p.get("model") if (pick and _p.get("model") in ALLOWED) else lst[min(attempt, len(lst) - 1)]
         _cap = setting("MAX_TOKENS")
         try:
@@ -636,7 +639,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if model.startswith("anthropic/"):   # v44.44: as shape() in api/_util.js
             clean.pop("temperature", None)
             if any(("claude-%s-5" % x) in model for x in ("haiku", "sonnet", "opus")):
-                _deep = "haiku" in model and _p.get("kind") not in ("route", "verify", "beyond")
+                _deep = "haiku" in model and _p.get("kind") not in ("route", "verify", "beyond", "answer", "check")
                 clean["reasoning"] = {"effort": "medium" if _deep else "low", "exclude": True}
                 clean["max_tokens"] += 6000 if _deep else 3000
         body = json.dumps(clean).encode("utf-8")

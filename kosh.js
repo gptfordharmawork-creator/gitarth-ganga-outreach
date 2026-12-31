@@ -1546,7 +1546,7 @@ function salvageGround(raw){
   }
   return pts.length ? { covered:true, points:pts, salvaged:true } : null;
 }
-var FILLER_RE = /सुसंगत|संगत है|एकमत|सहमत|consistent|agree|in line with|no contradiction|विरोध नहीं|मतभेद नहीं|સુસંગત|સહમત/i;
+var FILLER_RE = /सुसंगत|संगत है|एकमत|सहमत|\bconsistent|\bagree(?!abl)|in line with|no contradiction|विरोध नहीं|मतभेद नहीं|સુસંગત|સહમત/i;
 var DIFF_RE = /तरतमता|भिन्न|अलग|अंतर|फर्क|differ|vary|varies|variation|differen|ભિન્ન|તફાવત|જુદ/i;
 /* v43 round 11: the "why this point answers your question" line - at most 25 words, no quotes of its own, hidden when missing,
    empty, or merely a repeat of the point (the same text, contained in it, or four-fifths of its words already in the point) */
@@ -1739,7 +1739,7 @@ function ggExactQuotes(txt, U, refs){
 }
 function groundCheck(obj, units, refs, prev){
   var U = (units || []).map(function(u){ return { u:u, h:HN(u.text) }; });
-  var CSK = (S.analogy || obj.fit === 'analogy') ? ggConceptSkels() : [];   /* real-engine round 7: by analogy, a proof must name a concept behind the question */
+  var CSK = !obj.numbered && (S.analogy || obj.fit === 'analogy') ? ggConceptSkels() : [];   /* v44.48: not for an answer by numbers (gg-mind.js): whether a passage carries its point is judged by the second reading, which reads it; this list of spellings threw good principles away */   /* real-engine round 7: by analogy, a proof must name a concept behind the question */
   var CIT = ggCitations(U);   /* step C 1 */
   /* v44.21: a sentence may quote a verse found across the Kosh, which was sent too. verifyQuotes (unchanged) looked only in the chosen sub-subjects and threw such a point out */
   var pool = (refs || []).concat([{ sc:(units || []).filter(function(u){ return u.kind === 'verse'; }).map(function(u){ return { t:u.type, s:u.text }; }) }]);
@@ -1759,7 +1759,7 @@ function groundCheck(obj, units, refs, prev){
       var hit = U.filter(function(o){ return o.h.indexOf(h) > -1; })[0], tol = null;
       if (!hit){ tol = ggProofTolerant(qt, U); if (tol){ hit = tol.o; qt = tol.text; } }   /* proof check step 3: a re-spelt quote; the Kosh's own text is shown */
       if (!hit){ lost.push('proof not found in the text sent: "' + qt.slice(0, 70) + (qt.length > 70 ? '…' : '') + '"'); return; }
-      if (qt.length > PROOF_MAX){   /* v44.14 F7: the whole quotation was found above; the part shown is looked for once more by itself */
+      if (qt.length > PROOF_MAX && !(x.whole && qt.length <= 760)){   /* v44.48: whole = the page itself put the sentences in, by their numbers; they are shown as they stand */   /* v44.14 F7: the whole quotation was found above; the part shown is looked for once more by itself */
         qt = ggProofPart(qt, txt); var hp = HN(qt);
         if (hp.length < 15 || hit.h.indexOf(hp) < 0){ lost.push('proof too long, and no part of it could be shown'); return; }
       }
@@ -1919,7 +1919,7 @@ function groundCall1(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv){
      A model id is sent only when the test copy forces one engine (the server honours it only where limits.config allows). */
   var body = lv ? { level:lv.level, attempt:lv.attempt, messages:msgs, max_tokens:maxTokens, temperature:0.1 }
                 : { model:id, messages:msgs, max_tokens:maxTokens, temperature:0.1 };
-  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = /^(article|verify)$/.test(lv.kind) ? 0.1 : 0.3; if (lv.kind === 'article') body.section = lv.section || 0; if (lv.approved) body.approved = true; }   /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
+  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = /^(article|verify|check)$/.test(lv.kind) ? 0.1 : 0.3; if (lv.kind === 'article') body.section = lv.section || 0; if (lv.approved) body.approved = true; }   /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
   return fetch(endpoint, { method:'POST', headers:headers, signal:ctrl.signal, body: JSON.stringify(body) })
     .then(function(res){
       var left = res.headers && res.headers.get && res.headers.get('X-RateLimit-Remaining');
@@ -2128,7 +2128,7 @@ function subjectWithoutRefs(q){
    another sub-subject. Each card: its type, the text in quote marks (once), folded with real buttons when long, the
    granth label, and the v42 tools (previous / next, Source, Nearby, Save). */
 function showLeadCards(t){
-  var L = leadPassages(t); if (!L.length) return;
+  var L = leadPassages(t); if (!L.length) return null;
   var box = push('ai', ''), body = box.querySelector('.m-body');
   box.classList.add('m-cards'); box.setAttribute('data-no', t.no);
   var h = document.createElement('p'); h.className = 'sw-head';
@@ -2138,6 +2138,7 @@ function showLeadCards(t){
     var i = t.sc.indexOf(s);
     body.appendChild(window.koshResearch && koshResearch.shlokaBox ? koshResearch.shlokaBox({ t:t, s:s, i:i }) : plainLeadCard(t, s));
   });
+  return box;
 }
 /* the same card where the research tools are not loaded */
 function plainLeadCard(t, s){
@@ -2304,8 +2305,8 @@ function ggLean(box){
 /* v44.47 (gg-desk.js): "in simple words", "in Gujarati please": the last checked answer once more. Nothing new is searched; the summary passes its check again (gg-sum.js) or is translated (gg-lang.js) */
 window.ggDeskPage = {
   sources:function(){ var out = []; ((S.lastResult && S.lastResult.points) || []).forEach(function(p){ p.proofs.forEach(function(x){ if (x.kind === 'parichay') return; var t = (x.no && KN_BY[x.no] ? x.no + ' ' + KN_BY[x.no].d + ' · ' : '') + x.label; if (!out.some(function(y){ return y.t === t; })) out.push({ t:t, href:x.no ? '#browse/' + x.no.split('.')[0] + '/' + x.no : '' }); }); }); return out; },
-  again:async function(a, q){
-    var r = S.lastResult; if (!r || S.run) return false; var v = JSON.parse(JSON.stringify(r)), b0 = v.base, lang = a.lang || v.tl || '', ta = document.getElementById('aiIn'); ta.value = ''; push('me', q);
+  again:async function(a, q, shown){
+    var r = S.lastResult; if (!r || S.run) return false; var v = JSON.parse(JSON.stringify(r)), b0 = v.base, lang = a.lang || v.tl || '', ta = document.getElementById('aiIn'); ta.value = ''; if (!shown) push('me', q);
     if (b0){ v.direct = b0.direct; v.points.forEach(function(p, i){ if (b0.points[i]) p.text = b0.points[i].text; }); delete v.base; delete v.tl; }
     var run = groundStart(); groundWait(run);
     try { if (a.role || b0) await ggSum.add(v, run, v.wl || 'English', a.role || v.role); if (lang && lang !== v.wl && window.ggLang && !run.stopped) await ggLang.out(v, run, lang); } finally { if (!run.stopped) run.done(); }
@@ -2336,7 +2337,7 @@ async function askAI(){
   }
   if (window.ggArticle && ggArticle.offer(q)) return;   /* v44.16: the question asks for an article or a thesis: the reader chooses which */
   ta.value = '';
-  push('me', q);
+  var asked = push('me', q);
 
   S.askQ = q;
   S.route = null; S.how = ''; S.analogy = false; S.verseHits = []; S.mean = null; S.fell = null; S.fellOnce = false; S.multi = null; S.article = null; S.style = window.ggStyle ? ggStyle(q) : null;   /* round 13: nearest-principle mode is decided by the router */   /* v43 round 10: style request / audience in the question */
@@ -2384,12 +2385,37 @@ async function askAI(){
   if (window.ggQuoted && !S.look && !/(^|[^\d.])\d{1,2}\.\d{1,3}(?![\d.])/.test(ggDigits(q))){ try { S.quoted = await ggQuoted(q); } catch (eq) { console.warn('[Kosh] quoted passage search failed', eq); } }
   /* v44.45: words that point further back than the last answer ("the first one", "what you said earlier") are read by the router, which has the whole conversation */
   var back = chat.filter(function(m){ return m.role === 'me'; }).length > 2 && EARLIER_RE.test(q);
+  /* v44.48 (gg-mind.js, api/_mind.js): one call reads the question in the light of the conversation and of the contents of the whole Kosh, AND searches all its passages in
+     several wordings. Without it (null: no server, an error) the older ways below do the same work as before */
+  var M = null;
+  if (window.ggMind && !S.look && !was){
+    var mr = groundStart(); groundWait(mr, 'Reading your question…');
+    try { M = await ggMind.read(q, { talk:ggTalk(9000), from:['kosh'], run:mr }); } finally { mr.done(); }
+    if (mr.stopped) return;
+    if (M && M.fatal){ var mf = push('ai', groundError(M.fatal)); brief({ q:q, status:'failed', box:mf, message:mf.querySelector('.m-body').textContent, level:(window.ggLevel ? ggLevel() : 'min'), how:'mind' }); return; }
+  }
+  var mp = (M && M.plan) || {}, mr2 = null;
+  if (M){
+    if (mp.respect === 'decline'){ var rd = ggRefuse(q, 'decline'); brief({ q:q, status:'refused', box:rd, message:rd.querySelector('.m-body').textContent, level:'min', how:'mind', refused:'decline' }); return; }
+    /* a greeting, a wish about the last answer, words that say nothing, or several questions at once: answered as gg-desk.js answers them */
+    if ((mp.talk || mp.unclear) && !S.quoted && window.ggDesk){ var lm0 = chat[chat.length - 1]; if (lm0 && lm0.role === 'me') chat.pop(); var tb = push('ai', ''); chat.pop(); ggDesk.talkCard(mp.talk ? 'talk' : 'unclear', tb, function(t){ if (S.run) return; ta.value = t; window.askAI(); }); return; }
+    if (mp.again && S.lastResult && !S.quoted && await ggDeskPage.again({ role:mp.to ? '' : 'student', lang:mp.to || '' }, q, true)) return;
+    if (mp.asks && mp.asks.length > 1 && !S.inQueue && !S.find && window.ggDesk){ var la = chat[chat.length - 1]; if (la && la.role === 'me') chat.pop(); asked.remove(); ggOwnWords(push('ai', 'Your questions are answered one after the other.')); chat.pop(); ggDesk.queue(mp.asks); return; }
+    mr2 = ggMind.route(q, M);
+    if (mr2.route.refused && !S.quoted && !S.find){ var ro = ggRefuse(q, 'out'); brief({ q:q, status:'refused', box:ro, message:ro.querySelector('.m-body').textContent, level:'min', how:'mind', route:mr2.route, refused:'out', secs:0 }); return; }
+    /* the passages that the Kosh records on a thing are asked for: looked up in its table, shown complete */
+    if (window.ggDesk && !S.quoted && !S.find && !mp.kind && !(mp.parts || []).length){
+      var o4 = mp.look ? await ggDesk.of(mp.look, q) : await ggDesk.withSubs(q, mr2.refs.slice(0, mr2.many).map(function(t){ return t.no; }));
+      if (o4){ var kb4 = push('ai', ''); chat.pop(); await ggDesk.card(o4, kb4); S.look = o4; }
+    }
+  }
   if (S.look){
     var ln = S.look.subs.length ? S.look.subs : ggDesk.kinds(S.look).slice(0, 1); refs = ln.slice(0, 4).map(function(n){ return entryRec(KN_BY[n]); }); S.how = 'look-up'; S.verseHits = await ggDesk.hits(S.look);
     S.route = { how:'look-up', terms:[], refs:refs, compare:refs.length > 1, restated:S.look.on ? ggDesk.say(S.look) : '' };
   }
   else if (was && was.nos && was.nos.every(function(n){ return KN_BY[n]; })){ refs = was.nos.map(function(n){ return entryRec(KN_BY[n]); }); S.how = 'kept'; S.analogy = !!was.analogy; S.route = { how:'kept', terms:[], refs:refs, compare:was.many > 1 }; }
   else if (S.quoted){ refs = [S.quoted.t].concat(S.quoted.also); S.how = 'quoted'; S.verseHits = [S.quoted.hit]; }
+  else if (M && mr2.refs.length){ refs = mr2.refs; S.route = mr2.route; S.how = 'mind'; }
   else if (S.lastRefs && S.lastRefs.length && !back && isFollowUp(q, refs) && !namedSub){ refs = S.lastRefs; S.how = 'follow-up'; S.analogy = !!S.lastAnalogy; S.verseHits = S.lastVerseHits || []; }   /* v44.21: with the verses that answer was built on */   /* v40 (A2); round 10: no re-matching, no router */
   else if (window.ggRoute){
     /* v43 round 10: name match -> English keywords -> one small routing call (Min engine); a question outside the Kosh's purpose,
@@ -2438,9 +2464,9 @@ async function askAI(){
   S.briefCtx = { q:q, t:primary[0] || null, level:(window.ggLevel ? ggLevel() : 'min') };
   try { if (window.ggEnsurePassages) await ggEnsurePassages(refs); } catch (e0) {}
   if (run.stopped) return;
-  var hadCards = !!(primary[0] && quotable(primary[0]).length);
+  var hadCards = !!(primary[0] && quotable(primary[0]).length), leadBox = null;
   if (S.look) hadCards = true;   /* the look-up stands above already */
-  else if (hadCards || many > 1) primary.forEach(function(t){ if (quotable(t).length){ hadCards = true; showLeadCards(t); chat.pop(); } });   /* the passages, verbatim; not part of the conversation sent back */
+  else if (hadCards || many > 1) primary.forEach(function(t){ if (quotable(t).length){ hadCards = true; leadBox = showLeadCards(t); if (leadBox) chat.pop(); } });   /* the passages, verbatim; not part of the conversation sent back */
   if (S.quoted && leadPassages(primary[0]).indexOf(S.quoted.s) < 0) ggQuotedCard(S.quoted);   /* v44.16: then the passage the reader quoted, unless it is one of them */
   groundWait(run);
   S.moreMode = null;
@@ -2448,13 +2474,20 @@ async function askAI(){
   S.seeAlso = seeAlso;
   if (was){ was = JSON.parse(JSON.stringify(was)); push('ai', '').querySelector('.m-body').textContent = window.ggI18n ? ggI18n.t('This was asked before. Here is the same checked answer.') : 'This was asked before. Here is the same checked answer.'; chat.pop(); }   /* v44.45: a "how many" question asked again */
   if (((S.find && S.find.fam) || deskBest) && !was){ var bh = S.find && S.find.fam ? await ggAll.listed(S.find) : primary[0] && deskBest.subs.indexOf(primary[0].no) > -1 ? await ggDesk.hits(deskBest, 5) : []; S.verseHits = bh.concat((S.verseHits || []).filter(function(h){ return !bh.some(function(x){ return x.no === h.no && x.i === h.i; }); })); }   /* v44.46: the passages that list the kinds */
-  var out = was ? { result:was.result, used:'kept' } : await groundAttempts(run, ov, primary, hist, null);
+  /* v44.48: the passages found go to the engine with their sentences numbered (gg-mind.js); without the mind the older way */
+  var mine = (M || S.look) && window.ggMind && !was, out = was ? { result:was.result, used:'kept' } : mine ? await ggMind.kosh({ run:run, q:q, M:M, primary:primary, fixed:!!(S.look || S.quoted || (mr2 && mr2.named) || primary.length > 1), hits:S.verseHits, only:!!S.look, style:S.style, audience:S.audience,
+    facts:[S.look ? ggDesk.facts(S.look) : '', S.find ? ggAll.facts(S.find, 3000) : ''].filter(Boolean), talk:ggTalk(9000), lang:(S.style && S.style.lang) || answerLang(q, primary[0]) || 'English' }) : await groundAttempts(run, ov, primary, hist, null);
   if (run.stopped) return;           /* Stop has already said so and re-enabled Ask */
+  /* the answer rests on another sub-subject than the one that was thought of first: its स्वरूप stands above it, not the other's */
+  if (mine && out.home && primary[0] && out.home.no !== primary[0].no){
+    seeAlso = [primary[0]].concat(seeAlso).filter(function(t){ return t.no !== out.home.no; }); primary = [out.home]; S.multi = primary; cites = [out.home.no]; S.seeAlso = seeAlso; S.briefCtx.t = out.home;
+    if (leadBox && leadPassages(out.home).length){ var nb = showLeadCards(out.home); if (nb){ chat.pop(); leadBox.parentNode.replaceChild(nb, leadBox); } } else if (leadBox) leadBox.remove();
+  }
   /* step 5d 1 (7 Nov 2026): FALL THROUGH FROM THE ENGLISH / NAME MATCH. The direct match (no router call) picked a sub-subject
      and the engine said it does not answer the question (fit: none, nothing shown): run ONCE the same path as a question with
      no direct match - the understand step (restated question, concepts, spelling forms), the verse search over the Kosh, and
      one answer attempt on what it picks. At most one extra route call and one extra answer call. */
-  if (ggFallThroughDue(out, S.how, S.fell) && !ov && primary[0] && window.ggRoute && S.route && S.route.r13){
+  if (!mine && ggFallThroughDue(out, S.how, S.fell) && !ov && primary[0] && window.ggRoute && S.route && S.route.r13){
     S.fell = { from:S.how, sub:primary[0].no };
     var rt2 = await ggRoute(q, [], false, { force:true });
     if (run.stopped || rt2.stopped) return;
@@ -2569,10 +2602,10 @@ function groundStart(){
   };
   return run;
 }
-function groundWait(run){
-  var wait = run.wait = push('ai', 'Reading the Kosh…'); chat.pop();
+function groundWait(run, say){
+  say = say || 'Reading the Kosh…'; var wait = run.wait = push('ai', say); chat.pop();
   var wb = wait.querySelector('.m-body'); wb.classList.add('m-wait');
-  run.tick = setInterval(function(){ wb.textContent = 'Reading the Kosh… ' + Math.round((Date.now() - run.t0) / 1000) + ' s'; }, 1000);
+  run.tick = setInterval(function(){ wb.textContent = (run.say || say) + ' ' + Math.round((Date.now() - run.t0) / 1000) + ' s'; }, 1000);
 }
 async function groundAttempts(run, ov, primary, hist, prev){
   var result = null, fatal = null, used = '', best = null, bestId = '', noFit = false;
@@ -2645,7 +2678,7 @@ async function groundAttempts(run, ov, primary, hist, prev){
   /* v44.34 (gg-sum.js): the summary for the reader, and what can be asked next: the sub-subjects that stand beside this one */
   if (result && window.ggSum && !ov && !prev && !S.article && primary.length === 1 && !run.stopped){
     result.q = S.askQ; result.cand = (window.ggRelatedList ? ggRelatedList(primary[0], S.seeAlso) : []).slice(0, 4).map(function(e){ return { q:'What does the Kosh record under ' + e.d + ' (' + e.no + ')?', no:e.no, dev:e.d }; });
-    await ggSum.add(result, run, answerLang(S.askQ, primary[0]) || 'English');
+    await ggSum.add(result, run, answerLang(S.askQ, primary[0]) || 'English', '', result.units);
   }
   if (result && window.ggLang && !run.stopped) await ggLang.out(result, run);   /* v44.33: back into the language of the question */
   S.lastLog = run.log;

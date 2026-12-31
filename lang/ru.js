@@ -660,6 +660,8 @@
 "Subjects (Vishay) of the Kosh:":"Темы (вишай) Коша:",
 "The Kosh has no sub-subject with this number:":"В Коше нет подтемы с таким номером:",
 "The numbers of this subject:":"Номера этой темы:",
+"The passages are found. The summary is being written and checked…":"Отрывки найдены. Краткое изложение пишется и проверяется…",
+"Only from this granth:":"Только из этого текста:",
 "Counting in the whole text…":"Подсчёт по всему тексту…",
 "Places found:":"Найдено мест:",
 "Words counted:":"Подсчитанные слова:",

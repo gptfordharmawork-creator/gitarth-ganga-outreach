@@ -441,6 +441,22 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
   keyword of a sub-subject. The word lists are words of the languages ("definition", "all"), never a subject. After any change: `node _source/hybrid-search/desk_test.cjs`; add new questions there instead of a rule for one question.
 - `kosh-also.js` is BUILT (`also-names.mjs`). gg-desk.js is loaded after gg-lang.js and before gg-care.js, which stays the last wrapper of `askAI`.
 
+## v44.48 (31 Dec 2026): one engine for every question (owner's word: "plan the architecture ... all cross edge cases are covered")
+Where v44.16, v44.41, v44.43 describe the router call, the numbered second try or `KIND`/`READER` in gg-ask.js, this section stands instead.
+- READ FIRST. `api/_mind.js` (`kind: "mind"`, one request): two readings of the question at the same time (`agree` joins them), each with the contents of the page's sources in front of it (`api/_contents.json`, BUILT:
+  `contents.mjs`). A reading gives the question in the words of the scriptures, guesses of how a passage would say it, the sub-subjects, the parts of a comparison. All of that is searched and joined (`fuse`, `gather`).
+  The guesses only FIND a place; they are never shown or sent as a source. "Outside" and "talk" count only when both readings say so.
+- ANSWER BY NUMBERS. `gg-mind.js` (`ggMind.answer`) is the one loop for both pages: every sentence that is sent has a number, the engine names numbers, the PAGE puts in the source's own sentence, `groundCheck` follows. If something is
+  lacking the engine says what, and ONE more search is made. At most 3 failures and 5 calls. `ggMind.kosh` = the Ask page; the older way (`groundAttempts`) stays for articles, overviews, "Explain in more detail" and when the reading fails.
+- THE परिचय is background without a number in the new prompt: it can never be named as a proof. The rules of 16 Oct and 20 Nov 2026 are unchanged.
+- THE FAST ENGINE WRITES, THE STRONG ENGINE CHECKS. `ggWeigh` (gg-verify.js, `kind: "check"`, `LEVEL_CHECK` in levels.config = Sonnet 5.6): every sentence of the finished summary, the short answer, the gaps and the points are held against the
+  quotations and the passages around them; a wrong one is corrected or left out (`settle` in gg-sum.js). Why: the word rules cannot see a sentence that turns the passage round; in 36 summaries of real questions 1 sentence in 14 was wrong,
+  one said "may be stored" where the text says "is not allowed even in illness". Haiku found less than half of these, also when it thinks longer: do not put it there. It adds about 5 seconds and 2 cents. If it fails the text stands as before.
+- On ask.html the checked passages appear while the summary is written (`early`). They are removed when the answer takes their place.
+- COUNT IN ONE GRANTH: `ggDesk.granthOf` / `onlyOf`, used by `ggAll.run`; "which of them are in the ...?" counts the same words again in that granth.
+- server.py has no `kind: "mind"`: the local site goes the older way.
+- Why no Lambdas, Step Functions or LangGraph: the steps are few, short, and each needs what the page shows; the loop, the limits and the retries stand in one file, and Vercel runs the calls side by side.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
