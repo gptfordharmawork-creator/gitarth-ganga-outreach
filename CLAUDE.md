@@ -404,6 +404,10 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
 - `groundCall` tries once more after a single 401 / 402. The message ends in (401), (402) or (no key), and no longer says that the institute was notified: nothing notifies anybody.
 - `api/chat.js` logs OpenRouter's status and reason (Vercel > Logs), never a question or a key.
 
+## v44.43 (31 Dec 2026): answering by number
+- ask.html: after a reply that was late, cut off or misquoted, the nearest pieces are sent again with every sentence numbered (`numbered`, `byNumber` in gg-kal.js); the engine names numbers, the page puts
+  in the source's own sentence, and `groundCheck` follows unchanged. Three tries at most. "Not a usable answer" now ends in what went wrong: (time), (format), (quotation), (network) or the server's number.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

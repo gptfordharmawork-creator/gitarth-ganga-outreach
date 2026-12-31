@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.42-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.43-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -121,11 +121,29 @@ function rescue(raw){
   if (!out.length) return null; var m = /"direct"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(s), f = /"fit"\s*:\s*"(\w+)"/.exec(s), d = ''; try { d = m ? JSON.parse(m[1]) : ''; } catch (e2){}
   return { fit:f ? f[1] : 'full', direct:d, points:out };
 }
+/* v44.43: ANSWERING BY NUMBER. An engine that has to copy a long Gujarati or Sanskrit sentence slips in a letter, and the check then rightly throws the point away. After a reply that
+   failed, the nearest pieces are sent again with every sentence numbered: the engine names the number and the page puts in the source's own words. groundCheck follows as always */
+function sentences(t){
+  var out = []; String(t || '').split('\n').forEach(function(line){
+    var R = new RegExp(STOP.source, 'gi'), a = 0, m; function put(z){ var s = line.slice(a, z).trim(); if (HN(s).length >= 15){ out.push(s); a = z; } }
+    while ((m = R.exec(line))){ if (!m[0]){ R.lastIndex++; continue; } put(m.index + m[0].length); } if (line.slice(a).trim()) put(line.length);
+  }); return out;
+}
+function numbered(units, max){
+  var map = {}, size = 0, U = [];
+  units.forEach(function(u){ if (size > max) return; var i = U.length + 1, L = sentences(u.text); if (!L.length) return; size += u.text.length;
+    U.push(Object.assign({}, u, { text:L.map(function(s, j){ map[i + '.' + (j + 1)] = { quote:s, granth:u.label }; return '#' + i + '.' + (j + 1) + ' ' + s; }).join('\n') })); });
+  return { units:U, map:map };
+}
+function byNumber(obj, map){
+  obj.points.forEach(function(p){ if (!p) return; var L = Array.isArray(p.proof) ? p.proof : [p.proof];
+    p.proof = L.map(function(x){ var t = String(x && typeof x === 'object' ? x.id || x.quote || '' : x || ''), n = /^\s*#?(\d+\.\d+)\s*$/.exec(t) || /^\s*#(\d+\.\d+)\s/.exec(t); return n ? map[n[1]] : x; }).filter(Boolean); }); return obj;   /* only a number that stands alone or carries the #: "12.5" inside copied words is not one */
+}
 async function checked(q, C){
   if (S.run && !C.run) return null;   /* v44.39: C.run = an answer made ready in the background: nothing on the page is touched (gg-ask.js) */
   var units = C.units;
   var virt = [{ no:'', dev:'', sc:units.map(function(u){ return { t:'', s:u.text }; }) }];
-  var lang = C.lang || (S.style && S.style.lang) || answerLang(q) || 'English', level = W.ggLevel ? ggLevel() : 'min', run = C.run || groundStart(), g = null, best = null, why = '';
+  var lang = C.lang || (S.style && S.style.lang) || answerLang(q) || 'English', level = W.ggLevel ? ggLevel() : 'min', run = C.run || groundStart(), g = null, best = null, why = '', bad = '';
   var keep = { analogy:S.analogy, multi:S.multi, article:S.article, briefCtx:S.briefCtx };
   if (!C.run){ run.wait = push('ai', ''); chat.pop(); var wb = run.wait.querySelector('.m-body'); wb.classList.add('m-wait'); wb.textContent = T(C.wait); }
   if (!C.run) S.briefCtx = null;   /* Stop here must not record the question, which already has its answer, as stopped */
@@ -133,11 +151,14 @@ async function checked(q, C){
     var headers = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
     if (AI.proxy){ headers['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) headers['X-GG-Access'] = W.GG_ACCESS; }
     else { headers['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
-    for (var k = 0; k < 2 && !g && !run.stopped; k++){
+    C.why = [];
+    for (var k = 0; k < 3 && !g && !C.none && !(best && k > 1) && !run.stopped; k++){
+      var N = bad || k > 1 ? numbered(units, 15000) : null; bad = '';
       try {
-        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why) }, { role:'user', content:q }], 7000, GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
+        var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why, N && N.units) }, { role:'user', content:q }], N ? 4000 : 7000, k ? 45000 : GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
         if (run.stopped) break;
-        var obj = parseGround(r.text) || rescue(r.text); if (!obj){ why = 'it was not complete JSON: give at most 3 points and short texts'; continue; }
+        var obj = parseGround(r.text) || rescue(r.text); if (!obj){ why = 'it was not complete JSON: give at most 3 points and short texts'; bad = 'format'; C.why.push(bad); continue; }
+        if (N) byNumber(obj, N.map);
         if (obj.fit === 'none' || obj.covered === false){ C.none = true; break; }
         /* v44.24: the engine says of every point whether its quotation gives what was asked. One that only says again what the question takes for granted, or is
            background, is not shown; when there is no other, the question is asked once more, and then the pieces do not answer it */
@@ -152,7 +173,7 @@ async function checked(q, C){
         if (c.direct && HN(c.direct).indexOf(HN(String(obj.direct).trim().split(/(?<=[।॥.?!])\s+/)[0])) !== 0) c.direct = '';
         c.points.forEach(function(p){ var n = +(obj.points[p.n - 1] || {}).part; p.part = C.parts && n >= 1 && n <= C.parts.length ? Math.floor(n) : 0; }); c.many = !!C.parts;
         c.analysis = C.kind === 'article' && c.points.length ? ggAnalysis(obj.analysis, units, virt) : '';
-        if (!c.points.length){ why = C.seen ? 'it gave again what the reader has already read, or no proof was found: give what the first pieces say beyond it' : 'no proof was found in the pieces'; continue; }
+        if (!c.points.length){ bad = 'quotation'; C.why.push(bad); why = C.seen ? 'it gave again what the reader has already read, or no proof was found: give what the first pieces say beyond it' : 'no proof was found in the pieces'; continue; }
         c.points.forEach(function(p){ p.proofs.forEach(function(x){ var h = HN(x.quote), u = units.filter(function(y){ return y.label === x.label && HN(y.text).indexOf(h) > -1; })[0]; if (u) x.quote = toEnd(x.quote, u.text); }); });
         if (W.ggSecond){   /* v44.25, gg-verify.js: does each quotation say what its point says, and answer the question? */
           await ggSecond((C.run && askedOk(obj.asked)) || C.full || q, c, units, run, true); if (run.stopped) break;
@@ -163,7 +184,8 @@ async function checked(q, C){
         if (C.parts){ var gone = C.parts.filter(function(x, i){ return !c.points.some(function(p){ return p.part === i + 1; }); }); c.gone = gone.length;
           if (gone.length && !k){ best = c; why = 'no point with a proof says what this is: ' + gone.join(', ') + '. Give one for each, with its "part"'; continue; } if (best && best.gone <= c.gone) c = best; }
         g = c;
-      } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)){ C.fatal = e; break; } }
+      } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)){ C.fatal = e; break; }
+        bad = e && e.name === 'AbortError' ? 'time' : /^http \d+$/.test(e && e.message) ? e.message.slice(5) : 'network'; if (run.stopped) break; C.why.push(bad); why = bad === 'time' ? 'it took too long: at most 3 points, short texts' : ''; console.warn('[Kosh] ' + C.who + ': try ' + (k + 1) + ' failed: ' + (e && e.message)); }
     }
     if (!g && best && !run.stopped){ g = best; C.none = false; C.fatal = null; }
     if (g && !run.stopped){

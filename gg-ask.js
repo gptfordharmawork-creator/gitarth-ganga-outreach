@@ -115,7 +115,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.42-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.43-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -180,7 +180,7 @@ var READER = {
   teacher:'- THE READER IS A TEACHER: 2 to 4 points, in the order in which the matter is best explained.',
   researcher:'- THE READER IS A RESEARCHER: be thorough. When the pieces hold it, give 3 to 6 points: beside the main statement also its kinds, conditions, exceptions and what other passages add, each with its own proof. Never pad: a point that brings nothing new is left out.'
 };
-function prompt(units, found, lang, why, more, lead, full, rt){
+function prompt(units, found, lang, why, more, lead, full, rt, ids){
   var kind = rt && !more && KIND[rt.kind] ? KIND[rt.kind](rt) : '', who = W.ggSum && ggSum.role ? READER[ggSum.role()] : '';
   return [
     'You answer a question for Gitarth Ganga, a Jain scriptural research institute of the Śvetāmbara Mūrtipūjaka tradition, ONLY from the pieces below' + (ALL ? ', which come from several of its products' : ', which come from its product ' + P.latin) + '. Each piece has its label in square brackets.',
@@ -197,6 +197,7 @@ function prompt(units, found, lang, why, more, lead, full, rt){
     '- A remedy, a medicine, a mantra, an omen or a fast is what an old text records. Say so, and never put it as advice.',
     '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
     found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
+    ids ? '- Every sentence of the pieces has a number, such as #3.2. "points": 1 to 4, each "text" one to three sentences that say only what its proofs say. "proof": the NUMBERS of the one or two sentences that prove it, never their words. The page puts the sentence in.' :
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 250 characters from ONE line of ONE piece, whole sentences where possible and never without the words that hold the conclusion; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
     kind, who,
     '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (a motive, a situation, a time, a person), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
@@ -205,8 +206,8 @@ function prompt(units, found, lang, why, more, lead, full, rt){
     !more && full ? 'The reader\'s message, as a complete question: ' + full : '',
     more && more.make ? '- THIS ANSWER IS MADE READY before the reader asks. When the question is broad, give what is most worth knowing in the first ' + (lead > 1 ? 'pieces' : 'piece') + ' and goes on from what was read. "asked": the question that your points really answer, ONE natural sentence in ' + lang + ' of 10 to 200 letters that makes a reader curious, clear when it stands alone, without the answer and without the name of a remark, a page or a number. Add it to the JSON: "asked":"...?".' : '',
     more && more.seen && more.seen.quotes.length ? '- THE READER IS READING ON: this question was pressed at the end of an answer. What was already read: ' + more.seen.quotes.slice(-8).map(function(x){ return '"' + x.slice(0, 300) + '"'; }).join('; ') + '. Never give those quotations or what they say again: begin where they end, and bring what is new.' + (lead ? ' The first ' + (lead > 1 ? lead + ' pieces were' : 'piece was') + ' chosen for this question: answer from ' + (lead > 1 ? 'them' : 'it') + ' first.' : '') : '',
-    why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
-    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',
+    why ? '- Your previous reply could not be used (' + why + ').' + (ids ? '' : ' Copy every proof letter for letter; keep proofs short.') : '',
+    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":' + (ids ? '["3.2"]' : '[{"quote":"...","granth":"the label of the piece"}]') + '}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',
     '',
     '=== PIECES ==='
   ].filter(Boolean).concat(units.map(function(u){ return '[' + u.label + (u.head ? ' · ' + u.head : '') + ']' + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + '\n' + u.text + (u.points ? '\nPOINTERS: ' + u.points : ''); })).join('\n');
@@ -275,7 +276,7 @@ async function answer(c, m, run){
   var more = { q:c.q, at:c.at || null, base:c.q, remark:c.remark || 0, seen:{ quotes:pa.quotes }, make:1 }, R = S.route || {}, rt = { restated:c.q, concepts:[], forms:(R.forms || []).slice(0, 2), terms:[], works:[], persons:[] };
   var G = await gather(c.q, rt, more); if (run.stopped || !G.units.length) return null;
   var C = { run:run, who:ALL ? 'All products' : P.latin, cls:'m-ask', units:G.units, link:link, q:c.q, lang:m.v.wl || answerLang(m.q) || 'English', tl:m.v.tl, past:pa, seen:more.seen,
-    note:G.units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '', prompt:function(lang, why){ return prompt(G.units, [], lang, why, more, G.lead); } };
+    note:G.units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '', prompt:function(lang, why, ids){ return prompt(ids || G.units, [], lang, why, more, G.lead, '', null, !!ids); } };
   var v = await ggKal.checked(c.q, C); if (C.fatal) throw C.fatal; if (!v || run.stopped) return null;
   C.box = 1; return { q:v.asked || c.q, rq:c.q, v:v, more:further(C, [], c.q), on:{ q:c.q, n:c.remark || 0 }, direct:C.direct };
 }
@@ -406,7 +407,7 @@ askAI = W.askAI = async function(){
     var full = now && now.msgs.length && rt.restated !== q ? rt.restated : '';
     var C = { full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
-      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why){ return prompt(units, dirs.found, lang, why, onward(q), G && G.lead, full, rt); } };
+      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why, ids){ return prompt(ids || units, dirs.found, lang, why, onward(q), G && G.lead, full, rt, !!ids); } };
     if (!onward(q)){ C.parts = rt.parts || null; C.kind = rt.kind; if (rt.kind === 'article' && ALL) C.article = 'achaurya.html?qf=' + encodeURIComponent(q.slice(0, 1500)); }
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
     if (!units.length) C.none = true; else await ggKal.checked(q, C);
@@ -423,7 +424,7 @@ askAI = W.askAI = async function(){
       try { x0 = r0 && await r0.p; } finally { w0.remove(); }
       if (x0 && READY === r0){ bubble.remove(); done = true; busy = false; release(x0, m0, m0.v.hookAsk); return; }
     }
-    var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
+    var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.') + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
     paintMore(b, more2); if (!C.none) return;
     done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }); WAS = '';
