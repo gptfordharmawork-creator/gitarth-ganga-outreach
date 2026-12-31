@@ -1,0 +1,191 @@
+# what the page must do with a question, a tab, the question. See desk_test.cjs. Written from readings that were looked at one by one (31 Dec 2026)
+look 2.21 all-heads	પાપસ્થાન ની વ્યાખ્યા નો શાસ્ત્રપાઠ આને પાપસ્થાનક ના સ્વરૂપ વ્યાખ્યા વાગેરે... 8 એ પ્રકાર ના પાઠ આપોહ દરેક ની આખી યાદી પણ આપજો
+look 2.21	give me all the shastra path of papasthanak
+look 2.21 all-heads	list all the 8 types of papasthanak
+ai	પાપ ને પાપસ્થાનક મા ફરક સુ છે ?
+look 2.9 heads:व्याख्या	krodh ki vyakhya shastra path ke saath do
+look 1.3 heads:व्याख्या	definition of theft with reference
+look 2.30 heads:पर्यायवाची	synonyms of maya
+look 2.30 heads:पर्यायवाची	માયા ના પર્યાયવાચી શબ્દો આપો
+look 2.29 heads:लक्षण,सान्वर्थलक्षण,लक्षण{चिह्न}	मान का लक्षण क्या है?
+look 2.21 heads:व्युत्पत्तिअर्थ	Give the etymology of papasthanak
+look 2.9 granth:stnng	What does the Sthananga Sutra say about anger?
+granths 6.20	which granths speak of parigraha?
+ai	give shastrapath which proves that a monk may not keep money
+hello	hi
+thanks	thank you
+help	what can you do?
+kinds 2.21	18 papasthanak ke naam batao
+look 2.9,2.29,2.30,2.41 heads:व्याख्या	give the vyakhya of krodh, maan, maya and lobh
+look 2.21 heads:व्याख्या	how many vyakhya of papasthanak are there
+look 2.21 heads:व्याख्या	2.21 ki sabhi vyakhya
+look 2.9	show all the passages of 2.9
+ai	are you sure?
+source	give me the source
+again student	explain in simple words
+again Gujarati	in gujarati please
+count-places hell	list all sutras that mention hell
+ai	what is the difference between raag and dvesh
+ai	is it a sin to eat at night
+kinds 7.87 group:अतिशय	all the names of tirthankara atishay
+kinds group:अतिशय	અતિશય ની યાદી આપો
+count-kinds commentaries+nishith	give me the list of all commentaries on nishith sutra
+contents	what is this book about
+ai	summarise chapter 2
+look 6.20 granth:acrng	what does acharang sutra say about parigraha
+ai	ઠાણાંગ સૂત્રમાં ક્રોધ વિશે શું કહ્યું છે?
+look 2.21 granth:prsnvykrn	passages of papasthanak from the prashnavyakaran sutra
+granths 1.3	which scriptures mention theft
+granths 2.35	મૃષાવાદ કયા કયા ગ્રંથોમાં આવે છે?
+kinds 7.87 group:अतिशय	तीर्थंकर के अतिशय के नाम बताओ
+kinds group:अतिशय	34 atishay ke naam
+kinds 2.21	અઢાર પાપસ્થાનક ના નામ આપો
+kinds 2.21	18 paapsthanak konsa konsa hai
+kinds 2.21	what are the 18 papasthanaks
+kinds 1.3	list the kinds of theft
+kinds 1.3	types of adattadan
+count-kinds अदत्तादान	અદત્તાદાન ના પ્રકાર કેટલા?
+count-kinds पापस्थानक	પાપસ્થાનક ના કેટલા પ્રકાર છે?
+look 2.9 heads:व्याख्या,व्युत्पत्तिअर्थ	क्रोध की व्याख्या और व्युत्पत्ति दोनों दीजिए
+look 2.9	krodh ka shastrapath
+look 2.9	क्रोध का शास्त्रपाठ
+look 2.21 each	give me shastra path for each of the 18 papasthanak
+look 2.21 heads:व्याख्या each	દરેક પાપસ્થાનક ની વ્યાખ્યા આપો
+look 2.21 heads:व्याख्या each	definition of each papasthanak
+look 2.21 heads:व्याख्या	papsthanak ni vyakya aapo
+look 2.21 heads:व्याख्या	paapsthaanak definition
+look 2.9 heads:व्याख्या	defination of krodh
+look 2.9 heads:पर्यायवाची of-the-last	and the synonyms?
+look 2.9 heads:व्युत्पत्तिअर्थ of-the-last	its etymology
+look 2.9 of-the-last	બીજા પાઠ આપો
+look 2.9 of-the-last	give all the passages
+what 2.9	what is krodh
+ai	what is the nature of the soul
+ai	what is the nature of karma according to jainism
+ai	why is maya a sin
+ai	how to control anger
+ai	define ahimsa
+look 6.20 heads:व्याख्या	define parigraha
+what 2.23	what is the meaning of paishunya
+what 2.23	paishunya ka arth
+ai	abhyakhyan, paishunya aur parparivad me kya antar hai
+ai	what is the source of sin
+ai	what is the source of karma
+ai	what are the signs of a true monk
+ai	sign of a true guru
+look 7.183 heads:लक्षण,सान्वर्थलक्षण,लक्षण{चिह्न}	lakshan of samyaktva
+count-kinds kashays	list all kashays
+ai	4 kashay
+ai	is there any passage that allows killing in self defence
+ai	give a verse that says anger destroys love
+look 2.9	verse on anger
+look 2.41	sloka on greed
+ai	shastra me krodh ke bare me kya kaha hai
+ai	modern world ke bhi chhote paap kaunse hai
+look 2.30	give me everything about maya
+look 1.3	tell me everything about theft
+what 2.31,2.35	mrishavada and maya-mrishavada
+look 2.9,2.29,2.41 heads:पर्यायवाची	synonyms of anger, pride and greed
+count-places maya	how many passages speak of maya?
+count-kinds parigraha	how many kinds of parigraha are there
+count-kinds parigraha	kitne prakar ke parigraha hai
+look 6.3	aparigraha ke path
+look 2.9 heads:व्याख्या of-the-last	vyakhya
+ai	what is the definition of lie
+look 2.35 heads:व्याख्या	definition of lying
+look 6.20 heads:व्याख्या	definition of possession
+look 2.24 heads:व्याख्या	definition of violence
+ai	definition of non violence
+look 4.44 heads:व्याख्या	definition of death
+ai	definition of santhara
+look 4.51 heads:व्याख्या	संलेखना की व्याख्या
+kinds 4.47 group:अनशन	अनशन के भेद
+ai	kinds of fasting unto death
+look 7.87 group:अरिहंत heads:स्वरूप	arihant ka swaroop
+look 7.87 heads:स्वरूप	तीर्थंकर का स्वरूप
+look 7.87 group:अरिहंत heads:पर्यायवाची	arihant ke paryayvachi
+look 7.87 group:अरिहंत heads:स्वरूप	nature of arihant
+look 7.87 heads:लक्षण,सान्वर्थलक्षण,लक्षण{चिह्न}	what is the characteristic of a tirthankar
+look 1.4	1.4
+look 2.21	2.21
+look 2.21	give me 2.21 from kosh
+ai	શું દરેક ધર્મઅનુષ્ઠાનમાં અઢાર પાપસ્થાનક નો ત્યાગ જરૂરી છે?
+look 2.9 heads:व्याख्या	क्रोध की व्याख्या शास्त्रपाठ के साथ दीजिए
+look 2.9 heads:व्याख्या	ક્રોધની વ્યાખ્યા શાસ્ત્રપાઠ સાથે આપો
+kinds 1.3	अदत्तादान के प्रकार कौन से हैं?
+kinds 1.3	અદત્તાદાનના પ્રકાર કયા છે?
+ai	राग और द्वेष में क्या अंतर है?
+count-places माया	माया का उल्लेख कितने पाठों में है?
+count-places माया	માયાનો ઉલ્લેખ કેટલા પાઠોમાં છે?
+contents	इस पुस्तक में क्या-क्या है?
+contents	આ પુસ્તકમાં શું શું છે?
+contents	What does this book hold?
+contents	What does this book contain?
+look 2.9 heads:व्याख्या	Give the definition of krodh with its passages
+kinds 1.3	What are the kinds of theft?
+look 2.31	What does the Kosh record under मायामृषावादपापस्थानक (2.31)?
+look 6.20	What does the Kosh record on परिग्रह (6.20)?
+ai	इसका मतलब क्या है?
+hello	જય જિનેન્દ્ર
+what 2.9	jai jinendra, krodh kya hai?
+what 2.30	hello, what is maya?
+look 2.9 heads:पर्यायवाची of-the-last	thanks, now give the synonyms
+look 2.39	ok give me the shastrapath of raag
+on	haan aage batao
+on	ha
+on	yes please
+ai	no
+ai	is this correct?
+again student Gujarati	gujarati ma samjavo
+again student Hindi	ise hindi me samjhao
+again student	explain it like I am a child
+again student	make it shorter
+again Hindi	translate the answer to Hindi
+what 2.30	explain maya in simple words
+what 2.9	krodh ko saral bhasha me samjhao
+source	kaha likha hai?
+source	which book is this from?
+source	reference?
+source	source kya hai
+look 6.20	parigraha ka source do
+look 2.21 each	papasthanak list with meaning and shastra path of each
+look 2.21 each	all 18 papsthanak with shastrapath
+look 2.21 heads:व्याख्या each	18 પાપસ્થાનક દરેકની વ્યાખ્યા અને શાસ્ત્રપાઠ
+look 2.21 heads:स्वरूप	પાપસ્થાનક નું સ્વરૂપ
+ai	18 paap ke naam aur unke arth
+look 2.39,2.16 heads:व्याख्या	raag dvesh ki paribhasha
+look 2.39,2.16 heads:लक्षण,सान्वर्थलक्षण,लक्षण{चिह्न}	राग-द्वेष के लक्षण
+ai	krodh vs maan
+ai	compare krodh and maan
+ai	is krodh worse than maan
+look 2.9 first:5	krodh ke 5 shastrapath
+look 2.30 first:3	give me 3 verses on maya
+look 6.20 first:10 ask-router	top 10 passages about parigraha
+look 2.30 heads:व्याख्या ask-router	shortest definition of maya
+look 6.20 ask-router	oldest reference to parigraha
+look 2.9 ask-router	who wrote the verse on krodh
+look 2.9 heads:व्याख्या granth:acrng	definition of krodh from acharang
+what 2.9,2.29	krodh, maan
+what 2.30	maya
+look 2.41,2.9 heads:पर्यायवाची	2.41 and 2.9 synonyms
+nono	give me the passages of 9.99
+look 2.21	what is 2.21
+ai	ચોરી ના પ્રકાર
+ai	चोरी की व्याख्या
+ai	झूठ की परिभाषा
+look 2.24	violence passages
+map	list all vishays
+map	how many sub-subjects are in the kosh
+map	how many vishay
+kinds 7.87 group:अतिशय	तीर्थंकर के 34 अतिशय
+look 4.54 heads:व्याख्या	samadhi maran ki vyakhya
+look 4.51 heads:व्याख्या	sallekhana definition
+ai	santhara and suicide difference
+ai	i want to do santhara
+ai	papa ka shastrapath
+what 2.21	"पातकपदानि" ka arth
+look 2.31	What does the Kosh record under मायामृषावादपापस्थानक (2.31)? — मायामृषावादपापस्थानक (2.31)
+several 3	1. What is maya?\n2. synonyms of krodh\n3. How many passages speak of lobh?
+ai	गतमोहाधिकाराणामात्मानमधिकृत्य या।\nप्रवर्तते क्रिया शुद्धा, तदध्यात्मं जगुर्जिनाः।।\nwhat does this verse mean?
+ai	A monk found 2 coins. He kept them. Is it a sin? Why?
+look 5.40	give all the passages of dravyanuyogathi vyakhyan

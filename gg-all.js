@@ -31,7 +31,7 @@ var SOFT = 'places?|times|often|frequently|records?|entries|pages?|baar|vaar|jag
   NAMES = re('sub-?\\s?subjects?|vishays?|topics|products?|books?|fields?|उप-?\\s?विषय\\S*|विषय\\S*|पेटा\\S*|उत्पाद\\S*'),
   DOUBT = re('you|your|earlier|before|previous(?:ly)?|last time|again|recount|re-?check|sure|wrong|incorrect|really|same|change[ds]?|different|aapne|apne|pehle|pahle|phir|fir|pichhl[ie]|pahela|fari|tame|आपने|पहले|पिछल\\S*|फिर|दोबारा|दुबारा|सही|गलत|ग़लत|पहेला|पहेलां|फरी|तमे|साचुं|खोटुं'), NUM = /[0-9०-९૦-૯]|\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b|कितन|केटल|एक|दो|तीन|चार|पांच|पाँच|त्रण|बे/iu;
 /* words that name nothing to look for */
-var STOP = set('shlokon shloko gathaon gathao shabd shabda shabdo shabdon prakaron prakaro bhedon bhedo a an the of in on at to for from by with and or not is are was were be been do does did can could would should will shall may might has have had i me my we us our you your he she it its they them their this that these those there here what which who whom whose when where why how ' +
+var STOP = set('पाठ पाठो पाठोमां पाठों उल्लेख paath path ullekh shlokon shloko gathaon gathao shabd shabda shabdo shabdon prakaron prakaro bhedon bhedo a an the of in on at to for from by with and or not is are was were be been do does did can could would should will shall may might has have had i me my we us our you your he she it its they them their this that these those there here what which who whom whose when where why how ' +
   'many much often frequently number count counts total exact exactly complete full whole entire all every each any some list find show give name tell get collect enumerate please kindly out again also just only say says said saying answer answered told last time earlier before previous previously recount recheck check sure wrong incorrect really same change changed different now then so if but about across within inside throughout together both ' +
   'verse verses passage passages reference references place places times shloka shlokas sloka slokas shlok gatha gathas quotation quotations quote quotes mention mentions mentioned occur occurs occurrence occurrences appear appears citation citations page pages record records entry entries word words term terms name names item items thing things ' +
   'kind kinds type types sort sorts category categories class classes division divisions form forms part parts reason reasons cause causes fault faults quality qualities stage stages way ways mean means meaning exist exists called describe described contain contains containing speak speaks talk talks ' +
@@ -84,8 +84,8 @@ function tally(P){
 }
 /* before = the last count of this conversation. o.records(words) = the directories of the page (gg-ask.js). null = this question asks for no count */
 async function run(q, from, before, o){
-  o = o || {}; var k = want(q), L = words(q), again = false, d = dev(q);
-  if (before && !L.length && (k || (DOUBT.test(d) && NUM.test(d)))){ L = before.typed; k = before.kind; again = true; if (!from) from = before.from; }
+  o = o || {}; var k = o.force ? o.force.kind : want(q), L = o.force ? o.force.words : words(q), again = false, d = dev(q);   /* v44.47: force = what gg-desk.js has read */
+  if (before && !o.force && !L.length && (k || (DOUBT.test(d) && NUM.test(d)))){ L = before.typed; k = before.kind; again = true; if (!from) from = before.from; }
   if (!k || !L.length) return null;
   var R = groundStart(); R.wait = push('ai', T('Counting in the whole text…')); chat.pop(); R.wait.querySelector('.m-body').classList.add('m-wait');
   try {
@@ -93,6 +93,7 @@ async function run(q, from, before, o){
     if (!r.words.some(function(w){ return w.length; })) return null;   /* nothing to look for in it */
     var v = Object.assign({ q:q, kind:k, typed:L, words:r.words, total:r.total, inside:r.inside, looked:r.looked, each:r.each, from:from.slice(), more:tally(r.insidePlaces || []) }, tally(r.places));
     if (k === 'kinds' && !v.total && !family(v)) return null;
+    if (k === 'places' && !v.total && !v.inside && L.length > 1) return null;   /* v44.47: several words that never stand together say nothing: the question is searched and answered instead */
     v.fam = family(v); if (o.records) v.rec = await o.records(L, r.words);
     if (before) v.note = note(before, v, again);
     return v;
@@ -103,7 +104,7 @@ async function run(q, from, before, o){
 function plainName(d){ return dev(d).replace(/\([^)]*\)|\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim(); }
 function family(v){
   if (v.kind !== 'kinds' || v.words.length !== 1 || v.from.indexOf('kosh') < 0 || !W.KOSH_NAMES) return null; var best = null;
-  v.words[0].forEach(function(k){ var L = KOSH_NAMES.k.map(function(e){ var d = plainName(e.d), s = d.slice(0, -k.length).trim(); return d.slice(-k.length) === k && s.length > 1 && !/अ$/.test(s) ? [e.no, s] : null; }).filter(Boolean); if (L.length > 1 && (!best || L.length > best.length)) best = L; });
+  v.words[0].forEach(function(k){ var L = KOSH_NAMES.k.map(function(e){ var d = plainName(e.d), s = d.slice(0, -k.length).trim(), j = /^अ/.test(k) ? 'ा' + k.slice(1) : ''; return d.slice(-k.length) === k && s.length > 1 && !/अ$/.test(s) ? [e.no, s] : j && d.length > j.length + 1 && d.slice(-j.length) === j ? [e.no, d.slice(0, -j.length)] : null; }).filter(Boolean); if (L.length > 1 && (!best || L.length > best.length)) best = L; });
   return best;
 }
 /* the passages of the sub-subject itself that name most of these kinds in one place: they are given to the AI, so that the list has its proof. [{ no, i }] */
@@ -159,7 +160,9 @@ function qkey(q){ return dev(q).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '
 var MEM = null;
 function mem(){ if (MEM) return MEM; try { MEM = JSON.parse(localStorage.getItem(FK) || 'null'); } catch (e){} return MEM = MEM && MEM.a ? MEM : { v:2, a:[], last:{} }; }
 function put(){ if (!S.hist) return; try { localStorage.setItem(FK, JSON.stringify(MEM)); } catch (e){ MEM.a = MEM.a.slice(-3); try { localStorage.setItem(FK, JSON.stringify(MEM)); } catch (e2){} } }
-W.ggAll = { listed:listed, want:want, words:words, run:run, card:card, text:text, facts:facts, qkey:qkey, total:total, note:note,
+/* v44.47 (gg-desk.js): one word of the texts, counted without a question */
+async function places(w, from){ var r = await count([w], from, null); return r && r.words.some(function(x){ return x.length; }) ? Object.assign({ q:w, kind:'places', typed:[w], words:r.words, total:r.total, inside:r.inside, looked:r.looked, each:r.each, from:from.slice(), more:tally(r.insidePlaces || []) }, tally(r.places)) : null; }
+W.ggAll = { STOP:STOP, post:post, places:places, listed:listed, want:want, words:words, run:run, card:card, text:text, facts:facts, qkey:qkey, total:total, note:note,
   kept:function(q){ var k = qkey(q); return mem().a.filter(function(x){ return x.k === k; })[0] || null; },
   keep:function(q, x){ var m = mem(), k = qkey(q); m.a = m.a.filter(function(y){ return y.k !== k; }).concat(Object.assign({ k:k }, x)).slice(-15); put(); },
   last:function(id, v){ var m = mem(); if (v){ m.last[id] = v; var L = Object.keys(m.last); if (L.length > 15) delete m.last[L[0]]; put(); } return m.last[id] || null; } };

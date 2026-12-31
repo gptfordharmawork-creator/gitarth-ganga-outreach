@@ -14,11 +14,12 @@ function join(a, b){
   return { near:Math.max(a.near, b.near), enough:a.enough || b.enough, books:Object.assign({}, a.books, b.books), pieces:out };
 }
 W.ggBooks = {
+  units:function(books, P){ return P.map(function(p){ return { kind:'book', src:p[0], label:label(books, p), head:p[2], type:'', text:p[3] }; }); },   /* v44.47 */
   /* m = the search replies for the question as typed and as restated */
   pieces:function(m, m2, letters){
     var B = join(m && m.books, m2 && m2.books); if (!B || !B.pieces.length) return null;
     var size = 0, P = B.pieces.filter(function(p){ return (size += p[3].length) <= letters; });
-    return { near:B.near, enough:B.enough, units:P.map(function(p){ return { kind:'book', src:p[0], label:label(B.books, p), head:p[2], type:'', text:p[3] }; }) };
+    return { near:B.near, enough:B.enough, units:this.units(B.books, P) };
   }
 };
 })();

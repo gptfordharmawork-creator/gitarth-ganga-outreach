@@ -227,7 +227,7 @@ W.ggStyle = function(q){
 };
 /* a new conversation forgets the audience */
 if (W.koshResearch && typeof koshResearch.newChat === 'function'){
-  var _nc = koshResearch.newChat; koshResearch.newChat = function(){ S.audience = ''; S.style = null; S.route = null; S.lastRefs = []; S.prevQ = ''; S.lastFind = null; return _nc.apply(this, arguments); };
+  var _nc = koshResearch.newChat; koshResearch.newChat = function(){ S.audience = ''; S.style = null; S.route = null; S.lastRefs = []; S.prevQ = ''; S.lastFind = null; S.lastResult = null; return _nc.apply(this, arguments); };
 }
 /* the "audience noted" line under a no-match reply when the question named an audience but no topic */
 W.ggAudienceNote = function(box){

@@ -1,5 +1,5 @@
 import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList, shape } from "./_util.js";
-import { hybridSearch, askedFor, MAX_QUERY, loadBooks, openBooks } from "./_search.js";
+import { hybridSearch, askedFor, MAX_QUERY, loadBooks, openBooks, contents } from "./_search.js";
 import { everyPlace } from "./_all.js";
 
 const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
       : { code: 429, message: "You have asked the Kosh many questions in the last hour. Please try again in a little while." } });
     return;
   }
-  if (every) { try { res.status(200).json(everyPlace(payload, openBooks(loadBooks().books))); } catch (e) { console.error("[Kosh] all: " + (e && e.message)); res.status(200).json({ ok: false }); } return; }
+  if (every) { try { res.status(200).json(payload.contents ? contents(String(payload.contents).slice(0, 8), String(payload.head || "").slice(0, 400)) : everyPlace(payload, openBooks(loadBooks().books))); } catch (e) { console.error("[Kosh] all: " + (e && e.message)); res.status(200).json({ ok: false }); } return; }
   const key = getKey();
   if (!key) { res.status(500).json({ error: { message: "OPENROUTER_API_KEY is not set on the server" } }); return; }
 

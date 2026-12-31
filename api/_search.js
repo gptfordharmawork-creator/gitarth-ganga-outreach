@@ -131,6 +131,15 @@ export function searchBooks(text, q, only, dir = DIR) {
   order.slice(6, 30).forEach(i => { if (out.length < w.send) add(i); });
   return { near: round(best), enough: best >= w.near, books: Object.fromEntries([...new Set(out.map(i => B.pieces[i][0]))].map(id => [id, B.books[id]])), pieces: out.map(i => B.pieces[i]) };
 }
+/* v44.47 (gg-desk.js): what a book holds: its own chapter headings in their order, [heading, page, pieces]; or, with `head`, the pieces under one of them:
+   all, or, when that is more than one answer can read, some of them spread evenly from its beginning to its end (`of` = how many it has). No engine. The same in server.py */
+export const topOf = h => String(h || "").split(" · ")[0].trim();
+export function contents(id, head = "", dir = DIR, letters = 14000) {
+  const B = loadBooks(dir); if (!openBooks(B.books).includes(id)) return { ok: false }; const P = B.pieces.filter(p => p[0] === id);
+  if (head) { const H = P.filter(p => topOf(p[2]) === head), size = H.reduce((n, p) => n + p[3].length, 0), k = size > letters ? Math.max(1, Math.floor(H.length * letters / size * .9)) : H.length; let n = 0;
+    return { ok: true, book: B.books[id], of: H.length, pieces: Array.from({ length: k }, (_, i) => H[Math.floor(i * H.length / k)]).filter(p => (n += p[3].length) <= letters * 1.2) }; }
+  const M = new Map(); for (const p of P) { const t = topOf(p[2]); if (!t) continue; if (!M.has(t)) M.set(t, [t, p[1], 0]); M.get(t)[2]++; } return { ok: true, book: B.books[id], contents: [...M.values()].slice(0, 400) };
+}
 /* v44.23: which separate sources a page asks for, from its request: "kal" and book names. The Ask page of the Kosh asks for none, so nothing but the Kosh is looked into there. */
 /* v44.31: one book of Aagam Kalanidhan, Volume 1, by itself: K001 ... K012, KFC (K13 is another book) */
 const KAL = /^K(\d{3}|FC)$/;

@@ -430,6 +430,17 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
   names most of them (`listed`) and must correct a wrong number in the question instead of saying "none". No "none answers" stands below a list of what was found (`noneText`).
 - all-words.mjs: a word for the whole group (papasthanak) never stands for one of its members.
 
+## v44.47 (31 Dec 2026): the desk: a question is read before anything is searched (owner's word)
+- "You have to understand the type of questions and what answers to give; they will not get queried from a single embedding file." `gg-desk.js` (`ggDesk`) decides what is asked and sends it to the part that answers it exactly:
+  `look` (the passages the Kosh RECORDS on a thing, under their heads, for each of its kinds, or only from one granth), `granths`, `granth`, `map`, `kinds` / places (gg-all.js), `contents` and one part of a book
+  (`contents()` in api/_search.js, the same in server.py), a greeting, "yes", "source?", the last answer in simpler words or another language (`ggDeskPage.again`), several questions in one message. Everything else goes to search and AI as before.
+- The Kosh is a TABLE: sub-subject, head (`t`), passage, granth. "All 8 types" of a thing means its 8 HEADS when it does not have 8 kinds; the number of heads is read from the data. v44.46 had read it as a wrong number of kinds.
+- A look-up is shown complete and word for word; an empty head is named ("The Kosh records nothing here under"), and only when the passages were really loaded. The परिचय is never a head. Only the plan is kept with a conversation (`m.look`).
+- The AI then gets exactly the passages shown (`hits`) and explains them; its proofs are folded (`lean`). `groundCheck`, `verifyQuotes`, `ggExactQuotes`, the second reading and the summary check are unchanged.
+- RULES ACT ONLY WHEN SURE (`sure`: every word of the question was understood). Else the router says `look`, `asks`, `kind` talk / again / unclear, and the page finds the sub-subject itself (`of`, `withSubs`). An English word counts only when it is the FIRST
+  keyword of a sub-subject. The word lists are words of the languages ("definition", "all"), never a subject. After any change: `node _source/hybrid-search/desk_test.cjs`; add new questions there instead of a rule for one question.
+- `kosh-also.js` is BUILT (`also-names.mjs`). gg-desk.js is loaded after gg-lang.js and before gg-care.js, which stays the last wrapper of `askAI`.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

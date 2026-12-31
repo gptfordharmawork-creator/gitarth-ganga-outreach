@@ -123,6 +123,7 @@ async function judge(q){
     return run.stopped ? 'stop' : /"respect"\s*:\s*"decline"/.test(r.text) ? 'no' : /"respect"\s*:\s*"ok"/.test(r.text) ? '' : 'fail';
   } catch (e){ return run.stopped ? 'stop' : 'fail'; } finally { run.done(); }
 }
+W.ggKey = { lat:latKey, dev:devKey };   /* one spelling for a word in Latin or Indian letters; also used by gg-desk.js */
 W.ggGuard = { look:look, refuse:refuse, refusal:refusal };
 
 if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;

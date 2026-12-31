@@ -92,7 +92,7 @@ async function make(x, role, run){
   return r;
 }
 /* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum */
-async function add(x, run, lang){ x.wl = lang || 'English'; x.role = roleNow(); x.sum = await make(x, x.role, run); x.sums = {}; x.sums[x.role] = x.sum; }
+async function add(x, run, lang, role){ x.wl = lang || 'English'; x.role = role || roleNow(); x.sum = await make(x, x.role, run); x.sums = {}; x.sums[x.role] = x.sum; }
 function text(x){ var s = x.sum || plain(x); return s.paras.join('\n\n') + (s.ask ? '\n\n' + (s.lead ? s.lead + ' ' : '') + s.ask : ''); }
 /* the summary on the page. go(entry of the list, the question as shown) */
 function block(x, go, onRole){
@@ -129,7 +129,7 @@ function fix(x){
 /* the page of the Kosh: quotations first, then the summary (kosh.js, after showGrounded). ask(question) */
 function place(box, x, ask){
   var body = box && box.querySelector('.m-body'), pr = box && box.querySelector('.m-proofs'); if (!body || !x.sum) return;
-  body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body);
+  body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no && t.indexOf(c.no) < 0 ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body);
 }
 W.ggSum = { role:roleNow, fix:fix, add:add, block:block, place:place, text:text, plain:plain, check:check };
 })();

@@ -26,9 +26,11 @@ async function read(q){
   var sys = [
     'You prepare a question for a search in the books of Gitarth Ganga, a Jain scriptural research institute. You do not answer it. The question may be in any language: English, Hindi, Gujarati, Russian, German, Arabic, Malay or another, or in Hindi or Gujarati words written in Latin letters, with loose spelling.',
     talk(100) ? 'THE WHOLE CONVERSATION SO FAR, oldest first:\n' + talk(9000) + '\nEND OF THE CONVERSATION. The message below is the reader\'s next one. Read it in the light of the whole conversation: it may go on from any part of it, doubt it, change it, or ask for more. Then "restated" is the complete question with every "it", "this" or "why" filled in, and "concepts", "forms" and "terms" are what would lead to the chapter where THAT is answered, not again to what was already shown. When the message begins something new, leave the conversation out.' : '',
-    'Reply with JSON only: {"restated":"...","concepts":["..."],"forms":[["..."]],"terms":["..."],"works":["..."],"persons":["..."],"kind":"what","parts":[],"lang":"English","respect":"ok"}',
+    'Reply with JSON only: {"restated":"...","concepts":["..."],"forms":[["..."]],"terms":["..."],"works":["..."],"persons":["..."],"kind":"what","parts":[],"look":null,"asks":[],"to":"","lang":"English","respect":"ok"}',
     '- "restated": the question in one plain, complete English sentence, with nothing added.',
-    '- "kind": what sort of answer it needs. "differ": it asks for the difference between two to four things, or what each of them is as against the others. "why": a reason. "article": material for an article, an essay or a thesis, or a claim to be established with texts and arguments. "what": anything else.',
+    '- "kind": what sort of answer it needs. "differ": it asks for the difference between two to four things, or what each of them is as against the others. "why": a reason. "article": material for an article, an essay or a thesis, or a claim to be established with texts and arguments. "talk": no question about the texts at all: a greeting, thanks, small talk, or about this assistant or website. "again": the last answer is wanted once more in another form: simpler, shorter, explained, or in another language, with nothing new asked; "to" is then the English name of the language wanted, else "". "unclear": it cannot be understood even with the conversation. "what": anything else.',
+    '- "asks": only when the message holds 2 to 4 separate questions that each need an answer of their own: these questions, each complete by itself, in the language of the message. One question with several parts, a comparison, or a question with its background is ONE question: then [].',
+    W.ggDesk && ggDesk.heads().length ? '- "look": only when the reader wants to be GIVEN what the dictionary of subjects RECORDS on a thing: its scriptural passages or references, its definition, the derivation of the word, its synonyms, its marks; for the thing, for each of its kinds, or only from one scripture. Then {"of":[["..."]],"heads":[],"each":false,"granth":""}. "of": 1 to 4 things; for each a list of 1 to 4 names in Devanagari: first the technical Sanskrit term of the scriptures, never only the everyday word, then other technical terms for the same thing. "heads": the kinds of passage that are wanted, only from this list, or [] for all: ' + ggDesk.heads().join(', ') + '. "each": true when it is wanted for every kind of the thing. "granth": the scripture named, in Devanagari, or "". When the reader asks for a reason, a judgement, a comparison, a proof of a claim, a rule for a case, or what something is, that is no "look": null.' : '',
     '- "parts": only for "differ": the 2 to 4 things, each by its short name in Latin letters, in the order of the question; then "concepts" are exactly these, in the same order, each with its term. Otherwise [].',
     '- "concepts": 1 to 4 Jain concepts it turns on, each with its Sanskrit or Prakrit term in brackets, in the form "English words (term)".',
     '- "forms": for each concept, in the same order, 3 to 6 spellings the books could use: Devanagari Sanskrit, Prakrit, Hindi, and Gujarati script.',
@@ -48,7 +50,8 @@ async function read(q){
     ['concepts', 'terms', 'works', 'persons'].forEach(function(k){ if (Array.isArray(o[k])) out[k] = o[k].map(String).filter(function(x){ return x.trim(); }).slice(0, 8); });
     if (Array.isArray(o.forms)) out.forms = o.forms.map(function(f){ return Array.isArray(f) ? f.map(String).slice(0, 8) : [String(f)]; });
     out.restated = String(o.restated || '').slice(0, 600); out.respect = o.respect; out.lang = o.lang;
-    out.kind = /^(differ|why|article)$/.test(o.kind) ? o.kind : 'what'; if (out.kind === 'differ' && Array.isArray(o.parts)) out.parts = o.parts.map(function(x){ return String(x).trim().slice(0, 60); }).filter(Boolean).slice(0, 4);
+    out.kind = /^(differ|why|article|talk|again|unclear)$/.test(o.kind) ? o.kind : 'what'; out.look = o.look && typeof o.look === 'object' ? o.look : null; out.to = String(o.to || ''); out.read = true;
+    out.asks = Array.isArray(o.asks) ? o.asks.map(function(x){ return String(x).trim(); }).filter(function(x){ return x.length > 5; }).slice(0, 4) : []; if (out.kind === 'differ' && Array.isArray(o.parts)) out.parts = o.parts.map(function(x){ return String(x).trim().slice(0, 60); }).filter(Boolean).slice(0, 4);
     if (!out.parts || out.parts.length < 2){ out.parts = null; if (out.kind === 'differ') out.kind = 'what'; }
   } catch (e){
     if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)) out.fatal = e;   /* anything else: the search goes on with the question as typed */
@@ -85,7 +88,7 @@ var REMARK = null;   /* the remark behind a hook that was pressed: { q, n } */
 var MORE = null;
 /* v44.39 (owner's word): a typed or changed question goes to the AI with the whole conversation, so that it finds the right chapter. The newest is kept when it is long */
 function talk(max){
-  var L = ((now && now.msgs) || []).map(function(m){ var v = m.v, t = 'Reader: ' + (m.rq && m.rq !== m.q ? m.q + ' (' + m.rq + ')' : m.q) + (m.all ? '\n' + ggAll.facts(m.all, 900).split('\n')[0].replace(/^- /, '') : ''); if (!v) return m.all && !m.none ? t : t + '\nAnswer: none was found.';
+  var L = ((now && now.msgs) || []).map(function(m){ var v = m.v, t = 'Reader: ' + (m.rq && m.rq !== m.q ? m.q + ' (' + m.rq + ')' : m.q) + (m.all ? '\n' + ggAll.facts(m.all, 900).split('\n')[0].replace(/^- /, '') : '') + (m.look ? '\n' + ggDesk.text(m.look).slice(0, 700) : ''); if (!v) return (m.all || m.look) && !m.none ? t : t + '\nAnswer: none was found.';
     var a = (v.base ? v.base.direct || v.base.points.map(function(p){ return p.text; }).join(' ') : v.direct || v.points.map(function(p){ return p.text; }).join(' ')).slice(0, 700), f = []; v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (f.indexOf(x.link.t) < 0) f.push(x.link.t); }); });
     return t + '\nAnswer: ' + a + (f.length ? ' [from: ' + f.slice(0, 5).join('; ').slice(0, 300) + ']' : ''); });
   if (WAS) L.push('Reader first wrote, and has now changed it: ' + WAS);
@@ -94,6 +97,35 @@ function talk(max){
   while (L.length > 1 && L.join('\n').length > max) L.shift(); return L.join('\n').slice(-max);
 }
 var FIND = null;   /* v44.45: what was counted for the question being answered (gg-all.js) */
+var DK = null;     /* v44.47: what was looked up for it (gg-desk.js) */
+W.GG_DESK_FROM = FROM; W.GG_DESK_EG = ALL ? null : (P.ask.eg || []).concat('What does this book hold?');
+/* v44.47: WHAT A BOOK HOLDS: its own headings, for a page that answers from one book. PART = the part that is asked about: { head, units, of }; HOLDS = the list was shown */
+var PART = null, HOLDS = null, TOCS = null;
+function top0(h){ return String(h || '').split(' · ')[0].trim(); }
+async function tocs(){
+  if (TOCS || ALL) return TOCS || []; var out = [];
+  for (var i = 0; i < FROM.length; i++){ var s = FROM[i], m = /^K(\d{3}|FC)$/.exec(s), L = [], at = {};
+    if (s === 'kal'){ var d0 = await ggKal.load(); Object.keys(d0.books).forEach(function(k){ var pr = PRODUCTS.filter(function(x){ return x.ask && x.ask.from.length === 1 && x.ask.from[0] === 'K' + k; })[0]; if (pr) L.push([d0.books[k], '', 1, 'ask.html?in=' + pr.id]); }); out.push({ src:s, list:L }); }
+    else if (m){ var d = await ggKal.load(); d.pieces.forEach(function(p){ var t = top0(p[2]); if (p[0] !== m[1] || !t) return; if (!at[t]) L.push(at[t] = [t, p[1], 0]); at[t][2]++; }); out.push({ src:s, list:L }); }
+    else if (/^[A-Z]+\d+$/.test(s)){ var r = await ggAll.post({ contents:s }); if (r && r.ok) out.push({ src:s, list:r.contents }); } }
+  return (TOCS = out);
+}
+async function partOf(q){
+  var B = await tocs();
+  for (var i = 0; i < B.length; i++){ var s = B[i].src, h = s === 'kal' ? [] : ggDesk.part(q, B[i].list); if (!h.length) continue;
+    if (/^K(\d{3}|FC)$/.test(s)){ var d = await ggKal.load(), ix = []; d.pieces.forEach(function(p, j){ if (p[0] === s.slice(1) && h.indexOf(top0(p[2])) > -1) ix.push(j); }); var size = ix.reduce(function(n, j){ return n + d.pieces[j][4].length; }, 0), k = size > 14000 ? Math.max(1, Math.floor(ix.length * 14000 / size * .9)) : ix.length, U = [], n = 0;
+      for (var z = 0; z < k; z++){ var j2 = ix[Math.floor(z * ix.length / k)]; if ((n += d.pieces[j2][4].length) < 17000) U.push(kalUnit(d, j2)); } if (U.length) return { head:h.join(' / '), units:U, of:ix.length }; }
+    else { var R = (await Promise.all(h.map(function(x){ return ggAll.post({ contents:s, head:x }); }))).filter(function(r){ return r && r.ok && r.pieces.length; }), bk = {}, un = [], of = 0, sz = 0; R.forEach(function(r){ bk[s] = r.book; of += r.of; un = un.concat(r.pieces); }); un = un.filter(function(p){ return (sz += p[3].length) < 20000; }); if (un.length) return { head:h.join(' / '), of:of, units:ggBooks.units(bk, un) }; } }
+  return null;
+}
+function askPart(h){ askThis(T('What does the book say under “{x}”?').replace('{x}', h)); }
+/* the sub-subjects of the Kosh that the last answer was about: for "and the synonyms?" */
+function spoken(){
+  var m = now && now.msgs[now.msgs.length - 1], n = {}, L; if (!m) return []; if (m.look && m.look.subs && m.look.subs.length) return m.look.subs;
+  if (m.v) m.v.points.forEach(function(p){ p.proofs.forEach(function(x){ var k = /#browse\/\d+\/(\d+\.\d+)$/.exec(x.link.href); if (k) n[k[1]] = (n[k[1]] || 0) + 1; }); });
+  L = Object.keys(n).sort(function(a, b){ return n[b] - n[a]; }); return L.slice(0, L.length > 1 && n[L[1]] === n[L[0]] ? 2 : 1);
+}
+function asUnit(h){ var t = byNo(h.no); return { kind:'verse', src:'kosh', no:h.no, v:+h.no.split('.')[0], label:h.no + ' ' + h.dev + (h.g ? ' · ' + h.g : ''), type:h.type, text:h.text.length > 1100 ? ggKal.toEnd(h.text.slice(0, 1000), h.text) : h.text }; }
 var EDIT = null, WAS = '';   /* a question that is being changed: its place in the conversation; and its old words */
 function onward(q){ return MORE && (MORE.q === q || MORE.q === said(q)) ? MORE : null; }
 async function forced(q, m){
@@ -119,7 +151,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.46-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.47-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -210,6 +242,9 @@ function prompt(units, found, lang, why, more, lead, full, rt, ids){
     '- Every point must give what is ASKED, not only speak of the same thing. When the question asks WHY something is so, only the reason answers it: a piece that merely says again that it is so, or uses it to explain something else, is no answer. Give each point a "role": "answer" (its proof itself gives what was asked, or a needed part of it), "repeats" (its proof only states what the question already takes for granted) or "background". Only "answer" is shown. One good point is better than two of which one repeats. A passage that only asks a question, or only sends the reader to a remark or page, is never a point: give what stands THERE instead.',
     '- THE BOOK\'S OWN POINTERS: a mark in a piece, such as [M3], [A], [4] or [८], or "see Analytical remark no. 2", leads to another piece, named after it under POINTERS. Those pieces are given too. When a piece that answers carries one, read what it leads to: a remark that carries the reason further is a further point; an M note (મતાંતર) is another opinion and goes into "differs", with the text that holds it. Never quote a POINTERS line.',
     W.ggRules ? ggRules() : '',
+    DK && !more ? ggDesk.facts(DK) : '',
+    PART && !more ? '- THE READER ASKS ABOUT ONE PART OF THE BOOK, "' + PART.head.slice(0, 200) + '". Every piece below is from it' + (PART.of > PART.units.length ? ', ' + PART.units.length + ' of its ' + PART.of + ' pieces, spread evenly from its beginning to its end: give the thread, and say in "gaps" that not every detail is covered' : '') + '. When the question is general, say what this part is about and give its main steps in their order, each a point with its proof.' : '',
+    HOLDS && !more ? '- THE CONTENTS OF THE BOOK stand above your answer already: ' + HOLDS.map(function(b){ return b.list.map(function(x){ return x[0]; }).join('; '); }).join('; ').slice(0, 3000) + '. Do not write them out again. Say from the pieces what the book is about, for whom it is and how it is built.' : '',
     more && more.make ? '' : FIND && !ids ? ggAll.facts(FIND, 3000) : FIND ? ggAll.facts(FIND, 1200) : '',
     '- Where a piece speaks of another religion, its followers or its teachers, say plainly that this is the book\'s own view, keep to its reasoning, and pass on no word of contempt.',
     '- A remedy, a medicine, a mantra, an omen or a fast is what an old text records. Say so, and never put it as advice.',
@@ -357,6 +392,19 @@ async function pressed(a){
     busy = false; release(x, m, m.v.hookAsk && m.v.only > -1 && a.base !== x.rq ? m.v.hookAsk : a.q, bubble); if (bubble && a.base !== x.rq) bubble.querySelector('.m-body').textContent = m.v.hookAsk; return true; }
   finally { busy = false; }
 }
+/* v44.47: the last checked answer once more, for another reader or in another language. Nothing new is searched; every sentence passes the same check of the summary (gg-sum.js) or is a translation (gg-lang.js) */
+async function againNow(a, q, shown){
+  var m = now && now.msgs[now.msgs.length - 1]; if (!m || !m.v || S.run || (busy && !shown)) return false;
+  var v = JSON.parse(JSON.stringify(m.v)), was = busy, ta = D.getElementById('aiIn'), b0 = v.base, lang = a.lang || v.tl || ''; busy = true; stopReady();
+  if (b0){ v.direct = b0.direct; v.points.forEach(function(p, i){ if (b0.points[i]) p.text = b0.points[i].text; }); delete v.base; delete v.tl; }
+  if (!shown){ ta.value = ''; } var bubble = shown ? null : mine(q), run = groundStart(), ok = false; if (bubble) see(bubble);
+  try {
+    run.wait = own(T('Writing the summary…')); run.wait.querySelector('.m-body').classList.add('m-wait'); delete v.more; delete v.only; delete v.hookAsk; v.lean = 1;
+    if (a.role || b0) await ggSum.add(v, run, v.wl || 'English', a.role || v.role); if (lang && lang !== v.wl && W.ggLang && !run.stopped){ await ggLang.out(v, run, lang); if (v.tl) v.tl = lang; }
+    if (run.stopped) return true; run.done(); var msg = { q:q, rq:m.rq || m.q, t:Date.now(), v:v, more:[] }, box = ggKal.show(v, askThis, askNew); acts(box, msg); if (bubble) bubble.ggMsg = msg; quotaUse(); keep(msg); ok = true; busy = false; ready(msg, box); return true;
+  } finally { run.done(); busy = shown ? was : false; if (!ok && !shown && !ta.value) ta.value = q; }
+}
+W.ggDeskPage = { who:ALL ? 'All products' : P.latin, again:function(a, q){ return againNow(a, q); }, sources:function(){ var m = now && now.msgs[now.msgs.length - 1], out = []; if (!m || !m.v) return out; m.v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (!out.some(function(y){ return y.t === x.link.t; })) out.push({ t:x.link.t, href:x.link.href || '' }); }); }); return out; } };
 function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
 
 /* ---------- 4. conversations, kept in this browser ---------- */
@@ -379,7 +427,7 @@ function open(id, once){
   /* kept before v44.30: its hook is made when the book is at hand, and the conversation painted once more */
   if (!once && c.msgs.some(function(m){ return m.v && !m.v.made && m.v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); }); })) ggKal.load().then(function(){ c.msgs.forEach(function(m){ if (m.v && !m.v.made) ggKal.lure(m.v, m.q, []); }); if (now === c && !S.run && !busy) open(id, c); }, function(){});
   stopReady(); EDIT = null; WAS = '';
-  c.msgs.forEach(function(m){ b = mine(m.q); b.ggMsg = m; if (m.all && W.ggAll){ ggAll.card(m.all, own('')); if (!m.v && !m.none) return; } var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(noneText(m.all)); if (m.v) acts(x, m); paintMore(x, m.more); });
+  c.msgs.forEach(function(m){ b = mine(m.q); b.ggMsg = m; if (m.holds && !ALL && W.ggDesk){ var hb = own(''); tocs().then(function(x){ ggDesk.contentsCard(hb, x, askPart); }, function(){}); } if (m.look && W.ggDesk){ ggDesk.card(m.look, own('')); if (!m.v && !m.none) return; } if (m.all && W.ggAll){ ggAll.card(m.all, own('')); if (!m.v && !m.none) return; } var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(noneText(m.all || m.look)); if (m.v) acts(x, m); paintMore(x, m.more); });
   var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
   address(''); paintList(); shut(); if (b) see(b); return true;
 }
@@ -412,11 +460,24 @@ askAI = W.askAI = async function(){
   }
   if (quotaLeft() <= 0){ own(T('The Free plan allows three questions a day, and today\'s are used. Come back tomorrow, or see Plans in the top bar (or My account → My subscription) to move to a larger plan.')); return; }
   busy = true; if (!onward(q)){ stopReady(); changed(); } S.askQ = q; ta.value = ''; var bubble = mine(q), done = false; see(bubble);
-  S.verseHits = []; S.lastRefs = []; S.style = null; FIND = null;
+  S.verseHits = []; S.lastRefs = []; S.style = null; FIND = null; DK = null; PART = null; HOLDS = null;
   try {
     if (!AI.proxy) await proxyReady;
     /* v44.45: "how many", "find all" is counted in the whole text (gg-all.js). Asked again, a question of this kind gets the checked answer it had */
-    var lastAll = null; ((now && now.msgs) || []).forEach(function(m){ if (m.all) lastAll = m.all; }); var COUNT = !onward(q) && W.ggAll, F = COUNT ? await ggAll.run(q, FROM, lastAll, { records:records }) : null, cardBox = null;
+    var lastAll = null; ((now && now.msgs) || []).forEach(function(m){ if (m.all) lastAll = m.all; }); var COUNT = !onward(q) && W.ggAll, cardBox = null, rt = null, maybe = null, best = null;
+    /* v44.47 (gg-desk.js): what is asked is read first. What the Kosh records is looked up in its table, word for word and complete; it is not searched for */
+    async function looked(o){ DK = o; cardBox = own(''); await ggDesk.card(o, cardBox); see(bubble); }
+    function onlyLook(){ var m3 = { q:said(q), rq:q, t:Date.now(), look:DK }; done = true; bubble.ggMsg = m3; WAS = ''; prev = { q:q, direct:ggDesk.text(DK) }; keep(m3); }
+    var plan = !onward(q) && W.ggDesk && FROM.indexOf('kosh') > -1 ? await ggDesk.plan(q, { subs:spoken() }) : null;
+    if (plan && plan.k === 'what'){ best = plan; plan = null; } else if (plan && !plan.sure){ maybe = plan; plan = null; }
+    if (plan && /^(granths?|map|nono)$/.test(plan.k)){ await looked(plan); onlyLook(); return; }
+    if (!ALL && !onward(q) && W.ggDesk){
+      try { PART = await partOf(q); } catch (e3){}
+      if (PART) rt = { restated:q, concepts:[], forms:[], terms:[], works:[], persons:[], subs:[], kind:'what', lang:answerLang(q) };
+      else if (ggDesk.contents(q)){ try { HOLDS = await tocs(); } catch (e4){} if (HOLDS && HOLDS.some(function(x){ return x.list.length; })) ggDesk.contentsCard(cardBox = own(''), HOLDS, askPart); else HOLDS = null; }
+    }
+    var F = COUNT && !PART && !HOLDS && !(plan && plan.k === 'look') ? await ggAll.run(q, FROM, lastAll, { records:records, force:plan && plan.k === 'kinds' ? { kind:'kinds', words:[plan.word] } : null }) : null;
+    if (plan && plan.k === 'look'){ await looked(plan); rt = { restated:plan.on ? ggDesk.say(plan) : q, concepts:[], forms:[], terms:[], works:[], persons:[], subs:[], kind:'what', lang:answerLang(q) }; }
     if (F && F.stopped) return;
     if (F && F.failed && F.kind === 'places'){ own(T('The count could not be made just now. Please try again.')); return; }
     function counted(){ cardBox = own(''); ggAll.card(F, cardBox); FIND = F; }
@@ -425,18 +486,29 @@ askAI = W.askAI = async function(){
       counted(); if (F.kind === 'places'){ onlyCount(); return; }
       var old = same(q); if (old){ own(T('This was asked before. Here is the same checked answer.')); var v0 = JSON.parse(JSON.stringify(old.v)), m2 = { q:said(q), rq:old.rq, t:Date.now(), all:F, v:v0, more:old.more || [] }, b2 = ggKal.show(v0, askThis, askNew); acts(b2, m2); paintMore(b2, m2.more); prev = { q:old.rq || q, direct:v0.direct || '' }; done = true; bubble.ggMsg = m2; WAS = ''; keep(m2); busy = false; ready(m2, b2); return; }
     }
-    var rt = await read(q); if (rt.stopped) return;   /* ggStop has said so */
-    if (rt.fatal){ own(groundError(rt.fatal)); return; }
+    if (!rt){
+      rt = await read(q); if (rt.stopped) return;   /* ggStop has said so */
+      if (rt.fatal){ own(groundError(rt.fatal)); return; }
+      var last = now && now.msgs[now.msgs.length - 1], many = !onward(q) && !S.inQueue && said(q) === q ? rt.asks || [] : [];
+      if (rt.kind === 'talk' || rt.kind === 'unclear'){ done = true; W.ggDesk && ggDesk.talkCard(rt.kind, own(''), askThis); return; }
+      if (rt.kind === 'again' && last && last.v && await againNow({ role:rt.to ? '' : 'student', lang:rt.to }, q, true)){ done = true; return; }
+      if (many.length > 1 && W.ggDesk){ own(T('Your questions are answered one after the other.')); ggDesk.queue(many); done = true; bubble.remove(); return; }
+      /* the rules were not sure, or did not know the words: the router says what is to be looked up, the page finds it in the Kosh. If the router did not answer, the page goes by its own reading */
+      var o2 = !onward(q) && W.ggDesk && !F && rt.respect !== 'decline' && FROM.indexOf('kosh') > -1 ? (rt.look && rt.kind === 'what' ? await ggDesk.of(rt.look, q) : !rt.read && maybe && maybe.k === 'look' ? maybe : null) : null;
+      if (o2) await looked(o2);
+    }
     if (rt.respect === 'decline'){ done = true; if (cardBox) cardBox.remove(); if (W.ggGuard) ggGuard.refuse(q, true); return; }
     /* "and how many of them?": the thing is named only in the conversation; the question as it was completed is counted */
     if (COUNT && !F && talk(100) && ggAll.want(q) && rt.restated && rt.restated !== q){ F = await ggAll.run(rt.restated, FROM, lastAll, { records:records }); if (F && F.stopped) return; if (F && F.failed) F = null; if (F){ counted(); if (F.kind === 'places'){ onlyCount(rt.restated); return; } } }
+    if (rt.kind === 'talk' || rt.kind === 'again' || rt.kind === 'unclear') rt.kind = 'what';
     S.route = rt; S.style = { lang:/[ऀ-ॿ઀-૿]/.test(q) && /^(Hindi|Gujarati)$/.test(rt.lang) ? rt.lang : answerLang(q) || 'English' };
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
-    if (FIND && FIND.fam) rt.best = await ggAll.listed(FIND);
-    try { var G = await gather(q, rt); units = G.units; dirs = G.dirs; } finally { wait.remove(); }
+    if (FIND && FIND.fam) rt.best = await ggAll.listed(FIND); else if (best) rt.best = await ggDesk.hits(best, 5);
+    /* after a look-up the AI explains the passages that were shown, and nothing else; only when the Kosh records nothing there is it searched as always */
+    try { var H = DK ? (await ggDesk.hits(DK)).map(asUnit) : [], G = null, sum = 0; H = H.filter(function(u){ return (sum += u.text.length) < 24000; }); if (PART) units = PART.units; else if (H.length) units = H; else { G = await gather(q, rt); units = G.units; dirs = G.dirs; } } finally { wait.remove(); }
     var full = now && now.msgs.length && rt.restated !== q ? rt.restated : '';
-    var C = { full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
+    var C = { lean:!!H.length, full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
       before:talk(100) ? 'THE CONVERSATION SO FAR, oldest first. It is what was really said here; it is only for understanding the question and for staying consistent, never a source, and nothing is quoted from it:\n' + talk(16000) + '\nEND OF THE CONVERSATION. The next message is the question.' : '',
       past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why, ids){ return prompt(ids || units, dirs.found, lang, why, onward(q), G && G.lead, full, rt, !!ids); } };
@@ -447,7 +519,7 @@ askAI = W.askAI = async function(){
     if (C.stopped) return;
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
-      var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; if (FIND) msg.all = FIND; if (onward(q)) msg.on = { q:MORE.base, n:MORE.remark }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
+      var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; if (FIND) msg.all = FIND; if (DK) msg.look = DK; if (HOLDS) msg.holds = 1; if (onward(q)) msg.on = { q:MORE.base, n:MORE.remark }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
       bubble.ggMsg = msg; WAS = ''; keep(msg); mapped(msg); ready(msg, C.box); return;
     }
     /* a suggested question that led to nothing new: what lies ready under the last answer is shown instead */
@@ -456,10 +528,10 @@ askAI = W.askAI = async function(){
       try { x0 = r0 && await r0.p; } finally { w0.remove(); }
       if (x0 && READY === r0){ bubble.remove(); done = true; busy = false; release(x0, m0, m0.v.hookAsk); return; }
     }
-    var b = own(C.fatal ? groundError(C.fatal) : (C.none && FIND ? noneText(FIND) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')) + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
+    var b = own(C.fatal ? groundError(C.fatal) : (C.none && (FIND || DK || HOLDS) ? DK && ggDesk.card.lost ? T('The passages could not be loaded. Please try again.') : noneText(FIND || DK || HOLDS) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')) + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
-    paintMore(b, more2); if (!C.none) return;
-    done = true; prev = { q:rt.restated || q, direct:'' }; keep(Object.assign({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }, FIND ? { all:FIND } : {})); WAS = '';
+    paintMore(b, more2); if (!C.none){ if (DK) onlyLook(); return; }   /* what was looked up stands and is kept; only its explanation is missing */
+    done = true; prev = { q:rt.restated || q, direct:'' }; keep(Object.assign({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }, FIND ? { all:FIND } : {}, DK ? { look:DK } : {})); WAS = '';
   } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
 };
 W.ggAsk = { more:askMore, product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };

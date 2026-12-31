@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.46-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.47-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -236,7 +236,7 @@ function toEnd(q, text){
 function near(t, L){ var had = {}; ggStems(L.join(' ')).forEach(function(k){ had[k] = 1; }); return ggStems(t).filter(function(k, i, A){ return had[k] && A.indexOf(k) === i; }).length; }
 function said(v){ return [v.q || '', v.direct || ''].concat([].concat.apply([], v.points.map(function(p){ return [p.text].concat(p.proofs.map(function(x){ return x.quote; })); }))); }
 function view(C, units, g){
-  var seen = [], v = { who:C.who, cls:C.cls || '', fit:g.fit, direct:g.direct, differs:g.differs, gaps:g.gaps, note:C.note || '', leads:[], points:[], next:g.next || [], nextAt:g.nextAt || [] };
+  var seen = [], v = { who:C.who, cls:C.cls || '', fit:g.fit, direct:g.direct, differs:g.differs, gaps:g.gaps, note:C.note || '', lean:C.lean ? 1 : 0, leads:[], points:[], next:g.next || [], nextAt:g.nextAt || [] };
   if (C.parts){ v.parts = C.parts; g.points = g.points.slice().sort(function(a, b){ return (a.part || 99) - (b.part || 99); }); } if (g.analysis) v.analysis = g.analysis; if (C.article) v.article = C.article;
   v.points = g.points.map(function(p){
     return { text:p.text, told:!!p.told, part:p.part || 0, proofs:p.proofs.map(function(x){
@@ -391,7 +391,9 @@ function show(v, ask, askNew){
   /* v44.38: a press reads on: with the piece that answers, and without the quotations that stand here */
   function on(c, t, hook){ var a = Object.assign({}, c, { q:t, base:c.q, hook:hook === true ? v : null, seen:{ quotes:[].concat.apply([], v.points.map(function(p){ return p.proofs.map(function(x){ return x.quote; }); })) } }); if (W.ggAsk && ggAsk.more) ggAsk.more(a); else if (askNew) askNew(a); else ask(t); }
   var others = [], first = true; if (!v.cand) v.cand = cands(v);
-  var host = el('div', 'm-quotes'); b.appendChild(host);
+  var host = el('div', 'm-quotes');
+  /* v44.47: the passages stand above already (what was looked up, gg-desk.js; or the same answer in other words): the explanation leads, its proofs are folded under it */
+  if (v.lean){ var ld = el('details', 'm-all-l m-lean'), ls = el('summary', '', T('The passages this rests on')); ls.setAttribute('data-i18n-own', ''); ld.appendChild(ls); ld.appendChild(host); } else b.appendChild(host);
   function quotes(L, role){ blocks(L, role).forEach(function(o){ var x = o.x;
     var bq = el('blockquote', 'dev m-kal-q' + (first ? ' m-q-lead' : '') + (o.s ? ' m-kal-full' : '')), qt = el('span', 'm-kal-t'), c = el('cite'); first = false;
     if (!o.s) marked(qt, '“' + x.quote + '”', x.notes, qt);
@@ -416,6 +418,7 @@ function show(v, ask, askNew){
   paintQuotes(); if (!DATA && v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); })) load().then(paintQuotes, function(){});   /* a kept conversation: the passage is read from the book again */
   if (W.ggSum) b.appendChild(ggSum.block(v, ask || askNew ? function(c, t){ on(c, t, true); } : null, paintQuotes));
   else para(v.direct || (v.points[0] || {}).text, 'm-direct');
+  if (ld) b.appendChild(ld);
   if (v.differs && !others.some(function(t){ return same(v.differs, [t]); })) b.appendChild(el('p', 'm-para', T('Where the texts differ:') + ' ' + v.differs));
   if (v.gaps) b.appendChild(el('p', 'm-para', T('What the texts do not say here:') + ' ' + v.gaps));
   if (v.analysis){ var az = el('div', 'm-analysis'), ab = el('b', '', T('AI reasoning, not from the books')); ab.setAttribute('data-i18n-own', ''); az.appendChild(ab); az.appendChild(D.createTextNode(' ' + v.analysis)); b.appendChild(az); }

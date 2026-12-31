@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.46-2026-12-31';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.47-2026-12-31';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -613,6 +613,36 @@ var T = {
   "Kinds that the Kosh records under this name:":["कोश में इस नाम के अंतर्गत दर्ज प्रकार:", "કોશમાં આ નામ હેઠળ નોંધાયેલા પ્રકાર:"],
   "Where the word stands in the texts:":["ग्रंथों में यह शब्द जहाँ आता है:", "ગ્રંથોમાં આ શબ્દ જ્યાં આવે છે:"],
   "No passage was found that says more about it. What the texts hold is listed above.":["इसके बारे में और बताने वाला कोई पाठ नहीं मिला। ग्रंथों में जो है, वह ऊपर दिया गया है।", "આ વિશે વધુ કહેતો કોઈ પાઠ મળ્યો નથી. ગ્રંથોમાં જે છે, તે ઉપર આપ્યું છે."],
+  "The passages could not be loaded. Please try again.":["पाठ लोड नहीं हो सके। कृपया फिर से प्रयास करें।", "પાઠ લોડ થઈ શક્યા નહીં. કૃપા કરીને ફરી પ્રયાસ કરો."],
+  "Loading the passages…":["पाठ लोड हो रहे हैं…", "પાઠ લોડ થઈ રહ્યા છે…"],
+  "No passage of this granth is recorded under this sub-subject.":["इस उपविषय में इस ग्रंथ का कोई पाठ दर्ज नहीं है।", "આ પેટાવિષયમાં આ ગ્રંથનો કોઈ પાઠ નોંધાયેલો નથી."],
+  "The Kosh records nothing here under:":["कोश में यहाँ इन शीर्षकों में कुछ दर्ज नहीं है:", "કોશમાં અહીં આ શીર્ષકો હેઠળ કંઈ નોંધાયેલું નથી:"],
+  "What it does record:":["जो दर्ज है:", "જે નોંધાયેલું છે:"],
+  "Passages recorded in the Kosh:":["कोश में दर्ज पाठ:", "કોશમાં નોંધાયેલા પાઠ:"],
+  "Its kinds, each with its own passages":["इसके प्रकार, हर एक अपने पाठों के साथ", "તેના પ્રકાર, દરેક પોતાના પાઠ સાથે"],
+  "Where the word stands in all the texts":["सभी ग्रंथों में यह शब्द कहाँ आता है", "બધા ગ્રંથોમાં આ શબ્દ ક્યાં આવે છે"],
+  "Copy all the passages":["सभी पाठ कॉपी करें", "બધા પાઠ કૉપિ કરો"],
+  "Granths that the Kosh quotes on it:":["जिन ग्रंथों से कोश इस पर पाठ देता है:", "જે ગ્રંથોમાંથી કોશ આ વિશે પાઠ આપે છે:"],
+  "Sub-subjects that quote this granth:":["इस ग्रंथ के पाठ वाले उपविषय:", "આ ગ્રંથના પાઠવાળા પેટાવિષય:"],
+  "You are welcome. Ask whatever you would like to know next.":["आपका स्वागत है। आगे जो भी जानना चाहें, पूछिए।", "તમારું સ્વાગત છે. આગળ જે જાણવું હોય તે પૂછો."],
+  "I look things up in the books of Gitarth Ganga and explain them. Every answer shows the exact words with their source. You can ask in your own language, for example:":["मैं गीतार्थ गंगा के ग्रंथों में खोजकर समझाता हूँ। हर उत्तर में मूल शब्द और उनका स्रोत दिखता है। आप अपनी भाषा में पूछ सकते हैं, जैसे:", "હું ગીતાર્થ ગંગાના ગ્રંથોમાં શોધીને સમજાવું છું. દરેક જવાબમાં મૂળ શબ્દો અને તેનો સ્રોત દેખાય છે. તમે તમારી ભાષામાં પૂછી શકો છો, જેમ કે:"],
+  "I am not sure what you mean. Please say it in one full sentence, for example:":["आपका आशय स्पष्ट नहीं हुआ। कृपया पूरे वाक्य में पूछिए, जैसे:", "તમારો આશય સ્પષ્ટ થયો નહીં. કૃપા કરીને આખા વાક્યમાં પૂછો, જેમ કે:"],
+  "Jai Jinendra. Ask about any subject of the scriptures, in your own words and language, for example:":["जय जिनेन्द्र। शास्त्रों के किसी भी विषय पर अपने शब्दों और अपनी भाषा में पूछिए, जैसे:", "જય જિનેન્દ્ર. શાસ્ત્રોના કોઈપણ વિષય પર તમારા શબ્દોમાં અને તમારી ભાષામાં પૂછો, જેમ કે:"],
+  "Give the definition of krodh with its passages":["क्रोध की व्याख्या शास्त्रपाठ के साथ दीजिए", "ક્રોધની વ્યાખ્યા શાસ્ત્રપાઠ સાથે આપો"],
+  "What are the kinds of theft?":["अदत्तादान के प्रकार कौन से हैं?", "અદત્તાદાનના પ્રકાર કયા છે?"],
+  "What is the difference between raag and dvesh?":["राग और द्वेष में क्या अंतर है?", "રાગ અને દ્વેષમાં શું તફાવત છે?"],
+  "How many passages speak of maya?":["माया का उल्लेख कितने पाठों में है?", "માયાનો ઉલ્લેખ કેટલા પાઠોમાં છે?"],
+  "What does this book hold?":["इस पुस्तक में क्या-क्या है?", "આ પુસ્તકમાં શું શું છે?"],
+  "The last answer rests on these places:":["पिछला उत्तर इन स्थानों पर आधारित है:", "છેલ્લો જવાબ આ સ્થાનો પર આધારિત છે:"],
+  "Your questions are answered one after the other.":["आपके प्रश्नों के उत्तर एक के बाद एक दिए जा रहे हैं।", "તમારા પ્રશ્નોના જવાબ એક પછી એક અપાય છે."],
+  "What this book holds:":["इस पुस्तक में:", "આ પુસ્તકમાં:"],
+  "Show the list":["सूची दिखाएँ", "યાદી બતાવો"],
+  "The passages this rests on":["जिन पाठों पर यह आधारित है", "જે પાઠો પર આ આધારિત છે"],
+  "What does the book say under “{x}”?":["“{x}” के अंतर्गत पुस्तक क्या कहती है?", "“{x}” હેઠળ પુસ્તક શું કહે છે?"],
+  "All of them":["सभी", "બધા"],
+  "Subjects (Vishay) of the Kosh:":["कोश के विषय:", "કોશના વિષય:"],
+  "The Kosh has no sub-subject with this number:":["कोश में इस क्रमांक का कोई उपविषय नहीं है:", "કોશમાં આ ક્રમાંકનો કોઈ પેટાવિષય નથી:"],
+  "The numbers of this subject:":["इस विषय के क्रमांक:", "આ વિષયના ક્રમાંક:"],
   "Counting in the whole text…":["पूरे पाठ में गिन रहे हैं…", "આખા પાઠમાં ગણીએ છીએ…"],
   "Places found:":["मिले हुए स्थान:", "મળેલાં સ્થાન:"],
   "Words counted:":["गिने गए शब्द:", "ગણેલા શબ્દો:"],

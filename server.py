@@ -334,6 +334,22 @@ def open_books(books):
     return [i for i, b in books.items() if not has(no, i) and (has(yes, i) or (re.fullmatch(r"\d{4}-\d\d-\d\d", b["opens"]) and today >= b["opens"]))]
 def asked_for(x):
     return [i for i in map(str, x[:20]) if re.fullmatch(r"[A-Za-z0-9]{1,6}", i)] if isinstance(x, list) else []   # v44.23
+# v44.47: what a book holds, the same as contents() in api/_search.js (which explains it)
+def book_contents(book, head="", letters=14000):
+    if not _BOOKS: _BOOKS.update(json.loads(_api("_books.json")))
+    if book not in open_books(_BOOKS["books"]): return {"ok": False}
+    top = lambda h: str(h or "").split(" · ")[0].strip(); P = [p for p in _BOOKS["pieces"] if p[0] == book]
+    if head:
+        H = [p for p in P if top(p[2]) == head]; size = sum(len(p[3]) for p in H); k = max(1, int(len(H) * letters / size * .9)) if size > letters else len(H); n = 0; out = []
+        for i in range(k):
+            p = H[i * len(H) // k]; n += len(p[3])
+            if n <= letters * 1.2: out.append(p)
+        return {"ok": True, "book": _BOOKS["books"][book], "of": len(H), "pieces": out}
+    M = {}
+    for p in P:
+        t = top(p[2])
+        if t: M.setdefault(t, [t, p[1], 0])[2] += 1
+    return {"ok": True, "book": _BOOKS["books"][book], "contents": list(M.values())[:400]}
 # v44.45: every place of a word, the same as api/_all.js (which explains it)
 _ALL = {}
 _AL = dict(zip("कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ", "kkggnccjjnttddnttddnppbbmyrlvssshl")); _AV = dict(zip("अआइईउऊऋएऐऑओऔ", "a a i i u u ri e ai o o au".split())); _AS = dict(zip("ािीुूृेैॉोौ", "a i i u u ri e ai o o au".split()))
@@ -591,7 +607,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             _codes = access_codes()
             if _codes and (self.headers.get("X-GG-Access", "").strip() not in _codes):
                 return self._json(403, {"error": {"code": "access", "message": "This copy of the Kosh is in testing; an access code is required."}})
-            return self._json(200, every_place(_p))
+            return self._json(200, book_contents(str(_p["contents"])[:8], str(_p.get("head") or "")[:400]) if _p.get("contents") else every_place(_p))
         key = read_key()
         if not key:
             return self._json(500, {"error": {"message": "OPENROUTER_API_KEY is not set (openrouter.key is missing next to server.py)"}})
