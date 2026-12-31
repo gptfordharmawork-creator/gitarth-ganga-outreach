@@ -84,6 +84,7 @@ function tools(box, q, v, o){
   if (o.copy) add('Copy', function(){ try { navigator.clipboard.writeText(full(q, v)).then(function(){ toast('Copied, with the sources'); }, function(){ toast('Copying is not allowed in this browser'); }); } catch (e){ toast('Copying is not allowed in this browser'); } });
   if (o.save) add('Save to notes', function(){ if (W.ggTools) ggTools.saveToNotes({ k:'answer', text:full(q, v), src:{ product:v.who, kind:'AI reading of the texts (verify against the references)', granth:[].concat.apply([], v.points.map(function(p){ return p.proofs.map(function(x){ return x.link.t; }); })).filter(function(x, i, a){ return a.indexOf(x) === i; }), question:q } }); });
   var P = [].concat.apply([], v.points.map(function(p){ return p.proofs; }));
+  if (W.ggMap) var mp = add('See as a map', function(){ ggMap.open(q, v, { ask:o.ask, askNew:o.askNew, from:mp }); });
   if (W.ggCite && P.length) add('Cite note', function(){ ggCite.open(P.map(function(x){ return ggCite.ref(x, v.who); })); });
   add('WhatsApp', function(){ W.open('https://wa.me/?text=' + encodeURIComponent(brief(q, v, abs(o.url))), '_blank', 'noopener'); });
   if (navigator.share) add('Share…', function(){ navigator.share({ title:'Gitarth Ganga', text:brief(q, v, ''), url:abs(o.url) }).catch(function(){}); });
@@ -92,17 +93,7 @@ function tools(box, q, v, o){
 
 /* ---------- 4. the source beside the answer ---------- */
 var BOX = null, BACK = null, FROM = null, PAGES = {}, NAMES = {}, AT = null;
-function letters(s){ return String(s || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, ''); }
-/* marks the words of a quotation where they stand, over line breaks and tags; letters only are compared. Returns the first mark */
-function markIn(root, quote){
-  var w = D.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, all = '', map = [], want = letters(quote); if (want.length < 6) return null;
-  while ((n = w.nextNode())){ for (var i = 0; i < n.data.length; i++){ var c = letters(n.data[i]); for (var j = 0; j < c.length; j++){ all += c[j]; map.push([n, i]); } } }
-  var at = all.indexOf(want); if (at < 0) return null;
-  var runs = []; for (var k = at; k < at + want.length; k++){ var m = map[k], r = runs[runs.length - 1]; if (r && r[0] === m[0]) r[2] = m[1] + 1; else runs.push([m[0], m[1], m[1] + 1]); }
-  var first = null;
-  runs.forEach(function(r){ var g = D.createRange(); g.setStart(r[0], r[1]); g.setEnd(r[0], r[2]); var e = el('mark', 'ask-mark'); g.surroundContents(e); first = first || e; });
-  return first;
-}
+var letters = ggMark.letters, markIn = ggMark.markIn;
 /* a table row was written out for the AI: the row of the page that holds most of its parts */
 function markRow(root, quote){
   var parts = quote.split(/[:;,|—]|\s\/\s/).map(letters).filter(function(x){ return x.length >= 3; }), best = null, most = 1;
@@ -112,7 +103,7 @@ function markRow(root, quote){
 function close(){ if (!BOX || BOX.hidden) return; BOX.hidden = true; D.documentElement.classList.remove('ask-panel-on'); AT = null; if (BACK && D.contains(BACK)) BACK.focus({ preventScroll:true }); }
 function build(){
   BOX = el('aside', 'ask-panel'); BOX.hidden = true; BOX.setAttribute('role', 'dialog'); BOX.setAttribute('aria-labelledby', 'askPanelT'); BOX.tabIndex = -1;
-  BOX.innerHTML = '<div class="ask-panel-top"><b id="askPanelT" data-no-i18n></b><button type="button" class="ask-panel-x">×</button></div><div class="ask-panel-nav"><button type="button" class="rs-mini" data-go="-1"></button><button type="button" class="rs-mini" data-go="1"></button><a class="rs-mini" target="_blank" rel="noopener"></a><button type="button" class="rs-mini" data-cite></button></div><div class="ask-panel-body"></div>';
+  BOX.innerHTML = '<div class="ask-panel-top"><b id="askPanelT" data-no-i18n></b><button type="button" class="ask-panel-x">×</button></div><div class="ask-panel-nav"><button type="button" class="rs-mini" data-map></button><button type="button" class="rs-mini" data-go="-1"></button><button type="button" class="rs-mini" data-go="1"></button><a class="rs-mini" target="_blank" rel="noopener"></a><button type="button" class="rs-mini" data-cite></button></div><div class="ask-panel-body"></div>';
   D.body.appendChild(BOX); BOX.querySelector('.ask-panel-x').onclick = close;
   BOX.querySelectorAll('[data-go]').forEach(function(b){ b.onclick = function(){ if (AT) page(AT.book, AT.i + +b.getAttribute('data-go'), ''); }; });
   BOX.querySelector('[data-cite]').onclick = function(){   /* after Next or Previous: the page now open, without the quotation */
@@ -139,8 +130,8 @@ async function page(b, want, quote, table){
   } catch (e){ if (AT === me) body.textContent = T('Could not load this part of the book. Please try again.'); }
 }
 /* x = a proof or a pointer as gg-kal.js shows it: { quote | text, table, link, kal:[book, page] | ctx: the passage } */
-function panel(x, from, who){
-  if (!BOX) build(); FROM = { x:x, who:who || '' }; var ci = BOX.querySelector('[data-cite]'); ci.hidden = !W.ggCite; ci.textContent = T('Cite note'); BACK = from || D.activeElement; var nav = BOX.querySelector('.ask-panel-nav'), a = nav.querySelector('a'), body = BOX.querySelector('.ask-panel-body');
+function panel(x, from, who, back){   /* back = the map it was opened from */
+  if (!BOX) build(); BOX.classList.remove('is-map'); var mb = BOX.querySelector('[data-map]'); mb.hidden = !back; mb.onclick = back || null; mb.textContent = '← ' + T('Back to the map'); FROM = { x:x, who:who || '' }; var ci = BOX.querySelector('[data-cite]'); ci.hidden = !W.ggCite; ci.textContent = T('Cite note'); BACK = from || D.activeElement; var nav = BOX.querySelector('.ask-panel-nav'), a = nav.querySelector('a'), body = BOX.querySelector('.ask-panel-body'); nav.hidden = false;
   BOX.querySelector('.ask-panel-x').setAttribute('aria-label', T('Close')); nav.querySelector('[data-go="-1"]').textContent = '← ' + T('Previous'); nav.querySelector('[data-go="1"]').textContent = T('Next') + ' →';
   BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); BOX.focus({ preventScroll:true });
   nav.querySelectorAll('[data-go]').forEach(function(b){ b.hidden = !x.kal; });
@@ -149,7 +140,12 @@ function panel(x, from, who){
   AT = null; if (x.link.href) a.href = x.link.href; BOX.querySelector('#askPanelT').textContent = x.link.t; body.textContent = '';
   var p = el('div', 'dev ask-panel-text', x.ctx); p.setAttribute('data-no-i18n', ''); body.appendChild(p); body.scrollTop = 0; var m = markIn(p, x.quote); if (m) body.scrollTop = Math.max(0, m.offsetTop - 60);
 }
-W.ggAnswer = { tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.26-2026-12-31' };
+/* anything else in the same panel: the map of a question (gg-map.js) */
+function board(title, node, from){
+  if (!BOX) build(); BACK = from || D.activeElement; AT = FROM = null; BOX.classList.add('is-map'); BOX.querySelector('.ask-panel-nav').hidden = true; BOX.querySelector('.ask-panel-x').setAttribute('aria-label', T('Close'));
+  BOX.querySelector('#askPanelT').textContent = title; var b = BOX.querySelector('.ask-panel-body'); b.textContent = ''; b.appendChild(node); BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); b.scrollTop = 0; BOX.focus({ preventScroll:true });
+}
+W.ggAnswer = { board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.27-2026-12-31' };
 
 /* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
 if (!W.GG_IS_ASK && typeof showGrounded === 'function'){
@@ -159,7 +155,7 @@ if (!W.GG_IS_ASK && typeof showGrounded === 'function'){
     try {
       if (r && r.box && q && !S.article) tools(r.box, q, { who:'Arya Yug Vishay Kosh', direct:(extra && extra.direct) || '', points:points.map(function(p){ return { text:p.text, proofs:p.proofs.map(function(x){ var no = x.no || (!x.dict && cites && cites[0]) || '';   /* a proof without a number is from the sub-subject of the answer */
           return { quote:x.quote, link:{ t:ggProofLabel(x, x.label), href:no ? 'achaurya.html#browse/' + no.split('.')[0] + '/' + no : '' } }; }) }; }) },
-        { product:'achaurya', url:'achaurya.html?qf=' + encodeURIComponent(q) });
+        { product:'achaurya', ask:function(t){ var i = D.getElementById('aiIn'); if (S.run || !i) return; i.value = t; W.askAI(); }, url:'achaurya.html?qf=' + encodeURIComponent(q) });
     } catch (e){ console.warn('[Kosh] answer tools', e); }
     return r;
   };

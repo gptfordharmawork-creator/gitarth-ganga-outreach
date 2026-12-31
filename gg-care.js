@@ -181,7 +181,7 @@ var W = root, D = document, loading = null;
 if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;
 function load(){
   if (G) return Promise.resolve(true);
-  return loading || (loading = fetch('care/gate.json?v=v44.26-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
+  return loading || (loading = fetch('care/gate.json?v=v44.27-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
     .catch(function(e){ G = null; loading = null; console.warn('[Kosh] the care check could not be loaded', e); return false; }));
 }
 W.ggCare = { load:load, check:check };

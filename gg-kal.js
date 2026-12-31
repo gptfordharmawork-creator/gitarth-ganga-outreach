@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.26-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.27-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -136,7 +136,7 @@ async function checked(q, C){
   } finally { run.done(); S.briefCtx = keep.briefCtx; }
   C.stopped = !!run.stopped; if (!g || run.stopped) return null;
   quotaUse(); C.direct = g.direct || g.points[0].text; C.points = g.points; C.view = view(C, units, g);
-  return (C.box = show(C.view, C.ask));
+  return (C.box = show(C.view, C.ask, C.askNew));
 }
 /* questions a reader could ask next: each must name a piece that was sent and that this answer did not use, so that there is something to answer it from */
 function nextOnes(L, units, points, q){
@@ -165,7 +165,28 @@ function view(C, units, g){
   });
   var shown = HN(v.points.map(function(p){ return p.proofs.map(function(x){ return x.quote; }).join(' '); }).join(' '));
   v.leads = v.leads.filter(function(l){ return !l.text || shown.indexOf(HN(l.text)) < 0; }).slice(0, 8).map(function(l){ return pointer(C, l); });
+  if (DATA) v.asks = asks(DATA, units, v, C.q || '');
   return v;
+}
+/* v44.27 THE QUESTIONS THE BOOK ITSELF ASKS, in its own words: in the passages quoted, then the "Analytical remark" they lead to (its heading and its questions),
+   then the other pieces found in the Remarks. No AI. A short one ("What is the reason?") cannot stand alone; the pages with Roman numbers are the book's front matter */
+var ALONE = 40;
+function script(t){ return /[\u0A80-\u0AFF]/.test(t) ? 'gu' : /[\u0900-\u097F]/.test(t) ? 'hi' : 'en'; }
+function asks(d, units, v, asked){
+  var out = [], had = HN(asked), P0 = [], more = [];
+  v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (!x.kal) return; d.pieces.forEach(function(y, i){ if (y[0] === x.kal[0] && y[1] === x.kal[1] && P0.indexOf(i) < 0 && HN(y[4]).indexOf(HN(x.quote)) > -1) P0.push(i); }); }); });
+  if (!P0.length) return out; var sc = script(d.pieces[P0[0]][4]);
+  function put(t, i){
+    t = t.replace(/^[^\p{L}\p{N}]+/u, '').trim(); var h = HN(t); if (h.length < ALONE || script(t) !== sc || (had && (h.indexOf(had) > -1 || had.indexOf(h) > -1))) return;
+    if (out.length < 4 && !out.some(function(x){ return HN(x.q) === h; })) out.push({ q:t.slice(0, 400), kal:[d.pieces[i][0], d.pieces[i][1]], link:{ t:where(d, d.pieces[i]), href:'product.html?id=aagam-kalanidhan#kal-' + d.pieces[i][0] + '-' + encodeURIComponent(d.pieces[i][1]) } });
+  }
+  function inside(i){ var y = d.pieces[i]; if (y[3] === 'text' && !/^[ivxl]+$/i.test(y[1])) (y[4].match(/[^?।.\n!]*\?/g) || []).forEach(function(t){ put(t, i); }); }
+  P0.forEach(inside);
+  P0.forEach(function(i){ (d.hooks[i] || []).forEach(function(h){ if (h.length === 4 && more.indexOf(h[3]) < 0) more.push(h[3]); }); });
+  more.forEach(function(n){ var first = 1; d.pieces.forEach(function(y, i){ if (d.remarks[y[0] + ':' + y[1]] !== n || script(y[4]) !== sc) return; if (first){ put(y[2].split(' · ')[0], i); first = 0; } if (out.length < 3) inside(i); }); });
+  var RB = Object.keys(d.remarks).map(function(k){ return k.split(':')[0]; });   /* the book(s) of remarks */
+  units.forEach(function(u){ if (u.kind === 'kal' && RB.indexOf(u.piece[0]) > -1) inside(d.pieces.indexOf(u.piece)); });
+  return out;
 }
 function pointer(C, l){ var p = DATA.pieces[l.i]; return { kind:l.kind, mark:l.mark, text:l.text, head:l.head, kal:[p[0], p[1]], link:C.link({ kind:'kal', src:'kal', piece:p, label:where(DATA, p) }) }; }
 /* a link of an answer: { t: its words, href: a page of this site or '' } */
@@ -195,7 +216,7 @@ function marked(host, text, notes, after){
 }
 function bare(t){ return t.replace(/^(Footnote )?(M?\d+|[A-H]|[०-९૦-૯]+)\s?[.:]?\s+/, ''); }
 var LEAD = { M:'Another opinion (matantar)', F:'Footnote', N:'Note', R:'See also in the book' };
-function show(v, ask){
+function show(v, ask, askNew){
   var box = push('ai', ''); chat.pop(); box.classList.add('m-kal'); if (v.cls) box.classList.add(v.cls);
   box.querySelector('.m-who').textContent = T(v.who);
   var b = box.querySelector('.m-body');
@@ -221,6 +242,13 @@ function show(v, ask){
   }
   if (v.gaps) b.appendChild(el('p', 'm-para', T('What the texts do not say here:') + ' ' + v.gaps));
   if (v.note){ var n = el('p', 'm-kal-note', T(v.note)); n.setAttribute('data-i18n-own', ''); b.appendChild(n); }
+  if (v.asks && v.asks.length && askNew){
+    var rq = el('div', 'm-asks'), rh = el('p', 'm-leads-h', T('The book itself asks')); rh.setAttribute('data-i18n-own', ''); rq.appendChild(rh);
+    v.asks.forEach(function(a){
+      var z = el('button', 'm-askq'), t = el('span', 'dev', a.q), s = el('small', '', a.link.t + ' · '), g = el('b', '', T('Ask in a new chat') + ' →'); z.type = 'button'; t.setAttribute('data-no-i18n', ''); s.setAttribute('data-i18n-own', '');
+      s.appendChild(g); z.appendChild(t); z.appendChild(s); z.onclick = function(){ askNew(a); }; rq.appendChild(z);
+    }); box.appendChild(rq);
+  }
   if (v.next && v.next.length && ask){
     var nx = el('div', 'm-next'), nh = el('span', 'm-act-l', T('Ask next')); nh.setAttribute('data-i18n-own', ''); nx.appendChild(nh);
     v.next.forEach(function(t){ var z = el('button', 'm-cite', t); z.type = 'button'; z.onclick = function(){ ask(t); }; nx.appendChild(z); }); box.appendChild(nx);
@@ -228,5 +256,5 @@ function show(v, ask){
   return box;
 }
 
-W.ggKal = { find:find, load:load, checked:checked, where:where, leads:leads, show:show };
+W.ggKal = { find:find, load:load, checked:checked, where:where, leads:leads, show:show, bare:bare };
 })();

@@ -23,17 +23,19 @@ function citation(link, who, kal){
   return t.replace(/^Other Books, /, '').replace(/[.\s]+$/, '') + '. Gitarth Ganga.';
 }
 /* x = a proof of an answer -> { cite, quote, url } */
-function ref(x, who){ return { cite:citation(x.link, who, x.kal), quote:x.table ? '' : String(x.quote || ''), url:abs(x.link.href) }; }
+function ref(x, who){
+  var c = x.kal && x.quote && !x.table && W.ggMark ? ggMark.code(x.quote) : '', u = abs(c ? x.link.href.replace('#', '&cite=' + c + '#') : x.link.href);   /* the link opens the printed page with these words marked (gg-mark.js) */
+  return { marked:!!c, cite:citation(x.link, who, x.kal), quote:x.table ? '' : String(x.quote || ''), url:u };
+}
 
 function chosen(){ return REFS.filter(function(r, i){ var c = BOX.querySelector('[data-r="' + i + '"]'); return !c || c.checked; }); }
 function val(n){ return BOX.querySelector('[name=' + n + ']').value.replace(/\s+/g, ' ').trim(); }
 function cut(s, n){ return s.length <= n ? s : n < 30 ? '' : s.slice(0, n).replace(/\s+\S*$/, '') + '…'; }
-function source(r, n){ var q = cut(r.quote, n); return [r.cite, q ? '“' + q + '”' : '', r.url].filter(Boolean).join('\n'); }
-/* in English: the institute reads it, and Indian letters take nine places each in a mail link */
+function source(r, n){ var q = cut(r.quote, n); return [q ? '“' + q + '”' : '', '— ' + r.cite, r.url ? (r.marked ? 'The words, marked in the book: ' : 'Read it: ') + r.url : ''].filter(Boolean).join('\n'); }
+/* the quotation first, then one line; in English, because Indian letters take nine places each in a mail link */
 function letter(L, n){
-  var title = val('title'), name = val('name'), from = val('from');
-  return ['Dear Gitarth Ganga team,', 'I am citing ' + (L.length > 1 ? 'these sections' : 'this section') + ' in my paper' + (title ? ', “' + title + '”' : '') + ':', L.map(function(r){ return source(r, n); }).join('\n\n'),
-    'Please tell me if the citation should be corrected.', ['Thank you,', name, from].filter(Boolean).join('\n')].join('\n\n');
+  var title = val('title'), who = [val('name'), val('from')].filter(Boolean).join(', ');
+  return [L.map(function(r){ return source(r, n); }).join('\n\n'), 'I am citing this in my paper' + (title ? ', “' + title + '”' : '') + '.' + (who ? '\n' + who : '')].join('\n\n');
 }
 function subject(){ var t = val('title'); return 'Citing Gitarth Ganga' + (t ? ': ' + t.slice(0, 80) : ' in my paper'); }
 /* the longest quotations that still fit in a link of `max` letters; the page's address in the letter leads to the whole passage */
@@ -64,7 +66,7 @@ function open(list){
   var seen = {}; list = list.filter(function(r){ var k = r.cite + r.quote; return r.cite && !seen[k] && (seen[k] = 1); }).slice(0, 12); if (!list.length) return;
   if (!BOX) build(); REFS = list;
   var put = function(q, s){ BOX.querySelector(q).textContent = T(s); };
-  put('#cnT', 'Cite this source'); put('.sub', 'The letter to the institute is written already. Add the title of your paper and send it from your own mail.'); put('.cn-l', 'The letter');
+  put('#cnT', 'Cite this source'); put('.sub', 'The mail is ready: the quotation, its source and a link to it. Add the title of your paper and send it from your own mail.'); put('.cn-l', 'The mail');
   put('[data-k=mail]', 'Email the institute'); put('[data-k=gmail]', 'Open in Gmail'); put('[data-k=wa]', 'Share on WhatsApp'); put('[data-k=copy]', 'Copy the citation');
   put('.cn-n', 'Compare with the printed book before citing.'); BOX.querySelector('.close').setAttribute('aria-label', T('Close'));
   ['Title of your paper', 'Your name', 'College or institution, if you wish'].forEach(function(s, i){ BOX.querySelectorAll('form span')[i].textContent = T(s); });

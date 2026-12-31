@@ -23,6 +23,10 @@ var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
   /* v44.19 (30 Dec 2026): a person in need comes first. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.27', kind:'new', date:'2026-12-31', title:"v44.27 — the book’s own questions, and the question as a map",
+    text:"Under an answer from Aagam Kalanidhan stand the questions that the book’s remarks ask. Press one: it opens in a new chat, with a map of the question beside it. ‘See as a map’ draws any answer. A cite note now holds the quotation, its source and a link that opens the printed page with the words marked.",
+    title_hi:"v44.27 — ग्रंथ के अपने प्रश्न, और प्रश्न का नक़्शा", text_hi:"आगम कलानिधान के उत्तर के नीचे वे प्रश्न हैं जो ग्रंथ की टिप्पणियाँ पूछती हैं। किसी एक को दबाएँ: वह नई चैट में खुलता है और साथ में प्रश्न का नक़्शा दिखता है। ‘नक़्शे में देखें’ किसी भी उत्तर का नक़्शा बनाता है। उद्धरण-पत्र में अब उद्धरण, उसका स्रोत और एक कड़ी है, जो छपा पृष्ठ उन शब्दों को चिह्नित करके खोलती है।",
+    title_gu:"v44.27 — ગ્રંથના પોતાના પ્રશ્નો, અને પ્રશ્નનો નકશો", text_gu:"આગમ કલાનિધાનના જવાબની નીચે ગ્રંથની remarks જે પ્રશ્નો પૂછે છે તે છે. એક દબાવો: તે નવી ચેટમાં ખૂલે છે અને સાથે પ્રશ્નનો નકશો દેખાય છે. ‘નકશામાં જુઓ’ કોઈ પણ જવાબનો નકશો દોરે છે. સંદર્ભ-પત્રમાં હવે અવતરણ, તેનો સ્રોત અને એક લિંક છે, જે છપાયેલું પાનું તે શબ્દો અંકિત કરીને ખોલે છે." },
   { id:'new-v44.26', kind:'new', date:'2026-12-31', title:"v44.26 — cite a source and tell the institute",
     text:"‘Cite note’ under an answer writes the citation and a letter to the institute for you. Add the title of your paper and send it from your own mail, or share the citation on WhatsApp.",
     title_hi:"v44.26 — स्रोत का संदर्भ दें और संस्थान को बताएँ", text_hi:"उत्तर के नीचे ‘उद्धरण-पत्र’ आपके लिए संदर्भ और संस्थान के नाम पत्र लिख देता है। अपने शोधपत्र का शीर्षक जोड़कर अपने मेल से भेजें, या संदर्भ WhatsApp पर भेजें।",

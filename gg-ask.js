@@ -90,7 +90,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.26-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.27-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -175,9 +175,17 @@ function paintMore(box, L){
 }
 /* the row under an answer: gg-answer.js */
 function acts(box, m){
-  if (W.ggAnswer) ggAnswer.tools(box, m.q, m.v, { product:HERE || 'all', copy:1, save:1, url:'ask.html?' + (P ? 'in=' + P.id + '&' : '') + 'ask=' + encodeURIComponent(m.q), changed:function(){ if (now && now.id && now.msgs.indexOf(m) > -1) store(kept().map(function(c){ return c.id === now.id ? now : c; })); } });
+  if (W.ggAnswer) ggAnswer.tools(box, m.q, m.v, { ask:askThis, askNew:askNew, product:HERE || 'all', copy:1, save:1, url:'ask.html?' + (P ? 'in=' + P.id + '&' : '') + 'ask=' + encodeURIComponent(m.q), changed:function(){ if (now && now.id && now.msgs.indexOf(m) > -1) store(kept().map(function(c){ return c.id === now.id ? now : c; })); } });
 }
 function askThis(q){ if (S.run || busy) return; var t = D.getElementById('aiIn'); t.value = q; W.askAI(); }
+/* a question of the book's remarks: a conversation of its own, with the map beside it (on a phone the map would hide the answer: there it opens by its button) */
+var MAP = null;
+function askNew(a){
+  if (S.run || busy) return; if (ALL){ location.href = 'ask.html?in=aagam-kalanidhan&map=1&ask=' + encodeURIComponent(a.q); return; }
+  fresh(); drawn(a); askThis(a.q);
+}
+function drawn(a){ if (W.ggMap && W.matchMedia('(min-width:1100px)').matches){ MAP = a; ggMap.open(a.q, null, { start:a.link && a }); } }
+function mapped(m){ var a = MAP; MAP = null; if (!a) return; if (m && m.v && m.q === a.q && D.documentElement.classList.contains('ask-panel-on')) ggMap.open(m.q, m.v, { start:a.link && a, ask:askThis, askNew:askNew }); else if (W.ggAnswer) ggAnswer.close(); }
 function mine(q){ var b = push('me', q); chat.pop(); return b; }
 function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
 
@@ -192,11 +200,11 @@ function keep(m){
   if (S.hist){ if (!now.id) now.id = 'a' + Date.now().toString(36); store(kept().filter(function(c){ return c.id !== now.id; }).concat(now)); }
   address(m.q); paintList();
 }
-function fresh(){ if (S.run || busy) return; now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
+function fresh(){ if (S.run || busy) return; if (W.ggAnswer) ggAnswer.close(); now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
 function open(id){
   if (S.run || busy) return false; var c = kept().filter(function(x){ return x.id === id && x.in === HERE; })[0]; if (!c) return false;
   now = c; D.getElementById('aiMsgs').textContent = ''; var b = null;
-  c.msgs.forEach(function(m){ b = mine(m.q); var x = m.v ? ggKal.show(m.v, askThis) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
+  c.msgs.forEach(function(m){ b = mine(m.q); var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
   var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
   address(''); paintList(); shut(); if (b) see(b); return true;
 }
@@ -238,7 +246,7 @@ askAI = W.askAI = async function(){
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
     try { var G = await gather(q, rt); units = G.units; dirs = G.dirs; } finally { wait.remove(); }
-    var C = { who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis,
+    var C = { who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
       prompt:function(lang, why){ return prompt(units, dirs.found, lang, why); } };
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
@@ -247,7 +255,7 @@ askAI = W.askAI = async function(){
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
       var more = further(C, dirs.found, q), msg = { q:q, rq:rt.restated, t:Date.now(), v:C.view, more:more }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
-      keep(msg); return;
+      keep(msg); mapped(msg); return;
     }
     var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
     paintMore(b, more2); if (!C.none) return;
@@ -275,6 +283,6 @@ W.addEventListener('load', function(){
   var q = ''; try { q = (new URLSearchParams(location.search).get('ask') || '').trim().slice(0, 1200); } catch(e){}
   if (!q){ ta.focus(); return; }
   ta.value = q; var n = (performance.getEntriesByType('navigation') || [])[0];
-  if (S.user && !(n && /^(reload|back_forward)$/.test(n.type))) W.askAI();
+  if (S.user && !(n && /^(reload|back_forward)$/.test(n.type))){ if (P && /[?&]map=1(&|$)/.test(location.search)) drawn({ q:q }); W.askAI(); }
 });
 })();

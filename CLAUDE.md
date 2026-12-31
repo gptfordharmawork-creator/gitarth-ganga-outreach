@@ -297,6 +297,14 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
 - It cites the source and its own words, never the AI's sentences. The Kosh keeps the institute's own citation form (`citePlain`).
 - Long quotations are shortened to fit in a mail link (about 2,000 letters on Windows; an Indian letter takes nine). The link in the letter leads to the whole passage.
 
+## v44.27 (31 Dec 2026): the book's own questions, the map, a shorter mail (owner's wish)
+- `asks()` in gg-kal.js: the questions that the BOOK asks, word for word, chosen by rule (a sentence with "?" in the passages quoted, then the Analytical remark they lead to, then the
+  Remarks found; 40 letters or more; same script). No AI and no list by hand: do not add one. A press starts a new conversation; `askNew` in gg-ask.js.
+- `gg-map.js` draws an answer as a map in the side panel (`ggAnswer.board`), only from what the checked answer shows. It opens by itself after such a question on a wide screen,
+  not on a phone, where it would hide the answer.
+- The mail of a cite note is the quotation, its source, a link and one line. A mail link can carry plain text only. For Aagam Kalanidhan the link has `?cite=<length>.<checksum>`:
+  `gg-mark.js` on product.html finds the words by it and marks them. The quotation itself is not in the address.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
