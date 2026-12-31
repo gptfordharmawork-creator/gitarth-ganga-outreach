@@ -578,6 +578,7 @@
 "The catalogue for this product is being prepared. The entries below are examples drawn from the institute's source volumes.":"فهرس هذا المنتج قيد الإعداد. والمداخل أدناه أمثلة مأخوذة من مجلدات المصادر لدى المعهد.",
 "Open the whole corpus for Arya Yug Vishay Kosh.":"افتح المجموعة الكاملة لـ Arya Yug Vishay Kosh.",
 "Ask a research question, or search a term — e.g. mens rea, aparigraha, arihanta":"اطرح سؤالًا بحثيًا أو ابحث عن مصطلح — مثل: mens rea, aparigraha, arihanta",
+"The Kosh is not able to answer at the moment. Please try again shortly.":"لا يستطيع Kosh الإجابة في الوقت الحالي. يُرجى المحاولة مرة أخرى بعد قليل.",
 "AI reasoning, not from the books":"استدلال الذكاء الاصطناعي، وليس من الكتب",
 "Compared with each other":"بالمقارنة فيما بينها",
 "No passage that says what this is was found.":"لم يُعثر على نص يبيّن ما هو هذا.",

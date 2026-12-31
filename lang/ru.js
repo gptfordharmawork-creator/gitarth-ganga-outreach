@@ -578,6 +578,7 @@
 "The catalogue for this product is being prepared. The entries below are examples drawn from the institute's source volumes.":"Каталог этого продукта готовится. Записи ниже — примеры из исходных томов института.",
 "Open the whole corpus for Arya Yug Vishay Kosh.":"Открыть весь корпус Arya Yug Vishay Kosh.",
 "Ask a research question, or search a term — e.g. mens rea, aparigraha, arihanta":"Задайте исследовательский вопрос или найдите термин — например, mens rea, aparigraha, arihanta",
+"The Kosh is not able to answer at the moment. Please try again shortly.":"Kosh сейчас не может ответить. Пожалуйста, попробуйте чуть позже.",
 "AI reasoning, not from the books":"Рассуждение ИИ, не из книг",
 "Compared with each other":"В сравнении друг с другом",
 "No passage that says what this is was found.":"Не найдено места, где сказано, что это такое.",

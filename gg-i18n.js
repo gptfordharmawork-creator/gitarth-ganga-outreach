@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.41-2026-12-31';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.42-2026-12-31';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -520,6 +520,7 @@ var T = {
   "Open the whole corpus for Arya Yug Vishay Kosh.":["आर्य युग विषय कोश का पूरा संग्रह खोलें।", "આર્ય યુગ વિષય કોશનો આખો સંગ્રહ ખોલો."],
   "Ask a research question, or search a term — e.g. mens rea, aparigraha, arihanta":["शोध-प्रश्न पूछें, या कोई शब्द खोजें — जैसे mens rea, aparigraha, arihanta", "સંશોધન-પ્રશ્ન પૂછો, અથવા કોઈ શબ્દ શોધો — જેમ કે mens rea, aparigraha, arihanta"],
   /* v44.16: several sub-subjects, articles - DRAFTS */
+  "The Kosh is not able to answer at the moment. Please try again shortly.":["कोश अभी उत्तर नहीं दे पा रहा है। कृपया थोड़ी देर बाद फिर प्रयास करें।", "કોશ અત્યારે જવાબ આપી શકતો નથી. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો."],
   "AI reasoning, not from the books":["एआई का तर्क, ग्रंथों से नहीं", "એઆઈનો તર્ક, ગ્રંથોમાંથી નહીં"],
   "Compared with each other":["परस्पर तुलना", "પરસ્પર સરખામણી"],
   "No passage that says what this is was found.":["इसका स्वरूप बताने वाला कोई पाठ नहीं मिला।", "આનું સ્વરૂપ જણાવતો કોઈ પાઠ મળ્યો નથી."],

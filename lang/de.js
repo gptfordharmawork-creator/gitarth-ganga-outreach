@@ -568,6 +568,7 @@
 "The catalogue for this product is being prepared. The entries below are examples drawn from the institute's source volumes.":"Der Katalog für dieses Produkt wird vorbereitet. Die Einträge unten sind Beispiele aus den Quellenbänden des Instituts.",
 "Open the whole corpus for Arya Yug Vishay Kosh.":"Öffnen Sie das gesamte Korpus für Arya Yug Vishay Kosh.",
 "Ask a research question, or search a term — e.g. mens rea, aparigraha, arihanta":"Stellen Sie eine Forschungsfrage oder suchen Sie einen Begriff — z. B. mens rea, aparigraha, arihanta",
+"The Kosh is not able to answer at the moment. Please try again shortly.":"Der Kosh kann im Moment nicht antworten. Bitte versuchen Sie es in Kürze erneut.",
 "AI reasoning, not from the books":"Überlegung der KI, nicht aus den Büchern",
 "Compared with each other":"Im Vergleich miteinander",
 "No passage that says what this is was found.":"Es wurde keine Stelle gefunden, die sagt, was dies ist.",

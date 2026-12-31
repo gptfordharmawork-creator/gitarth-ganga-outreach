@@ -399,6 +399,11 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
   quotations of one passage stand in it once. The passage is not kept with the conversation: it is read from the book again.
 - `article`: material from several sides, `ggAnalysis` in its own block "AI reasoning, not from the books", and "Write the article" leads to the Kosh's article mode.
 
+## v44.42 (31 Dec 2026): "not able to answer at the moment" had a cause on our side
+- `detectProxy` (kosh.js): when the start-up check of /api/health had no answer, the page called OpenRouter directly without a key until it was reloaded. Without a key of its own it now always asks /api/chat.
+- `groundCall` tries once more after a single 401 / 402. The message ends in (401), (402) or (no key), and no longer says that the institute was notified: nothing notifies anybody.
+- `api/chat.js` logs OpenRouter's status and reason (Vercel > Logs), never a question or a key.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

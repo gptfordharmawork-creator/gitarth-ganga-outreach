@@ -573,6 +573,7 @@
 "The catalogue for this product is being prepared. The entries below are examples drawn from the institute's source volumes.":"Katalog bagi produk ini sedang disediakan. Entri di bawah ialah contoh yang diambil daripada jilid sumber institut.",
 "Open the whole corpus for Arya Yug Vishay Kosh.":"Buka seluruh korpus untuk Arya Yug Vishay Kosh.",
 "Ask a research question, or search a term — e.g. mens rea, aparigraha, arihanta":"Ajukan soalan penyelidikan, atau cari istilah — cth. mens rea, aparigraha, arihanta",
+"The Kosh is not able to answer at the moment. Please try again shortly.":"Kosh tidak dapat menjawab buat masa ini. Sila cuba lagi sebentar lagi.",
 "AI reasoning, not from the books":"Penaakulan AI, bukan daripada buku",
 "Compared with each other":"Dibandingkan antara satu sama lain",
 "No passage that says what this is was found.":"Tiada petikan yang menyatakan apakah ini ditemui.",

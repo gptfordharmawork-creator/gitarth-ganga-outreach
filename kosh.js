@@ -1888,7 +1888,7 @@ function addAttemptNote(box, log){
 }
 function groundError(e){
   var m = (e && e.message) || '';
-  return (m === 'nokey' || m === 'badkey' || m === 'nocredit' || /http 401/.test(m)) ? 'The Kosh is not able to answer at the moment. The institute has been notified. Please try again shortly.' :
+  return (m === 'nokey' || m === 'badkey' || m === 'nocredit' || /http 401/.test(m)) ? (window.ggI18n && ggI18n.t ? ggI18n.t('The Kosh is not able to answer at the moment. Please try again shortly.') : 'The Kosh is not able to answer at the moment. Please try again shortly.') + (m === 'nokey' ? ' (no key)' : m === 'nocredit' ? ' (402)' : ' (401)') :   /* v44.42: the number tells the institute the cause: 401 = the key was refused, 402 = no credit */
     m === 'ratelimited' ? 'You have put many questions to the Kosh in the last hour. Please come back a little later — the limit resets every hour.' :
     m === 'levellimit' ? 'You have used this answer level’s questions for this hour. Choose another level next to Ask, or come back later.' :
     m === 'access' ? (function(){ window.GG_ACCESS = ''; try { localStorage.removeItem('gg.access'); } catch(x){} return 'That access code was not accepted. Click Ask again and enter the code the institute gave you.'; })() :
@@ -1898,7 +1898,14 @@ function groundError(e){
 }
 
 /* ---------- one call to the AI, cancellable, at most 25 seconds ---------- */
+/* v44.42: OpenRouter sometimes refuses one call (401, 402) and takes the next. One refusal used to end the whole answer: now it is asked once more, of the level's next engine */
 function groundCall(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv){
+  return groundCall1(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv).catch(function(e){
+    if (!lv || !AI.proxy || !/^(badkey|nocredit)$/.test(e && e.message) || run.stopped) throw e;
+    return new Promise(function(ok){ setTimeout(ok, 1200); }).then(function(){ if (run.stopped) throw e; return groundCall1(endpoint, headers, id, msgs, maxTokens, limitMs, run, Object.assign({}, lv, { attempt:(lv.attempt || 0) + 1 })); });
+  });
+}
+function groundCall1(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv){
   var ctrl = new AbortController(); run.ctrl = ctrl;
   var timer = setTimeout(function(){ ctrl.abort(); }, limitMs);
   /* v43 levels: through the server the page sends only the level name and the attempt number; the server picks the engine.
@@ -2633,6 +2640,9 @@ var proxyReady = (async function detectProxy(){
     } catch (e) {}
     await new Promise(function(res){ setTimeout(res, 900 * (attempt + 1)); });
   }
+  /* v44.42: the check had no answer (a slow line, a server that is waking up). The page then used to ask OpenRouter directly, without a key, for as long as it was open:
+     every question failed. It asks our own server all the same, and that one says what is wrong */
+  if (!AI.key){ AI.proxy = "/api/chat"; paintMenu(); return true; }
   return false;
 })();
 
