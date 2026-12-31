@@ -389,6 +389,9 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
 - It roughly DOUBLES the AI calls of a question. If the cost is too high, make `ready` run only on a press.
 - A typed or changed question goes to the AI with the whole conversation (`talk`), as context, never as a source. "Edit question" replaces the question and what came after it.
 
+## v44.40 (31 Dec 2026): no example from a tester's question in a prompt
+- "Nothing hardcoded" holds for prompts too: an example in an instruction to the AI must not come from a question that somebody uses to test the site. Describe the form instead.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

@@ -41,7 +41,7 @@ function planPrompt(list, rt, lang){
     '- "sections": 4 to 7, in the order of an argument: the terms and their definitions first; then the main grounds, one to a section; then the cases the reader names (modern ones too); one section on what stands AGAINST the claim, limits it, or is different; the conclusion last.',
     '  Each has "heading" (short, in ' + lang + '); "question": the one question this section must answer from the Kosh texts, in ' + lang + '; "subs": 1 to 3 numbers FROM THE LIST ABOVE whose texts bear on it, best first; "concepts": 1 to 3 Jain concepts with the Sanskrit or Prakrit term in brackets; "forms": for each concept, 3 to 6 spellings the texts would use, in Devanagari first.',
     '- Do not state in a heading anything the texts have yet to prove. Never invent a number.',
-    'JSON form: {"title":"...","sections":[{"heading":"...","question":"...","subs":["1.3"],"concepts":["taking the ungiven (adattādāna)"],"forms":[["अदत्तादान","अदिन्नादाण"]]}]}'
+    'JSON form: {"title":"...","sections":[{"heading":"...","question":"...","subs":["1.3"],"concepts":["English words (Sanskrit or Prakrit term)"],"forms":[["the term in Devanagari","its other spellings"]]}]}'
   ].join('\n');
 }
 function readPlan(raw, list){

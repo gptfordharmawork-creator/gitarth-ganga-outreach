@@ -28,7 +28,7 @@ async function read(q){
     talk(100) ? 'THE WHOLE CONVERSATION SO FAR, oldest first:\n' + talk(9000) + '\nEND OF THE CONVERSATION. The message below is the reader\'s next one. Read it in the light of the whole conversation: it may go on from any part of it, doubt it, change it, or ask for more. Then "restated" is the complete question with every "it", "this" or "why" filled in, and "concepts", "forms" and "terms" are what would lead to the chapter where THAT is answered, not again to what was already shown. When the message begins something new, leave the conversation out.' : '',
     'Reply with JSON only: {"restated":"...","concepts":["..."],"forms":[["..."]],"terms":["..."],"works":["..."],"persons":["..."],"lang":"English","respect":"ok"}',
     '- "restated": the question in one plain, complete English sentence, with nothing added.',
-    '- "concepts": 1 to 4 Jain concepts it turns on, each with its Sanskrit or Prakrit term in brackets, for example "taking the ungiven (adattādāna)".',
+    '- "concepts": 1 to 4 Jain concepts it turns on, each with its Sanskrit or Prakrit term in brackets, in the form "English words (term)".',
     '- "forms": for each concept, in the same order, 3 to 6 spellings the books could use: Devanagari Sanskrit, Prakrit, Hindi, and Gujarati script.',
     '- "terms": 3 to 6 further search words in Gujarati and Devanagari script.',
     '- "works": only when the question is about a named text as a book (its author, date, commentaries, editions, publishers): the name of that text, first in Devanagari, then in other spellings. Otherwise [].',
@@ -111,7 +111,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.39-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.40-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -167,7 +167,7 @@ function prompt(units, found, lang, why, more, lead, full){
     '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
     found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 250 characters from ONE line of ONE piece, whole sentences where possible and never without the words that hold the conclusion; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
-    '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (such as self-defence), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
+    '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (a motive, a situation, a time, a person), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
     '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
     !more && talk(100) ? 'THE CONVERSATION SO FAR, only to understand the question; it is never a source, and nothing is quoted from it:\n' + talk(3500) + '\nEND OF THE CONVERSATION.' : '',
     !more && full ? 'The reader\'s message, as a complete question: ' + full : '',
