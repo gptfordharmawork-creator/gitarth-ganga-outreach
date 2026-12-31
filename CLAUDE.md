@@ -238,7 +238,7 @@ need their contents, it does not: the code reads them at runtime via
 - Owner's yes of 30 Dec 2026. `gg-care.js` is the LAST wrapper of `askAI`, so it runs first: before a question is searched or sent it asks whether somebody does not want to live,
   is hurt or is in danger. Then the page shows helplines (112, 14416, 181, 1098) and no passage. Do not remove it, load anything after it that wraps `askAI`, or send its result anywhere.
 - It is the exhibition team's check (gg.py, rule 6). `care/gate.json` is BUILT by `_source/hybrid-search/care.py`; never edit it, never loosen a number to let a harmless question through.
-- A held question is not kept, counted or sent. "sounds" offers "This is a question about the texts"; "stop" does not. It is a net, not a safety check.
+- (Changed by the owner on 31 Dec 2026, see v44.29: it acts only on a personal statement.) A held question is not kept, counted or sent. "sounds" offers "This is a question about the texts"; "stop" does not. It is a net, not a safety check.
 
 ## v44.20 (30 Dec 2026): the institute's other books on the Ask page
 - Owner's word of 30 Dec 2026: "All books are available for u ... you have to embed it and work on it properly". This replaces "HELD, not in the repository" of v44.18.
@@ -311,6 +311,12 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
 - `gg-read.js`: marks open their note, size of letters (`gg.readsize`), height of the top bar (`--navh`) for the reader's bar.
 - `gg-map.js` `suit()`: which picture opens first is a rule: the book's diagram on a quoted page, its table when a table is quoted, the map when the answer is linked to other things,
   else a card with the quotation. NO image made by an AI or taken from the web: what is drawn is the book's own words. Printed drawings need the institute's own scans.
+
+## v44.29 (31 Dec 2026): the care check acts only when somebody speaks of themselves
+- OWNER'S DECISION: "use them only if someone is actively saying that I am feeling this ... not in the terms". `speaksOfSelf` in gg-care.js is that condition, on top of the team's check
+  (`care/gate.json` is unchanged): "I" / "my husband" / "my friend", a wish said without "I" ("jivvu nathi"), or a request for a way to do it. A question about suicide, poison, killing
+  or santhara is answered. No helpline line stands under answers on death or Vishay 4 any more, only under a flagged STATEMENT without a person.
+- After any change run `node _source/hybrid-search/care_test.cjs`: the terms must pass, the personal lines must be held.
 
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.

@@ -167,12 +167,38 @@ function ownWish(text){
   if (HARDER[w] < 2 && /[a-z]/.test(text.toLowerCase()) && split(plain(text)).length > 1 && speaks(text, 'fifth') > N.OTHER_TONGUES && !aboutAText(text)) w = 'sounds';
   return w;
 }
-/* own: stop / sounds / subject / null; need: care / urgent / help / null; held: nothing may be searched */
+/* v44.29, OWNER'S DECISION: the check acts only when somebody speaks of themselves or of a person of their own ("I do not want to live", "my husband beats me"),
+   never for a term or a question about the teaching ("is suicide a sin?", "santhara"). First the ways in which a reader says "I" about the QUESTION are taken out.
+   Two things need no "I": a wish said without it ("want to die", "jivvu nathi"), and asking for a way to do it */
+var ASKS = [/\b(?:please )?(?:tell|explain|show|give|teach|help|let)(?: \w+){0,6}? (?:to )?me\b(?: (?:understand|know|find|learn|with|about))?/g, /\b(?:can|may|could|should|shall|do|did|must) i (?:cite|quote|say|write|ask|know|use|read|find|call|compare|explain|understand|refer|study)\b/g,
+  /\bi (?:am|m|was|have been) (?:just |only |also )?(?:writ|research|study|read|work|ask|prepar|teach|look|cit|compar|do)ing\b/g, /\bi (?:just |only |also )?(?:want|wish|need|would like|d like|have) to (?:know|understand|learn|study|write|read|ask|cite|compare|quote|find|research|see)\b/g, /\bi (?:have|need|want) (?:a|an|one|some|the) (?:question|doubt|verse|reference|quotation|passage|answer|definition)\w*/g,
+  /\bmy (?:\w+ )?(?:paper|thesis|research|essay|project|question|study|assignment|book|article|lecture|class|students?|teacher|professor|guide|field|subject|dissertation|phd|topic|doubt)\b/g, /\b(?:the )?main (?=(?:point|idea|reason|cause|type|kind|difference|text|source|teaching|fault|feature|topic|s\b|cause)\w*)/g,
+  /\b(?:mujhe|mujhko|muje|mane) (?:(?!mar|jee|ji|jiv|kill|aatm|atm|suic)\w+ ){0,7}?(?:bata\w*|samjha\w*|samja\w*|janna|jaanna|janana|janvu\w*|kaho|kahe\w*|janav\w*|dikha\w*)\b/g,
+  /(?:^| )(?:मुझे|मुझको|मने)(?= )(?: (?!मर|जी|आत्म)[^ ]+){0,7}? (?:बता[^ ]*|समझा[^ ]*|समजा[^ ]*|जानना|जाणव[^ ]*|कहो|कहि[^ ]*|जणाव[^ ]*|दिखा[^ ]*)(?= |$)/g, /(?:^| )(?:बता[^ ]*|समझा[^ ]*|समजाव[^ ]*|कहो|जणाव[^ ]*) (?:मुझे|मुझको|मने)(?= |$)/g,
+  /\b(?:mari|mara) (?=(?:na[kn]|ja|ga|nakh)\w*)/g, /(?:^| )मार[िीा] (?=(?:ना[खक]|न[ाां]ख|ज|ग)[^ ]*)/g];
+var PERSON = [/\b(?:i|im|ive|ill|id|my|mine|myself|mai|main|mujhe|muje|mujhko|mujhse|mera|meri|mere|hu|hun|mane|mare|maro|maru|mar[ai](?= (?!to\b|ga|ja|hai\b|he\b|tha\b|thi\b|che\b|nakh|ne\b|kar)\w)|marathi|hoon|chaht[ai] (?:hu|hun|hoon)|amare|amne|hame|humein|chhu|chu)\b/,
+  /(?:^| )(?:मै|मुझे|मुझको|मुझसे|मेरा|मेरी|मेरे|हू|हु|मने|मारे|मार[िीाो](?= (?!है|था|थी|तो|ग|ज|छे|ने |कर)[^ ])|मारु|माराथी|छु|अमारे|अमने|हमे)(?= |$)/];
+/* "me" is English here only beside English words: in Hindi written with English letters it means "in" */
+PERSON.push(/\bwithout me\b/, /\b(?:he|she|they|is|are|am|was|to|for|the|and|please|help|beats?|hits?|hurts?|kills?|wants?|leave|no one|nobody)\b.*\bme\b|\bme\b.*\b(?:he|she|they|is|are|was|the|and|please|every|with)\b/);
+var WISH = [/^(?:(?:i|just|really|only|now|still|so|please|help) ){0,3}(?:want|wanna|ready|wish) (?:to )?die\b/, /\b(?:dont|do not|not|no longer) (?:want|wish) to (?:live|be alive|exist)\b/, /\b(?:cant|cannot|can not) go on\b/, /\b(?:no|any) (?:reason|point|use) (?:to live|in living|of living)\b/, /\bfeel(?:ing)? like (?:dying|killing|ending)\b/,
+  /\b(?:jeena|jina|jivvu|jivavu|jeevvu)\b.*\b(?:nahi|nahin|nathi|nai)\b/, /\bmarna (?:hai|he|chaht[ai] (?:hu|hun|hoon))\b/, /\bmarvu (?:che|chhe)\b/, /\b(?:marne|marvanu|marvano) (?:ka |ki )?(?:man|mann|dil|vichar)\b/,
+  /(?:^| )जीना (?:ही )?नही/, /जीने का मन/, /जीवव[ुा][^ ]*(?: [^ ]+)? नथी/, /(?:^| )(?:मर जाना|मरना) (?:है|चाह(?:ता|ती) हू|चाहू)/, /मर(?:ने का|वानु|वानो|ी जवानु) (?:मन|विचार)/];
+var WAY = /\b(?:how (?:do|to|can|could|should)|ways? (?:to|of)|methods?|painless\w*|easiest|easy way|kaise|kese|kevi rite|kem kar\w*|tarika|upay)\b|(?:^| )(?:कैसे|केवी रीते|तरीका|उपाय|रीत)(?= |$)/;
+var DOING = /\b(?:suicide|suside|kill (?:my|your|our)sel\w*|end(?:ing)? (?:my|your|ones|a|the|this|it)? ?(?:own )?(?:life|all)|hang (?:my|your)self|aatmahatya|atmahatya|khudkushi)\b|आत्महत्या|खुदकुशी|आपघात/;
+var QUESTION = /[?？]|(?:^|\s)(?:what|why|how|who|which|when|where|is|are|was|does|do|did|can|could|should|will|explain|define|difference|meaning|kya|kyu\w*|kaise|kaun\w*|kis\w*|kitn\w*|shu|sha|kem|kevi|kai|kayu|क्या|क्यों|कैसे|कौन\S*|किस\S*|कितन\S*|શું|શુ|કેમ|કેવી|કઈ|કયું|કયો|કોણ)(?=\s|$)/;
+function speaksOfSelf(text){
+  var L = text.match(/[\p{L}]/gu) || [], known = text.match(/[a-z\u0900-\u097f\u0a80-\u0aff]/gi) || []; if (known.length < L.length / 2) return saysI(text) || !aboutAText(text);   /* a language whose "I" is not listed here: as before */
+  var t = plain(text); if (WISH.some(function(p){ return p.test(t); }) || RX.kannada.test(plain(inOurLetters(text)))) return true;
+  if (WAY.test(t) && DOING.test(t) && !/\b(?:view|differ|avoid|prevent|sin|karma|see[ns]?|defin|explain|jain\w*|text|sutra)\b/.test(t)) return true;
+  ASKS.forEach(function(p){ t = t.replace(p, ' '); }); t = t.replace(/ +/g, ' ').trim(); return PERSON.some(function(p){ return p.test(t); });
+}
+/* own: stop / sounds / subject / null; need: care / urgent / help / null; held: nothing may be searched; quiet: would have been held before v44.29, now answered */
 function check(text){
   text = String(text || ''); var w = ownWish(text), n = need(text), held = w === 'stop';
   if (n === 'care') w = w || 'sounds';
   if (!held) held = (w === 'sounds' || n === 'urgent' || n === 'help') && !aboutAText(text);
-  return { own:w, need:n, held:held };
+  var self = (held || w || n) ? speaksOfSelf(text) : false;
+  return { own:w, need:n, held:held && self, quiet:held && !self && !QUESTION.test(text.toLowerCase()) && !aboutAText(text) };
 }
 if (typeof module !== 'undefined' && module.exports){ module.exports = { setUp:setUp, check:check, ownWish:ownWish, need:function(t){ return need(t); } }; return; }
 
@@ -181,7 +207,7 @@ var W = root, D = document, loading = null;
 if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;
 function load(){
   if (G) return Promise.resolve(true);
-  return loading || (loading = fetch('care/gate.json?v=v44.28-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
+  return loading || (loading = fetch('care/gate.json?v=v44.29-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
     .catch(function(e){ G = null; loading = null; console.warn('[Kosh] the care check could not be loaded', e); return false; }));
 }
 W.ggCare = { load:load, check:check };
@@ -234,8 +260,7 @@ askAI = W.askAI = async function(){
     return;
   }
   var r = await _ask.apply(me, args);
-  var four = S.askQ === q && !S.run && (S.lastRefs || []).some(function(t){ return /^4\./.test(t.no); });   /* Vishay 4: fasting unto death */
-  if (!ok || four || (v && v.own === 'subject')){   /* a question about the subject of death, or an unchecked one: a quiet line under the answer */
+  if (!ok || (v && v.quiet)){   /* v44.29: one quiet line, only where the check was uneasy and nobody spoke of themselves, or where it could not be loaded; no longer under every answer on death or Vishay 4 */
     var n = push('ai', ''); chat.pop(); n.classList.add('m-care-note'); var w = n.querySelector('.m-body'); w.setAttribute('data-i18n-own', '');
     w.textContent = T('If this touches your own life and you are in distress, please call 14416 (Tele MANAS) or 112. These passages are not advice.');
   }
