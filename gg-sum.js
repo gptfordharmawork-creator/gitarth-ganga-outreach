@@ -1,0 +1,107 @@
+/* ===========================================================
+   gg-sum.js - v44.34 (31 Dec 2026), owner's word: under the quotation a proper AI summary of it, for a student, a teacher or a researcher,
+   and the last sentence of that summary turns into the next question, which can be pressed to read more.
+   One short call after every check. The AI sees ONLY the points and quotations that passed, and the list of things that can really be answered next.
+   Every sentence is held to the points (ggBacked, ggExactQuotes, numbers); if too little is left, the checked sentences themselves are the summary.
+   x = { q, direct, points:[{ text, proofs:[{ quote }] }], cand:[{ q, remark?, no?, dev? }], wl:language, sums:{ role:{ paras, lead, ask, n } }, role, base? }.
+   Used by gg-kal.js (x = what is shown and kept) and by kosh.js (x = the checked answer). Not for overviews, comparisons and articles.
+   =========================================================== */
+(function(){
+'use strict';
+var W = window, D = document, ROLES = ['student', 'teacher', 'researcher'];
+if (typeof groundCall !== 'function') return;
+function T(s){ return W.ggI18n ? ggI18n.t(s) : s; }
+function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function roleNow(){ var r = W.ggTools && ggTools.roleGet ? ggTools.roleGet() : ''; return ROLES.indexOf(r) > -1 ? r : 'researcher'; }
+var HOW = {
+  student:'a STUDENT who is new to Jain thought. One or two short paragraphs, short sentences, everyday words. Explain every Jain term the first time it comes, in a few words that the points support.',
+  teacher:'a TEACHER who will explain this to others. Two paragraphs: first the teaching in the order in which it is best explained, one step leading to the next; then the one thing that is easily misunderstood, or the reason that makes it clear.',
+  researcher:'a RESEARCHER. Two or three precise paragraphs: what the text states, the reasoning or the conditions it gives, which text says it, and how far the statement reaches. Technical terms stay, with their meaning beside them once.'
+};
+function prompt(x, role, lang){
+  return ['You write the summary that stands right under quotations from the books of Gitarth Ganga, a Jain scriptural research institute. The reader is ' + HOW[role], 'RULES',
+    '- Say only what the POINTS and QUOTATIONS below say. No outside knowledge, no example, reason, number or name that they do not give. Use the key words of the points, so that it can be checked against them.',
+    '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. Nothing is said twice. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader.',
+    '- Write in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English.' : ''),
+    x.cand && x.cand.length ? '- THE LAST SENTENCE leads on, in two parts. "lead": its beginning, a clause built from the words of your summary, for example "Even though these animals are beyond counting,". "ask": the question that completes the sentence and makes the reader want to know. "ask" must also be clear when it stands alone: name the thing, never "it" or "this". It asks the same as ONE entry of WHAT CAN BE ASKED NEXT, whose number is "n"; choose the one that follows most naturally. Do not hint at the answer, and never name a remark, a page or a number of the book.' : '- "lead" and "ask" are "" and "n" is 0.',
+    'REPLY WITH JSON ONLY: {"summary":["paragraph","paragraph"],"lead":"...","ask":"...?","n":1}', '',
+    'QUESTION: ' + x.q, x.direct ? 'ANSWER IN SHORT: ' + x.direct : '', '',
+    P(x).map(function(p, i){ return 'POINT ' + (i + 1) + ': ' + p.text + p.proofs.map(function(y){ return '\nQUOTATION: "' + y.quote + '"' + (y.link || y.label ? ' (' + (y.link ? y.link.t : y.label) + ')' : ''); }).join(''); }).join('\n\n'), '',
+    x.cand && x.cand.length ? 'WHAT CAN BE ASKED NEXT\n' + x.cand.map(function(c, i){ return (i + 1) + '. ' + c.q; }).join('\n') : ''].filter(function(s, i){ return s || i > 6; }).join('\n');
+}
+/* the points that say something themselves: one that only sends the reader to a remark is left out (gg-kal.js) */
+function P(x){ return W.ggKal && ggKal.solid ? ggKal.solid(x) : x.points; }
+function digits(s){ return (String(s).replace(/[\u0966-\u096F\u0AE6-\u0AEF]/g, function(c){ return c.charCodeAt(0) - (c < "\u0AE0" ? 0x966 : 0xAE6); }).match(/\d+/g) || []); }
+function same(a, L){ function g(s){ var o = {}, h = HN(s); for (var i = 0; i + 3 <= h.length; i++) o[h.slice(i, i + 3)] = 1; return o; } var k = Object.keys(g(a)), b = g(L.join(' ')); return k.length > 5 && k.filter(function(z){ return b[z]; }).length / k.length >= 0.8; }
+/* the checked sentences themselves, each thing once: when there is no usable summary, and for a conversation kept from before */
+function plain(x){
+  var out = [], Q = [].concat.apply([], P(x).map(function(p){ return p.proofs.map(function(y){ return y.quote; }); }));
+  [x.direct].concat(P(x).map(function(p){ return p.text; })).forEach(function(t){ t = String(t || '').trim(); if (t && !same(t, Q.concat(out))) out.push(t); });
+  var c = (x.cand || [])[0]; return { paras:out, lead:'', ask:c ? c.q : '', n:c ? 1 : 0, own:c && c.book ? 1 : 0, fall:1 };
+}
+function check(o, x){
+  var kept = x.points.map(function(p){ return { text:p.text, proofs:p.proofs.map(function(y){ return { quote:y.quote, label:y.label || (y.link && y.link.t) || '' }; }) }; }).concat(x.direct ? [{ text:x.direct, proofs:[] }] : []);
+  var nums = digits(JSON.stringify(kept)), all = 0, left = 0, first = true, U = [];
+  kept.forEach(function(p){ p.proofs.forEach(function(y){ U.push({ u:{ kind:'passage', label:y.label, text:y.quote } }); }); });
+  function clean(t){ t = String(t || '').trim(); if (!t || LEAK_RE.test(t)) return ''; t = ggExactQuotes(t, U, []); return t === null ? '' : t; }
+  var paras = (Array.isArray(o.summary) ? o.summary : [o.summary]).slice(0, 3).map(function(t){
+    return clean(t).split(/(?<=[।॥.?!])\s+/).filter(Boolean).filter(function(s){
+      all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text; if (!ok && all === 1) first = false; if (ok) left++; return ok; }).join(' ');
+  }).filter(Boolean);
+  if (!paras.length || !first || left / all < 0.5) return null;
+  console.info('[Kosh] summary: ' + left + ' of ' + all + ' sentences are carried by the points');
+  var c = (x.cand || [])[+o.n - 1], ask = clean(o.ask), lead = clean(o.lead), bad = /\b(remarks?|page|p\.)\s*(no\.?\s*)?\d/i;
+  if (!c || ask.length < 10 || ask.length > 260 || !/[?？؟]$/.test(ask) || bad.test(ask)){ var z = plain(x); return { paras:paras, lead:'', ask:z.ask, n:z.n, own:z.own }; }
+  /* the lead only bridges from the checked summary to the question: two in five of its words from the points, the summary or the question are enough */
+  var sup = {}, w = ggStems(lead); kept.forEach(function(p){ ggStems(p.text + ' ' + p.proofs.map(function(y){ return y.quote + ' ' + y.label; }).join(' ')).forEach(function(k){ sup[k] = 1; }); }); ggStems(paras.join(' ') + ' ' + ask).forEach(function(k){ sup[k] = 1; });
+  if (lead.length > 220 || bad.test(lead) || /[.?!।]$/.test(lead) || !digits(lead).every(function(d){ return nums.indexOf(d) > -1; }) || (w.length && w.filter(function(k){ return sup[k]; }).length / w.length < 0.4)) lead = '';
+  if (!lead) ask = ask.charAt(0).toUpperCase() + ask.slice(1);
+  return { paras:paras, lead:lead, ask:ask, n:+o.n };
+}
+async function make(x, role, run){
+  var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null, lv = W.ggLevel ? ggLevel() : 'min', src = x.base ? Object.assign({}, x, x.base) : x, r = null;
+  try {
+    if (AI.proxy){ h['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS; } else { h['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
+    var a = await groundCall(end, h, AI.proxy ? lv : models[0], [{ role:'system', content:prompt(src, role, x.wl || 'English').slice(0, 38000) }, { role:'user', content:'Write the summary.' }], 1400, 20000, run, AI.proxy ? { level:lv, attempt:0, kind:'verify' } : null);
+    r = check(JSON.parse(a.text.slice(a.text.indexOf('{'), a.text.lastIndexOf('}') + 1)), src);
+  } catch (e){ console.info('[Kosh] summary not written: ' + (e && e.message)); }
+  if (!r) r = plain(src);
+  return r;
+}
+/* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum */
+async function add(x, run, lang){ x.wl = lang || 'English'; x.role = roleNow(); x.sum = await make(x, x.role, run); x.sums = {}; x.sums[x.role] = x.sum; }
+function text(x){ var s = x.sum || plain(x); return s.paras.join('\n\n') + (s.ask ? '\n\n' + (s.lead ? s.lead + ' ' : '') + s.ask : ''); }
+/* the summary on the page. go(entry of the list, the question as shown) */
+function block(x, go){
+  var box = el('div', 'm-sum'), busy = false;
+  function own(e){ e.setAttribute('data-i18n-own', ''); return e; }
+  function paint(){
+    var s = x.sum || plain(x); box.textContent = '';
+    var head = own(el('div', 'm-sum-h')); head.appendChild(el('span', 'm-sum-l', T('Summary')));
+    ROLES.forEach(function(r){ var b = el('button', 'm-sum-r' + (x.role === r && x.sum ? ' on' : ''), T(r.charAt(0).toUpperCase() + r.slice(1))); b.type = 'button'; b.setAttribute('aria-pressed', String(x.role === r)); b.onclick = function(){ pick(r); }; head.appendChild(b); });
+    box.appendChild(head);
+    s.paras.forEach(function(t){ t.split(/\n\s*\n/).forEach(function(z){ box.appendChild(el('p', 'm-para', z)); }); });
+    var c = (x.cand || [])[s.n - 1]; if (!s.ask || !c || !go) return;
+    var p = el('p', 'm-para m-sum-n'), a = el('span', 'm-sum-q', s.ask); a.setAttribute('role', 'link'); a.tabIndex = 0;   /* not a <button>: that never flows inside a sentence */
+    if (s.own) p.appendChild(own(el('span', '', T('The book itself asks:') + ' '))); else if (s.lead) p.appendChild(D.createTextNode(s.lead + ' '));
+    var m = own(el('span', 'm-sum-m', T('Read more') + ' →')); a.appendChild(D.createTextNode(' ')); a.appendChild(m); a.onclick = function(){ go(c, s.ask); }; a.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(c, s.ask); } }; p.appendChild(a); box.appendChild(p);
+  }
+  async function pick(r){
+    if (busy || S.run || (r === x.role && x.sum && !x.sum.fall)) return; if (W.ggTools && ggTools.roleSet) ggTools.roleSet(r);
+    x.sums = x.sums || {}; if (x.sum && x.role) x.sums[x.role] = x.sum;
+    if (!x.sums[r] || x.sums[r].fall){
+      busy = true; box.classList.add('m-sum-wait'); box.querySelector('.m-sum-l').textContent = T('Writing the summary…'); var run = groundStart(), n = null;
+      try { n = await make(x, r, run); if (x.tl && W.ggLang && !run.stopped){ var y = { sum:n }; await ggLang.out(y, run, x.tl); n = y.sum; } } finally { run.done(); busy = false; box.classList.remove('m-sum-wait'); }
+      if (run.stopped){ paint(); return; } x.sums[r] = n;
+    }
+    x.role = r; x.sum = x.sums[r]; paint();
+  }
+  paint(); return box;
+}
+/* the page of the Kosh: quotations first, then the summary (kosh.js, after showGrounded). ask(question) */
+function place(box, x, ask){
+  var body = box && box.querySelector('.m-body'), pr = box && box.querySelector('.m-proofs'); if (!body || !x.sum) return;
+  body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body);
+}
+W.ggSum = { add:add, block:block, place:place, text:text, plain:plain, check:check };
+})();

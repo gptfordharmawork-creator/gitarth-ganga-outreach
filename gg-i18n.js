@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.33-2026-12-31';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.34-2026-12-31';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -568,8 +568,13 @@ var T = {
   "Feedback and ratings go to the institute when you press the button, without your name or email address. A contribution goes with the author name you type. Feedback on the Kosh also carries the last question you asked.":["प्रतिक्रिया और रेटिंग बटन दबाने पर संस्थान को जाती हैं, आपके नाम या ईमेल पते के बिना। योगदान आपके लिखे लेखक-नाम के साथ जाता है। कोश पर प्रतिक्रिया के साथ आपका पिछला प्रश्न भी जाता है।", "પ્રતિભાવ અને રેટિંગ બટન દબાવવાથી સંસ્થાને જાય છે, તમારા નામ કે ઈમેલ સરનામા વિના. યોગદાન તમે લખેલા લેખકના નામ સાથે જાય છે. કોશ પરના પ્રતિભાવ સાથે તમારો છેલ્લો પ્રશ્ન પણ જાય છે."],
   "The question, the sources shown, the beginning of the answer and what you write are sent to the institute, without your name or email address. Nothing is sent unless you press a button under the answer.":["प्रश्न, दिखाए गए स्रोत, उत्तर का आरंभ और आपका लिखा संस्थान को भेजा जाता है, आपके नाम या ईमेल पते के बिना। उत्तर के नीचे का बटन दबाए बिना कुछ नहीं भेजा जाता।", "પ્રશ્ન, બતાવેલા સ્રોત, જવાબની શરૂઆત અને તમે લખેલું સંસ્થાને મોકલાય છે, તમારા નામ કે ઈમેલ સરનામા વિના. જવાબ નીચેનું બટન દબાવ્યા વિના કંઈ મોકલાતું નથી."],
   "Conversations, research notes, search history and settings stored in this browser will be removed. This cannot be undone.":["इस ब्राउज़र में रखी बातचीत, शोध-नोट्स, खोज-इतिहास और सेटिंग्स हटा दी जाएँगी। इसे वापस नहीं किया जा सकता।", "આ બ્રાઉઝરમાં રાખેલી વાતચીત, સંશોધન-નોંધો, શોધ-ઇતિહાસ અને સેટિંગ્સ દૂર થશે. આ પાછું ફેરવી શકાશે નહીં."],
+  "The summary.":["सारांश।", "સારાંશ."],
+  "Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.":["आप विद्यार्थी, शिक्षक या शोधकर्ता में से किस रूप में पढ़ते हैं, यह भी भेजा जाता है, ताकि उद्धरण के नीचे का सारांश आपके अनुकूल हो।", "તમે વિદ્યાર્થી, શિક્ષક કે સંશોધક તરીકે વાંચો છો તે પણ મોકલાય છે, જેથી ઉદ્ધરણ નીચેનો સારાંશ તમને અનુકૂળ આવે."],
   "Other languages.":["अन्य भाषाएँ।", "અન્ય ભાષાઓ."],
   "A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":["जो प्रश्न अंग्रेज़ी, हिंदी या गुजराती में नहीं है, वह पहले इसी मार्ग से अनुवाद के लिए भेजा जाता है, और उत्तर वापस अनूदित होता है। यदि संकट की जाँच स्वयं कोई भाषा नहीं पढ़ सकती, तो वह अनुवाद पर की जाती है।", "જે પ્રશ્ન અંગ્રેજી, હિન્દી કે ગુજરાતીમાં નથી, તે પહેલાં આ જ રીતે અનુવાદ માટે મોકલાય છે, અને જવાબ પાછો અનુવાદિત થાય છે. જો સંકટની તપાસ પોતે કોઈ ભાષા વાંચી ન શકે, તો તે અનુવાદ પર કરાય છે."],
+  "Summary":["सारांश", "સારાંશ"],
+  "Read more":["और पढ़ें", "વધુ વાંચો"],
+  "Writing the summary…":["सारांश लिखा जा रहा है…", "સારાંશ લખાય છે…"],
   "In your own language":["अपनी भाषा में", "તમારી ભાષામાં"],
   "Included":["सम्मिलित", "સામેલ"],
   "Read Volume 1":["खंड 1 पढ़ें", "ખંડ 1 વાંચો"],

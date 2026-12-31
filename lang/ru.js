@@ -1,6 +1,11 @@
 /* v44.31 GITARTH GANGA in Russian: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).ru = { t:{
+"Summary":"Краткое изложение",
+"Read more":"Читать дальше",
+"Writing the summary…":"Составляется краткое изложение…",
+"The summary.":"Краткое изложение.",
+"Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.":"Передаётся также, читаете ли вы как студент, преподаватель или исследователь, чтобы краткое изложение под цитатой подходило вам.",
 "Other languages.":"Другие языки.",
 "A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"Вопрос не на английском, хинди или гуджарати сначала тем же путём отправляется на перевод, а ответ переводится обратно. Если проверка на признаки беды не может прочитать язык сама, она выполняется по переводу.",
 "My research":"Мои исследования",

@@ -1,6 +1,11 @@
 /* v44.31 GITARTH GANGA in German: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).de = { t:{
+"Summary":"Zusammenfassung",
+"Read more":"Weiterlesen",
+"Writing the summary…":"Die Zusammenfassung wird geschrieben…",
+"The summary.":"Die Zusammenfassung.",
+"Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.":"Ob Sie als Studierende, Lehrende oder Forschende lesen, wird ebenfalls gesendet, damit die Zusammenfassung unter einem Zitat zu Ihnen passt.",
 "Other languages.":"Andere Sprachen.",
 "A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"Eine Frage, die nicht auf Englisch, Hindi oder Gujarati gestellt ist, wird zuerst auf demselben Weg zum Übersetzen gesendet, und die Antwort wird zurückübersetzt. Kann die Prüfung auf eine Notlage eine Sprache nicht selbst lesen, wird sie an der Übersetzung vorgenommen.",
 "My research":"Meine Forschung",

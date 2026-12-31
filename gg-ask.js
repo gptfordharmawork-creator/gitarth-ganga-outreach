@@ -77,7 +77,7 @@ function pointers(d, i){
 }
 var REMARK = null;   /* the remark behind a hook that was pressed: { q, n } */
 async function fromKal(q, rt){
-  var h; try { h = await ggKal.find(q, rt, REMARK && REMARK.q === q ? REMARK.n : 0); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
+  var h; try { h = await ggKal.find(q, rt, REMARK && (REMARK.q === q || REMARK.q === said(q)) ? REMARK.n : 0); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
   var d = await ggKal.load(), size = 0;
   if (ALL && !(h.strong || h.mean >= d.settings.meanElse)) return [];   /* all products: only when something is near enough */
   return h.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:(d.remarks[p[0] + ':' + p[1]] ? 'Analytical remark no. ' + d.remarks[p[0] + ':' + p[1]] + ' · ' : '') + p[2], type:p[3], text:p[4], piece:p, points:d.hooks[i] ? pointers(d, i) : '' }; }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
@@ -92,7 +92,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.33-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.34-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -186,6 +186,8 @@ function askNew(a){
   if (S.run || busy) return; if (ALL || (P.shelf === 'volume' && a.remark && P.id !== 'kal-remarks')){ location.href = 'ask.html?in=aagam-kalanidhan&map=1' + (a.remark ? '&remark=' + a.remark : '') + '&ask=' + encodeURIComponent(a.q); return; }
   fresh(); if (a.remark) REMARK = { q:a.q, n:a.remark }; drawn(a); askThis(a.q);
 }
+/* v44.34: the question at the end of a summary is asked in the same conversation; with the remark that answers it, when the book has one */
+function askMore(a){ if (S.run || busy) return; if (a.remark && (ALL || (P.shelf === 'volume' && P.id !== 'kal-remarks'))){ askNew(a); return; } REMARK = a.remark ? { q:a.q, n:a.remark } : null; askThis(a.q); }
 function drawn(a){ if (W.ggMap && W.matchMedia('(min-width:1100px)').matches){ MAP = a; ggMap.open(a.q, null, { start:a.link && a }); } }
 function mapped(m){ var a = MAP; MAP = null; if (!a) return; if (m && m.v && m.q === a.q && D.documentElement.classList.contains('ask-panel-on')) ggMap.open(m.q, m.v, { start:a.link && a, ask:askThis, askNew:askNew }); else if (W.ggAnswer) ggAnswer.close(); }
 function said(q){ return W.ggLang ? ggLang.said(q) : q; }   /* v44.33: the question as typed */
@@ -270,7 +272,7 @@ askAI = W.askAI = async function(){
     done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 });
   } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
 };
-W.ggAsk = { product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
+W.ggAsk = { more:askMore, product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
 W.deleteChat = function(){ if (now && now.id) drop(now.id); else fresh(); };   /* My account, Settings: "Delete chat" is the one on this page */
 
 /* ---------- the page ---------- */

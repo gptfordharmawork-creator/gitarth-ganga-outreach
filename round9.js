@@ -243,14 +243,17 @@ W.ggOutside = async function(q, box, t){
 /* =====================================================================
    B. related sub-subjects to read next (page-built, never by the AI)
    ===================================================================== */
-W.ggRelated = function(box, t, seeAlso){
-  if (!box || !t) return;
+W.ggRelatedList = function(t, seeAlso){
   var N = (W.KOSH_NAMES ? KOSH_NAMES.k : []), out = [], seen = {};
   function add(e){ if (!e || e.no === t.no || seen[e.no] || out.length >= 5) return; seen[e.no] = 1; out.push(e); }
   (seeAlso || []).forEach(function(x){ add({ no:x.no, d:x.dev, v:x.v }); });
   N.filter(function(e){ return e.no !== t.no && e.d.length > 1 && (t.dev.indexOf(e.d) > -1 || e.d.indexOf(t.dev) > -1); })
    .sort(function(a, b){ return (b.v === t.v) - (a.v === t.v) || (b.n || 0) - (a.n || 0); }).forEach(add);
-  if (!out.length) return;
+  return out;
+};
+W.ggRelated = function(box, t, seeAlso){
+  if (!box || !t) return;
+  var out = ggRelatedList(t, seeAlso); if (!out.length) return;
   var row = el('div', 'm-related'); row.innerHTML = '<span class="m-related-l">' + escH(T('Read next')) + '</span>';
   out.forEach(function(e){
     var b = el('button', 'm-cite m-rel', '<span class="dev">' + escH(e.d) + '</span> · ' + escH(e.no)); b.type = 'button';

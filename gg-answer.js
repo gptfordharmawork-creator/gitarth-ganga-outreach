@@ -18,8 +18,9 @@ function said(t, P){ return !!W.ggKal && ggKal.same(t || '', [].concat.apply([],
 function pts(v){ return W.ggKal ? ggKal.solid(v) : v.points; }
 function full(q, v){
   var L = [q, ''];
-  if (v.direct && !said(v.direct, pts(v))) L.push(v.direct, '');
-  pts(v).forEach(function(p){ if (!said(p.text, [p])) L.push(p.text); p.proofs.forEach(function(x){ L.push('“' + x.quote + '”', '— ' + x.link.t + (x.link.href ? ' (' + abs(x.link.href) + ')' : '')); }); L.push(''); });
+  if (!W.ggSum && v.direct && !said(v.direct, pts(v))) L.push(v.direct, '');
+  pts(v).forEach(function(p){ if (!W.ggSum && !said(p.text, [p])) L.push(p.text); p.proofs.forEach(function(x){ L.push('“' + x.quote + '”', '— ' + x.link.t + (x.link.href ? ' (' + abs(x.link.href) + ')' : '')); }); L.push(''); });
+  if (W.ggSum) L.push(ggSum.text(v), '');   /* v44.34: as on the page, the quotations first */
   if (v.differs) L.push(T('Where the texts differ:') + ' ' + v.differs, '');
   (v.leads || []).forEach(function(x){ if (x.text && x.kind === 'M') L.push(x.text, '— ' + x.link.t, ''); });
   if (v.note) L.push(T(v.note));
@@ -149,7 +150,7 @@ function board(title, node, from){
   BOX.querySelector('#askPanelT').textContent = title; var b = BOX.querySelector('.ask-panel-body'); b.textContent = ''; b.appendChild(node); BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); b.scrollTop = 0; BOX.focus({ preventScroll:true });
 }
 function leaf(b, want){ return book(b).then(function(P){ return P.filter(function(p){ return String(p.book_page) === String(want); })[0] || null; }); }
-W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.33-2026-12-31' };
+W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.34-2026-12-31' };
 
 /* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
 if (!W.GG_IS_ASK && typeof showGrounded === 'function'){

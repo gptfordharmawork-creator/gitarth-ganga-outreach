@@ -2365,6 +2365,7 @@ async function askAI(){
   groundWait(run);
   S.moreMode = null;
   var hist = chat.filter(function(m){ return (m.role === 'me' || m.role === 'ai') && m.text.indexOf('Reading ') !== 0; }).slice(-7);
+  S.seeAlso = seeAlso;
   var out = await groundAttempts(run, ov, primary, hist, null);
   if (run.stopped) return;           /* Stop has already said so and re-enabled Ask */
   /* step 5d 1 (7 Nov 2026): FALL THROUGH FROM THE ENGLISH / NAME MATCH. The direct match (no router call) picked a sub-subject
@@ -2411,6 +2412,7 @@ async function askAI(){
     if (out.result.fit === 'analogy') S.analogy = true; else if (out.result.fit === 'full') S.analogy = false;   /* real-engine rounds 1 and 4: the engine itself may answer by analogy; a full fit needs no label */
     if (!S.analogy && ggLeadNotInTexts(out.result.en || out.result.direct)) S.analogy = true;   /* step C 2: the lead itself says the texts do not speak of it */
     if (S.analogy && window.ggAnalogyLabel) ggAnalogyLabel(shown.box);   /* round 13: applied by analogy, said at the top */
+    if (window.ggSum && out.result.sum){ ggSum.place(shown.box, out.result, function(t){ var i = document.getElementById('aiIn'); if (S.run || !i) return; i.value = t; window.askAI(); }); shown.text = ggSum.text(out.result); }   /* v44.34: the quotations first, then the summary */
     addAttemptNote(shown.box, run.log);
     if (out.result.salvaged) addCutNote(shown.box);
     if (primary.length === 1) addMoreButton(shown.box, primary[0], out.result.points);
@@ -2553,6 +2555,11 @@ async function groundAttempts(run, ov, primary, hist, prev){
     }
   } catch (e2){ fatal = e2; }
   if (!result && best && !run.stopped){ result = best; used = bestId; best.att.used = true; fatal = null; }   /* the second attempt failed: the first, fully proven, answer */
+  /* v44.34 (gg-sum.js): the summary for the reader, and what can be asked next: the sub-subjects that stand beside this one */
+  if (result && window.ggSum && !ov && !prev && !S.article && primary.length === 1 && !run.stopped){
+    result.q = S.askQ; result.cand = (window.ggRelatedList ? ggRelatedList(primary[0], S.seeAlso) : []).slice(0, 4).map(function(e){ return { q:'What does the Kosh record under ' + e.d + ' (' + e.no + ')?', no:e.no, dev:e.d }; });
+    await ggSum.add(result, run, answerLang(S.askQ, primary[0]) || 'English');
+  }
   if (result && window.ggLang && !run.stopped) await ggLang.out(result, run);   /* v44.33: back into the language of the question */
   S.lastLog = run.log;
   if (!result && only && !fatal && run.log.length) fatal = new Error('engine ' + only.replace(/^[^\/]*\//, '') + ': ' + (run.log[0].outcome || 'no answer'));   /* test copy: the engine's own failure reason */

@@ -353,6 +353,15 @@ Where v44.23 says that Manthan 1 to 5 belong to Aagam Kalanidhan and that "Other
 - A translated text is used only when every number and every word in Indian letters is still in it (`whole`); otherwise that text stays in English. Quotations are never translated. Articles stay in English.
 - If the first translation fails, the older way answers directly in the language (`answerLang`, v44.31). gg-care.js reads the translation once more (`ggCare.again`) and stays the last wrapper.
 
+## v44.34 (31 Dec 2026): quotation, summary for the reader, next question (owner's word)
+Where v44.30 describes a separate hook box and a summary above the quotation, this section stands instead.
+- Order of every answer: the quotation(s), then ONE summary for a student, teacher or researcher (`gg.role`, changed by the three buttons there), whose last sentence ("lead" + "ask") is the next question; pressing
+  it asks it in the same conversation. Not for overviews, comparisons of several sub-subjects, articles and "Explain in more detail".
+- `gg-sum.js` makes it with one short call (kind "verify") AFTER groundCheck and the second reading: the AI sees only the points and quotations that passed. `check` drops every sentence the points do not carry
+  (`ggBacked`, `ggExactQuotes`, numbers); too little left, or no reply: the checked sentences themselves are the summary (`plain`). Do not loosen it.
+- The question must be one of `cand`: the book's own questions, those a sent piece answers (`next`), on the Kosh page the neighbouring sub-subjects (`ggRelatedList`). The AI may only put it into the reader's words.
+  Words of the book shown as they stand are introduced by "The book itself asks:". The translation (gg-lang.js) comes last and keeps the English in `base` for another reader.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

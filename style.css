@@ -3690,3 +3690,13 @@ html.gg-open :is(.when-plans,nav .nav-views a[data-v="plans"],#pricing,#note,.ac
 .ac-id[hidden]{display:none}
 /* v44.33: an answer can be in any language: each paragraph takes its own direction */
 #aiMsgs .m-body,#aiMsgs .m-body :is(p,li,div){unicode-bidi:plaintext;text-align:start}
+
+/* v44.34: the summary under the quotations; its last sentence is the next question (gg-sum.js) */
+.m-sum{margin-top:14px}.m-sum-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.m-sum-l{font-size:.8rem;font-weight:600;color:var(--ganga);margin-inline-end:6px}
+.m-sum-r{appearance:none;border:1px solid rgba(39,101,152,.3);background:none;color:var(--ganga);border-radius:999px;padding:4px 12px;min-height:32px;font:inherit;font-size:.8rem;cursor:pointer}
+.m-sum-r.on{background:var(--ganga);border-color:var(--ganga);color:#fff}.m-sum-wait .m-para{opacity:.45}@media(max-width:640px){.m-sum-l{flex-basis:100%}}
+.m-body .m-sum .m-para{margin:0 0 12px;line-height:1.75;max-width:46em}
+.m-sum-q{appearance:none;border:0;background:none;padding:0;margin:0;font:inherit;font-weight:600;color:var(--ganga);text-align:start;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;display:inline;white-space:normal}
+.m-sum-q:hover{text-decoration-thickness:2px}.m-sum-m{white-space:nowrap;font-size:.88em}
+html.dark :is(.m-sum-q,.m-sum-l,.m-sum-r){color:#a8dcf5}html.dark .m-sum-r.on{color:#10334F;background:#a8dcf5}
