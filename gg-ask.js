@@ -92,7 +92,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.36-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.37-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -145,8 +145,8 @@ function prompt(units, found, lang, why){
     '- A remedy, a medicine, a mantra, an omen or a fast is what an old text records. Say so, and never put it as advice.',
     '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
     found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
-    '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 160 characters from ONE line of ONE piece; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
-    '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "".',
+    '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 250 characters from ONE line of ONE piece, whole sentences where possible and never without the words that hold the conclusion; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
+    '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (such as self-defence), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
     '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
     why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
     'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',

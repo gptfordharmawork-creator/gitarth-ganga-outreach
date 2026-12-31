@@ -23,6 +23,9 @@ var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
   /* v44.19 (30 Dec 2026): a person in need comes first. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.37', kind:'new', date:'2026-12-31', title:"v44.37 — whole sentences, questions that fit", text:"A quotation no longer stops in the middle of a sentence. The question at the end of a summary now belongs to the same matter.",
+    title_hi:"v44.37 — पूरे वाक्य, उपयुक्त प्रश्न", text_hi:"उद्धरण अब वाक्य के बीच में नहीं रुकता। सारांश के अंत का प्रश्न अब उसी विषय का होता है।",
+    title_gu:"v44.37 — પૂરાં વાક્યો, યોગ્ય પ્રશ્નો", text_gu:"ઉદ્ધરણ હવે વાક્યની વચ્ચે અટકતું નથી. સારાંશના અંતનો પ્રશ્ન હવે એ જ વિષયનો હોય છે." },
   { id:'new-v44.36', kind:'new', date:'2026-12-31', title:"v44.36 — questions about right and wrong are answered", text:"“Is killing in self-defence right? Will I get paap for it?” is a question about the teaching and is answered as one. If helplines appear before your question, you can also type that it is only about the texts.",
     title_hi:"v44.36 — सही-गलत के प्रश्नों के उत्तर", text_hi:"“आत्मरक्षा में मारना सही है? क्या मुझे पाप लगेगा?” उपदेश के बारे में प्रश्न है और उसका उत्तर दिया जाता है। यदि प्रश्न से पहले हेल्पलाइन दिखे, तो आप लिख भी सकते हैं कि यह केवल ग्रंथ के बारे में है।",
     title_gu:"v44.36 — સાચા-ખોટાના પ્રશ્નોના જવાબ", text_gu:"“સ્વરક્ષણમાં મારવું યોગ્ય છે? મને પાપ લાગે?” ઉપદેશ વિશેનો પ્રશ્ન છે અને તેનો જવાબ અપાય છે. જો પ્રશ્ન પહેલાં હેલ્પલાઇન દેખાય, તો તમે લખી પણ શકો છો કે આ ફક્ત ગ્રંથ વિશે છે." },

@@ -1677,7 +1677,7 @@ function ggStems(s){
     .map(function(w){ return w.slice(0, Math.max(3, Math.min(w.length - 1, 5))); });
 }
 function ggProofPart(qt, txt){
-  var segs = qt.match(/[^।॥?!;]+[।॥?!;]*\s*/g) || [qt], want = {}, best = '', bs = -1;
+  var segs = qt.split(/(?<=[।॥?!;]\s*)(?![।॥?!;\s])|(?<=(?<!\b(?:no|nos|p|pp|vol|ch|dr|st|cf|etc|e\.g|i\.e))\.\s+)/i).filter(Boolean), want = {}, best = '', bs = -1;
   ggStems(txt).forEach(function(k){ want[k] = 1; });
   for (var i = 0; i < segs.length; i++) for (var j = i, run = ''; j < segs.length; j++){
     run += segs[j]; if (run.trim().length > PROOF_MAX) break;

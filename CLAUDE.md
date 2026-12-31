@@ -372,6 +372,11 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
   left still decides: "my husband beats me, can I kill him in self defence" stays held. `care/gate.json` is unchanged. A present attack in English ("he is attacking me") is held now.
 - `releases`: a reply made only of words like "it is only about text", right after a card with the button, does what the button does. Not after a "stop" card.
 
+## v44.37 (31 Dec 2026): four faults seen in real answers
+- `toEnd` (gg-kal.js): a quotation goes on to the end of its sentence, letter for letter from the piece; `ggProofPart` knows the full stop. `CUT` (gg-sum.js): "p. 38" ends no sentence; a sentence that only names the source is left out.
+- `asks`: a question from another page found must share two words with the answer (`near`). With nothing to go on with, `soft` entries (what other pieces speak of) are given to the AI only, never shown as they stand.
+- The lead of the last question may not use a word of the reader's question of which the points do not speak: "killing in self-defence is sin" was our claim, not the book's.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
