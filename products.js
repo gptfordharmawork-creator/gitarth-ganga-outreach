@@ -1,10 +1,10 @@
 /* ============================================================
-   GITARTH GANGA — PRODUCT LIST  (v15: three products; v44.23: six, see PRODUCTS below)
+   GITARTH GANGA — PRODUCT LIST  (v15: three products; v44.31: every book is one, see the list at the end)
    ------------------------------------------------------------
    The catalogue began (v15) as the three products described here. PRODUCTS below is the
    current list. v44.23 (owner's word of 31 Dec 2026): every product is live and answers ONLY from its own source. `ask.from` says
    which sources those are: "kosh" (the seven Vishays), "kal" (Aagam Kalanidhan, Volume 1), a book name of api/_books.json
-   (M1 ... DT4), or a directory's own id. The search bar above the cards (ask.html without ?in=) asks all of them together.
+   (M1 ... DT4), one book of Volume 1 (K001 ... KFC), or a directory's own id. The search bar above the cards (ask.html without ?in=) asks all of them together.
 
      1. Aagam Suchi          — structured directory of PUBLICATIONS
                                (from AGAM_PRAKASHAN_SUCHI.pdf)
@@ -95,12 +95,13 @@ var PRODUCTS = [
   },
 
   /* v44.4: a book series. v44.6: Volume 1 as a reader. v44.23 (owner's word of 31 Dec 2026: "nothing shall be in the demo or draft, every
-     kosh should be live"): the draft wording is gone, the page has a question box, and Manthan 1 to 5 belong to this product.
+     kosh should be live"): the draft wording is gone, the page has a question box. v44.31: Manthan 1 to 5 are products of their own.
      `page: "books"` = ggBooksPage() in site.js paints it (question box, what is included, the reader), not the directory page.
      Volume 1's text here was read by machine from the printed book: one line, "Compare with the printed book before citing.", stays.
      The reader's data is kalanidhan/data/ (built, never typed); pages on the owner's do-not-publish list are stubs with no text. */
   {
     id: "aagam-kalanidhan",
+    shelf: "manthan",
     page: "books",
     noAccount: true,   /* A8-P1 (owner's decision, 1 Dec 2026): this page opens without an account (ggNoAccountPage in site.js). No other product has this. Its question box leads to ask.html, which asks for one. */
     dev: "आगम कलानिधान",
@@ -108,13 +109,12 @@ var PRODUCTS = [
     strand: "orange",
     tag: "Book series · AI-assisted",
     open: "Read and ask →",
-    ask: { from: ["kal", "M1", "M2", "M3", "M4", "M5"], ph: "Ask Aagam Kalanidhan, in English, Hindi or Gujarati",
-           line: "Answers come only from Aagam Kalanidhan: Volume 1 and Manthan 1 to 5.",
+    ask: { from: ["kal"], ph: "Ask Aagam Kalanidhan, in your own language",
+           line: "Answers come only from Aagam Kalanidhan, Volume 1: its 12 books and the Flow Chart.",
            eg: ["Why are yugalik animals only countable in number?", "What is the bone structure (sanghayan) of the gods?"] },
-    blurb: "A book series published under the Aagam Ratnakar Manthan series. Included: Manthan 1 (Aryayug Agam Kalanidhan, 12 books to read page by page), 2 (Alpbahutva Kosh), 3 (Sankshipt Sankalan Kosh), 4 (Kram Kosh) and 5 (Bhed-Prabhed Kosh).",
+    blurb: "Volume 1 of the series, to read page by page and to ask as a whole: 12 books and a Flow Chart on who is born where, after the 24th Shatak of the Bhagavati Sutra.",
     reader: { index: "kalanidhan/data/index.json", base: "kalanidhan/data/", stamp: "v44.11-2026-12-01" },   /* v44.6; stamp v44.11 */
     about: "A book series, आर्ययुग आगमकलानिधान, published under the Aagam Ratnakar Manthan series.",   /* v44.5 K2: the series name joins the header */
-    included: ["Manthan 1, Aryayug Agam Kalanidhan", "Manthan 2, Alpbahutva Kosh", "Manthan 3, Sankshipt Sankalan Kosh", "Manthan 4, Kram Kosh", "Manthan 5, Bhed-Prabhed Kosh"],
     cover: { src: "kalanidhan/kal-cover.jpg", w: 1240, h: 1202,
              alt: "Cover illustration of the book, with its title in Hindi" },
     volumes: [
@@ -130,24 +130,46 @@ var PRODUCTS = [
                  alt: "A page of the book's brochure, in Hindi: a sample chart and the features of the Descriptive Remarks" },
         link: { href: "https://agamkalanidhan.gitarthganga.com/", label: "The book's own website" } }
     ]
-  },
-
-  /* v44.23 (owner's answer of 31 Dec 2026): the institute's books that belong to none of the products above. Their text stays on the server
-     (api/_books.json); the page has a question box and says which books are included. */
-  {
-    id: "other-books",
-    page: "books",
-    dev: "अन्य ग्रंथ",
-    latin: "Other Books",
-    strand: "green",
-    tag: "Books · AI-assisted",
-    open: "Ask these books →",
-    ask: { from: ["DT1", "DT4", "K13", "C17"], ph: "Ask these books, in English, Hindi or Gujarati",
-           line: "Answers come only from these four works: Dharmatirth 1 and 4, the Introduction to the 13 Kosh and the one-page charts.",
-           eg: ["What makes a dharmatirth?", "What are the thirteen Kosh?"] },
-    blurb: "Four works of the institute in one place. Included: Dharmatirth Part 1, Dharmatirth Part 4, the Introduction to the 13 Kosh and the one-page charts.",
-    about: "Four works of the institute, answering together. Ask in the language of your own field; every point is shown with its exact words and the place in the book.",
-    included: ["Dharmatirth, Part 1", "Dharmatirth, Part 4", "Introduction to the 13 Kosh", "The one-page charts"]
   }
-
 ];
+
+/* v44.31 (owner's word of 31 Dec 2026: "keep all the books as a different concept ... give manthan and other books their own cards and their own rag so that they
+   answer from that book only"): EVERY BOOK IS A PRODUCT. One line for each: its address, its name in Devanagari and in English, its source, its shelf, what it is,
+   and a question to begin with. Sources: M1 ... DT4 = a book of api/_books.json; K002 ... KFC = one book of Aagam Kalanidhan, Volume 1. `page` = where the reader opens. */
+[
+  ["manthan-1", "आगमरत्नाकर मंथन 1", "Manthan 1, Aryayug Agam Kalanidhan", "M1", "manthan", "The newer, verified text of the subject of Volume 1, with English headings: seven analytical remarks and the charts of rebirth.", "Why are devas born as one-sensed beings?"],
+  ["manthan-2", "अल्पबहुत्व कोश", "Manthan 2, Alpbahutva Kosh", "M2", "manthan", "Which living beings are fewer and which are more: 98 steps, each with its scriptural text.", "Which living beings are the fewest in number?"],
+  ["manthan-3", "संक्षिप्त संकलन कोश", "Manthan 3, Sankshipt Sankalan Kosh", "M3", "manthan", "Short collections on astrology, medicine, psychology, culture, polity, monastic living and education in the Agamas.", "When should a monk ask a physician?"],
+  ["manthan-4", "क्रम कोश", "Manthan 4, Kram Kosh", "M4", "manthan", "Things that the scriptures set in an order, step by step, from the Brihatkalpa Sutra.", "What is said of one who lives only for himself?"],
+  ["manthan-5", "भेद-प्रभेद कोश", "Manthan 5, Bhed-Prabhed Kosh", "M5", "manthan", "The kinds and sub-kinds of living beings, from earth-bodied beings to devas, with their names.", "What kinds of two-sensed beings are named?"],
+  ["dharmatirth-1", "धर्मतीर्थ, भाग 1", "Dharmatirth, Part 1", "DT1", "works", "The greatness and the meaning of dharmatirth, and its living forms: the guru, the scripture and the fourfold sangh.", "What makes a dharmatirth?"],
+  ["dharmatirth-4", "धर्मतीर्थ, भाग 4", "Dharmatirth, Part 4", "DT4", "works", "How to regard other dharmatirths, and the guardian deities of the Jain order.", "How should other dharmatirths be regarded?"],
+  ["13-kosh", "13 कोश परिचय", "Introduction to the 13 Kosh", "K13", "works", "Thirteen ways of presenting the Agamas, each explained in Hindi and English.", "What are the thirteen Kosh?"],
+  ["charts", "एक पृष्ठ के चार्ट", "The one-page charts", "C17", "works", "Charts on Ayurveda, sociology, psychology, criminology and biology as the scriptures speak of them.", "What are the properties of the five tastes?"],
+  ["kal-mangal-presthan", "मंगल प्रस्थान", "Mangal Presthan", "K001", "volume", "The opening pages: the preface, the Bhagavati Sutra and an introduction to its 24th Shatak.", "What is the 24th Shatak of the Bhagavati Sutra about?"],
+  ["kal-narak", "नरक", "Narak", "K002", "volume", "Who is born as a hell being. Charts 1 to 4.", "Who can be born as a hell being?", 3],
+  ["kal-bhavanpati", "भवनपति", "Bhavanpati", "K003", "volume", "Who is born as a bhavanpati deva. Charts 5 to 7.", "Who can be born as a bhavanpati deva?", 27],
+  ["kal-ekendriy", "एकेन्द्रिय", "Ekendriy", "K004", "volume", "Who is born as a one-sensed being. Charts 8 to 17.", "Who can be born as an earth-bodied being?", 49],
+  ["kal-viklendriy", "विकलेन्द्रिय", "Viklendriy", "K005", "volume", "Who is born with two, three or four senses. Charts 18 to 23.", "Who can be born as a two-sensed being?", 177],
+  ["kal-tiryanch-panchendriy", "तिर्यंच पंचेन्द्रिय", "Tiryanch Panchendriy", "K006", "volume", "Who is born as a five-sensed animal. Charts 24 and 25.", "Who can be born as a five-sensed animal?", 243],
+  ["kal-manushya", "मनुष्य", "Manushya", "K007", "volume", "Who is born as a human being. Charts 26 and 27.", "Who can be born as a human being?", 283],
+  ["kal-vyanter", "व्यंतर", "Vyanter", "K008", "volume", "Who is born as a vyantar deva. Charts 28 and 29.", "Who can be born as a vyantar deva?", 327],
+  ["kal-jyotish", "ज्योतिष", "Jyotish", "K009", "volume", "Who is born as a jyotishka deva. Charts 30 and 31.", "Who can be born as a jyotishka deva?", 339],
+  ["kal-vaimanik", "वैमानिक", "Vaimanik", "K010", "volume", "Who is born as a vaimanika deva. Charts 32 and 33.", "Who can be born as a vaimanika deva?", 351],
+  ["kal-remarks", "आगम कलानिधान", "Remarks", "K011", "volume", "The charts explained in plain words, with reasons, other opinions and the analytical remarks.", "Why are yugalik animals only countable in number?", 396],
+  ["kal-annexure", "आगम कलानिधान", "Annexure", "K012", "volume", "The abbreviations and symbols of the charts, and further tables.", "What do the symbols for leshya mean?"],
+  ["kal-flow-chart", "आगम कलानिधान", "Flow Chart", "KFC", "volume", "The whole 24th Shatak at a glance, chapter by chapter.", "Which charts speak of birth in hell?"]
+].forEach(function(b){
+  PRODUCTS.push({ id:b[0], page:"books", dev:b[1], latin:b[2], shelf:b[4], strand:{ manthan:"orange", works:"green", volume:"royal" }[b[4]], tag:"Book · AI-assisted", open:"Ask this book →",
+    ask:{ from:[b[3]], ph:"Ask this book, in your own language", line:"Answers come only from this book.", eg:[b[6]] }, blurb:b[5], about:b[5],
+    read:b[4] === "volume" ? "product.html?id=aagam-kalanidhan" + (b[7] ? "#kal-" + b[3].slice(1) + "-" + b[7] : "") : "" });
+});
+/* the shelves of the Products page, in this order; a product without `shelf` stands on the first */
+var SHELVES = [["", "The Kosh and the directories"], ["manthan", "Aagam Kalanidhan and the Manthan series"], ["volume", "Aagam Kalanidhan, Volume 1, book by book"], ["works", "Dharmatirth and other works"]];
+/* "other products" under a product: those of its own shelf, then the first of every other shelf */
+function ggRelated(p){
+  var own = PRODUCTS.filter(function(x){ return x.id !== p.id && (x.shelf || "") === (p.shelf || ""); });
+  return own.concat(SHELVES.filter(function(s){ return s[0] !== (p.shelf || ""); }).map(function(s){ return PRODUCTS.filter(function(x){ return (x.shelf || "") === s[0] && (s[0] || x.id === "arya-yug-vishay-kosh"); })[0]; }).filter(Boolean));
+}
+/* "Other Books" (v44.23 to v44.30) held four books together: its old address leads to the shelves */
+if (typeof location !== "undefined" && /product\.html$/.test(location.pathname) && /[?&]id=other-books(&|$)/.test(location.search)) location.replace("index.html#products");

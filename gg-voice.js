@@ -6,10 +6,10 @@
 var W = window, D = document, R = W.SpeechRecognition || W.webkitSpeechRecognition;
 if (!R) return;
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
-var LANG = [['gu-IN', 'ગુજરાતી', 'ગુ'], ['hi-IN', 'हिन्दी', 'हि'], ['en-IN', 'English', 'EN']], KEY = 'gg.voice', on = null;
+var LANG = [['gu-IN', 'ગુજરાતી', 'ગુ'], ['hi-IN', 'हिन्दी', 'हि'], ['en-IN', 'English', 'EN'], ['de-DE', 'Deutsch', 'DE'], ['ru-RU', 'Русский', 'РУ'], ['ar-SA', 'العربية', 'ع'], ['ms-MY', 'Bahasa Melayu', 'MS']], KEY = 'gg.voice', on = null;
 function saved(){
   var v = ''; try { v = localStorage.getItem(KEY) || ''; } catch (e){}
-  if (!LANG.some(function(x){ return x[0] === v; })){ var l = 'en'; try { l = localStorage.getItem('gg.lang') || 'en'; } catch (e2){} v = l === 'gu' ? 'gu-IN' : l === 'hi' ? 'hi-IN' : 'en-IN'; }
+  if (!LANG.some(function(x){ return x[0] === v; })){ var l = 'en'; try { l = localStorage.getItem('gg.lang') || 'en'; } catch (e2){} v = (LANG.filter(function(x){ return x[0].slice(0, 2) === l; })[0] || ['en-IN'])[0]; }
   return v;
 }
 var MIC = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15zm6.5-3.5a1 1 0 0 0-2 0 4.5 4.5 0 0 1-9 0 1 1 0 0 0-2 0 6.5 6.5 0 0 0 5.5 6.4V21a1 1 0 0 0 2 0v-3.1a6.5 6.5 0 0 0 5.5-6.4z"/></svg>';

@@ -93,9 +93,10 @@ export function search(text, q, nSubs = 20, nHits = 30, dir = DIR) {
   return { subs, hits, within: Object.fromEntries(subs.filter(([no]) => within[no]).map(([no]) => [no, within[no]])) };
 }
 /* the pieces of a separate source nearest in meaning: [[place, cosine]] */
-export function nearestPieces(q, ix, n) {
+/* only = the books of Volume 1 a page is limited to (v44.31), as their numbers ("002", "FC"); none = all of them */
+export function nearestPieces(q, ix, n, only = []) {
   const { meta, vec, len } = ix, out = [];
-  for (let r = 0; r < meta.rows.length; r++) { let s = 0; for (let d = 0, o = r * meta.dim; d < meta.dim; d++) s += q[d] * vec[o + d]; out.push([meta.rows[r][1], round(s / len[r])]); }
+  for (let r = 0; r < meta.rows.length; r++) { if (only.length && !only.includes(meta.nos[meta.rows[r][0]])) continue; let s = 0; for (let d = 0, o = r * meta.dim; d < meta.dim; d++) s += q[d] * vec[o + d]; out.push([meta.rows[r][1], round(s / len[r])]); }
   return out.sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, n);
 }
 /* ---------- v44.20: the institute's other books (api/_books.json, built by _source/hybrid-search/books.py) ----------
@@ -131,6 +132,8 @@ export function searchBooks(text, q, only, dir = DIR) {
   return { near: round(best), enough: best >= w.near, books: Object.fromEntries([...new Set(out.map(i => B.pieces[i][0]))].map(id => [id, B.books[id]])), pieces: out.map(i => B.pieces[i]) };
 }
 /* v44.23: which separate sources a page asks for, from its request: "kal" and book names. The Ask page of the Kosh asks for none, so nothing but the Kosh is looked into there. */
+/* v44.31: one book of Aagam Kalanidhan, Volume 1, by itself: K001 ... K012, KFC (K13 is another book) */
+const KAL = /^K(\d{3}|FC)$/;
 export const askedFor = x => Array.isArray(x) ? x.slice(0, 20).map(String).filter(id => /^[A-Za-z0-9]{1,6}$/.test(id)) : [];
 /* the whole search. When the engine cannot be used, the word search alone answers (mode "words", why = the reason) */
 export async function hybridSearch(text, key, from = [], fetcher = fetch) {
@@ -153,7 +156,8 @@ async function meaningSearch(text, key, from, fetcher) {
   let same = 0; for (let i = 0; i < c.length; i++) same += c[i] * w[i];
   if (same < CHECK_MIN) return { ok: false, why: "engine-differs" };
   const q = unit(d[1].embedding, ix.meta.dim), out = { ok: true, ...search(text, q) };
-  if (from.includes("kal")) try { out.kal = nearestPieces(q, loadIndex("_kal-vectors"), 40); } catch (e) { /* no Kalanidhan index: its word search works alone */ }
-  if (from.some(id => id !== "kal")) try { const b = searchBooks(text, q, from); if (b) out.books = b; } catch (e) { console.warn("books: " + (e && e.message)); }
+  const vol = from.includes("kal") ? [] : from.filter(id => KAL.test(id)).map(id => id.slice(1));
+  if (from.includes("kal") || vol.length) try { out.kal = nearestPieces(q, loadIndex("_kal-vectors"), 40, vol); } catch (e) { /* no Kalanidhan index: its word search works alone */ }
+  if (from.some(id => id !== "kal" && !KAL.test(id))) try { const b = searchBooks(text, q, from); if (b) out.books = b; } catch (e) { console.warn("books: " + (e && e.message)); }
   return out;
 }

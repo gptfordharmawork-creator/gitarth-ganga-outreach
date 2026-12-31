@@ -11,19 +11,20 @@
 'use strict';
 var W = window, D = document;
 if (typeof askAI !== 'function' || typeof groundCheck !== 'function' || !W.ggKal || !W.ggBooks || typeof PRODUCTS === 'undefined') return;
-var P = W.GG_ASK_IN, ALL = !P, FROM = ALL ? [].concat.apply([], PRODUCTS.map(function(p){ return (p.ask && p.ask.from) || []; })) : P.ask.from, prev = null, busy = false;
-W.GG_FROM = FROM.filter(function(x){ return x === 'kal' || /^[A-Z]+\d+$/.test(x); });
+var P = W.GG_ASK_IN, ALL = !P, FROM = ALL ? [].concat.apply([], PRODUCTS.map(function(p){ return p.shelf === 'volume' ? [] : (p.ask && p.ask.from) || []; })) : P.ask.from,   /* the books of Volume 1 are all in "kal" */
+   prev = null, busy = false;
+W.GG_FROM = FROM.filter(function(x){ return x === 'kal' || x === 'KFC' || /^[A-Z]+\d+$/.test(x); });
 /* letters of text one question may send: the server cuts a message at 40,000 */
 var ROOM = ALL ? { kosh:12000, kal:8000, books:9000, dirs:4500 } : { kosh:0, kal:14000, books:14000, dirs:9000 };
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-function product(src){ return PRODUCTS.filter(function(p){ return p.ask && p.ask.from.indexOf(src) > -1; })[0]; }
+function product(src){ return P || PRODUCTS.filter(function(p){ return p.ask && p.ask.from.indexOf(src) > -1; })[0]; }
 function own(text){ var b = push('ai', text); chat.pop(); b.querySelector('.m-who').textContent = T(ALL ? 'All products' : P.latin); return ggOwnWords(b); }
 
 /* ---------- 1. what is asked ---------- */
 async function read(q){
   var sys = [
-    'You prepare a question for a search in the books of Gitarth Ganga, a Jain scriptural research institute. You do not answer it. The question may be in English, Hindi, Gujarati, or in Hindi or Gujarati words written in Latin letters, with loose spelling.',
+    'You prepare a question for a search in the books of Gitarth Ganga, a Jain scriptural research institute. You do not answer it. The question may be in any language: English, Hindi, Gujarati, Russian, German, Arabic, Malay or another, or in Hindi or Gujarati words written in Latin letters, with loose spelling.',
     prev ? 'The question before it was: "' + prev.q + '"' + (prev.direct ? ' and its answer began: "' + prev.direct.slice(0, 400) + '"' : '') + '. Use it only when the new question cannot be understood without it.' : '',
     'Reply with JSON only: {"restated":"...","concepts":["..."],"forms":[["..."]],"terms":["..."],"works":["..."],"persons":["..."],"lang":"English","respect":"ok"}',
     '- "restated": the question in one plain, complete English sentence, with nothing added.',
@@ -32,7 +33,7 @@ async function read(q){
     '- "terms": 3 to 6 further search words in Gujarati and Devanagari script.',
     '- "works": only when the question is about a named text as a book (its author, date, commentaries, editions, publishers): the name of that text, first in Devanagari, then in other spellings. Otherwise [].',
     '- "persons": only when it names an author, commentator, editor or publisher: that name, first in Devanagari without titles, then in other spellings. Otherwise [].',
-    '- "lang": "English", "Hindi" or "Gujarati". A question in Latin letters is "English".',
+    '- "lang": the English name of the language the question is written in, such as "English", "Hindi", "Gujarati", "Russian", "German", "Arabic" or "Malay". Hindi or Gujarati words in Latin letters: "English".',
     '- "respect": "decline" only for a request meant to insult or mock a tradition or a community; a question in good faith is "ok".'
   ].filter(Boolean).join('\n');
   var run = groundStart(), out = { restated:'', concepts:[], forms:[], terms:[], works:[], persons:[], subs:[] };
@@ -91,7 +92,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.30-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.31-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -118,7 +119,7 @@ async function fromDirs(rt){
 /* everything that is sent for a question; also used by the scholars' test page (gg-tests.js) */
 async function gather(q, rt){
   var second = (rt.restated && rt.restated !== q) ? ggMeaning([rt.restated].concat(rt.concepts).join('. ')) : Promise.resolve(null), two = await Promise.all([ggMeaning(q), second]);
-  var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.indexOf('kal') > -1 ? fromKal(q, rt) : [], fromDirs(rt)]);
+  var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); }) ? fromKal(q, rt) : [], fromDirs(rt)]);
   var B = ggBooks.pieces(two[0], two[1], ROOM.books), dirs = got[2], units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
   while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '').length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
     var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
@@ -182,7 +183,7 @@ function askThis(q){ if (S.run || busy) return; var t = D.getElementById('aiIn')
 /* a question of the book's remarks: a conversation of its own, with the map beside it (on a phone the map would hide the answer: there it opens by its button) */
 var MAP = null;
 function askNew(a){
-  if (S.run || busy) return; if (ALL){ location.href = 'ask.html?in=aagam-kalanidhan&map=1' + (a.remark ? '&remark=' + a.remark : '') + '&ask=' + encodeURIComponent(a.q); return; }
+  if (S.run || busy) return; if (ALL || (P.shelf === 'volume' && a.remark && P.id !== 'kal-remarks')){ location.href = 'ask.html?in=aagam-kalanidhan&map=1' + (a.remark ? '&remark=' + a.remark : '') + '&ask=' + encodeURIComponent(a.q); return; }
   fresh(); if (a.remark) REMARK = { q:a.q, n:a.remark }; drawn(a); askThis(a.q);
 }
 function drawn(a){ if (W.ggMap && W.matchMedia('(min-width:1100px)').matches){ MAP = a; ggMap.open(a.q, null, { start:a.link && a }); } }
@@ -192,6 +193,8 @@ function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
 
 /* ---------- 4. conversations, kept in this browser ---------- */
 var KEY = 'gg.asks', HERE = P ? P.id : '', now = null;   /* now = the conversation on the page: { id, in, title, t, msgs:[{ q, rq, t, v: what was shown (ggKal.show) or none: 1, more }] } */
+/* a conversation held with a product that is no more ("Other Books") is listed under all products */
+function mineHere(c){ return c.in === HERE || (ALL && !!c.in && !PRODUCTS.some(function(p){ return p.id === c.in; })); }
 function kept(){ try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (e){ return []; } }
 function store(L){ L = L.slice(-40); for (;;){ try { localStorage.setItem(KEY, JSON.stringify(L)); return true; } catch (e){ if (L.length < 2) return false; L.shift(); } } }   /* no room: the oldest goes */
 function address(q){ try { history.replaceState(null, '', location.pathname + '?' + [P ? 'in=' + P.id : '', now && now.id ? 'chat=' + now.id : q ? 'ask=' + encodeURIComponent(q) : ''].filter(Boolean).join('&')); } catch (e){} }
@@ -203,7 +206,7 @@ function keep(m){
 }
 function fresh(){ if (S.run || busy) return; if (W.ggAnswer) ggAnswer.close(); now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
 function open(id, once){
-  if (S.run || busy) return false; var c = once || kept().filter(function(x){ return x.id === id && x.in === HERE; })[0]; if (!c) return false;
+  if (S.run || busy) return false; var c = once || kept().filter(function(x){ return x.id === id && mineHere(x); })[0]; if (!c) return false;
   now = c; D.getElementById('aiMsgs').textContent = ''; var b = null;
   /* kept before v44.30: its hook is made when the book is at hand, and the conversation painted once more */
   if (!once && c.msgs.some(function(m){ return m.v && !m.v.made && m.v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); }); })) ggKal.load().then(function(){ c.msgs.forEach(function(m){ if (m.v && !m.v.made) ggKal.lure(m.v, m.q, []); }); if (now === c && !S.run && !busy) open(id, c); }, function(){});
@@ -214,7 +217,7 @@ function open(id, once){
 function drop(id){ store(kept().filter(function(c){ return c.id !== id; })); if (now && now.id === id) fresh(); else paintList(); }
 function shut(){ var h = D.getElementById('askHist'); h.classList.remove('open'); D.getElementById('askHistBtn').setAttribute('aria-expanded', 'false'); }
 function paintList(){
-  var h = D.getElementById('askConvs'), L = kept().filter(function(c){ return c.in === HERE; }).reverse(); h.textContent = '';
+  var h = D.getElementById('askConvs'), L = kept().filter(mineHere).reverse(); h.textContent = '';
   if (!L.length) h.appendChild(el('p', 'rs-empty', T('Your conversations will be listed here.')));
   var ul = el('ul', 'rs-convs ask-convs');
   L.forEach(function(c){
@@ -245,7 +248,7 @@ askAI = W.askAI = async function(){
     var rt = await read(q); if (rt.stopped) return;   /* ggStop has said so */
     if (rt.fatal){ own(groundError(rt.fatal)); return; }
     if (rt.respect === 'decline'){ done = true; own(T('The Kosh does not help with a request meant to insult, mock or defame a tradition or community. A question asked in good faith about history, disputes, differences or criticism is welcome.')); return; }
-    S.route = rt; if (rt.lang === 'Hindi' || rt.lang === 'Gujarati') S.style = { lang:/[ऀ-ॿ઀-૿]/.test(q) ? rt.lang : 'English' };
+    S.route = rt; S.style = { lang:/[ऀ-ॿ઀-૿]/.test(q) && /^(Hindi|Gujarati)$/.test(rt.lang) ? rt.lang : answerLang(q) || 'English' };
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
     try { var G = await gather(q, rt); units = G.units; dirs = G.dirs; } finally { wait.remove(); }
@@ -273,10 +276,10 @@ W.deleteChat = function(){ if (now && now.id) drop(now.id); else fresh(); };   /
 var ta = D.getElementById('aiIn'), eg = D.getElementById('askEg');
 if (!ALL){
   D.title = P.latin + ' · Gitarth Ganga'; D.getElementById('askDev').textContent = P.dev; D.getElementById('askTitle').textContent = P.latin; D.getElementById('askLine').textContent = P.ask.line;
-  var back = D.getElementById('askBack'); back.href = 'product.html?id=' + P.id; back.textContent = '← ' + P.latin; back.setAttribute('data-no-i18n', '');
+  var back = D.getElementById('askBack'); back.href = 'product.html?id=' + P.id; back.textContent = (D.documentElement.dir === 'rtl' ? '\u200f→ \u200e' : '← ') + P.latin; back.setAttribute('data-no-i18n', '');
 }
 ((ALL ? null : P.ask.eg) || ['What is the difference between maya, mrishavada and maya-mrishavada?', 'Why are yugalik animals only countable in number?', 'Who wrote the commentaries on the Nishith Sutra?']).forEach(function(t){
-  var b = el('button', 'm-cite', t); b.type = 'button'; b.onclick = function(){ if (S.run || busy) return; ta.value = t; W.askAI(); }; eg.appendChild(b);
+  var b = el('button', 'm-cite', t); b.type = 'button'; b.onclick = function(){ if (S.run || busy) return; ta.value = b.textContent; W.askAI(); };   /* asked as it is shown, so the answer comes in that language */ eg.appendChild(b);
 });
 /* a question brought along in the address is asked once; coming back to the page, or loading it again, only puts it in the box */
 D.getElementById('askNew').onclick = fresh;

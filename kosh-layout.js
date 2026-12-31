@@ -262,7 +262,7 @@
   function mountMoreOpts(opts){
     if (opts.querySelector('.rs-lang-opt')) return;
     /* the interface language (the header switch is gone) */
-    var lang = chipRow('rs-lang-opt', 'Interface language', [['en', 'English', 1], ['hi', 'हिन्दी', 1], ['gu', 'ગુજરાતી', 1]],
+    var lang = chipRow('rs-lang-opt', 'Interface language', Object.keys((W.ggI18n && ggI18n.LANGS) || { en:'English' }).map(function(k){ return [k, ggI18n.LANGS[k], 1]; }),
       function(){ return (W.ggI18n && ggI18n.lang()) || 'en'; }, function(v){ if (W.ggI18n) ggI18n.setLang(v); });
     W.addEventListener('gg-lang', function(){ lang.paint(); });
     opts.insertBefore(lang, opts.firstChild);

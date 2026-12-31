@@ -20,14 +20,25 @@ function sys(q, g, units){
     '- "supports": true only when its quotation, read where it stands, says what the point says. False when the point says more, the opposite, or something else.',
     '- "answers": true when the point gives what was asked, or a needed part of it. False when it only repeats what the question already takes for granted, or speaks of a neighbouring matter. When the question asks WHY, only a reason answers it.',
     'When in doubt about "answers", say true. When in doubt about "supports", say false.',
+    '- "same": the number of an EARLIER point that already says the same thing in other words, or 0. A point that adds a reason, a number, a case or another source is not the same.',
+    g.direct ? '- "told": true when the SUMMARY already says everything this point says.' : '',
     g.direct ? 'Also decide "summary": true only when the SUMMARY says nothing that the points do not say.' : '',
-    'Reply with JSON only: {"points":[{"n":1,"supports":true,"answers":true}],"summary":true}', '',
+    'Reply with JSON only: {"points":[{"n":1,"supports":true,"answers":true,"same":0,"told":false}],"summary":true}', '',
     'QUESTION: ' + q, g.direct ? 'SUMMARY: ' + g.direct : '', '', rows
   ].filter(function(x, i){ return x || i > 6; }).join('\n');
 }
 /* g = what groundCheck returned; it is changed in place. strict: also when nothing is left (ask.html then says so). On the Kosh's page a point that is true
    but off the question is kept when it is the only kind there is; one that its quotation does not support never is */
+/* v44.31 (owner's wish: "no repeated meaning"): how much of t stands already in the texts u, three letters at a time */
+function within(t, u){ function k(s){ var o = {}, h = HN(s); for (var i = 0; i + 3 <= h.length; i++) o[h.slice(i, i + 3)] = 1; return o; } var a = Object.keys(k(t)), b = k(u); return a.length > 5 ? a.filter(function(x){ return b[x]; }).length / a.length : 0; }
 W.ggSecond = async function(q, g, units, run, strict){
+  await second(q, g, units, run, strict);
+  if (S.multi && S.multi.length > 1) return;   /* a comparison: every sub-subject keeps its own point */
+  var kept = []; g.points.forEach(function(p){ if (kept.some(function(x){ return within(p.text, x.text) >= 0.8; })) return; kept.push(p); });
+  if (kept.length < g.points.length) console.info('[Kosh] ' + (g.points.length - kept.length) + ' points left out: said before'); g.points = kept;
+  g.points.forEach(function(p){ if (g.direct && within(p.text, g.direct) >= 0.8) p.told = true; if (!g.direct) p.told = false; });
+};
+async function second(q, g, units, run, strict){
   if (!q || !g.points.length || run.stopped) return;
   var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, o = null, t0 = Date.now();
   try {
@@ -44,10 +55,11 @@ W.ggSecond = async function(q, g, units, run, strict){
   var by = {}; o.points.forEach(function(p){ if (p && +p.n) by[+p.n] = p; });
   var ok = g.points.filter(function(p, i){ return !by[i + 1] || by[i + 1].supports !== false; });
   var best = g.fit === 'analogy' ? ok : ok.filter(function(p){ var x = by[g.points.indexOf(p) + 1]; return !x || x.answers !== false; });
-  var keep = best.length || strict ? best : ok, n = g.points.length - keep.length;
+  var many = S.multi && S.multi.length > 1, keep = (best.length || strict ? best : ok).filter(function(p, i, L){
+    var x = by[g.points.indexOf(p) + 1], e = x && g.points[+x.same - 1]; if (x) p.told = x.told === true; return many || !e || e === p || L.indexOf(e) < 0 || L.indexOf(e) > i; }), n = g.points.length - keep.length;
   console.info('[Kosh] second reading: ' + n + ' of ' + g.points.length + ' points left out (' + Math.round((Date.now() - t0) / 1000) + ' s)');
   if (n) (g.dropped = g.dropped || []).push(n + ' left out at the second reading');
   g.points = keep; if (o.summary === false || !keep.length) g.direct = '';
   if (n && 'parPoints' in g){ g.parPoints = keep.filter(function(p){ return p.proofs.some(function(x){ return x.kind === 'parichay'; }); }).length; g.missing = ggMissing(keep); }
-};
+}
 })();

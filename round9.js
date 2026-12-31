@@ -158,7 +158,7 @@ var B = W.ggBeyond = {
   busy: false,
   run: async function(ctx){
     var mode = K.get(); if (mode === 'kosh' || !ctx || !ctx.box) return null;
-    var level = W.ggLevel ? ggLevel() : 'min', lang = (typeof askLang === 'function' && askLang(ctx.q)) || S.askLang || 'English';
+    var level = W.ggLevel ? ggLevel() : 'min', lang = (typeof answerLang === 'function' && answerLang(ctx.q)) || S.askLang || 'English';
     if (/the language of the question/i.test(lang)) lang = 'the language of the question';
     var eh = endpointAndHeaders(); if (!eh.endpoint && !AI.key) return null;
     var run = groundStart(); B.busy = true; W.GG_BEYOND_BUSY = true;

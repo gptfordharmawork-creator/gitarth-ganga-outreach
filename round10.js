@@ -108,7 +108,7 @@ function routerPrompt(vs){
     '- ' + SCOPE_RULE,
     '- ' + RESPECT_RULE,
     '- "terms": 3 to 6 search terms for this question in its Jain sense (Sanskrit / Prakrit terms and English), for example ["sallekhana", "santhara", "samadhi-marana", "Jain death"].',
-    '- "lang": the language of the question: "English", "Hindi" or "Gujarati".',
+    '- "lang": the English name of the language the question is written in, such as "English", "Hindi", "Gujarati", "Russian", "German", "Arabic" or "Malay". Hindi or Gujarati words in Latin letters: "English".',
     '',
     'JSON form: {"subs":["4.44"],"scope":"in","respect":"ok","terms":["..."],"lang":"English"}'
   ].join('\n');
@@ -208,7 +208,7 @@ var AUD_RE = /(?:^|\b)(?:like|for|to|as if (?:i am|i'm|i were)|as if to|as you w
 var SIMPLER_RE = /simpl|easier|easy|plain(?:er| words| english| language)|layman|toddler|child|kid|beginner|basic|dumb it down|in short|सरल|आसान|बच्चे|सहज|સરળ|સહેલ|બાળક/i;
 var EXAMPLE_RE = /\bexample|\budaa?ha?ra?n|\bdri?shtaa?nt|analogy|illustrat|for instance|उदाहरण|दृष्टांत|मिसाल|ઉદાહરણ|દાખલ/i;
 var SHORTER_RE = /\bshort(?:er|ly)?\b|brief(?:ly|er)?|in a few words|one line|summar|संक्षेप|छोटा|थोड़े में|ટૂંક|સંક્ષેપ/i;
-var LANG_RE = /\b(?:in|into|to)\s+(hindi|gujarati|english)\b|(हिंदी|हिन्दी) में|गुजराती में|अंग्रेज़ी में|अंग्रेजी में|ગુજરાતીમાં|હિન્દીમાં|અંગ્રેજીમાં/i;
+var LANG_RE = /\b(?:in|into|to)\s+(hindi|gujarati|english|russian|german|arabic|malay)\b|(हिंदी|हिन्दी) में|गुजराती में|अंग्रेज़ी में|अंग्रेजी में|ગુજરાતીમાં|હિન્દીમાં|અંગ્રેજીમાં/i;
 W.ggStyle = function(q){
   var s = String(q || ''), st = { audience:'', simpler:false, example:false, shorter:false, lang:'', toddler:false };
   var m = s.match(AUD_RE);
@@ -219,7 +219,7 @@ W.ggStyle = function(q){
   if (EXAMPLE_RE.test(s)) st.example = true;
   if (SHORTER_RE.test(s) && !/in more detail|elaborate/i.test(s)) st.shorter = true;
   var lm = s.match(LANG_RE);
-  if (lm){ var w = (lm[1] || lm[0]).toLowerCase(); st.lang = /hindi|हिंदी|हिन्दी|હિન્દી/.test(w) ? 'Hindi' : /gujarati|गुजराती|ગુજરાતી/.test(w) ? 'Gujarati' : 'English'; }
+  if (lm){ var w = (lm[1] || lm[0]).toLowerCase(); st.lang = /hindi|हिंदी|हिन्दी|હિન્દી/.test(w) ? 'Hindi' : /gujarati|गुजराती|ગુજરાતી/.test(w) ? 'Gujarati' : /russian|german|arabic|malay/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : 'English'; }
   if (st.audience){ S.audience = st.audience; st.example = true; }
   st.audienceNow = st.audience || S.audience || '';
   return st;

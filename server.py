@@ -401,14 +401,15 @@ def _meaning_search(text, key, source):
         return {"ok": False, "why": "engine-differs"}
     q = unit(d[1]["embedding"]); out = dict(ok=True, **_search(text, q))
     try:
-        if "kal" in source:
+        vol = [] if "kal" in source else [i[1:] for i in source if re.fullmatch(r"K(\d{3}|FC)", i)]   # v44.31: one book of Volume 1 by itself
+        if "kal" in source or vol:
             kx = _vec_load("_kal-vectors")
-            k = sorted(((round(sum(map(mul, q, row)) / ln, 3), i) for (n, i), row, ln in zip(kx["meta"]["rows"], kx["rows"], kx["len"])), key=lambda x: (-x[0], x[1]))
+            k = sorted(((round(sum(map(mul, q, row)) / ln, 3), i) for (n, i), row, ln in zip(kx["meta"]["rows"], kx["rows"], kx["len"]) if not vol or kx["meta"]["nos"][n] in vol), key=lambda x: (-x[0], x[1]))
             out["kal"] = [[i, s] for s, i in k[:40]]
     except Exception:
         pass   # no Kalanidhan index: its word search works alone
     try:
-        b = search_books(text, q, source) if any(i != "kal" for i in source) else None
+        b = search_books(text, q, source) if any(i != "kal" and not re.fullmatch(r"K(\d{3}|FC)", i) for i in source) else None
         if b: out["books"] = b
     except Exception as e:
         print("books:", e)

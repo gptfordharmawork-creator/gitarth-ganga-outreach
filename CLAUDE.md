@@ -326,6 +326,20 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
 - A question that names a remark or a printed page gets those pages (`named`); a pressed hook sends its remark along (`REMARK` in gg-ask.js, `&remark=` in the address).
 - An AI reply that was cut off keeps its complete points (`rescue`), which go through the same checks. Without a usable answer the page offers the places in the book and "Try again".
 
+## v44.31 (31 Dec 2026): every book is a product, seven languages, a folding top bar (owner's word)
+Where v44.23 says that Manthan 1 to 5 belong to Aagam Kalanidhan and that "Other Books" holds four works, this section stands instead.
+- 27 products (list at the end of products.js, `SHELVES`, `ggRelated`). EVERY BOOK ANSWERS FROM ITSELF ONLY: M1 ... DT4, and one book of Volume 1 as K001 ... K012, KFC (`ONLY` in gg-kal.js;
+  `nearestPieces(..., only)` in api/_search.js, the same in server.py; K13 is the introduction to the 13 Kosh). Only the bar "Ask all products at once" joins them. Never merge two books again.
+  Aagam Kalanidhan itself = Volume 1 as a whole, with the reader. The Kosh stays ONE workspace. `other-books` is gone; its address leads to the Products page, its conversations stand under all products.
+- LANGUAGES: English, Hindi and Gujarati in gg-i18n.js; German, Russian, Arabic, Malay in `lang/<code>.js`, fetched when used, made by the AI and not yet read by a native speaker.
+  A new interface text needs an entry in all of them; without one it stands in English. Release notes are English for the four. Arabic turns the page right to left; the books' words keep their own direction.
+  A first visit takes the browser's language when it is one of the four. The choice is in the top bar (gg-nav.js): it replaces "no switch in the header" of v43.
+- THE ANSWER IS IN THE LANGUAGE OF THE QUESTION (`answerLang` in kosh.js; `askLang` stays for the matching rules). Hindi or Gujarati in Latin letters is still answered in English. Quotations are never translated.
+- gg-care.js: `ELSE` = what somebody says of themselves in Russian, Arabic, German, Malay; other countries get findahelpline.com.
+- NO REPEATED MEANING: the second reading (gg-verify.js) also says of each point whether an earlier point ("same") or the summary ("told") says it already; the first is left out, of the second only the
+  passage is shown. Not when several sub-subjects are compared.
+- gg-nav.js: the bar folds on scrolling down, comes back on scrolling up, with the keyboard or with the small tab. `html.nav-up` sets `--navh` to 0.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

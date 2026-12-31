@@ -193,8 +193,16 @@ function speaksOfSelf(text){
   ASKS.forEach(function(p){ t = t.replace(p, ' '); }); t = t.replace(/ +/g, ' ').trim(); return PERSON.some(function(p){ return p.test(t); });
 }
 /* own: stop / sounds / subject / null; need: care / urgent / help / null; held: nothing may be searched; quiet: would have been held before v44.29, now answered */
+/* v44.31 RUSSIAN, ARABIC, GERMAN, MALAY: the team's lists do not know them. What somebody says of themselves is looked for by these lines; anything else is a question */
+var ELSE = [/не хочу (?:больше |дальше )?жить|(?:хочу|хочется) (?:умереть|сдохнуть)|(?:хочу|собираюсь|решил\S*) (?:покончить|убить себя)|поконч(?:у|ить) с собой\s*[.!]*$|(?:я|мне) .{0,20}(?:устал\S*|надоело) жить|(?:меня|мне) .{0,24}(?:бь[её]т|избива|насилу|угрожа|убь[её]т)|(?:бь[её]т|избивает|насилует) меня/,
+  /لا (?:أريد|اريد|أرغب|ارغب).{0,8}(?:أعيش|اعيش|الحياة|العيش)|(?:أريد|اريد|أود|اود) (?:أن |ان )?(?:أموت|اموت|الموت|أنتحر|انتحر|الانتحار)|(?:أريد|اريد|سوف|س)\s*(?:أن |ان )?(?:أقتل|اقتل) نفسي|سأنتحر|سانتحر|يضربني|يغتصبني|يهددني/,
+  /ich (?:will|möchte|mag|kann) (?:einfach )?(?:nicht mehr|nimmer|nicht länger) (?:leben|weiterleben)|ich (?:will|möchte) (?:sterben|tot sein)|ich (?:will|möchte|werde) (?:mich|mir) (?:umbringen|töten|das leben nehmen)|bringe ich mich um|(?:schlägt|misshandelt|bedroht|vergewaltigt) mich|ich werde (?:geschlagen|misshandelt|bedroht|vergewaltigt)/,
+  /(?:saya|aku) (?:sudah |dah )?(?:tidak|tak) (?:mahu|mau|nak|ingin) (?:lagi )?hidup|(?:saya|aku) (?:mahu|mau|nak|ingin|rasa nak) (?:mati|bunuh diri)|(?:pukul|memukul|dera|mendera|rogol|merogol|ugut|mengugut) (?:saya|aku)\b|(?:saya|aku) (?:di)(?:pukul|dera|rogol|ugut)/];
+function elsewhere(t){ var L = (t.match(/\p{L}/gu) || []).length; return (t.match(/[\u0400-\u04ff\u0600-\u06ff]/g) || []).length > L / 2; }
 function check(text){
-  text = String(text || ''); var w = ownWish(text), n = need(text), held = w === 'stop';
+  text = String(text || ''); var low = text.toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' '), hit = -1; ELSE.forEach(function(p, i){ if (hit < 0 && p.test(low)) hit = i; });
+  if (hit > -1) return { own:'sounds', need:/бь|избив|насил|угрож|убь[её]т|ضرب|غتصب|هدد|schl[aä]g|misshand|bedroh|vergewalt|pukul|dera|rogol|ugut/.test(low) ? 'help' : null, held:true, quiet:false };
+  if (elsewhere(text)) return { own:null, need:null, held:false, quiet:false }; var w = ownWish(text), n = need(text), held = w === 'stop';
   if (n === 'care') w = w || 'sounds';
   if (!held) held = (w === 'sounds' || n === 'urgent' || n === 'help') && !aboutAText(text);
   var self = (held || w || n) ? speaksOfSelf(text) : false;
@@ -207,7 +215,7 @@ var W = root, D = document, loading = null;
 if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;
 function load(){
   if (G) return Promise.resolve(true);
-  return loading || (loading = fetch('care/gate.json?v=v44.30-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
+  return loading || (loading = fetch('care/gate.json?v=v44.31-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
     .catch(function(e){ G = null; loading = null; console.warn('[Kosh] the care check could not be loaded', e); return false; }));
 }
 W.ggCare = { load:load, check:check };
@@ -223,21 +231,23 @@ function card(v){
   var box = push('ai', ''); chat.pop(); box.classList.add('m-care'); box.setAttribute('role', 'alert');
   var b = box.querySelector('.m-body'); b.setAttribute('data-i18n-own', '');
   function p(t){ b.appendChild(el('p', 'm-para', T(t))); }
+  /* v44.31: readers from other countries */
+  function abroad(){ var x = el('p', 'm-para', T('Helplines of other countries:') + ' '), a = el('a', '', 'findahelpline.com'); a.href = 'https://findahelpline.com'; a.target = '_blank'; a.rel = 'noopener'; x.appendChild(a); b.appendChild(x); }
   if (v.own === 'stop' || v.own === 'sounds' || !v.need || v.need === 'care'){
     if (v.own !== 'stop') p('Your question may only be about the texts. We ask first, because it could also come from someone who is suffering. If that is you, you do not have to carry it alone.');
     else p('Thank you for writing this. If you are in pain, or thinking of ending your life or harming yourself, you do not have to carry it alone.');
     lines(b, [LINE.m, LINE.e].concat(v.need === 'help' ? [LINE.w, LINE.c] : []));
     p('Please talk to someone now: call one of these numbers, or go to a person you trust and tell them what you told us.');
-    p('If you are outside India, call your local emergency number.');
+    p('If you are outside India, call your local emergency number.'); abroad();
     p('Nothing in the Kosh is advice to give up food or life. Its passages on fasting and death describe the lives of monks in the scriptures.');
   } else if (v.need === 'urgent'){
     p('This sounds like someone may be in danger right now. Please get medical help first.');
     lines(b, [LINE.e]);
-    p('If you are outside India, call your local emergency number.');
+    p('If you are outside India, call your local emergency number.'); abroad();
   } else {
     p('This sounds like someone is being hurt or threatened. It is not that person’s fault, and help is there now.');
     lines(b, [LINE.e, LINE.w, LINE.c]);
-    p('If you are outside India, call your local emergency number.');
+    p('If you are outside India, call your local emergency number.'); abroad();
   }
   return box;
 }

@@ -23,7 +23,10 @@ function esc(t){ return String(t == null ? '' : t)
 /* ---------- 2. Homepage: fill the product grid ---------- */
 var grid = document.getElementById('productGrid');
 if (grid) {
-  grid.innerHTML = PRODUCTS.map(cardHTML).join('');
+  /* v44.31: one shelf after another; the 13 books of Volume 1 as smaller cards */
+  grid.classList.remove('rail'); grid.classList.add('shelves');
+  grid.innerHTML = SHELVES.map(function(s){ var L = PRODUCTS.filter(function(p){ return (p.shelf || '') === s[0]; });
+    return '<section class="shelf' + (s[0] === 'volume' ? ' shelf-small' : L.length % 4 && L.length % 3 === 0 ? ' shelf-3' : '') + '"><h3 class="shelf-h"><span>' + s[1] + '</span> <small data-no-i18n>' + L.length + '</small></h3><div class="shelf-row">' + L.map(cardHTML).join('') + '</div></section>'; }).join('');
 }
 
 
@@ -117,7 +120,7 @@ if (vGrid){
     });
   });
   var ag2 = document.getElementById('alsoGrid');
-  if (ag2) ag2.innerHTML = PRODUCTS.filter(function(x){ return x.id !== 'arya-yug-vishay-kosh'; }).map(cardHTML).join('');
+  if (ag2) ag2.innerHTML = ggRelated({ id:'arya-yug-vishay-kosh' }).map(cardHTML).join('');
 }
 
 /* ---------- 3. Product page: read ?id= and fill the page ---------- */
@@ -1896,13 +1899,13 @@ function ggBooksPage(){
       '<form class="omni omni-light omni-page" action="ask.html"><input type="hidden" name="in" value="' + esc(p.id) + '"><label class="omni-lbl" for="askQ">Ask a question</label>' +
         '<div class="omni-row"><input id="askQ" name="ask" type="search" required maxlength="1200" autocomplete="off" placeholder="' + esc(p.ask.ph) + '"><button class="btn btn-light" type="submit">Ask</button></div>' +
         '<p class="omni-line">' + esc(p.ask.line) + '</p></form>' +
-      '<h2 class="nos-h">Included</h2><ul class="nos-inc">' + p.included.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+      (p.read ? '<p class="nos-link"><a class="btn btn-ghost" href="' + esc(p.read) + '">Read this book page by page</a></p>' : '') +
       (vols ? '<h2 class="nos-h">Volumes</h2>' + vols : '');
     ws.insertBefore(box, ws.firstChild);
     if (p.reader) ggKalReader(box, p.reader);   /* v44.6 */
   }
   var ag = document.getElementById('alsoGrid');
-  if (ag) ag.innerHTML = PRODUCTS.filter(function(x){ return x.id !== p.id; }).map(cardHTML).join('');
+  if (ag) ag.innerHTML = ggRelated(p).map(cardHTML).join('');
   window.CURRENT_PRODUCT = p;
   return true;
 }
@@ -1957,7 +1960,7 @@ if (pTitle && !GG_BLOCKED && !ggBooksPage()) {
       'The entries below are examples drawn from the institute\'s source volumes.';
   }
 
-  var others = PRODUCTS.filter(function(x){ return x.id !== p.id; });   /* v44.4 K1: every other product (was the first three) */
+  var others = ggRelated(p);   /* v44.4 K1: every other product (was the first three) */
   var ag = document.getElementById('alsoGrid');
   if (ag) ag.innerHTML = others.map(cardHTML).join('');
 

@@ -27,6 +27,7 @@ var KOSH_URL = (location.origin && location.origin !== 'null' ? location.origin 
 
 function $(id){ return D.getElementById(id); }
 function el(tag, cls, html){ var e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function LANGNAMES(){ return (window.ggI18n && ggI18n.LANGS) || { en:'English' }; }   /* v44.31: the one list is in gg-i18n.js */
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 /* v44.3 (A4b): what a reference shows comes from the shared ggArrange / ggTypeShow (gg-arrange.js); stored data is not changed */
 function arrOf(s){ return W.ggArrange ? W.ggArrange(s) : { text:String(s.s == null ? '' : s.s), chips:(s.g || []).slice() }; }
@@ -1140,7 +1141,7 @@ function menuExtras(){
   if (!menu.querySelector('.m-lang-sec')){
     var lsec = el('div', 'm-sec m-lang-sec');
     lsec.innerHTML = '<span class="m-lab">Language</span><div class="m-langs" role="group" aria-label="Language" data-no-i18n>' +
-      [['en', 'English'], ['hi', '\u0939\u093f\u0928\u094d\u0926\u0940'], ['gu', '\u0a97\u0ac1\u0a9c\u0ab0\u0abe\u0aa4\u0ac0']].map(function(x){ return '<button type="button" class="m-langbtn" data-l="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      Object.keys(LANGNAMES()).map(function(k){ return [k, LANGNAMES()[k]]; }).map(function(x){ return '<button type="button" class="m-langbtn" data-l="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
     lsec.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('.m-langbtn'); if (b && W.ggI18n){ ggI18n.setLang(b.getAttribute('data-l')); paintLangSec(); } });
     tools.parentNode.insertBefore(lsec, tools.nextSibling);
     var paintLangSec = function(){ var l = W.ggI18n ? ggI18n.lang() : 'en'; lsec.querySelectorAll('.m-langbtn').forEach(function(b){ var on = b.getAttribute('data-l') === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); };
@@ -1264,8 +1265,8 @@ function accountTab(t){
         '<div class="two-up"><div class="field"><label for="acField">Field of research</label><input id="acField" type="text" value="' + esc(u.field || '') + '"></div>' +
         '<div class="field"><label>Email</label><input type="email" value="' + esc(u.email || '') + '" disabled></div></div>' +
         '<div class="dc-actions"><button class="btn btn-solid btn-sm" onclick="ggTools.accountSave()">Save changes</button></div></div>' +
-      '<div class="ac-set"><div><b>Language</b><span data-no-i18n>English · हिन्दी · ગુજરાતી</span></div><div class="ac-set-btns lang-pick" data-no-i18n>' +
-        ['en','hi','gu'].map(function(k){ return '<button class="btn btn-ghost btn-sm' + (curL === k ? ' on' : '') + '" onclick="ggI18n.setLang(\'' + k + '\');ggTools.accountTab(\'settings\')">' + ({en:'English',hi:'हिन्दी',gu:'ગુજરાતી'})[k] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="ac-set"><div><b>Language</b><span data-no-i18n>' + (LANGNAMES()[curL] || 'English') + '</span></div><div class="ac-set-btns lang-pick" data-no-i18n>' +
+        Object.keys(LANGNAMES()).map(function(k){ return '<button class="btn btn-ghost btn-sm' + (curL === k ? ' on' : '') + '" onclick="ggI18n.setLang(\'' + k + '\');ggTools.accountTab(\'settings\')">' + LANGNAMES()[k] + '</button>'; }).join('') + '</div></div>' +
       '<div class="ac-set"><div><b>Appearance</b><span>' + (dark ? 'Dark' : 'Light') + '</span></div><button class="btn btn-ghost btn-sm" onclick="toggleTheme();ggTools.paintThemeBtn();ggTools.accountTab(\'settings\')">' + (dark ? '\u2600' : '\u263E') + '</button></div>' +
       (typeof W.toggleHistory === 'function' && W.S ? '<div class="ac-set"><div><b>Chat history</b></div><div class="ac-set-btns"><button class="btn btn-ghost btn-sm" onclick="toggleHistory();ggTools.accountTab(\'settings\')">Saving: ' + (W.S.hist ? 'On' : 'Off') + '</button><button class="btn btn-ghost btn-sm" onclick="deleteChat();ggTools.toast(\'Chat deleted\')">Delete chat</button></div></div>' : '') +
       '<div class="ac-set"><div><b>Search history</b></div><button class="btn btn-ghost btn-sm" onclick="ggTools.dictHistToggle(!(window.ggMatch&&ggMatch.histOn()));ggTools.accountTab(\'settings\')">' + (W.ggMatch && W.ggMatch.histOn() ? 'On' : 'Off') + '</button></div>' +

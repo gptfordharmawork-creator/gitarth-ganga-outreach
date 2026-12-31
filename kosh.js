@@ -1401,13 +1401,32 @@ function addModelNote(box, used, attempts){
    different text and the point is dropped. Dropped points are never shown. verifyQuotes (unchanged) still checks
    any quotation inside a point's own text.
    =========================================================== */
+/* v44.31 THE LANGUAGE OF AN ANSWER is the language of the question, whichever it is. askLang (above) stays what the matching rules use: English, Hindi or Gujarati.
+   Hindi, Gujarati and other Indian words in Latin letters are still answered in English (owner's decision, 30 Dec 2026). The first step of a question names
+   the language ("lang"); where that step was not needed, German and Malay are known by their small words. */
+var IN_LATIN = /^(English|Hindi|Hinglish|Gujarati|Sanskrit|Prakrit|Marathi|Urdu|Punjabi|Bengali|Tamil|Telugu|Kannada|Malayalam|Rajasthani|Marwari|Nepali|Odia)$/i;
+var SMALL = { German:/(?:^|[^\p{L}])(?:der|die|das|ist|sind|und|was|wie|warum|welche[rs]?|nicht|ein|eine|einen|für|über|von|mit|wer|wird|gibt|zwischen|kann|man)(?=$|[^\p{L}])/giu,
+  Malay:/(?:^|[^\p{L}])(?:apa|apakah|yang|adalah|dan|dalam|mengapa|kenapa|bagaimana|siapa|siapakah|dengan|tentang|antara|untuk|tidak|ini|itu|menurut|boleh|perbezaan|maksud)(?=$|[^\p{L}])/giu,
+  English:/(?:^|[^\p{L}])(?:the|is|are|what|how|why|who|which|of|and|in|does|do|can|between|with|for|not|to)(?=$|[^\p{L}])/giu };
+function answerLang(q, t){
+  var s = String(q || ''); if (t && t.dev) s = s.split(t.dev).join(' ');
+  function n(re){ return (s.match(re) || []).length; }
+  var ru = n(/[\u0400-\u04FF]/g), ar = n(/[\u0600-\u06FF]/g), la = n(/[A-Za-z]/g), ind = n(/[\u0900-\u097F\u0A80-\u0AFF]/g), other = n(/\p{L}/gu) - ru - ar - n(/\p{Script=Latin}/gu) - ind;
+  var R = (typeof S !== 'undefined' && S.route && S.askQ === q && /^[A-Z][a-z]+( [A-Z][a-z]+)?$/.test(S.route.lang || '')) ? S.route.lang : '', far = R && !IN_LATIN.test(R) ? R : '';
+  if (ru > la && ru > ind) return far || 'Russian';
+  if (ar > la && ar > ind) return R && R !== 'English' ? R : 'Arabic';
+  if (other > la && other > ind) return far || 'the language of the question';
+  if (la > ind){ if (far) return far; if (!R){ var e = n(SMALL.English), g = n(SMALL.German), m = n(SMALL.Malay); if (g > 1 && g > e && g >= m) return 'German'; if (m > 1 && m > e) return 'Malay'; } }
+  return askLang(q, t);
+}
+window.answerLang = answerLang;
 function HN(s){ return String(s || '').normalize('NFC').replace(/[​-‍⁠﻿­]/g, '').replace(/\s+/g, ''); }
 
 /* ---------- the instructions (JSON with proofs) ---------- */
 function systemPrompt(list){
   if (list && list.overview) return overviewPrompt(list.overview);
   S.groundMode = true;
-  var t = (list || [])[0], lang = askLang(S.askQ, t) || 'the language of the question', strict = !!S.groundStrict;
+  var t = (list || [])[0], lang = answerLang(S.askQ, t) || 'the language of the question', strict = !!S.groundStrict;
   /* round 10: a style request in the question (simpler, an example, shorter, another language) and the audience it names */
   var st = S.style || {}, aud = st.audienceNow || S.audience || '', role = (window.ggTools && ggTools.roleGet) ? ggTools.roleGet() : '';
   var why = !!(window.ggWhy && ggWhy.on());   /* round 11: the why line is asked for only when the switch is On */
@@ -1473,7 +1492,7 @@ function systemPrompt(list){
 }
 function overviewPrompt(ov){
   S.groundMode = true;
-  var lang = askLang(S.askQ) || 'the language of the question', strict = !!S.groundStrict;
+  var lang = answerLang(S.askQ) || 'the language of the question', strict = !!S.groundStrict;
   S.askLang = lang;
   var listText = overviewList(ov);
   window.GG_SENT_UNITS = listText.split('\n').filter(function(l){ return l.trim(); }).map(function(l){ return { kind:'list', label:'list of sub-subjects', text:l }; });
@@ -1801,6 +1820,7 @@ function groundBetter(a, b){
 function ggProofLabel(x, label){ return (x.no && String(label).indexOf(x.no + ' ') !== 0) ? x.no + ' · ' + label : label; }   /* v44.16: the number once, never twice */
 function showGrounded(points, cites, closing, extra){
   extra = extra || {};
+  if (extra.direct && !(S.multi && S.multi.length > 1)) points = points.map(function(p){ return p.told ? Object.assign({}, p, { text:'', why:'' }) : p; });   /* v44.31: what the first lines already say is not said again; its passage still stands below */
   var text = (extra.direct ? extra.direct + '\n\n' : '') + points.map(function(p){ return p.text; }).join('\n\n') + (closing ? '\n\n' + closing : '');
   window.GG_NO_BOX = true;
   var box; try { box = push('ai', text, cites); } finally { window.GG_NO_BOX = false; }
@@ -2643,7 +2663,7 @@ function koshXlate(t){
   var g = document.getElementById('alsoGrid');
   if (!g || typeof PRODUCTS === 'undefined') return;
   /* v44.4 K1: every product except the Kosh itself (it stopped at the first three, which left out the 4th) */
-  g.innerHTML = PRODUCTS.filter(function(p){ return p.id !== 'achaurya' && p.id !== 'arya-yug-vishay-kosh'; }).map(typeof cardHTML === 'function' ? cardHTML : function(){ return ''; }).join('');   /* v44.10: cardHTML is site.js's; if site.js did not arrive, no cards - not a script error that stops this file here */
+  g.innerHTML = ggRelated({ id:'arya-yug-vishay-kosh' }).map(typeof cardHTML === 'function' ? cardHTML : function(){ return ''; }).join('');   /* v44.10: cardHTML is site.js's; if site.js did not arrive, no cards - not a script error that stops this file here */
 })();
 
 /* ---------- the subjects inside this one workspace ---------- */

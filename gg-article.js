@@ -65,7 +65,7 @@ async function write(q){
   push('me', q);
   var level = W.ggLevel ? ggLevel() : 'min', doc = { q:q, title:'', sections:[] }, all = [], run = null, limit = false;
   S.askQ = q; S.route = null; S.how = ''; S.analogy = false; S.verseHits = []; S.quoted = null; S.fell = null; S.fellOnce = false; S.multi = null; S.article = null; S.moreMode = null; S.style = W.ggStyle ? ggStyle(q) : null; S.lastOv = null;
-  var lang = (S.style && S.style.lang) || askLang(q) || 'English';
+  var lang = (S.style && S.style.lang) || answerLang(q) || 'English';
   try {
     retrieve(q, 3);
     var rt = await ggRoute(q, [], false, { force:true });

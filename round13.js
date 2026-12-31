@@ -101,7 +101,7 @@ function understandPrompt(list, again){
     '- ' + (R.scope || '"scope": "in", "nearby" or "out".') + ' A question that names Jain dharma, Jainism, a Jina, a Tirthankara, Mahavira or the Kosh is never "out".',
     '- ' + (R.respect || '"respect": "ok" or "decline".'),
     '- "terms": 3 to 6 search terms for this question in its Jain sense (Sanskrit / Prakrit terms and English).',
-    '- "lang": the language of the question: "English", "Hindi" or "Gujarati".',
+    '- "lang": the English name of the language the question is written in, such as "English", "Hindi", "Gujarati", "Russian", "German", "Arabic" or "Malay". Hindi or Gujarati words in Latin letters: "English".',
     '- "jain": true when the question is about Jain dharma, its texts, practices, philosophy or history (also a modern case read for a Jain principle); false otherwise.',   /* verse search step 2 */
     '',
     'JSON form: {"restated":"...","concepts":["..."],"forms":[["..."]],"subs":["3.12"],"analogy":true,"compare":false,"scope":"in","respect":"ok","terms":["..."],"lang":"English","jain":true}'

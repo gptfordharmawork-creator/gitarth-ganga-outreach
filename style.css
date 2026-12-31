@@ -3644,3 +3644,41 @@ html.dark #kalBar{background:#0F2A44}html.dark .kal-z,html.dark .kal-pop,html.da
 .m-hook-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:14px}.m-hook .btn{background:#fff!important;color:#10334F!important;border-color:#fff!important}.m-hook-p{appearance:none;border:0;background:none;color:#fff;font:inherit;font-size:.88rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0}
 .m-other{margin:-4px 0 14px;font-size:.92rem}.m-other summary{cursor:pointer;color:#6b3f97;font-weight:600;padding:6px 0}.m-other>div{font-family:'Montserrat','Noto Sans Gujarati','Noto Sans Devanagari',sans-serif;line-height:1.75;border-left:3px solid #7a4fa3;padding:4px 0 4px 14px;overflow-wrap:anywhere}.m-other cite{display:block;font-style:normal;font-size:.8rem;margin-top:4px}html.dark .m-other summary{color:#cfb2ea}
 .m-kal .m-kal-q.m-q-lead{font-size:1.12rem;font-weight:600}.m-kal .m-kal-q.m-q-lead cite{font-weight:400}
+/* ---------- v44.31: the folding top bar, the choice of language, the shelves of books, Arabic (right to left) ---------- */
+nav{transition:transform .28s ease}
+html.nav-up{--navh:0px!important}
+html.nav-up nav{transform:translateY(-102%)!important;visibility:hidden;transition:transform .28s ease,visibility 0s .28s}
+html.nav-up .ask-side{top:20px}
+html.nav-up .nav-logo{visibility:hidden!important}
+.nav-tab{position:fixed!important;top:0;left:50%;margin-left:-32px;width:64px;height:28px;z-index:59!important;border:0;border-radius:0 0 14px 14px;background:var(--ganga,#276598);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.82;box-shadow:0 4px 12px rgba(16,51,79,.2)}
+.nav-tab[hidden]{display:none!important}.nav-tab:hover,.nav-tab:focus-visible{opacity:1}
+@media (prefers-reduced-motion:reduce){nav{transition:none}}
+@media print{.nav-tab{display:none!important}}
+.nav-lang{display:inline-flex;align-items:center;gap:5px;color:var(--indigo);border:1px solid rgba(16,51,79,.2);border-radius:999px;padding:0 10px;height:40px;cursor:pointer}
+.nav-lang select{appearance:none;border:0;background:transparent;color:inherit;font:600 13.5px/1.2 'Montserrat','Noto Sans Devanagari','Noto Sans Gujarati',sans-serif;cursor:pointer;height:38px;max-width:8.2em;text-overflow:ellipsis}
+.nav-lang select option{color:#10334F;background:#fff}
+.nav-lang:focus-within{outline:3px solid var(--cyan);outline-offset:2px}.nav-lang select:focus{outline:0}
+html.dark .nav-lang{color:#E7EFF7;border-color:rgba(168,220,245,.3)}
+@media (max-width:700px){.nav-lang{padding:0 9px}.nav-lang select{max-width:5.4em;font-size:13px}}
+.prod-grid.shelves{display:block;max-width:1240px;margin:0 auto;padding:8px 28px 12px}
+.shelf{margin:0 0 38px;padding:0!important;min-height:0!important}.shelf-h{font-family:'Poppins',sans-serif;font-size:1.2rem;font-weight:600;color:var(--indigo);margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid rgba(16,51,79,.12)}
+.shelf-h small{font-weight:500;opacity:.6;margin-inline-start:6px}html.dark .shelf-h{color:#E7EFF7;border-color:rgba(168,220,245,.2)}
+.shelf-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.shelf-3 .shelf-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:980px){.shelf:not(.shelf-small) .shelf-row{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:620px){.shelf:not(.shelf-small) .shelf-row{grid-template-columns:minmax(0,1fr)}}
+.shelf-small .shelf-row{grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:14px}
+.shelves .card{transform:none!important;opacity:1!important;min-width:0;overflow-wrap:anywhere}
+.shelf-small .card{padding:18px}.shelf-small .card h3{font-size:1.02rem}.shelf-small .card .dev{font-size:1.15rem}.shelf-small .card p{font-size:.88rem;margin-bottom:8px}.shelf-small .card .tag{display:none}
+@media (max-width:700px){.prod-grid.shelves{padding:6px 18px 10px}.shelf-small .shelf-row{grid-template-columns:1fr 1fr}.shelf-small .card{padding:14px}}
+html.lang-long .btn,html.lang-long .nav-views a{letter-spacing:0}
+html[data-lang="ar"] body *{letter-spacing:normal!important}
+html[dir="rtl"] body{font-family:'Montserrat','Segoe UI','Noto Sans Arabic','Geeza Pro',Tahoma,Arial,sans-serif}
+/* the books' own words keep their own direction inside an Arabic page */
+html[dir="rtl"] :is([data-no-i18n],.dev,blockquote,cite,.m-para,.m-hook-q,.m-hook-t,.sc-ref,.latin,input,textarea){unicode-bidi:plaintext;text-align:start}
+html[dir="rtl"] :is(.card,.prod-hero,.k-card,.tile) .dev:not(blockquote,p){text-align:right}
+html[dir="rtl"] .num{direction:ltr;unicode-bidi:isolate}
+html[dir="rtl"] address{direction:ltr;text-align:right}
+html[dir="rtl"] #askBack{unicode-bidi:normal!important}
+@media(max-width:640px){#aiIn::placeholder{white-space:nowrap;font-size:.86em}}
+html[dir="rtl"] :is(footer p,footer p span,footer address,footer small,footer span,.m-cite,.pill small,.eyebrow,.ws-tabs p){unicode-bidi:plaintext}
+html[dir="rtl"] :is(.kal-text,.kal-page,#kalOut,table){direction:ltr}
+@media(max-width:700px){html[data-lang="ru"] .nav-views :is(a,button){font-size:11.5px!important;letter-spacing:-.01em!important;padding-left:0!important;padding-right:0!important}}

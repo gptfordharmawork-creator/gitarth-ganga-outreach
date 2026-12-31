@@ -1,7 +1,8 @@
 /* ===========================================================
    GITARTH GANGA — LANGUAGE  (gg-i18n.js)
    -----------------------------------------------------------
-   English · हिन्दी · ગુજરાતી for the interface: top bar, Tools,
+   English · हिन्दी · ગુજરાતી here, German, Russian, Arabic and
+   Malay in lang/ (v44.31), for the interface: top bar, Tools,
    My account, chat controls, buttons, headings, placeholders.
 
    HOW IT WORKS
@@ -23,8 +24,13 @@
    =========================================================== */
 (function(){
 var W = window, D = document;
-var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી' };
-var SHORT = { en:'EN', hi:'हि', gu:'ગુ' };
+var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
+/* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
+   Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.31-2026-12-31';
+W.GG_LANG = W.GG_LANG || {};
+/* a first visit: the browser's own language, when it is one of these four */
+try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
 
 /* ---------- the dictionary: English -> [Hindi, Gujarati] ---------- */
 var T = {
@@ -182,11 +188,11 @@ var T = {
   "Free gives three questions a day. Tiny opens one product for a dollar. Individual opens everything. Nothing is charged until the gateway goes live — you complete with":["निःशुल्क योजना में दिन के तीन प्रश्न। टाइनी एक डॉलर में एक उत्पाद खोलती है। इंडिविजुअल सब कुछ खोलती है। भुगतान-व्यवस्था चालू होने तक कोई शुल्क नहीं लिया जाता — आप पूरा करते हैं", "મફત યોજનામાં દિવસના ત્રણ પ્રશ્નો. ટાઇની એક ડોલરમાં એક ઉત્પાદન ખોલે છે. ઇન્ડિવિજ્યુઅલ બધું ખોલે છે. ચુકવણી-વ્યવસ્થા ચાલુ થાય ત્યાં સુધી કોઈ શુલ્ક લેવાતો નથી — તમે પૂર્ણ કરો છો"],
   "Jai Jinendra":["जय जिनेन्द्र", "જય જિનેન્દ્ર"],
   "Ask in your own language":["अपनी भाषा में पूछें", "તમારી ભાષામાં પૂછો"],
-  "Put the question the way your discipline would put it — in English, Hindi or Gujarati. The Kosh finds the references that bear on it; the model reads only those.":["प्रश्न वैसे ही रखें जैसे आपका विषय रखता है — अंग्रेज़ी, हिंदी या गुजराती में। कोश उससे जुड़े संदर्भ खोजता है; मॉडल केवल उन्हीं को पढ़ता है।", "પ્રશ્ન એ રીતે મૂકો જે રીતે તમારો વિષય મૂકે — અંગ્રેજી, હિન્દી કે ગુજરાતીમાં. કોશ તેને લગતા સંદર્ભો શોધે છે; મોડલ ફક્ત તે જ વાંચે છે."],
+  "Put the question the way your discipline would put it — in your own language. The Kosh finds the references that bear on it; the model reads only those.":["प्रश्न वैसे ही रखें जैसे आपका विषय रखता है — अपनी भाषा में। कोश उससे जुड़े संदर्भ खोजता है; मॉडल केवल उन्हीं को पढ़ता है।", "પ્રશ્ન એ રીતે મૂકો જે રીતે તમારો વિષય મૂકે — તમારી ભાષામાં. કોશ તેને લગતા સંદર્ભો શોધે છે; મોડલ ફક્ત તે જ વાંચે છે."],
   "Read the source, then the reading":["पहले स्रोत, फिर व्याख्या पढ़ें", "પહેલાં સ્રોત, પછી વ્યાખ્યા વાંચો"],
   "Every answer opens with the verse or sūtra itself and the granth it comes from, then a scholarly reading and the bridge to your field. Each citation opens the full set of references.":["हर उत्तर श्लोक या सूत्र और उसके ग्रंथ से आरंभ होता है, फिर विद्वत्तापूर्ण व्याख्या और आपके क्षेत्र से संबंध। हर उद्धरण संदर्भों का पूरा समूह खोलता है।", "દરેક જવાબ શ્લોક કે સૂત્ર અને તેના ગ્રંથથી શરૂ થાય છે, પછી વિદ્વત્તાપૂર્ણ વ્યાખ્યા અને તમારા ક્ષેત્ર સાથેનો સંબંધ. દરેક ઉદ્ધરણ સંદર્ભોનો આખો સમૂહ ખોલે છે."],
   "Is taking something without permission still theft if I intend to return it?":["क्या अनुमति के बिना कुछ लेना चोरी है, यदि मैं उसे लौटाने का इरादा रखूँ?", "શું પરવાનગી વગર કંઈક લેવું ચોરી છે, જો હું તે પાછું આપવાનો ઇરાદો રાખું?"],
-  "Ask in English, Hindi or Gujarati, in the vocabulary of your own field. The Kosh does not answer from general knowledge: it first finds the sub-subjects and passages that bear on the question — here":["अंग्रेज़ी, हिंदी या गुजराती में, अपने क्षेत्र की शब्दावली में पूछें। कोश सामान्य ज्ञान से उत्तर नहीं देता: वह पहले प्रश्न से जुड़े उप-विषय और पाठ खोजता है — यहाँ", "અંગ્રેજી, હિન્દી કે ગુજરાતીમાં, તમારા ક્ષેત્રની શબ્દાવલીમાં પૂછો. કોશ સામાન્ય જ્ઞાનથી જવાબ આપતો નથી: તે પહેલાં પ્રશ્ન સાથે સંકળાયેલા પેટા-વિષયો અને પાઠ શોધે છે — અહીં"],
+  "Ask in your own language, in the vocabulary of your own field. The Kosh does not answer from general knowledge: it first finds the sub-subjects and passages that bear on the question — here":["अपनी भाषा में, अपने क्षेत्र की शब्दावली में पूछें। कोश सामान्य ज्ञान से उत्तर नहीं देता: वह पहले प्रश्न से जुड़े उप-विषय और पाठ खोजता है — यहाँ", "તમારી ભાષામાં, તમારા ક્ષેત્રની શબ્દાવલીમાં પૂછો. કોશ સામાન્ય જ્ઞાનથી જવાબ આપતો નથી: તે પહેલાં પ્રશ્ન સાથે સંકળાયેલા પેટા-વિષયો અને પાઠ શોધે છે — અહીં"],
   "The Kosh's definition turns on the owner's consent, not on the taker's plan to return: the removal of another's property is theft. Intention enters differently — the Kosh counts the resolve to take (":["कोश की परिभाषा स्वामी की सहमति पर टिकी है, लेने वाले की लौटाने की योजना पर नहीं: दूसरे की संपत्ति हटाना चोरी है। इरादा अलग ढंग से आता है — कोश लेने के संकल्प (", "કોશની વ્યાખ્યા માલિકની સંમતિ પર આધારિત છે, લેનારની પાછું આપવાની યોજના પર નહીં: બીજાની મિલકત લઈ લેવી ચોરી છે. ઇરાદો જુદી રીતે આવે છે — કોશ લેવાના સંકલ્પ ("],
   ") as theft before any act, and the act without that resolve (":[") को किसी कृत्य से पहले ही चोरी मानता है, और उस संकल्प के बिना कृत्य (", ") ને કોઈ કૃત્ય પહેલાં જ ચોરી ગણે છે, અને તે સંકલ્પ વગરના કૃત્ય ("],
   ") as theft in its outward form. Returning the thing changes the inward count, not the outward one — a distinction with an obvious parallel in":[") को बाहरी रूप में चोरी। वस्तु लौटाने से भीतर की गिनती बदलती है, बाहर की नहीं — इसकी स्पष्ट समानता है", ") ને બાહ્ય સ્વરૂપે ચોરી. વસ્તુ પાછી આપવાથી અંદરની ગણતરી બદલાય છે, બહારની નહીં — તેની સ્પષ્ટ સમાનતા છે"],
@@ -438,7 +444,7 @@ var T = {
   "First":["पहला", "પહેલું"],
   "Second":["दूसरा", "બીજું"],
   "No granths cited yet. Every passage you save to research notes carries the granth it came from; the list of all of them, across all your papers, appears here.":["अभी कोई ग्रंथ उद्धृत नहीं। शोध टिप्पणियों में सहेजा गया हर पाठ अपने ग्रंथ के साथ आता है; आपके सभी पत्रों में उन सबकी सूची यहाँ दिखती है।", "હજી કોઈ ગ્રંથ ટાંક્યો નથી. સંશોધન નોંધોમાં સાચવેલો દરેક પાઠ પોતાના ગ્રંથ સાથે આવે છે; તમારાં બધાં પત્રોમાં તે બધાની સૂચિ અહીં દેખાય છે."],
-  "Put a research question in the language of your own discipline — English or Hindi.":["अपने विषय की भाषा में शोध-प्रश्न रखें — अंग्रेज़ी या हिंदी।", "તમારા વિષયની ભાષામાં સંશોધન-પ્રશ્ન મૂકો — અંગ્રેજી કે હિન્દી."],
+  "Put a research question in your own language and in the terms of your own discipline.":["शोध-प्रश्न अपनी भाषा में और अपने विषय के शब्दों में रखें।", "સંશોધન-પ્રશ્ન તમારી ભાષામાં અને તમારા વિષયના શબ્દોમાં મૂકો."],
   "The answer opens with the reference itself — verse or sūtra, with its granth — then a scholarly reading.":["उत्तर स्वयं संदर्भ से शुरू होता है — श्लोक या सूत्र, उसके ग्रंथ के साथ — फिर विद्वत्तापूर्ण व्याख्या।", "જવાબ સંદર્ભથી જ શરૂ થાય છે — શ્લોક કે સૂત્ર, તેના ગ્રંથ સાથે — પછી વિદ્વત્તાપૂર્ણ વ્યાખ્યા."],
   "Every citation under an answer opens the full set of references for that sub-subject.":["उत्तर के नीचे हर उद्धरण उस उप-विषय के संदर्भों का पूरा समूह खोलता है।", "જવાબની નીચે દરેક ઉદ્ધરણ તે પેટા-વિષયના સંદર્ભોનો આખો સમૂહ ખોલે છે."],
   "Answers with scriptural passages in the original Devanagari":["मूल देवनागरी में शास्त्रीय पाठों के साथ उत्तर", "મૂળ દેવનાગરીમાં શાસ્ત્રીય પાઠો સાથે જવાબો"],
@@ -549,7 +555,7 @@ var T = {
   "One answer from every product, each quotation with its source.":["सभी उत्पादों से एक उत्तर, हर उद्धरण अपने स्रोत के साथ।", "બધાં ઉત્પાદનોમાંથી એક જવાબ, દરેક ઉદ્ધરણ તેના સ્રોત સાથે."],
   "Each product answers one recurring need of scriptural research, and only from its own source: locating a text, tracing its authors, or searching the sources on a single subject.":["हर उत्पाद शास्त्रीय शोध की एक बार-बार आने वाली ज़रूरत पूरी करता है, और केवल अपने स्रोत से: कोई पाठ ढूँढना, उसके लेखकों तक पहुँचना, या एक विषय पर स्रोत खोजना।", "દરેક ઉત્પાદન શાસ્ત્રીય સંશોધનની એક વારંવાર આવતી જરૂર પૂરી કરે છે, અને ફક્ત પોતાના સ્રોતમાંથી: કોઈ પાઠ શોધવો, તેના લેખકો સુધી પહોંચવું, કે એક વિષય પર સ્રોત શોધવા."],
   "Ask a question":["प्रश्न पूछें", "પ્રશ્ન પૂછો"],
-  "In English, Hindi or Gujarati":["अंग्रेज़ी, हिंदी या गुजराती में", "અંગ્રેજી, હિન્દી કે ગુજરાતીમાં"],
+  "In your own language":["अपनी भाषा में", "તમારી ભાષામાં"],
   "Included":["सम्मिलित", "સામેલ"],
   "Read Volume 1":["खंड 1 पढ़ें", "ખંડ 1 વાંચો"],
   "Read and ask →":["पढ़ें और पूछें →", "વાંચો અને પૂછો →"],
@@ -557,7 +563,7 @@ var T = {
   "Book series · AI-assisted":["ग्रंथ-श्रृंखला · एआई-सहायित", "ગ્રંથ-શ્રેણી · એઆઈ-સહાયિત"],
   "Books · AI-assisted":["ग्रंथ · एआई-सहायित", "ગ્રંથો · એઆઈ-સહાયિત"],
   "Compare with the printed book before citing.":["उद्धृत करने से पहले छपी पुस्तक से मिलान करें।", "ટાંકતાં પહેલાં છાપેલા ગ્રંથ સાથે સરખાવો."],
-  "Ask Aagam Kalanidhan, in English, Hindi or Gujarati":["आगम कलानिधान से अंग्रेज़ी, हिंदी या गुजराती में पूछें", "આગમ કલાનિધાનને અંગ્રેજી, હિન્દી કે ગુજરાતીમાં પૂછો"],
+  "Ask Aagam Kalanidhan, in your own language":["आगम कलानिधान से अपनी भाषा में पूछें", "આગમ કલાનિધાનને તમારી ભાષામાં પૂછો"],
   "Answers come only from Aagam Kalanidhan: Volume 1 and Manthan 1 to 5.":["उत्तर केवल आगम कलानिधान से आते हैं: खंड 1 और मंथन 1 से 5।", "જવાબ ફક્ત આગમ કલાનિધાનમાંથી આવે છે: ખંડ 1 અને મંથન 1 થી 5."],
   "A book series published under the Aagam Ratnakar Manthan series. Included: Manthan 1 (Aryayug Agam Kalanidhan, 12 books to read page by page), 2 (Alpbahutva Kosh), 3 (Sankshipt Sankalan Kosh), 4 (Kram Kosh) and 5 (Bhed-Prabhed Kosh).":["आगम रत्नाकर मंथन श्रृंखला के अंतर्गत प्रकाशित ग्रंथ-श्रृंखला। सम्मिलित: मंथन 1 (आर्ययुग आगम कलानिधान, पृष्ठ-दर-पृष्ठ पढ़ने के लिए 12 ग्रंथ), 2 (अल्पबहुत्व कोश), 3 (संक्षिप्त संकलन कोश), 4 (क्रम कोश) और 5 (भेद-प्रभेद कोश)।", "આગમ રત્નાકર મંથન શ્રેણી હેઠળ પ્રકાશિત ગ્રંથ-શ્રેણી. સામેલ: મંથન 1 (આર્યયુગ આગમ કલાનિધાન, પૃષ્ઠ-દર-પૃષ્ઠ વાંચવા માટે 12 ગ્રંથો), 2 (અલ્પબહુત્વ કોશ), 3 (સંક્ષિપ્ત સંકલન કોશ), 4 (ક્રમ કોશ) અને 5 (ભેદ-પ્રભેદ કોશ)."],
   "Manthan 1, Aryayug Agam Kalanidhan":["मंथन 1, आर्ययुग आगम कलानिधान", "મંથન 1, આર્યયુગ આગમ કલાનિધાન"],
@@ -622,6 +628,61 @@ var T = {
   "Not everyone agrees. See the other opinion":["सब एकमत नहीं हैं। दूसरा मत देखें", "બધા એકમત નથી. બીજો મત જુઓ"],
   "The book speaks of it here":["ग्रंथ में यह यहाँ है", "ગ્રંથમાં આ વાત અહીં છે"],
   "Try again":["फिर प्रयत्न करें", "ફરી પ્રયત્ન કરો"],
+  "Volume 1 of the series, to read page by page and to ask as a whole: 12 books and a Flow Chart on who is born where, after the 24th Shatak of the Bhagavati Sutra.":["श्रेणी का भाग 1, पृष्ठ-दर-पृष्ठ पढ़ने और पूरे ग्रंथ से पूछने के लिए: भगवती सूत्र के 24वें शतक के अनुसार कौन कहाँ जन्म लेता है, इस पर 12 पुस्तकें और एक फ़्लो चार्ट।", "શ્રેણીનો ભાગ 1, પાને પાને વાંચવા અને આખા ગ્રંથને પૂછવા માટે: ભગવતી સૂત્રના 24મા શતક પ્રમાણે કોણ ક્યાં જન્મે છે, તેના પર 12 પુસ્તકો અને એક ફ્લો ચાર્ટ."],
+  "Answers come only from Aagam Kalanidhan, Volume 1: its 12 books and the Flow Chart.":["उत्तर केवल आगम कलानिधान, भाग 1 से आते हैं: इसकी 12 पुस्तकें और फ़्लो चार्ट।", "જવાબ ફક્ત આગમ કલાનિધાન, ભાગ 1માંથી આવે છે: તેનાં 12 પુસ્તકો અને ફ્લો ચાર્ટ."],
+  "The newer, verified text of the subject of Volume 1, with English headings: seven analytical remarks and the charts of rebirth.":["भाग 1 के विषय का नया, जाँचा हुआ पाठ, अंग्रेज़ी शीर्षकों सहित: सात विश्लेषणात्मक टिप्पणियाँ और उपपात के चार्ट।", "ભાગ 1ના વિષયનો નવો, ચકાસેલો પાઠ, અંગ્રેજી શીર્ષકો સાથે: સાત વિશ્લેષણાત્મક ટિપ્પણીઓ અને ઉપપાતના ચાર્ટ."],
+  "Which living beings are fewer and which are more: 98 steps, each with its scriptural text.":["कौन से जीव अल्प हैं और कौन से अधिक: 98 बोल, प्रत्येक शास्त्र-पाठ सहित।", "કયા જીવો ઓછા છે અને કયા વધારે: 98 બોલ, દરેક શાસ્ત્રપાઠ સાથે."],
+  "Short collections on astrology, medicine, psychology, culture, polity, monastic living and education in the Agamas.":["आगमों में ज्योतिष, चिकित्सा, मनोविज्ञान, संस्कृति, राजनीति, साधु-जीवन और शिक्षा पर संक्षिप्त संकलन।", "આગમોમાં જ્યોતિષ, વૈદક, મનોવિજ્ઞાન, સંસ્કૃતિ, રાજનીતિ, સાધુજીવન અને શિક્ષણ વિશે ટૂંકાં સંકલન."],
+  "Things that the scriptures set in an order, step by step, from the Brihatkalpa Sutra.":["बृहत्कल्प सूत्र से वे बातें जिन्हें शास्त्र क्रम से, एक-एक चरण में, रखते हैं।", "બૃહત્કલ્પ સૂત્રમાંથી તે વાતો જેને શાસ્ત્ર ક્રમથી, એક એક પગથિયે, મૂકે છે."],
+  "The kinds and sub-kinds of living beings, from earth-bodied beings to devas, with their names.":["जीवों के भेद और प्रभेद, पृथ्वीकाय से देवों तक, नामों सहित।", "જીવોના ભેદ અને પ્રભેદ, પૃથ્વીકાયથી દેવો સુધી, નામો સાથે."],
+  "The greatness and the meaning of dharmatirth, and its living forms: the guru, the scripture and the fourfold sangh.":["धर्मतीर्थ की महिमा और व्याख्या, और उसके भाव-रूप: गुरु, द्वादशांगी और चतुर्विध संघ।", "ધર્મતીર્થનો મહિમા અને વ્યાખ્યા, અને તેનાં ભાવ-રૂપ: ગુરુ, દ્વાદશાંગી અને ચતુર્વિધ સંઘ."],
+  "How to regard other dharmatirths, and the guardian deities of the Jain order.":["अन्य धर्मतीर्थों के प्रति दृष्टि, और शासन के अधिष्ठायक देवता।", "અન્ય ધર્મતીર્થ પ્રત્યેનો અભિગમ, અને અધિષ્ઠાયક શાસનદેવતાઓ."],
+  "Thirteen ways of presenting the Agamas, each explained in Hindi and English.":["आगमों को प्रस्तुत करने की तेरह शैलियाँ, प्रत्येक हिन्दी और अंग्रेज़ी में समझाई हुई।", "આગમોને રજૂ કરવાની તેર શૈલીઓ, દરેક હિન્દી અને અંગ્રેજીમાં સમજાવેલી."],
+  "Charts on Ayurveda, sociology, psychology, criminology and biology as the scriptures speak of them.":["आयुर्वेद, समाजशास्त्र, मनोविज्ञान, अपराधशास्त्र और जीवविज्ञान पर चार्ट, जैसा शास्त्र बताते हैं।", "આયુર્વેદ, સમાજશાસ્ત્ર, મનોવિજ્ઞાન, અપરાધશાસ્ત્ર અને જીવવિજ્ઞાનના ચાર્ટ, શાસ્ત્રો કહે છે તે પ્રમાણે."],
+  "The opening pages: the preface, the Bhagavati Sutra and an introduction to its 24th Shatak.":["आरंभ के पृष्ठ: प्रस्तावना, भगवती सूत्र और उसके 24वें शतक का परिचय।", "શરૂઆતનાં પાનાં: પ્રસ્તાવના, ભગવતી સૂત્ર અને તેના 24મા શતકનો પરિચય."],
+  "Who is born as a hell being. Charts 1 to 4.":["नरक में कौन जन्म लेता है। चार्ट 1 से 4।", "નરકમાં કોણ જન્મે છે. ચાર્ટ 1 થી 4."],
+  "Who is born as a bhavanpati deva. Charts 5 to 7.":["भवनपति देव के रूप में कौन जन्म लेता है। चार्ट 5 से 7।", "ભવનપતિ દેવ તરીકે કોણ જન્મે છે. ચાર્ટ 5 થી 7."],
+  "Who is born as a one-sensed being. Charts 8 to 17.":["एकेन्द्रिय के रूप में कौन जन्म लेता है। चार्ट 8 से 17।", "એકેન્દ્રિય તરીકે કોણ જન્મે છે. ચાર્ટ 8 થી 17."],
+  "Who is born with two, three or four senses. Charts 18 to 23.":["दो, तीन या चार इन्द्रियों के साथ कौन जन्म लेता है। चार्ट 18 से 23।", "બે, ત્રણ કે ચાર ઇન્દ્રિય સાથે કોણ જન્મે છે. ચાર્ટ 18 થી 23."],
+  "Who is born as a five-sensed animal. Charts 24 and 25.":["तिर्यंच पंचेन्द्रिय के रूप में कौन जन्म लेता है। चार्ट 24 और 25।", "તિર્યંચ પંચેન્દ્રિય તરીકે કોણ જન્મે છે. ચાર્ટ 24 અને 25."],
+  "Who is born as a human being. Charts 26 and 27.":["मनुष्य के रूप में कौन जन्म लेता है। चार्ट 26 और 27।", "મનુષ્ય તરીકે કોણ જન્મે છે. ચાર્ટ 26 અને 27."],
+  "Who is born as a vyantar deva. Charts 28 and 29.":["व्यंतर देव के रूप में कौन जन्म लेता है। चार्ट 28 और 29।", "વ્યંતર દેવ તરીકે કોણ જન્મે છે. ચાર્ટ 28 અને 29."],
+  "Who is born as a jyotishka deva. Charts 30 and 31.":["ज्योतिष्क देव के रूप में कौन जन्म लेता है। चार्ट 30 और 31।", "જ્યોતિષ્ક દેવ તરીકે કોણ જન્મે છે. ચાર્ટ 30 અને 31."],
+  "Who is born as a vaimanika deva. Charts 32 and 33.":["वैमानिक देव के रूप में कौन जन्म लेता है। चार्ट 32 और 33।", "વૈમાનિક દેવ તરીકે કોણ જન્મે છે. ચાર્ટ 32 અને 33."],
+  "The charts explained in plain words, with reasons, other opinions and the analytical remarks.":["चार्टों की सरल शब्दों में व्याख्या, कारणों, मतांतरों और विश्लेषणात्मक टिप्पणियों सहित।", "ચાર્ટની સરળ શબ્દોમાં સમજૂતી, કારણો, મતાંતરો અને વિશ્લેષણાત્મક ટિપ્પણીઓ સાથે."],
+  "The abbreviations and symbols of the charts, and further tables.":["चार्टों के संक्षेप और चिह्न, तथा अन्य तालिकाएँ।", "ચાર્ટનાં સંક્ષેપ અને ચિહ્નો, તથા બીજાં કોષ્ટકો."],
+  "The whole 24th Shatak at a glance, chapter by chapter.":["पूरा 24वाँ शतक एक नज़र में, उद्देशक-दर-उद्देशक।", "આખું 24મું શતક એક નજરમાં, ઉદ્દેશે ઉદ્દેશે."],
+  "Book · AI-assisted":["पुस्तक · एआई-सहायित", "પુસ્તક · એઆઈ-સહાયિત"],
+  "Ask this book →":["इस पुस्तक से पूछें →", "આ પુસ્તકને પૂછો →"],
+  "Ask this book, in your own language":["इस पुस्तक से अपनी भाषा में पूछें", "આ પુસ્તકને તમારી ભાષામાં પૂછો"],
+  "Answers come only from this book.":["उत्तर केवल इसी पुस्तक से आते हैं।", "જવાબ ફક્ત આ પુસ્તકમાંથી આવે છે."],
+  "Read this book page by page":["यह पुस्तक पृष्ठ-दर-पृष्ठ पढ़ें", "આ પુસ્તક પાને પાને વાંચો"],
+  "The Kosh and the directories":["कोश और सूचियाँ", "કોશ અને સૂચિઓ"],
+  "Aagam Kalanidhan and the Manthan series":["आगम कलानिधान और मंथन श्रेणी", "આગમ કલાનિધાન અને મંથન શ્રેણી"],
+  "Aagam Kalanidhan, Volume 1, book by book":["आगम कलानिधान, भाग 1, एक-एक पुस्तक", "આગમ કલાનિધાન, ભાગ 1, એક એક પુસ્તક"],
+  "Dharmatirth and other works":["धर्मतीर्थ और अन्य ग्रंथ", "ધર્મતીર્થ અને અન્ય ગ્રંથો"],
+  "All the books":["सभी पुस्तकें", "બધાં પુસ્તકો"],
+  "Show the menu":["मेनू दिखाएँ", "મેનુ બતાવો"],
+  "Helplines of other countries:":["अन्य देशों की हेल्पलाइन:", "અન્ય દેશોની હેલ્પલાઇન:"],
+  "Why are devas born as one-sensed beings?":["देव एकेन्द्रिय में क्यों उत्पन्न होते हैं?", "દેવો એકેન્દ્રિયમાં કેમ ઉત્પન્ન થાય છે?"],
+  "Which living beings are the fewest in number?":["कौन से जीव संख्या में सबसे अल्प हैं?", "કયા જીવો સંખ્યામાં સૌથી ઓછા છે?"],
+  "When should a monk ask a physician?":["साधु को वैद्य से कब पूछना चाहिए?", "સાધુએ વૈદ્યને ક્યારે પૂછવું જોઈએ?"],
+  "What is said of one who lives only for himself?":["जो केवल अपने लिए जीता है उसके बारे में क्या कहा है?", "જે ફક્ત પોતાના માટે જીવે છે તેના વિશે શું કહ્યું છે?"],
+  "What kinds of two-sensed beings are named?":["बेइन्द्रिय जीवों के कौन से भेद बताए हैं?", "બેઇન્દ્રિય જીવોના કયા ભેદ બતાવ્યા છે?"],
+  "How should other dharmatirths be regarded?":["अन्य धर्मतीर्थों के प्रति कैसी दृष्टि रखनी चाहिए?", "અન્ય ધર્મતીર્થ પ્રત્યે કેવો અભિગમ રાખવો જોઈએ?"],
+  "What are the properties of the five tastes?":["पाँच रसों के गुण क्या हैं?", "પાંચ રસના ગુણો શું છે?"],
+  "What is the 24th Shatak of the Bhagavati Sutra about?":["भगवती सूत्र का 24वाँ शतक किस विषय में है?", "ભગવતી સૂત્રનું 24મું શતક શેના વિશે છે?"],
+  "Who can be born as a hell being?":["नरक में कौन उत्पन्न हो सकता है?", "નરકમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as a bhavanpati deva?":["भवनपति देव में कौन उत्पन्न हो सकता है?", "ભવનપતિ દેવમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as an earth-bodied being?":["पृथ्वीकाय में कौन उत्पन्न हो सकता है?", "પૃથ્વીકાયમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as a two-sensed being?":["बेइन्द्रिय में कौन उत्पन्न हो सकता है?", "બેઇન્દ્રિયમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as a five-sensed animal?":["तिर्यंच पंचेन्द्रिय में कौन उत्पन्न हो सकता है?", "તિર્યંચ પંચેન્દ્રિયમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as a human being?":["मनुष्य में कौन उत्पन्न हो सकता है?", "મનુષ્યમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as a vyantar deva?":["व्यंतर देव में कौन उत्पन्न हो सकता है?", "વ્યંતર દેવમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as a jyotishka deva?":["ज्योतिष्क देव में कौन उत्पन्न हो सकता है?", "જ્યોતિષ્ક દેવમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "Who can be born as a vaimanika deva?":["वैमानिक देव में कौन उत्पन्न हो सकता है?", "વૈમાનિક દેવમાં કોણ ઉત્પન્ન થઈ શકે?"],
+  "What do the symbols for leshya mean?":["लेश्या के चिह्नों का क्या अर्थ है?", "લેશ્યાનાં ચિહ્નોનો અર્થ શું છે?"],
+  "Which charts speak of birth in hell?":["नरक में उपपात किन चार्टों में है?", "નરકમાં ઉપપાત કયા ચાર્ટમાં છે?"],
   "When you rate an answer.":["जब आप किसी उत्तर को आँकते हैं।", "જ્યારે તમે કોઈ જવાબને મૂલવો છો."],
   "The question, the sources shown, the beginning of the answer and what you write are sent to the institute with your account number, not your name or email address. Nothing is sent unless you press a button under the answer.":["प्रश्न, दिखाए गए स्रोत, उत्तर का आरंभ और आपका लिखा हुआ, आपके खाते की संख्या के साथ संस्थान को भेजा जाता है, आपका नाम या ईमेल पता नहीं। जब तक आप उत्तर के नीचे का बटन न दबाएँ, कुछ नहीं भेजा जाता।", "પ્રશ્ન, બતાવેલા સ્રોત, જવાબની શરૂઆત અને તમે લખેલું, તમારા ખાતાના નંબર સાથે સંસ્થાને મોકલાય છે, તમારું નામ કે ઈમેલ સરનામું નહીં. જવાબની નીચેનું બટન ન દબાવો ત્યાં સુધી કંઈ મોકલાતું નથી."],
   "Asking by voice.":["बोलकर पूछना।", "બોલીને પૂછવું."],
@@ -1338,12 +1399,27 @@ var SKIP = 'script,style,textarea,select,option,code,pre,[data-no-i18n],#aiMsgs 
 var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];   /* v44.5 K2: alt text too */
 var origText = new WeakMap(), lastSet = new WeakMap(), origAttr = new WeakMap();
 
-try { document.documentElement.setAttribute('data-lang', (localStorage.getItem('gg.lang') || 'en')); } catch(e){}
 function lang(){ try { var l = localStorage.getItem('gg.lang'); return LANGS[l] ? l : 'en'; } catch(e){ return 'en'; } }
 function idx(L){ return L === 'hi' ? 0 : 1; }
+function more(k, L){
+  var X = W.GG_LANG[L]; if (!X) return null; if (X.t[k]) return X.t[k];
+  for (var i = 0; i < P.length; i++) if (P[i][0].test(k)){
+    if (typeof P[i][1][0] === 'function'){   /* a date, or a line of parts: part by part */
+      var o = k.split(' · ').map(function(x){ return X.t[x] || moreDate(x, L); }).join(' · '); return o === k ? null : o;
+    }
+    var v = X.p[P[i][0].source]; return v ? k.replace(P[i][0], v) : null;
+  }
+  return null;
+}
+function moreDate(x, L){
+  var m = /^(\d{1,2}) ([A-Z][a-z]{2})[a-z]*(?: (\d{4}))?$/.exec(x) || (/^([A-Z][a-z]{2})[a-z]* (\d{1,2})$/.test(x) ? [0, RegExp.$2, RegExp.$1] : null); if (!m) return x;
+  var d = new Date(m[1] + ' ' + m[2] + ' ' + (m[3] || 2026)); if (isNaN(d)) return x;
+  try { return new Intl.DateTimeFormat(L === 'ar' ? 'ar-u-nu-latn' : L, m[3] ? { day:'numeric', month:'short', year:'numeric' } : { day:'numeric', month:'short' }).format(d); } catch (e){ return x; }
+}
 function tr(s, L){
   if (L === 'en') return null;
   var k = String(s).replace(/\s+/g, ' ').trim(); if (!k || !/[A-Za-z]/.test(k)) return null;
+  if (MORE[L]) return more(k, L);
   var d = T[k]; if (d) return d[idx(L)];
   for (var i = 0; i < P.length; i++) if (P[i][0].test(k)) return k.replace(P[i][0], P[i][1][idx(L)]);
   return null;
@@ -1358,7 +1434,7 @@ function doText(n, L){
   if (origText.has(n) && lastSet.get(n) !== cur){ origText.delete(n); }
   var o = origText.has(n) ? origText.get(n) : cur;
   if (L === 'en'){ if (origText.has(n) && cur !== o){ n.nodeValue = o; lastSet.set(n, o); } return; }
-  var t = tr(o, L); if (t == null) return;
+  var t = tr(o, L); if (t == null){ if (cur !== o){ n.nodeValue = o; lastSet.set(n, o); } return; }   /* v44.31: no text in this language: English, not the language before */
   var m = o.match(/^(\s*)[\s\S]*?(\s*)$/), val = (m ? m[1] : '') + t + (m ? m[2] : '');
   if (!origText.has(n)) origText.set(n, o);
   if (cur !== val){ n.nodeValue = val; }
@@ -1373,7 +1449,7 @@ function doAttrs(e, L){
     if (store[a] && store[a].set !== cur){ delete store[a]; }
     var o = store[a] ? store[a].o : cur;
     if (L === 'en'){ if (store[a] && cur !== o){ e.setAttribute(a, o); store[a].set = o; } return; }
-    var t = tr(o, L); if (t == null) return;
+    var t = tr(o, L); if (t == null){ if (store[a] && cur !== o){ e.setAttribute(a, o); store[a].set = o; } return; }
     store[a] = { o:o, set:t }; if (cur !== t) e.setAttribute(a, t);
   });
   origAttr.set(e, store);
@@ -1403,29 +1479,29 @@ var mo = new MutationObserver(function(muts){
 });
 
 function paintSwitch(){
-  var L = lang();
-  D.querySelectorAll('.lang-sw button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-l') === L); b.setAttribute('aria-pressed', b.getAttribute('data-l') === L ? 'true' : 'false'); });
-  D.documentElement.setAttribute('lang', L === 'en' ? 'en' : L);
-  D.documentElement.classList.toggle('lang-indic', L !== 'en');
+  var L = lang(), H = D.documentElement;
+  H.setAttribute('data-lang', L); H.setAttribute('lang', L); H.setAttribute('dir', L === 'ar' ? 'rtl' : 'ltr');
+  H.classList.toggle('lang-indic', L === 'hi' || L === 'gu'); H.classList.toggle('lang-long', !!MORE[L]);
+  D.querySelectorAll('select.nav-lang-s').forEach(function(x){ x.value = L; });
+}
+/* the file of a language, once */
+var GET = {};
+function fetchLang(L){
+  if (!MORE[L] || W.GG_LANG[L]) return Promise.resolve();
+  return GET[L] || (GET[L] = new Promise(function(res){ var s = D.createElement('script'); s.src = 'lang/' + L + '.js' + STAMP; s.onload = res; s.onerror = function(){ delete GET[L]; res(); }; D.head.appendChild(s); }));
 }
 function setLang(L){
-  try { D.documentElement.setAttribute('data-lang', L); } catch(e){}
   if (!LANGS[L]) return;
   try { localStorage.setItem('gg.lang', L); var s = JSON.parse(localStorage.getItem('gg.session') || 'null'); if (s && s.user){ s.user.lang = L; localStorage.setItem('gg.session', JSON.stringify(s)); } } catch(e){}
-  apply(D.body, L); paintSwitch();
-  try { W.dispatchEvent(new CustomEvent('gg-lang', { detail:{ lang:L } })); } catch(e){}
-}
-function mountSwitch(){
-  var links = D.querySelector('nav .nav-links'); if (!links || links.querySelector('.lang-sw')) return;
-  var sw = D.createElement('span'); sw.className = 'lang-sw'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Language');
-  sw.setAttribute('data-no-i18n', '');
-  sw.innerHTML = Object.keys(LANGS).map(function(k){ return '<button type="button" data-l="' + k + '" title="' + LANGS[k] + '">' + SHORT[k] + '</button>'; }).join('');
-  sw.addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) setLang(b.getAttribute('data-l')); });
-  links.insertBefore(sw, links.firstChild);
+  fetchLang(L).then(function(){
+    if (lang() !== L) return; apply(D.body, L); paintSwitch();
+    try { W.dispatchEvent(new CustomEvent('gg-lang', { detail:{ lang:L } })); } catch(e){}
+  });
 }
 
 W.ggI18n = { lang:lang, setLang:setLang, t:function(s){ return tr(s, lang()) || s; }, LANGS:LANGS };
 paintSwitch();   /* v43 notes round: no switch in the header; the language is chosen in Options, account Settings and the menu */
 if (lang() !== 'en') apply(D.body, lang());
+if (MORE[lang()]) fetchLang(lang()).then(function(){ apply(D.body, lang()); try { W.dispatchEvent(new CustomEvent('gg-lang', { detail:{ lang:lang() } })); } catch(e){} });
 mo.observe(D.body, { childList:true, subtree:true, characterData:true });
 })();

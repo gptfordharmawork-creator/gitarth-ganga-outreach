@@ -43,7 +43,7 @@ var DIRS = [
   { id:'jain-kruti-parivarik-kosh', dev:'\u092a\u093e\u0930\u093f\u0935\u093e\u0930\u093f\u0915 \u0915\u094b\u0936', latin:'Parivarik Kosh' },
   /* v44.23: two products made of books */
   { id:'aagam-kalanidhan', dev:'\u0906\u0917\u092e \u0915\u0932\u093e\u0928\u093f\u0927\u093e\u0928', latin:'Aagam Kalanidhan' },
-  { id:'other-books', dev:'अन्य ग्रंथ', latin:'Other Books' }   /* v44.23 */
+  { id:'', dev:'अन्य ग्रंथ', latin:'All the books' }   /* v44.31: every book has its own card on the Products page */
 ];
 function vShown(n){ return window.ggVishayShow ? ggVishayShow(n) : n; }   /* v44.7 A4c: the Vishay name the reader sees */
 function paintPills(){
@@ -59,7 +59,7 @@ function paintPills(){
     return '<a class="pill pill-subj' + (live ? '' : ' pill-prep') + '" href="achaurya.html?v=' + s.v + '" title="' + esc(s.latin) + '"><span class="dev">' + esc(vShown(s.dev)) + '</span><small>' + esc(line) + '</small></a>';
   }).join('');
   var dirs = DIRS.map(function(d){
-    return '<a class="pill pill-dir" href="product.html?id=' + d.id + '"><span class="dev">' + esc(d.dev) + '</span>' + esc(d.latin) + '</a>';   /* v44.4 K1 */
+    return '<a class="pill pill-dir" href="' + (d.id ? 'product.html?id=' + d.id : '#products') + '"><span class="dev">' + esc(d.dev) + '</span>' + esc(d.latin) + '</a>';   /* v44.4 K1 */
   }).join('');
   host.innerHTML = fields + '<span class="pill-sep"></span>' + subjects + '<span class="pill-sep"></span>' + dirs;
   /* v39: the rows are long; show the first few of each and a "Show all" switch */

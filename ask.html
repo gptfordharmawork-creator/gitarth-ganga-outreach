@@ -15,10 +15,10 @@ window.closeModal=window.closeModal||function(id){var m=document.getElementById(
 window.toggleMenu=window.toggleMenu||function(){var m=document.getElementById('menu');if(m)m.classList.toggle('open');};window.toggleMenu.__stub=true;
 window.toggleTheme=window.toggleTheme||function(){document.documentElement.classList.toggle('dark');};
 </script>
-<link rel="stylesheet" href="style.css?v=v44.30-2026-12-31">
+<link rel="stylesheet" href="style.css?v=v44.31-2026-12-31">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
-<script src="protect.js?v=v44.30-2026-12-31"></script>
-<script src="gg-arrange.js?v=v44.30-2026-12-31"></script>
+<script src="protect.js?v=v44.31-2026-12-31"></script>
+<script src="gg-arrange.js?v=v44.31-2026-12-31"></script>
 </head>
 <body>
 <div class="wipe" id="wipe" aria-hidden="true"></div>
@@ -64,7 +64,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
       <div class="ask-box">
         <label class="mini-label" for="aiIn">Your question</label>
         <div class="search-row">
-          <textarea id="aiIn" rows="2" maxlength="1200" placeholder="In English, Hindi or Gujarati"></textarea>
+          <textarea id="aiIn" rows="2" maxlength="1200" placeholder="In your own language"></textarea>
           <button class="btn btn-solid" id="aiSend" onclick="askAI()">Ask</button>
         </div>
         <div class="ask-eg" id="askEg"></div>
@@ -110,39 +110,40 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 </div>
 
 
-<script src="products.js?v=v44.30-2026-12-31"></script>
+<script src="products.js?v=v44.31-2026-12-31"></script>
 <script>
 /* The Kosh's own data (about 2 MB) loads only when the Kosh is among the sources asked */
 var GG_IS_ASK = true, GG_ASK_IN = (function(){ var id = null; try { id = new URLSearchParams(location.search).get("in"); } catch(e){} return PRODUCTS.filter(function(p){ return p.id === id && p.page === "books"; })[0] || null; })();
 if (GG_ASK_IN){ var KOSH = [], VISHAY_LIST = [], KOSH_NAMES = { vishay:[], k:[] }; }
-else ["kosh-data.js", "books/parts.js", "books/names.js", "browse-data.js", "books/english.js", "books/everyday.js", "kosh-books.js"].forEach(function(f){ document.write('<script src="' + f + '?v=v44.30-2026-12-31"><\/script>'); });
+else ["kosh-data.js", "books/parts.js", "books/names.js", "browse-data.js", "books/english.js", "books/everyday.js", "kosh-books.js"].forEach(function(f){ document.write('<script src="' + f + '?v=v44.31-2026-12-31"><\/script>'); });
 </script>
-<script src="gg-firebase.js?v=v44.30-2026-12-31"></script>
-<script src="site.js?v=v44.30-2026-12-31"></script>
-<script src="gg-match.js?v=v44.30-2026-12-31"></script>
-<script src="gg-notices.js?v=v44.30-2026-12-31"></script>
-<script src="gg-clarifications.js?v=v44.30-2026-12-31"></script>
-<script src="suchi.js?v=v44.30-2026-12-31"></script>
-<script src="kosh.js?v=v44.30-2026-12-31"></script>
-<script src="gg-tools.js?v=v44.30-2026-12-31"></script>
-<script src="gg-dash.js?v=v44.30-2026-12-31"></script>
-<script src="gg-i18n.js?v=v44.30-2026-12-31"></script>
-<script src="round6.js?v=v44.30-2026-12-31"></script>
-<script src="round7.js?v=v44.30-2026-12-31"></script>
-<script src="gg-hybrid.js?v=v44.30-2026-12-31"></script>
-<script src="gg-verify.js?v=v44.30-2026-12-31"></script>
-<script src="gg-read.js?v=v44.30-2026-12-31"></script>
-<script src="gg-mark.js?v=v44.30-2026-12-31"></script>
-<script src="gg-cite.js?v=v44.30-2026-12-31"></script>
-<script src="gg-map.js?v=v44.30-2026-12-31"></script>
-<script src="gg-answer.js?v=v44.30-2026-12-31"></script>
-<script src="gg-kal.js?v=v44.30-2026-12-31"></script>
-<script src="gg-books.js?v=v44.30-2026-12-31"></script>
-<script src="gg-ask.js?v=v44.30-2026-12-31"></script>
-<script src="gg-tests.js?v=v44.30-2026-12-31"></script>
-<script src="gg-care.js?v=v44.30-2026-12-31"></script>
-<script src="gg-voice.js?v=v44.30-2026-12-31"></script>
-<script src="motion.js?v=v44.30-2026-12-31"></script>
-<script src="gg-analytics.js?v=v44.30-2026-12-31" defer></script>
+<script src="gg-firebase.js?v=v44.31-2026-12-31"></script>
+<script src="site.js?v=v44.31-2026-12-31"></script>
+<script src="gg-match.js?v=v44.31-2026-12-31"></script>
+<script src="gg-notices.js?v=v44.31-2026-12-31"></script>
+<script src="gg-clarifications.js?v=v44.31-2026-12-31"></script>
+<script src="suchi.js?v=v44.31-2026-12-31"></script>
+<script src="kosh.js?v=v44.31-2026-12-31"></script>
+<script src="gg-tools.js?v=v44.31-2026-12-31"></script>
+<script src="gg-dash.js?v=v44.31-2026-12-31"></script>
+<script src="gg-i18n.js?v=v44.31-2026-12-31"></script>
+<script src="gg-nav.js?v=v44.31-2026-12-31"></script>
+<script src="round6.js?v=v44.31-2026-12-31"></script>
+<script src="round7.js?v=v44.31-2026-12-31"></script>
+<script src="gg-hybrid.js?v=v44.31-2026-12-31"></script>
+<script src="gg-verify.js?v=v44.31-2026-12-31"></script>
+<script src="gg-read.js?v=v44.31-2026-12-31"></script>
+<script src="gg-mark.js?v=v44.31-2026-12-31"></script>
+<script src="gg-cite.js?v=v44.31-2026-12-31"></script>
+<script src="gg-map.js?v=v44.31-2026-12-31"></script>
+<script src="gg-answer.js?v=v44.31-2026-12-31"></script>
+<script src="gg-kal.js?v=v44.31-2026-12-31"></script>
+<script src="gg-books.js?v=v44.31-2026-12-31"></script>
+<script src="gg-ask.js?v=v44.31-2026-12-31"></script>
+<script src="gg-tests.js?v=v44.31-2026-12-31"></script>
+<script src="gg-care.js?v=v44.31-2026-12-31"></script>
+<script src="gg-voice.js?v=v44.31-2026-12-31"></script>
+<script src="motion.js?v=v44.31-2026-12-31"></script>
+<script src="gg-analytics.js?v=v44.31-2026-12-31" defer></script>
 </body>
 </html>

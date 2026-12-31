@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.30-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.31-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -52,18 +52,21 @@ function named(d, q, force){
   var own = L.filter(function(i){ return script(d.pieces[i][4]) === sc; }); if (own.length) L = own;
   return L.filter(function(i){ return d.pieces[i][3] === 'text'; }).concat(L.filter(function(i){ return d.pieces[i][3] !== 'text'; }));
 }
+/* v44.31: the page of ONE book of Volume 1 looks into that book only: nothing of another book is searched, sent or shown */
+var ONLY = ((W.GG_ASK_IN && W.GG_ASK_IN.ask.from) || []).filter(function(x){ return /^K(\d{3}|FC)$/.test(x); }).map(function(x){ return x.slice(1); });
+function mayUse(d, i){ return !ONLY.length || ONLY.indexOf(d.pieces[i][0]) > -1; }
 async function find(q, rt, force){
   var d = await load(), texts = [{ s:q, w:1 }];
   if (rt){ (rt.forms || []).slice(0, 4).forEach(function(f){ texts.push({ s:(f || []).slice(0, 5).join(' '), w:0.6 }); }); texts.push({ s:(rt.terms || []).join(' '), w:0.4 }); }
-  var words = byWords(d, texts), m = await ggMeaning(q), m2 = (rt && rt.restated && rt.restated !== q) ? await ggMeaning([rt.restated].concat(rt.concepts || []).join('. ')) : null;
+  var words = byWords(d, texts, ONLY.length ? 1e9 : 0).filter(function(x){ return mayUse(d, x.i); }).slice(0, 60), m = await ggMeaning(q), m2 = (rt && rt.restated && rt.restated !== q) ? await ggMeaning([rt.restated].concat(rt.concepts || []).join('. ')) : null;
   var f = {}, best = 0;
   function rank(L, w){ L.forEach(function(i, r){ f[i] = (f[i] || 0) + w / (12 + r); }); }
   rank(words.map(function(x){ return x.i; }), 1);
-  [m, m2].forEach(function(x){ if (!x || !x.kal) return; x.kal.forEach(function(h){ best = Math.max(best, h[1]); }); rank(x.kal.map(function(h){ return h[0]; }), 0.9); });
+  [m, m2].forEach(function(x){ if (!x || !x.kal) return; var near = x.kal.filter(function(h){ return mayUse(d, h[0]); }); near.forEach(function(h){ best = Math.max(best, h[1]); }); rank(near.map(function(h){ return h[0]; }), 0.9); });
   var strong = /[ऀ-ॿ઀-૿]/.test(q) && words.length && words[0].n >= d.settings.wordsMet && words[0].share >= d.settings.wordShare;   /* English words are too common to decide by themselves: meaning decides there */
   var order = Object.keys(f).map(Number).sort(function(a, b){ return f[b] * (d.pieces[b][3] === 'table' ? 0.8 : 1) - f[a] * (d.pieces[a][3] === 'table' ? 0.8 : 1) || a - b; });
   var out = [], per = {}, size = 0;
-  function add(i, cap){ var p = d.pieces[i], k = p[0] + ':' + p[1]; if (out.indexOf(i) > -1 || (cap && (per[k] || 0) >= cap) || size + p[4].length > d.settings.letters) return; per[k] = (per[k] || 0) + 1; size += p[4].length; out.push(i); }
+  function add(i, cap){ var p = d.pieces[i], k = p[0] + ':' + p[1]; if (!mayUse(d, i) || out.indexOf(i) > -1 || (cap && (per[k] || 0) >= cap) || size + p[4].length > d.settings.letters) return; per[k] = (per[k] || 0) + 1; size += p[4].length; out.push(i); }
   var NM = named(d, q, force); NM.forEach(function(i){ if (size < d.settings.letters * 0.8) add(i); });
   order.slice(0, 5).forEach(function(i){ add(i, 4); });
   function follow(i, deep){
@@ -92,6 +95,7 @@ function leads(d, i, quote){
   var h = HN(quote), out = [];
   function take(i, L, deep){
     L.forEach(function(x){
+      if (x.length === 6 && !mayUse(d, x[3])) return;
       var kind = x[2][0] === 'M' ? 'M' : /^[०-९]/.test(x[2]) ? 'F' : x.length === 6 ? 'N' : 'R', j = x[3], text = '';
       if (x.length === 6) text = d.pieces[j][4].slice(x[4], x[5]).trim();
       else if (x.length === 4){ var ok = target(d, i, x); j = d.pieces.findIndex(function(y, k){ return ok(k); }); if (j < 0) return; }
@@ -121,7 +125,7 @@ async function checked(q, C){
   if (S.run) return null;
   var units = C.units;
   var virt = [{ no:'', dev:'', sc:units.map(function(u){ return { t:'', s:u.text }; }) }];
-  var lang = (S.style && S.style.lang) || askLang(q) || 'English', level = W.ggLevel ? ggLevel() : 'min', run = groundStart(), g = null, why = '';
+  var lang = (S.style && S.style.lang) || answerLang(q) || 'English', level = W.ggLevel ? ggLevel() : 'min', run = groundStart(), g = null, why = '';
   var keep = { analogy:S.analogy, multi:S.multi, article:S.article, briefCtx:S.briefCtx };
   run.wait = push('ai', ''); chat.pop(); var wb = run.wait.querySelector('.m-body'); wb.classList.add('m-wait'); wb.textContent = T(C.wait);
   S.briefCtx = null;   /* Stop here must not record the question, which already has its answer, as stopped */
@@ -177,7 +181,7 @@ function around(t, quote){ t = String(t || ''); if (t.length <= 1400) return t; 
 function view(C, units, g){
   var seen = [], v = { who:C.who, cls:C.cls || '', fit:g.fit, direct:g.direct, differs:g.differs, gaps:g.gaps, note:C.note || '', leads:[], points:[], next:g.next || [] };
   v.points = g.points.map(function(p){
-    return { text:p.text, proofs:p.proofs.map(function(x){
+    return { text:p.text, told:!!p.told, proofs:p.proofs.map(function(x){
       var h = HN(x.quote), u = units.filter(function(v){ return v.label === x.label && HN(v.text).indexOf(h) > -1; })[0] || units.filter(function(v){ return HN(v.text).indexOf(h) > -1; })[0]; if (!u) return null;
       var L = DATA && u.kind === 'kal' ? leads(DATA, DATA.pieces.indexOf(u.piece), x.quote) : [];
       L.forEach(function(l){ var k = l.i + l.text; if (seen.indexOf(k) < 0){ seen.push(k); v.leads.push(l); } });
@@ -291,7 +295,7 @@ function show(v, ask, askNew){
   /* v44.30: nothing is said twice. A summary or a sentence that only repeats its quotation gives way to the quotation */
   var P = solid(v), all = [].concat.apply([], P.map(function(p){ return p.proofs.map(function(x){ return x.quote; }); })), top = v.direct && !same(v.direct, all) ? v.direct : '', others = []; para(top, 'm-direct');
   P.forEach(function(p, i){
-    var Q = p.proofs.map(function(x){ return x.quote; }), said = same(p.text, Q) || (top && same(p.text, [top])); if (!said) para(p.text, !top && !i ? 'm-direct' : '');
+    var Q = p.proofs.map(function(x){ return x.quote; }), said = same(p.text, Q) || (top && (p.told || same(p.text, [top]))); if (!said) para(p.text, !top && !i ? 'm-direct' : '');
     p.proofs.forEach(function(x, k){
       var bq = el('blockquote', 'dev m-kal-q' + (!top && !i && !k && said ? ' m-q-lead' : '')), qt = el('span', 'm-kal-t'), c = el('cite'); marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x, v.who));
       if (x.table) c.appendChild(D.createTextNode(' · ' + T('table row, written out by the page'))); bq.appendChild(c); b.appendChild(bq);
