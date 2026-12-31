@@ -835,6 +835,7 @@ function openCite(src, isAnswer){
     var add = el('button', 'btn btn-ghost btn-sm', 'Add to research notes as a footnote');
     add.onclick = function(){ saveToNotes({ k:'text', html:'<p class="rn-cite">' + esc(citePlain(s)) + '</p>', text:citePlain(s), src:s }); };
     block.appendChild(add);
+    if (W.ggCite){ var cn = el('button', 'btn btn-ghost btn-sm', 'Cite note'); cn.onclick = function(){ ggCite.open([{ cite:citePlain(s), quote:'', url:s.no ? new URL('achaurya.html#browse/' + s.no.split('.')[0] + '/' + s.no, location.href).href : KOSH_URL }]); }; block.appendChild(cn); }   /* v44.26 */
     body.appendChild(block);
   });
   open('ctModal');
@@ -1319,6 +1320,7 @@ function accountTab(t){
       '<p><b>If you seem to be in distress.</b> Before a question is sent, this page checks it on your own device for signs that someone is in danger or does not want to live. If it finds one, it shows helpline numbers and sends nothing. The result of the check is not stored or reported to anyone.</p>' +
       '<p><b>What is sent to the institute.</b> Feedback, ratings and contributions are sent with your email address so that someone can read and reply. Feedback on the Kosh also carries the last question you asked.</p>' +
       '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute with your account number, not your name or email address. Nothing is sent unless you press a button under the answer.</p>' +
+      '<p><b>When you send a cite note.</b> The letter goes from your own mail or WhatsApp, only when you send it there. This site does not send or keep it.</p>' +
       '<p><b>Asking by voice.</b> Your browser turns the speech into text. Chrome and some other browsers send the sound to their makers, such as Google, for this. This site does not receive or keep the sound.</p>' +
       '<p><b>Visits.</b> The site is hosted by Vercel and loads its fonts from Google, so both receive your internet address, as any website\u2019s host does. Page views may be counted by Vercel Web Analytics; words you search for are removed before counting.</p>' +
       '<p><b>What is not done.</b> No advertising, no sale of your data, no tracking across other sites.</p>' +

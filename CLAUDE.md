@@ -291,6 +291,12 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
 - `gg-voice.js`: the browser's own speech recognition, no service of ours; it never asks by itself. `Permissions-Policy` in vercel.json must keep `microphone=(self)`.
 - A window of ours that closes on Escape must catch the key on `window` first: the site's own Escape goes back a page. Anything placed directly in `body` needs `position:...!important`.
 
+## v44.26 (31 Dec 2026): cite note (owner's wish)
+- `gg-cite.js` (`ggCite`): "Cite note" under an answer, in the page beside it and in the Cite window. It writes the citation and an English letter to mygg@gitarthganga.com, and opens
+  the reader's OWN mail (mailto or Gmail) or WhatsApp. The site sends and keeps nothing. Every plan has it; the older Cite window (APA, MLA, Chicago) still follows the plan.
+- It cites the source and its own words, never the AI's sentences. The Kosh keeps the institute's own citation form (`citePlain`).
+- Long quotations are shortened to fit in a mail link (about 2,000 letters on Windows; an Indian letter takes nine). The link in the letter leads to the whole passage.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

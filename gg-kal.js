@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.25-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.26-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -174,10 +174,10 @@ function linkEl(x){
   if (ok){ a.href = x.href; a.target = '_blank'; a.rel = 'noopener'; } return a;
 }
 /* the source of a quotation: a press opens it beside the answer (gg-answer.js); with Ctrl, or without that file, its link opens as usual */
-function source(x){
+function source(x, who){
   var a = linkEl(x.link); if (!W.ggAnswer || !(x.kal || x.ctx)) return a;
   if (a.tagName !== 'A'){ var b = el('button', 'm-src', x.link.t); b.type = 'button'; b.setAttribute('data-no-i18n', ''); a = b; }
-  a.addEventListener('click', function(e){ if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); ggAnswer.panel(x, a); }); return a;
+  a.addEventListener('click', function(e){ if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); ggAnswer.panel(x, a, who); }); return a;
 }
 /* the book's own text with its marks ([M3], [८]) as buttons: a press opens the note right there */
 function marked(host, text, notes, after){
@@ -205,7 +205,7 @@ function show(v, ask){
   v.points.forEach(function(p, i){
     para(p.text, !v.direct && !i ? 'm-direct' : '');
     p.proofs.forEach(function(x){
-      var bq = el('blockquote', 'dev m-kal-q'), qt = el('span', 'm-kal-t'), c = el('cite'); marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x));
+      var bq = el('blockquote', 'dev m-kal-q'), qt = el('span', 'm-kal-t'), c = el('cite'); marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x, v.who));
       if (x.table) c.appendChild(D.createTextNode(' · ' + T('table row, written out by the page'))); bq.appendChild(c); b.appendChild(bq);
     });
   });
@@ -215,7 +215,7 @@ function show(v, ask){
     v.leads.forEach(function(x){
       var q = el('blockquote', 'dev m-kal-q'), k = el('b', 'm-lead-k', T(LEAD[x.kind] || LEAD.N) + (x.kind === 'R' ? '' : ' ' + x.mark)); k.setAttribute('data-i18n-own', ''); q.appendChild(k);
       var tx = bare(x.text) || (x.head && HN(x.head) !== HN(x.mark) ? x.mark + ' · ' + x.head : x.mark); var lt = el('span', 'm-lead-t'); marked(lt, tx, v.leads, lt); q.appendChild(lt);
-      var c = el('cite'); c.appendChild(source(x)); q.appendChild(c); L.appendChild(q);
+      var c = el('cite'); c.appendChild(source(x, v.who)); q.appendChild(c); L.appendChild(q);
     });
     b.appendChild(L);
   }

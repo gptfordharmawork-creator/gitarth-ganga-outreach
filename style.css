@@ -3590,3 +3590,8 @@ html.dark .ask-panel{background:#0F2A44;color:#E7EFF7;border-color:rgba(168,220,
 .ck-list .ask-del{appearance:none;border:0;background:none;width:40px;height:40px;font-size:20px;cursor:pointer;color:var(--shila)}
 .ck-list .yes .ck-r{color:#1d6b43}.ck-list .no .ck-r{color:#a3281f}html.dark .ck-list .yes .ck-r{color:#8fdcb4}html.dark .ck-list .no .ck-r{color:#F29A85}
 @media (max-width:700px){.ck-form{grid-template-columns:minmax(0,1fr)}.gg-voice-l{appearance:none;width:44px;padding:0;text-align:center;text-align-last:center}.m-act{min-height:40px}}
+/* v44.26: the cite note */
+#cnModal .cn-r{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}#cnModal .cn-r input{width:18px;height:18px;flex:none;margin:2px 0 0}
+#cnModal .cn-refs{margin-bottom:12px}#cnModal .cn-l{margin:12px 0 4px}
+#cnModal .cn-letter{white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;padding:10px 12px;border:1px solid rgba(39,101,152,.3);border-radius:10px;font-size:.86rem;line-height:1.55}
+#cnModal .cn-go{padding:0}#cnModal .cn-go [aria-disabled=true]{opacity:.5;pointer-events:none}.ct-src>.btn+.btn{margin-left:8px}
