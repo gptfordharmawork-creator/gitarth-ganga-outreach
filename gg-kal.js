@@ -133,7 +133,7 @@ async function checked(q, C){
       full:function(g){ return (C.run && askedOk(g.obj.asked)) || C.full || q; },
       early:C.run || C.lean ? null : function(v){
         if (!run.wait || !run.wait.parentNode) return; if (eb) eb.remove(); eb = show(Object.assign({}, v, { early:1, sum:null, cand:[], points:JSON.parse(JSON.stringify(v.points)) }), null, null);
-        run.wait.parentNode.insertBefore(eb, run.wait); wb.textContent = T('The passages are found. The summary is being written and checked…'); },
+        run.wait.after(eb); C.early = 1; wb.textContent = T('The passages are found. The summary is being written and checked…'); },
       shape:function(g, units){
         C.units = units;
         g.points.forEach(function(p){ p.proofs.forEach(function(x){ var h = HN(x.quote), u = units.filter(function(y){ return y.label === x.label && HN(y.text).indexOf(h) > -1; })[0]; if (u) x.quote = toEnd(x.quote, u.text); }); });
@@ -143,12 +143,14 @@ async function checked(q, C){
     C.none = R.none && !R.unproved; C.fatal = R.fatal; C.why = R.why; C.view = R.x;
     if (R.g) C.direct = (R.x && R.x.direct) || (R.x && R.x.points[0] || R.g.points[0]).text;
     if (R.g && W.ggLang && !run.stopped) await ggLang.out(C.view, run, C.tl);   /* v44.33: back into the language of the question */
-  } finally { run.done(); if (eb) eb.remove(); if (!C.run) S.briefCtx = keep; }
+  } finally { var top = eb && quotesTop(eb); run.done(); if (eb) eb.remove(); if (!C.run) S.briefCtx = keep; }
   C.stopped = !!run.stopped; if (!R.g || run.stopped) return null;
   if (!C.run) quotaUse(); C.points = R.g.points;
   if (C.run) return C.view;
-  return (C.box = show(C.view, C.ask, C.askNew));
+  C.box = show(C.view, C.ask, C.askNew); if (eb && top != null) try { W.scrollBy({ top:quotesTop(C.box) - top, behavior:'instant' }); } catch (e2){}   /* what is being read stays where it is */
+  return C.box;
 }
+function quotesTop(b){ var h = b.querySelector('.m-quotes'); return h ? h.getBoundingClientRect().top : null; }
 /* the question that an answer made ready really answers, in the engine's words */
 function askedOk(t){ t = String(t || '').trim(); return t.length > 9 && t.length < 221 && /[?？؟]$/.test(t) && !LEAK_RE.test(t) && !/remarks?\s*(?:no|\d|section)|\bp(?:age)?\.?\s*\d/i.test(digits(t)) ? t : ''; }
 /* questions a reader could ask next: each must name a piece that was sent and that this answer did not use, so that there is something to answer it from */
