@@ -23,6 +23,9 @@ var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
   /* v44.19 (30 Dec 2026): a person in need comes first. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.33', kind:'new', date:'2026-12-31', title:"v44.33 — ask in any language", text:"A question in almost any language is translated, answered from the books, and the answer is translated back. Quotations stay in the words of the book. English, Hindi and Gujarati work as before.",
+    title_hi:"v44.33 — किसी भी भाषा में पूछें", text_hi:"लगभग किसी भी भाषा का प्रश्न अनूदित होता है, उसका उत्तर ग्रंथों से मिलता है, और उत्तर उसी भाषा में लौटता है। उद्धरण ग्रंथ के शब्दों में ही रहते हैं। अंग्रेज़ी, हिंदी और गुजराती पहले की तरह चलते हैं।",
+    title_gu:"v44.33 — કોઈ પણ ભાષામાં પૂછો", text_gu:"લગભગ કોઈ પણ ભાષાનો પ્રશ્ન અનુવાદિત થાય છે, તેનો જવાબ ગ્રંથોમાંથી મળે છે, અને જવાબ એ જ ભાષામાં પાછો આવે છે. ઉદ્ધરણ ગ્રંથના શબ્દોમાં જ રહે છે. અંગ્રેજી, હિન્દી અને ગુજરાતી પહેલાંની જેમ ચાલે છે." },
   { id:'new-v44.32', kind:'new', date:'2026-12-31', title:"v44.32 — open to everyone", text:"No account is needed for now. Every product and every book is open, and there is no limit on questions. Your conversations and notes stay in this browser. Accounts will come later.",
     title_hi:"v44.32 — सबके लिए खुला", text_hi:"अभी खाते की ज़रूरत नहीं है। हर उत्पाद और हर पुस्तक खुली है, और प्रश्नों की कोई सीमा नहीं है। आपकी बातचीत और नोट्स इसी ब्राउज़र में रहते हैं। खाते बाद में आएँगे।",
     title_gu:"v44.32 — સૌ માટે ખુલ્લું", text_gu:"અત્યારે ખાતાની જરૂર નથી. દરેક ઉત્પાદન અને દરેક પુસ્તક ખુલ્લું છે, અને પ્રશ્નોની કોઈ મર્યાદા નથી. તમારી વાતચીત અને નોંધો આ જ બ્રાઉઝરમાં રહે છે. ખાતાં પછી આવશે." },

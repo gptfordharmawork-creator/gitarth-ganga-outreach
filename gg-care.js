@@ -215,7 +215,7 @@ var W = root, D = document, loading = null;
 if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;
 function load(){
   if (G) return Promise.resolve(true);
-  return loading || (loading = fetch('care/gate.json?v=v44.32-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
+  return loading || (loading = fetch('care/gate.json?v=v44.33-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
     .catch(function(e){ G = null; loading = null; console.warn('[Kosh] the care check could not be loaded', e); return false; }));
 }
 W.ggCare = { load:load, check:check };
@@ -252,6 +252,18 @@ function card(v){
   return box;
 }
 var pass = '', _ask = askAI;
+function hold(v, q){
+    var ta = D.getElementById('aiIn'); ta.value = ''; push('me', q); chat.pop();
+    var box = card(v);
+    if (v.own !== 'stop'){
+      var row = el('div', 'm-art-acts'), b = el('button', 'm-cite', T('This is a question about the texts: show the answer')); b.type = 'button'; row.appendChild(b); box.appendChild(row);
+      b.onclick = function(){ if (S.run) return; pass = passed = q; ta.value = q; row.remove(); askAI(); };
+    }
+    var m = D.getElementById('aiMsgs'); if (m) m.scrollTop = Math.max(0, box.offsetTop - m.offsetTop - 12);
+}
+/* v44.33 (gg-lang.js): a question in another language, read once more in its English translation. true = held */
+var passed = '';
+W.ggCare.again = function(en, q){ if (q === passed) return false; var v = null; try { v = check(en); } catch (e){} if (!v || !v.held) return false; hold(v, q); return true; };
 askAI = W.askAI = async function(){
   var ta = D.getElementById('aiIn'), q = ta ? ta.value.trim() : '', me = this, args = arguments;
   if (S.run || !q) return _ask.apply(me, args);
@@ -260,14 +272,7 @@ askAI = W.askAI = async function(){
   if (ok) try { v = check(q); } catch (e){ console.warn('[Kosh] care check', e); }
   if (S.run || !ta || ta.value.trim() !== q) return;   /* a second click while the check was loading */
   if (v && v.held){
-    ta.value = ''; push('me', q); chat.pop();
-    var box = card(v);
-    if (v.own !== 'stop'){
-      var row = el('div', 'm-art-acts'), b = el('button', 'm-cite', T('This is a question about the texts: show the answer')); b.type = 'button'; row.appendChild(b); box.appendChild(row);
-      b.onclick = function(){ if (S.run) return; pass = q; ta.value = q; row.remove(); askAI(); };
-    }
-    var m = D.getElementById('aiMsgs'); if (m) m.scrollTop = Math.max(0, box.offsetTop - m.offsetTop - 12);
-    return;
+    hold(v, q); return;
   }
   var r = await _ask.apply(me, args);
   if (!ok || (v && v.quiet)){   /* v44.29: one quiet line, only where the check was uneasy and nobody spoke of themselves, or where it could not be loaded; no longer under every answer on death or Vishay 4 */

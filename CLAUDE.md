@@ -347,6 +347,12 @@ Where v44.23 says that Manthan 1 to 5 belong to Aagam Kalanidhan and that "Other
 - Server limits: 0 = no limit, and 0 is the default now (`api/_util.js`, `server.py`). A number in Vercel under the same `RATE_LIMIT_*` name switches a limit on again. The same-site check, the model list, the
   length caps and ACCESS_CODES are unchanged. Nothing but the credit limit at OpenRouter now holds the cost.
 
+## v44.33 (31 Dec 2026): any language, by translation (owner's word: "keep the logic really simple", for the event)
+- `gg-lang.js` is all of it: a question not in English, Hindi or Gujarati is translated into English, answered and checked as any English question, and the checked answer is translated back (`ggLang.out`, called
+  after every check in gg-kal.js and kosh.js). English, Hindi, Gujarati and both in Latin letters never trigger it (`plain`, no call); an unclear Latin text costs one call, which then says "English".
+- A translated text is used only when every number and every word in Indian letters is still in it (`whole`); otherwise that text stays in English. Quotations are never translated. Articles stay in English.
+- If the first translation fails, the older way answers directly in the language (`answerLang`, v44.31). gg-care.js reads the translation once more (`ggCare.again`) and stays the last wrapper.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

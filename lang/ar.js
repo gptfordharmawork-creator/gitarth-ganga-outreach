@@ -1,6 +1,8 @@
 /* v44.31 GITARTH GANGA in Arabic: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).ar = { t:{
+"Other languages.":"اللغات الأخرى.",
+"A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"السؤال الذي ليس بالإنجليزية أو الهندية أو الغوجاراتية يُرسل أولًا بالطريقة نفسها لترجمته، ثم تُترجم الإجابة إلى لغته. وإذا لم يستطع فحص علامات الخطر قراءة لغة ما، فإنه يُجرى على الترجمة.",
 "My research":"أبحاثي",
 "You":"أنت",
 "Access":"الوصول",

@@ -1,6 +1,8 @@
 /* v44.31 GITARTH GANGA in Malay: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).ms = { t:{
+"Other languages.":"Bahasa lain.",
+"A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"Soalan yang bukan dalam bahasa Inggeris, Hindi atau Gujarati dihantar dahulu dengan cara yang sama untuk diterjemahkan, dan jawapannya diterjemahkan semula. Jika semakan tanda bahaya tidak dapat membaca sesuatu bahasa, semakan itu dibuat pada terjemahannya.",
 "My research":"Penyelidikan saya",
 "You":"Anda",
 "Access":"Akses",

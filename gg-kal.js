@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.32-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.33-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -158,9 +158,10 @@ async function checked(q, C){
         c.next = nextOnes(obj.next, units, c.points, q); g = c;
       } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)){ C.fatal = e; break; } }
     }
+    if (g && W.ggLang) await ggLang.out(g, run);   /* v44.33: back into the language of the question */
   } finally { run.done(); S.briefCtx = keep.briefCtx; }
   C.stopped = !!run.stopped; if (!g || run.stopped) return null;
-  quotaUse(); C.direct = g.direct || g.points[0].text; C.points = g.points; C.view = view(C, units, g);
+  quotaUse(); C.direct = g.en || g.direct || g.points[0].text; C.points = g.points; C.view = view(C, units, g);
   return (C.box = show(C.view, C.ask, C.askNew));
 }
 /* questions a reader could ask next: each must name a piece that was sent and that this answer did not use, so that there is something to answer it from */

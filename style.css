@@ -3688,3 +3688,5 @@ html[dir="rtl"] :is(.kal-text,.kal-page,#kalOut,table){direction:ltr}
 html.gg-open .when-open{display:revert!important}
 html.gg-open :is(.when-plans,nav .nav-views a[data-v="plans"],#pricing,#note,.ac-nav [data-t="subscription"],.ac-plan,.ac-out,.ac-mail,.m-planline,#mLogout,#loginModal,#regModal,#payModal,.upsell,.float-cta,.m-name:empty,.m-meta,.m-links a[href$="#pricing"],footer li:has(> a[href$="#pricing"])){display:none!important}
 .ac-id[hidden]{display:none}
+/* v44.33: an answer can be in any language: each paragraph takes its own direction */
+#aiMsgs .m-body,#aiMsgs .m-body :is(p,li,div){unicode-bidi:plaintext;text-align:start}

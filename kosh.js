@@ -2409,7 +2409,7 @@ async function askAI(){
     var shown = showGrounded(out.result.points, ov ? [] : cites, ov ? 'Ask about any of these by name or number.' : '', out.result);
     addGroundNote(shown.box, ov);
     if (out.result.fit === 'analogy') S.analogy = true; else if (out.result.fit === 'full') S.analogy = false;   /* real-engine rounds 1 and 4: the engine itself may answer by analogy; a full fit needs no label */
-    if (!S.analogy && ggLeadNotInTexts(out.result.direct)) S.analogy = true;   /* step C 2: the lead itself says the texts do not speak of it */
+    if (!S.analogy && ggLeadNotInTexts(out.result.en || out.result.direct)) S.analogy = true;   /* step C 2: the lead itself says the texts do not speak of it */
     if (S.analogy && window.ggAnalogyLabel) ggAnalogyLabel(shown.box);   /* round 13: applied by analogy, said at the top */
     addAttemptNote(shown.box, run.log);
     if (out.result.salvaged) addCutNote(shown.box);
@@ -2417,7 +2417,7 @@ async function askAI(){
     if (primary[0] && window.ggRelated) ggRelated(shown.box, primary[0], seeAlso);   /* round 9: related sub-subjects, built by the page */
     if (out.result.example && window.ggExampleLine) ggExampleLine(shown.box, out.result.example);   /* round 10: an example of the engine's own, marked */
     S.lastRefs = refs; S.lastMulti = primary.length; S.prevQ = q; S.lastAnalogy = S.analogy; S.lastVerseHits = S.quoted ? [] : (S.verseHits || []).slice();   /* round 9: the last question that got a Kosh answer, for isFollowUp */
-    histSave(q, shown.text, cites);
+    histSave(window.ggLang ? ggLang.said(q) : q, shown.text, cites);
     /* round 9: the wider section (modes 2 and 3) is a separate call after the Kosh part; the note waits for it */
     var by = (primary[0] && window.ggBeyond) ? await ggBeyond.run({ q:q, t:primary[0], box:shown.box, direct:out.result.direct, fit:out.result.fit }) : null;
     if (by && by.tokens){ tk.in += by.tokens.in || 0; tk.out += by.tokens.out || 0; }
@@ -2553,6 +2553,7 @@ async function groundAttempts(run, ov, primary, hist, prev){
     }
   } catch (e2){ fatal = e2; }
   if (!result && best && !run.stopped){ result = best; used = bestId; best.att.used = true; fatal = null; }   /* the second attempt failed: the first, fully proven, answer */
+  if (result && window.ggLang && !run.stopped) await ggLang.out(result, run);   /* v44.33: back into the language of the question */
   S.lastLog = run.log;
   if (!result && only && !fatal && run.log.length) fatal = new Error('engine ' + only.replace(/^[^\/]*\//, '') + ': ' + (run.log[0].outcome || 'no answer'));   /* test copy: the engine's own failure reason */
   return { result:result, used:used, fatal:fatal, noFit:noFit };

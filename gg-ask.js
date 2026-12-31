@@ -92,7 +92,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.32-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.33-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -188,6 +188,7 @@ function askNew(a){
 }
 function drawn(a){ if (W.ggMap && W.matchMedia('(min-width:1100px)').matches){ MAP = a; ggMap.open(a.q, null, { start:a.link && a }); } }
 function mapped(m){ var a = MAP; MAP = null; if (!a) return; if (m && m.v && m.q === a.q && D.documentElement.classList.contains('ask-panel-on')) ggMap.open(m.q, m.v, { start:a.link && a, ask:askThis, askNew:askNew }); else if (W.ggAnswer) ggAnswer.close(); }
+function said(q){ return W.ggLang ? ggLang.said(q) : q; }   /* v44.33: the question as typed */
 function mine(q){ var b = push('me', q); chat.pop(); return b; }
 function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
 
@@ -260,13 +261,13 @@ askAI = W.askAI = async function(){
     if (C.stopped) return;
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
-      var more = further(C, dirs.found, q), msg = { q:q, rq:rt.restated, t:Date.now(), v:C.view, more:more }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
+      var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
       keep(msg); mapped(msg); return;
     }
     var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
     paintMore(b, more2); if (!C.none) return;
-    done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:q, rq:rt.restated, t:Date.now(), none:1, more:more2 });
+    done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 });
   } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
 };
 W.ggAsk = { product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
