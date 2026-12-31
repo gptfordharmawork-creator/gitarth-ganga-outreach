@@ -83,7 +83,7 @@ function overviewHTML(ses){
   var F = T().consts ? T().consts.FEATURE : {}, can = T().can || function(){ return true; };
   var feats = Object.keys(F).map(function(k){ return '<li class="' + (can(k) ? 'ok' : 'no') + '">' + esc(F[k].label) + '</li>'; }).join('');
   var products = (plan === 'individual' || plan === 'institutional' || plan === 'partner') ? 'Every product' : 'One product';
-  h += '<div class="ac-sec dash-sec"><span class="rs-lbl">Your plan today</span><div class="dash-meter">' +
+  if (!W.GG_OPEN) h += '<div class="ac-sec dash-sec"><span class="rs-lbl">Your plan today</span><div class="dash-meter">' +
     (quota ? '<div class="dash-bar"><i style="width:' + Math.min(100, Math.round(used / quota * 100)) + '%"></i></div><p><b>' + Math.min(used, quota) + ' of ' + quota + '</b> questions used today \u00b7 resets at midnight (UTC)</p>'
            : '<p><b>Unlimited questions</b> on this plan.</p>') +
     '<ul class="dash-feats"><li class="ok">' + products + ' of the Kosh with the AI assistant</li>' + feats + '</ul>' +

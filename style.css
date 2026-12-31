@@ -3682,3 +3682,9 @@ html[dir="rtl"] #askBack{unicode-bidi:normal!important}
 html[dir="rtl"] :is(footer p,footer p span,footer address,footer small,footer span,.m-cite,.pill small,.eyebrow,.ws-tabs p){unicode-bidi:plaintext}
 html[dir="rtl"] :is(.kal-text,.kal-page,#kalOut,table){direction:ltr}
 @media(max-width:700px){html[data-lang="ru"] .nav-views :is(a,button){font-size:11.5px!important;letter-spacing:-.01em!important;padding-left:0!important;padding-right:0!important}}
+
+/* v44.32: open to everyone (gg-open.js): no plans, no payment, no sign-in */
+.when-open{display:none!important}
+html.gg-open .when-open{display:revert!important}
+html.gg-open :is(.when-plans,nav .nav-views a[data-v="plans"],#pricing,#note,.ac-nav [data-t="subscription"],.ac-plan,.ac-out,.ac-mail,.m-planline,#mLogout,#loginModal,#regModal,#payModal,.upsell,.float-cta,.m-name:empty,.m-meta,.m-links a[href$="#pricing"],footer li:has(> a[href$="#pricing"])){display:none!important}
+.ac-id[hidden]{display:none}

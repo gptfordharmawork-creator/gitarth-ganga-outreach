@@ -12,8 +12,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULTS = { RATE_LIMIT_PER_HOUR: 30, RATE_LIMIT_MIN: 30, RATE_LIMIT_MODERATE: 15, RATE_LIMIT_MAX: 5, MAX_TOKENS: 9000, ALLOW_MODEL_PICK: 0,
-  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 24, RATE_LIMIT_KAL: 40, RATE_LIMIT_VERIFY: 60 };   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
+const DEFAULTS = { RATE_LIMIT_PER_HOUR: 0, RATE_LIMIT_MIN: 0, RATE_LIMIT_MODERATE: 0, RATE_LIMIT_MAX: 0, MAX_TOKENS: 9000, ALLOW_MODEL_PICK: 0,
+  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 0, RATE_LIMIT_KAL: 0, RATE_LIMIT_VERIFY: 0 };   /* v44.32, owner's word of 31 Dec 2026: 0 = no limit. Before: 30, 30, 15, 5, 24, 40, 60. A number set in Vercel under the same name switches that limit on again */   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
 function fileSettings() {
   const out = {};
   for (const dir of [SITE_DIR, process.cwd()]) {
@@ -140,11 +140,12 @@ export function rateLimit(req, opts) {
   }
   let worst = { ok: true, remaining: Infinity, reset: now + WINDOW_MS, scope: "" };
   for (const [k, lim, scope] of checks) {
+    if (!lim) continue;   /* v44.32: 0 = no limit */
     const r = hit(k, lim, now);
     if (r.over && (worst.ok || scope === "hour")) worst = { ok: false, remaining: 0, reset: r.reset, scope };   /* the hour wins: another level would not help */
     else if (worst.ok && r.remaining < worst.remaining) worst = { ok: true, remaining: r.remaining, reset: r.reset, scope };
   }
-  if (worst.remaining === Infinity) worst.remaining = overall;
+  if (worst.remaining === Infinity) worst.remaining = null;
   if (buckets.size > 5000) for (const [k, b] of buckets) if (b.reset <= now) buckets.delete(k);
   return worst;
 }

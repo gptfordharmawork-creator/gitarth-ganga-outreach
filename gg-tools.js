@@ -34,7 +34,7 @@ function arrOf(s){ return W.ggArrange ? W.ggArrange(s) : { text:String(s.s == nu
 function typeShown(t){ return W.ggTypeShow ? W.ggTypeShow(t) : t; }
 function LSget(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function LSset(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
-function session(){ try { return JSON.parse(LSget('gg.session')) || null; } catch(e){ return null; } }
+function session(){ try { return JSON.parse(LSget('gg.session')) || W.GG_GUEST || null; } catch(e){ return W.GG_GUEST || null; } }
 function today(){ return new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }); }
 function stamp(){ return new Date().toISOString(); }
 function fmtDate(iso){ try { return new Date(iso).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }); } catch(e){ return ''; } }
@@ -93,7 +93,7 @@ var FEATURE = {
 };
 var PLAN_RANK = { free:0, tiny:1, individual:2, institutional:3, partner:4 };
 function planId(){ var s = session(); return (s && s.plan) || 'free'; }
-function can(f){ if (W.GG_NEEDS_ACCESS) return true; /* v41 (N5): testing mode - one level for every tester */ var need = FEATURE[f]; return !need || (PLAN_RANK[planId()] || 0) >= PLAN_RANK[need.min]; }
+function can(f){ if (W.GG_OPEN || W.GG_NEEDS_ACCESS) return true; /* v41 (N5): testing mode - one level for every tester */ var need = FEATURE[f]; return !need || (PLAN_RANK[planId()] || 0) >= PLAN_RANK[need.min]; }
 /* v41 (N5): every page learns whether this copy is in testing mode (an access code is set on the server) */
 (function(){ try { var s = sessionStorage.getItem('gg.testing'); if (s === '1'){ W.GG_NEEDS_ACCESS = true; D.documentElement.classList.add('testing'); }
   fetch('/api/health', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(j){ if (j && j.testing){ W.GG_NEEDS_ACCESS = true; D.documentElement.classList.add('testing'); sessionStorage.setItem('gg.testing', '1'); } else sessionStorage.setItem('gg.testing', '0'); }).catch(function(){}); } catch(e){} })();
@@ -1015,7 +1015,7 @@ function paintMyths(q){
         (onKosh() ? '<button class="btn btn-solid btn-sm" onclick="ggTools.mythAsk(\'' + c.id + '\')">Ask the Kosh</button>' : '') +
         '<button class="btn btn-ghost btn-sm" onclick="ggTools.mythSave(\'' + c.id + '\')">Save to research notes</button>' +
       '</div></div></details>';
-  }).join('') || '<p class="rs-empty">No entry matches. If a claim you have met is missing, tell the institute through Feedback in My account and it will add a clarification.</p>';
+  }).join('') || '<p class="rs-empty">No entry matches. If a claim you have met is missing, tell the institute through Feedback in My research and it will add a clarification.</p>';
 }
 function mythOpen(){ $('myQ').value = ''; paintMyths(''); open('myModal'); }
 function mythById(id){ return clarifyList().filter(function(c){ return c.id === id; })[0]; }
@@ -1124,7 +1124,7 @@ function menuExtras(){
   function link(id, label, fn){ return '<a href="#"' + (id ? ' id="' + id + '"' : '') + ' onclick="ggTools.fromMenu(\'' + fn[0] + '\',ggTools.' + fn[1] + ');return false;">' + label + '</a>'; }
   var work = el('div', 'm-sec m-research');
   work.innerHTML = '<span class="m-lab">Your work</span><div class="m-links">' +
-    (session() && session().user ? link('', 'My account', ['acModal', 'accountOpen']) : '') +
+    (session() && session().user ? link('', W.GG_OPEN ? 'My research' : 'My account', ['acModal', 'accountOpen']) : '') +
     link('mNotesLink', 'Research notes', ['rnModal', 'notesOpen']) +
     link('mNoticesLink', 'Notices', ['ntModal', 'noticesOpen']) + '</div>';
   var tools = el('div', 'm-sec m-tools-sec');
@@ -1155,7 +1155,7 @@ function menuExtras(){
   if (ses0 && ses0.user && acc && !acc.querySelector('.m-planline')){
     var pl0 = planOf(ses0);
     acc.insertAdjacentHTML('beforeend', '<p class="m-planline">You are on the <b>' + esc(pl0.label) + '</b> plan. <a href="#" onclick="ggTools.fromMenu(\'acModal\',function(){ggTools.accountOpen(\'subscription\')});return false;">Manage</a></p>' +
-      '<button class="btn btn-ghost btn-sm m-acct" onclick="ggTools.fromMenu(\'acModal\',ggTools.accountOpen)">My account</button>');
+      '<button class="btn btn-ghost btn-sm m-acct" onclick="ggTools.fromMenu(\'acModal\',ggTools.accountOpen)">' + (W.GG_OPEN ? 'My research' : 'My account') + '</button>');
   }
   /* dark mode: a small icon at the top, not a section */
   if (!menu.querySelector('.m-theme-ico')){
@@ -1222,7 +1222,7 @@ function accountTab(t){
   if (t === 'overview'){
     var notes = 0; try { rnLoad().papers.forEach(function(p){ notes += p.items.length; }); } catch(e){}
     var chats = jget('gg.chats', []).concat(jget('gg.asks', [])).length, contrib = jget('gg.contrib', []).length;
-    h = '<div class="ac-id"><span class="ac-av">' + esc((u.name || '?').trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(u.name || '') + '</b><span>' + esc(u.email || '') + '</span>' +
+    h = (W.GG_OPEN && !u.name ? '<div class="ac-id" hidden><span' : '<div class="ac-id"><span') + ' class="ac-av">' + esc((u.name || '?').trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(u.name || '') + '</b><span>' + esc(u.email || '') + '</span>' +
         (u.inst || u.field ? '<span>' + esc([u.inst, u.field].filter(Boolean).join(' \u00b7 ')) + '</span>' : '') + '</div></div>' +
       '<div class="ac-plan"><span class="rs-lbl">Current plan</span><p><b>' + esc(pl.label) + '</b> \u00b7 ' + esc(pl.price) + '</p><p class="rs-note">' + esc(pl.line) + '</p>' +
         '<button class="btn btn-ghost btn-sm" onclick="ggTools.accountTab(\'subscription\')">Manage subscription</button></div>' +
@@ -1263,14 +1263,14 @@ function accountTab(t){
         '<div class="two-up"><div class="field"><label for="acName">Name</label><input id="acName" type="text" value="' + esc(u.name || '') + '"></div>' +
         '<div class="field"><label for="acInst">Institution</label><input id="acInst" type="text" value="' + esc(u.inst || '') + '"></div></div>' +
         '<div class="two-up"><div class="field"><label for="acField">Field of research</label><input id="acField" type="text" value="' + esc(u.field || '') + '"></div>' +
-        '<div class="field"><label>Email</label><input type="email" value="' + esc(u.email || '') + '" disabled></div></div>' +
+        '<div class="field ac-mail"><label>Email</label><input type="email" value="' + esc(u.email || '') + '" disabled></div></div>' +
         '<div class="dc-actions"><button class="btn btn-solid btn-sm" onclick="ggTools.accountSave()">Save changes</button></div></div>' +
       '<div class="ac-set"><div><b>Language</b><span data-no-i18n>' + (LANGNAMES()[curL] || 'English') + '</span></div><div class="ac-set-btns lang-pick" data-no-i18n>' +
         Object.keys(LANGNAMES()).map(function(k){ return '<button class="btn btn-ghost btn-sm' + (curL === k ? ' on' : '') + '" onclick="ggI18n.setLang(\'' + k + '\');ggTools.accountTab(\'settings\')">' + LANGNAMES()[k] + '</button>'; }).join('') + '</div></div>' +
       '<div class="ac-set"><div><b>Appearance</b><span>' + (dark ? 'Dark' : 'Light') + '</span></div><button class="btn btn-ghost btn-sm" onclick="toggleTheme();ggTools.paintThemeBtn();ggTools.accountTab(\'settings\')">' + (dark ? '\u2600' : '\u263E') + '</button></div>' +
       (typeof W.toggleHistory === 'function' && W.S ? '<div class="ac-set"><div><b>Chat history</b></div><div class="ac-set-btns"><button class="btn btn-ghost btn-sm" onclick="toggleHistory();ggTools.accountTab(\'settings\')">Saving: ' + (W.S.hist ? 'On' : 'Off') + '</button><button class="btn btn-ghost btn-sm" onclick="deleteChat();ggTools.toast(\'Chat deleted\')">Delete chat</button></div></div>' : '') +
       '<div class="ac-set"><div><b>Search history</b></div><button class="btn btn-ghost btn-sm" onclick="ggTools.dictHistToggle(!(window.ggMatch&&ggMatch.histOn()));ggTools.accountTab(\'settings\')">' + (W.ggMatch && W.ggMatch.histOn() ? 'On' : 'Off') + '</button></div>' +
-      '<div class="ac-set"><div><b>Sign out</b><span>' + esc(u.email || '') + '</span></div><button class="btn btn-ghost btn-sm" onclick="if(typeof signOut===\'function\')signOut();else{localStorage.removeItem(\'gg.session\');location.href=\'index.html\';}">Log out</button></div>' +
+      '<div class="ac-set ac-out"><div><b>Sign out</b><span>' + esc(u.email || '') + '</span></div><button class="btn btn-ghost btn-sm" onclick="if(typeof signOut===\'function\')signOut();else{localStorage.removeItem(\'gg.session\');location.href=\'index.html\';}">Log out</button></div>' +
       '<div class="ac-zone"><span class="rs-lbl">Your data on this device</span>' +
         '<button class="btn btn-ghost btn-sm ac-danger" onclick="ggTools.accountWipe()">Delete my data from this device</button></div>';
   } else if (t === 'contribute'){
@@ -1315,12 +1315,15 @@ function accountTab(t){
   } else if (t === 'privacy'){
     /* v44.14: rewritten to what the site does today (accounts are held by Google Firebase). v44.23: the draft line is gone by the owner's word of 31 Dec 2026. */
     h = '<h4>Privacy policy</h4><p class="rs-note">December 2026</p><div class="ac-policy">' +
-      '<p><b>Your account.</b> When you register, your name, email address and password go to Google Firebase, the sign-in service this site uses. The institute never sees your password. Your plan, its currency, the date it began and any receipt email you give are stored there too.</p>' +
+      (W.GG_OPEN ? '<p><b>No account.</b> This site can be used without an account at present. It does not ask for an email address or a password. If you made an account earlier, it is still held by Google Firebase, but this site does not use it now.</p>' :
+      '<p><b>Your account.</b> When you register, your name, email address and password go to Google Firebase, the sign-in service this site uses. The institute never sees your password. Your plan, its currency, the date it began and any receipt email you give are stored there too.</p>') +
       '<p><b>What stays in your browser.</b> Your institution and field, conversations, research notes, search history and settings are stored in this browser. Clearing this site\u2019s data in your browser removes them. It does not close your account.</p>' +
       '<p><b>What is sent when you ask.</b> Your question, your stated field, the recent messages of that conversation and the text it matched in the products asked go through this site\u2019s server to OpenRouter, which passes them to the AI companies that search by meaning and write the answer. Your name and email address are not added. Please do not put private details in a question.</p>' +
       '<p><b>If you seem to be in distress.</b> Before a question is sent, this page checks it on your own device for signs that someone is in danger or does not want to live. If it finds one, it shows helpline numbers and sends nothing. The result of the check is not stored or reported to anyone.</p>' +
+      (W.GG_OPEN ? '<p><b>What is sent to the institute.</b> Feedback and ratings go to the institute when you press the button, without your name or email address. A contribution goes with the author name you type. Feedback on the Kosh also carries the last question you asked.</p>' +
+      '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute, without your name or email address. Nothing is sent unless you press a button under the answer.</p>' :
       '<p><b>What is sent to the institute.</b> Feedback, ratings and contributions are sent with your email address so that someone can read and reply. Feedback on the Kosh also carries the last question you asked.</p>' +
-      '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute with your account number, not your name or email address. Nothing is sent unless you press a button under the answer.</p>' +
+      '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute with your account number, not your name or email address. Nothing is sent unless you press a button under the answer.</p>') +
       '<p><b>When you send a cite note.</b> The letter goes from your own mail or WhatsApp, only when you send it there. This site does not send or keep it.</p>' +
       '<p><b>Asking by voice.</b> Your browser turns the speech into text. Chrome and some other browsers send the sound to their makers, such as Google, for this. This site does not receive or keep the sound.</p>' +
       '<p><b>Visits.</b> The site is hosted by Vercel and loads its fonts from Google, so both receive your internet address, as any website\u2019s host does. Page views may be counted by Vercel Web Analytics; words you search for are removed before counting.</p>' +
@@ -1348,7 +1351,7 @@ function accountSave(){
   setTimeout(function(){ location.reload(); }, 900);
 }
 function accountWipe(){
-  dialog({ title:'Delete your data from this device?', body:'Conversations, research notes, search history and settings stored in this browser will be removed, and you will be signed out. This cannot be undone.', ok:'Delete', danger:true }).then(function(y){
+  dialog({ title:'Delete your data from this device?', body:W.GG_OPEN ? 'Conversations, research notes, search history and settings stored in this browser will be removed. This cannot be undone.' : 'Conversations, research notes, search history and settings stored in this browser will be removed, and you will be signed out. This cannot be undone.', ok:'Delete', danger:true }).then(function(y){
     if (!y) return;
     wipeStores();
     /* at most 3 seconds for the notes and the sign-out, then the page leaves in any case */
@@ -1544,7 +1547,7 @@ function mount(){
     '<h3>Common misconceptions</h3><p class="sub">Statements often made about Jainism, and the accurate position. When a question put to the Kosh touches one of these, the AI is given the institute\u2019s clarification so that its answer cannot be reduced to a misleading one-liner.</p>' +
     '<div class="dc-search"><input id="myQ" type="search" placeholder="Search a claim \u2014 god, temple, hindu, santhara\u2026" oninput="ggTools.mythFilter(this.value)"></div>' +
     '<div id="myList"></div>' +
-    '<p class="rs-note my-foot">Where a claim you have met is missing, tell the institute through Feedback in My account.</p></div></div>' +
+    '<p class="rs-note my-foot">Where a claim you have met is missing, tell the institute through Feedback in My research.</p></div></div>' +
 
   /* teach & learn */
   '<div class="modal-backdrop gg-sheet" id="clModal" onclick="if(event.target===this)closeModal(\'clModal\')">' +
@@ -1573,12 +1576,12 @@ function mount(){
   host.insertAdjacentHTML('beforeend',
   '<div class="modal-backdrop gg-sheet" id="acModal" onclick="if(event.target===this)closeModal(\'acModal\')">' +
    '<div class="modal modal-wide ac-modal" role="dialog" aria-modal="true" aria-label="My account"><button class="close" aria-label="Close" onclick="closeModal(\'acModal\')">&times;</button>' +
-    '<button class="gg-back" onclick="ggTools.back(\'acModal\')">\u2190 Back</button><h3>My account</h3>' +
+    '<button class="gg-back" onclick="ggTools.back(\'acModal\')">\u2190 Back</button><h3>' + (W.GG_OPEN ? 'My research' : 'My account') + '</h3>' +
     '<div class="ac-grid"><div class="ac-nav" id="acNav" role="tablist"></div><div class="ac-body" id="acBody"></div></div></div></div>');
   host.insertAdjacentHTML('beforeend',
   '<div class="modal-backdrop" id="roModal"><div class="modal ro-modal" role="dialog" aria-modal="true" aria-label="How will you use Gitarth Ganga?">' +
     '<button class="close" aria-label="Close" onclick="closeModal(\'roModal\')">&times;</button><h3>How will you use Gitarth Ganga?</h3>' +
-    '<p class="sub">The Kosh shapes its answers for you. You can change this any time in My account.</p><div class="ro-cards">' +
+    '<p class="sub">The Kosh shapes its answers for you. You can change this any time in My research.</p><div class="ro-cards">' +
     '<button class="ro-card" onclick="ggTools.rolePick(\'researcher\')"><b>Researcher</b><span>Passages first, a scholarly reading, the bridge to your field.</span></button>' +
     '<button class="ro-card" onclick="ggTools.rolePick(\'teacher\')"><b>Teacher</b><span>Answers end with discussion questions and an assignment.</span></button>' +
     '<button class="ro-card" onclick="ggTools.rolePick(\'student\')"><b>Student</b><span>Plain English, every term explained, a one-line summary.</span></button></div></div></div>');

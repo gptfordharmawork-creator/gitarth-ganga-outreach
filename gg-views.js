@@ -25,13 +25,16 @@ var VIEWS = [
   { id:'plans',    label:'Plans',        pick:['#pricing', '#note'] },
   { id:'about',    label:'About',        pick:['#why', '#versus', '#institute', '#faq'] }
 ];
+if (window.GG_OPEN) document.querySelectorAll('#pricing, #note').forEach(function(e){ e.hidden = true; });   /* v44.32: no plans for now */
 /* any in-page anchor belongs to the view that holds it */
 var ANCHOR = { home:'home', fields:'home', products:'products', how:'how', example:'how', pricing:'plans', note:'plans', why:'about', versus:'about', institute:'about', faq:'about', process:'how' };
 /* v38 (B3): each screen has a real address. vercel.json (and server.py locally)
    serve index.html for these paths; old #hash links keep working and are
    quietly rewritten to the path. "/how-it-works" is the public spelling of "how". */
 var PATHS = { home:'/', products:'/products', how:'/how-it-works', plans:'/plans', about:'/about' };
+if (window.GG_OPEN) { ANCHOR.pricing = 'products'; ANCHOR.note = 'about'; }
 var PATH_TO_VIEW = { '/':'home', '/home':'home', '/index.html':'home', '/products':'products', '/how-it-works':'how', '/how':'how', '/plans':'plans', '/pricing':'plans', '/about':'about' };
+if (window.GG_OPEN) PATH_TO_VIEW['/plans'] = PATH_TO_VIEW['/pricing'] = 'products';
 /* path addresses only where a host can rewrite them: http(s) and not an explicit .html file (file:// and a plain folder keep #hashes) */
 var PATH_OK = /^https?:$/.test(location.protocol) && (location.pathname === '/index.html' || !!PATH_TO_VIEW[location.pathname.replace(/\/+$/, '') || '/']);
 function pathView(){ var p = location.pathname.replace(/\/+$/, '') || '/'; return PATH_TO_VIEW[p] || null; }

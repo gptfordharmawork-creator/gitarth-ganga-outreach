@@ -49,6 +49,8 @@ var FB_CONFIG = {
   messagingSenderId: '1048167537584',
   appId:             '1:1048167537584:web:e2751041680a1f10d9d475'
 };
+/* v44.32: no accounts for now (gg-open.js): Firebase is not loaded and nothing is sent to it */
+if (W.GG_OPEN){ W.ggAuth = { mode:'local', ready:Promise.resolve(false), report:function(){ return Promise.resolve({ ok:false, code:'open' }); } }; return; }
 var SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 var LOAD_MS = 9000;   /* no answer from the SDK in this time: the page falls back to the old local accounts */
 

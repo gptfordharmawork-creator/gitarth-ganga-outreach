@@ -945,7 +945,7 @@ function selChip(el){
 /* ---------- 7. ☰ menu on pages that do not have their own (index, product) ---------- */
 window.__buildSiteMenu = function(){
     if (document.getElementById('menu')) return;
-    var ses = null; try { ses = JSON.parse(localStorage.getItem('gg.session')); } catch(e){}
+    var ses = siteSession();
     var d = document.createElement('div');
     d.className = 'menu-backdrop'; d.id = 'menu';
     d.onclick = function(e){ if (e.target === d) closeMenu(); };
@@ -985,7 +985,7 @@ var PLANS_SITE = {
   individual:    { label:'Individual',    inr:'₹699',   usd:'$8'   },
   institutional: { label:'Institutional', inr:'₹8,499', usd:'$100' }
 };
-function siteSession(){ try { return JSON.parse(localStorage.getItem('gg.session')); } catch(e){ return null; } }
+function siteSession(){ try { return JSON.parse(localStorage.getItem('gg.session')) || window.GG_GUEST || null; } catch(e){ return window.GG_GUEST || null; } }
 
 /* ---------- Accounts held on this device ----------
    gg.session is who is signed in right now; gg.accounts is every account
@@ -1021,7 +1021,7 @@ function siteFirstName(full){
 function paintSiteAuth(){
   var s = siteSession(), el = document.getElementById('navAuth'); if (!el) return;
   if (s && s.user){
-    el.textContent = siteFirstName(s.user.name); el.classList.add('acct');
+    el.textContent = window.GG_OPEN ? 'My research' : siteFirstName(s.user.name); el.classList.add('acct');
     el.onclick = function(){ if (typeof openMenu === 'function') openMenu(); return false; };
     var b = document.getElementById('navBegin'); if (b) b.setAttribute('href', '#products');
   } else {
@@ -1219,6 +1219,7 @@ function guardProductLinks(){
    side, because almost everyone arriving is new; the other tab is one click
    away and the two share the same account store. */
 function openAuth(mode){
+  if (window.GG_OPEN) return;   /* v44.32: no accounts for now (gg-open.js) */
   if (!document.getElementById('loginModal')){        /* not the home page */
     location.href = 'index.html?auth=' + (mode || 'new');
     return;

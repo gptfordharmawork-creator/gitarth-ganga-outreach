@@ -106,8 +106,8 @@ def access_codes():
     """v41 (N5): ACCESS_CODES=code1,code2 in .env switches on testing mode."""
     return [c.strip() for c in os.environ.get("ACCESS_CODES", "").split(",") if c.strip()]
 
-LIMIT_DEFAULTS = {"RATE_LIMIT_PER_HOUR": 30, "RATE_LIMIT_MIN": 30, "RATE_LIMIT_MODERATE": 15, "RATE_LIMIT_MAX": 5, "MAX_TOKENS": 9000, "ALLOW_MODEL_PICK": 0,
-                  "WIDER_KNOWLEDGE": 0, "WEB_SEARCH": 0, "WHY_LINE": 0, "SOURCES_FILE_ONLY": 0, "RATE_LIMIT_ARTICLE": 24, "RATE_LIMIT_KAL": 40, "RATE_LIMIT_VERIFY": 60}   # v43 round 9: Beyond-the-Kosh section and web search exist only where set to 1; round 11: the why line, approved sites only
+LIMIT_DEFAULTS = {"RATE_LIMIT_PER_HOUR": 0, "RATE_LIMIT_MIN": 0, "RATE_LIMIT_MODERATE": 0, "RATE_LIMIT_MAX": 0, "MAX_TOKENS": 9000, "ALLOW_MODEL_PICK": 0,
+                  "WIDER_KNOWLEDGE": 0, "WEB_SEARCH": 0, "WHY_LINE": 0, "SOURCES_FILE_ONLY": 0, "RATE_LIMIT_ARTICLE": 0, "RATE_LIMIT_KAL": 0, "RATE_LIMIT_VERIFY": 0}   # v44.32: 0 = no limit (as api/_util.js)   # v43 round 9: Beyond-the-Kosh section and web search exist only where set to 1; round 11: the why line, approved sites only
 def setting(name):
     """v43 Batch 1A: environment variable first, then limits.config beside this file, then the default (same as api/_util.js)."""
     v = os.environ.get(name, "").strip()
@@ -194,6 +194,8 @@ def rate_limited(handler, level=None, attempt=0, search=False, section=False, ka
             checks.append((w + "|L:" + level, setting("RATE_LIMIT_" + level.upper()), "level"))
     refused, remaining, scope = False, None, ""
     for k, lim, sc in checks:
+        if not lim:
+            continue   # v44.32: 0 = no limit
         b = _BUCKETS.get(k)
         if not b or b["reset"] <= now:
             b = {"n": 0, "reset": now + 3600}; _BUCKETS[k] = b
@@ -203,7 +205,7 @@ def rate_limited(handler, level=None, attempt=0, search=False, section=False, ka
             refused, remaining, scope = True, 0, sc
         elif not refused and (remaining is None or left < remaining):
             remaining, scope = left, sc
-    return refused, (overall if remaining is None else remaining), scope
+    return refused, remaining, scope
 
 def read_key():
     # .env / environment first (same name as on Vercel: OPENROUTER_API_KEY),
@@ -577,7 +579,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try:
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("X-RateLimit-Remaining", str(remaining))
+            if remaining is not None:
+                self.send_header("X-RateLimit-Remaining", str(remaining))
             self.send_header("Content-Length", str(len(data)))
             self.end_headers(); self.wfile.write(data)
         except (ConnectionAbortedError, BrokenPipeError, ConnectionResetError):

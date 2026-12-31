@@ -171,6 +171,7 @@ var LS = {
 function loadSession(){
   var s = LS.get('gg.session');
   if (s){ try{ s = JSON.parse(s); S.user = s.user; S.plan = s.plan; S.ai = !!s.ai; }catch(e){} }
+  if (window.GG_OPEN && !S.user){ S.user = GG_GUEST.user; S.plan = GG_GUEST.plan; S.ai = true; }   /* v44.32: a browser that stores nothing can ask as well */
   S.script = LS.get('gg.script') || 'hi';
   /* v39.6: there is no model picker (showModelChoice:false), so a choice saved by an OLD build must not
      linger. One browser still had "deepseek/deepseek-chat-v3-0324:free" saved; OpenRouter retired that model,
@@ -197,7 +198,7 @@ function loadSession(){
 function saveSession(){
   if (S.user){
     var old = null; try { old = JSON.parse(LS.get('gg.session')); } catch(e){}
-    var ses = { user:S.user, plan:S.plan, ai:S.ai }; if (old && old.since) ses.since = old.since;   /* v44.1 fb1: keep `since` (gg.session shape) */
+    var ses = { user:S.user, plan:S.plan, ai:S.ai }; if (window.GG_OPEN) ses.guest = true; if (old && old.since) ses.since = old.since;   /* v44.1 fb1: keep `since` (gg.session shape) */
     LS.set('gg.session', JSON.stringify(ses));
   }
   else LS.del('gg.session');
@@ -591,7 +592,7 @@ function completePayLocal(){
 function markSignedIn(){
   var el = document.getElementById('navAuth'); if (!el) return;
   if (S.user){
-    el.textContent = firstName(S.user.name);
+    el.textContent = window.GG_OPEN ? 'My research' : firstName(S.user.name);
     el.classList.add('acct');
     el.onclick = function(){ openMenu(); return false; };
   } else {
@@ -668,7 +669,7 @@ function setAiScope(){
     'All subjects \u00b7 ' + nS + ' sub-subjects \u00b7 ' + nR.toLocaleString('en-IN') + ' references';   /* v44.14 F17 */
 }
 function greet(){
-  ggOwnWords(push('ai', 'Jai Jinendra' + (S.user ? ', ' + firstName(S.user.name) : '') + '. Ask in the language of your own field. ' +
+  ggOwnWords(push('ai', 'Jai Jinendra' + (S.user && S.user.name ? ', ' + firstName(S.user.name) : '') + '. Ask in the language of your own field. ' +
     'Every answer opens with the scriptural passage in the original Devanagari, followed by a scholarly translation and an explanation of how it connects to your research. Where the Kosh is silent, I will say so.'));
 }
 
@@ -2004,7 +2005,7 @@ function push(role, text, cites){
   var box = document.createElement('div');
   box.className = 'm ' + (role === 'me' ? 'me' : 'ai');
   box.innerHTML = '<div class="m-who">' +
-    (role === 'me' ? (S.user ? esc(firstName(S.user.name)) : 'You') : 'Kosh') +
+    (role === 'me' ? (S.user && S.user.name ? esc(firstName(S.user.name)) : 'You') : 'Kosh') +
     '</div><div class="m-body"></div>';
   var body = box.querySelector('.m-body');
   body.textContent = text;
@@ -2083,6 +2084,7 @@ async function candidateModels(){
 }
 
 function quotaLeft(){
+  if (window.GG_OPEN) return Infinity;   /* v44.32 */
   if (window.GG_NEEDS_ACCESS) return 999;   /* v41 (N5): testing mode - one level for every tester */
   var p = PLANS[S.plan] || {}; if (!p.quota) return Infinity;
   var day = new Date().toISOString().slice(0,10), rec = {};

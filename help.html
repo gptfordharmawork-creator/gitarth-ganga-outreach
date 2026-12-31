@@ -16,9 +16,10 @@ window.closeModal=window.closeModal||function(id){var m=document.getElementById(
 window.toggleMenu=window.toggleMenu||function(){var m=document.getElementById('menu');if(m)m.classList.toggle('open');};window.toggleMenu.__stub=true;
 window.toggleTheme=window.toggleTheme||function(){document.documentElement.classList.toggle('dark');};
 </script>
-<link rel="stylesheet" href="style.css?v=v44.31-2026-12-31">
-<script src="protect.js?v=v44.31-2026-12-31"></script>
-<script src="gg-arrange.js?v=v44.31-2026-12-31"></script>
+<link rel="stylesheet" href="style.css?v=v44.32-2026-12-31">
+<script src="gg-open.js?v=v44.32-2026-12-31"></script>
+<script src="protect.js?v=v44.32-2026-12-31"></script>
+<script src="gg-arrange.js?v=v44.32-2026-12-31"></script>
 </head>
 <body>
 <div class="wipe" id="wipe" aria-hidden="true"></div>
@@ -54,10 +55,10 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
   <div class="wrap help">
 
     <h2>What has changed on the site</h2>
-    <p>Release notes for every version (v31 onwards) now live under <strong>My account &rsaquo; Notices &rsaquo; What&rsquo;s new</strong>, so this page can stay a short how-to. Open the Tools menu and choose any tool, or click your name in the top bar, to find them.</p>
+    <p>Release notes for every version (v31 onwards) now live under <strong>My research &rsaquo; Notices &rsaquo; What&rsquo;s new</strong>, so this page can stay a short how-to.</p>
 
     <h2>Ask</h2>
-    <p>Ask is the AI half of the product, open to subscribers. Put a question in the language of your own discipline. Before the AI sees it, the page itself searches the Kosh and hands the model only the one sub-subject that matches best, with its परिचय and its passages. The model reads those and nothing else, so it cannot answer from general knowledge about Jainism.</p>
+    <p>Ask is the AI half of the product. Put a question in the language of your own discipline. Before the AI sees it, the page itself searches the Kosh and hands the model only the one sub-subject that matches best, with its परिचय and its passages. The model reads those and nothing else, so it cannot answer from general knowledge about Jainism.</p>
     <p>Every answer names the sub-subject in Devanagari with its number, translates what the parichay says, connects it to your stated field of research, and ends with the references it used. The references appear as buttons under the answer — click one to read the source and check the AI against it.</p>
     <ul>
       <li>Ask searches all seven Vishays. On a Vishay’s own page, that Vishay is tried first.</li>
@@ -67,12 +68,17 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
     <p class="q">Which AI answers?</p>
     <p>The institute chooses the AI engine for each answer level (Min, Moderate, Max). Researchers do not need to set anything.</p>
 
-    <h2>The top bar and My account</h2>
+    <h2>The top bar and My research</h2>
     <ul>
-      <li><strong>Top bar</strong> — Home, Products, Tools (research notes, dictionary, common misconceptions, teach &amp; learn), How it works, Plans, About, and the language switch (EN · हि · ગુ).</li>
-      <li><strong>Your name</strong> opens <strong>My account</strong>: Overview, Settings (account details, language, appearance, chat and search history, sign out), My subscription, Activity, Notices, Contribute knowledge, Feedback, Rate, Share, Privacy policy, Help &amp; support.</li>
+      <li class="when-plans"><strong>Top bar</strong> — Home, Products, Tools (research notes, dictionary, common misconceptions, teach &amp; learn), How it works, Plans, About, and the language switch (EN · हि · ગુ).</li>
+      <li class="when-plans"><strong>Your name</strong> opens <strong>My account</strong>: Overview, Settings (account details, language, appearance, chat and search history, sign out), My subscription, Activity, Notices, Contribute knowledge, Feedback, Rate, Share, Privacy policy, Help &amp; support.</li>
+      <li class="when-open"><strong>Top bar</strong> — Home, Products, Tools, How it works, About, the language menu and My research. It folds away while you scroll down.</li>
+      <li class="when-open"><strong>My research</strong> — your conversations, notes, settings, notices, feedback and help. Conversations, notes and settings are kept in this browser.</li>
     </ul>
 
+    <div class="when-open"><h2>Access</h2>
+    <p>Every product and every book is open to everyone at present, without an account and without a limit on questions.</p></div>
+    <div class="when-plans">
     <h2>Plans</h2>
     <ul>
       <li><strong>Free</strong> — no cost. Three questions a day to the Kosh, in one product. Saving notes and citations are not included.</li>
@@ -82,6 +88,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
       <li><strong>Partner</strong> — custom pricing. Collaboration and API access.</li>
     </ul>
     <p>Rupee and dollar prices are billed separately; the rupee figure is not a conversion.</p>
+    </div>
 
     <h2>Copying and citation</h2>
     <p>The parichay is the property of Gitarth Ganga and is provided for reading on this site. Copying, printing and automated downloading are disabled. To quote a passage in a paper, cite it as <em>Arya Yug Vishay Kosh, Gitarth Ganga, Vishay n, sub-subject number</em>, and write to <a href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a> for anything longer than a quotation.</p>
@@ -113,19 +120,19 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 </footer>
 <div class="prism-edge"></div>
 
-<script src="products.js?v=v44.31-2026-12-31"></script>
-<script src="gg-firebase.js?v=v44.31-2026-12-31"></script>
-<script src="site.js?v=v44.31-2026-12-31"></script>
-<script src="gg-match.js?v=v44.31-2026-12-31"></script>
-<script src="gg-notices.js?v=v44.31-2026-12-31"></script>
-<script src="gg-clarifications.js?v=v44.31-2026-12-31"></script>
-<script src="gg-tools.js?v=v44.31-2026-12-31"></script>
-<script src="gg-dash.js?v=v44.31-2026-12-31"></script>
-<script src="gg-i18n.js?v=v44.31-2026-12-31"></script>
-<script src="gg-nav.js?v=v44.31-2026-12-31"></script>
-<script src="round6.js?v=v44.31-2026-12-31"></script>
-<script src="round7.js?v=v44.31-2026-12-31"></script>
-<script src="motion.js?v=v44.31-2026-12-31"></script>
-<script src="gg-analytics.js?v=v44.31-2026-12-31" defer></script>
+<script src="products.js?v=v44.32-2026-12-31"></script>
+<script src="gg-firebase.js?v=v44.32-2026-12-31"></script>
+<script src="site.js?v=v44.32-2026-12-31"></script>
+<script src="gg-match.js?v=v44.32-2026-12-31"></script>
+<script src="gg-notices.js?v=v44.32-2026-12-31"></script>
+<script src="gg-clarifications.js?v=v44.32-2026-12-31"></script>
+<script src="gg-tools.js?v=v44.32-2026-12-31"></script>
+<script src="gg-dash.js?v=v44.32-2026-12-31"></script>
+<script src="gg-i18n.js?v=v44.32-2026-12-31"></script>
+<script src="gg-nav.js?v=v44.32-2026-12-31"></script>
+<script src="round6.js?v=v44.32-2026-12-31"></script>
+<script src="round7.js?v=v44.32-2026-12-31"></script>
+<script src="motion.js?v=v44.32-2026-12-31"></script>
+<script src="gg-analytics.js?v=v44.32-2026-12-31" defer></script>
 </body>
 </html>

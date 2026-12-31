@@ -340,6 +340,13 @@ Where v44.23 says that Manthan 1 to 5 belong to Aagam Kalanidhan and that "Other
   passage is shown. Not when several sub-subjects are compared.
 - gg-nav.js: the bar folds on scrolling down, comes back on scrolling up, with the keyboard or with the small tab. `html.nav-up` sets `--navh` to 0.
 
+## v44.32 (31 Dec 2026): open to everyone, no accounts for now
+- OWNER'S WORD, 31 Dec 2026: "remove the entire auth logic, anyone can do any amount of queries, we will add auth later". It overrides every older rule here about sign-in, plans, quotas and rate limits.
+- `gg-open.js` is THE ONE switch (`GG_OPEN`), first script of every page. While true: a guest session with every feature, Firebase is not loaded, plans / payment / sign-in / log-out are hidden, the name
+  button says "My research". Nothing was deleted: set it to false and accounts and plans are back. Texts: `.when-open` / `.when-plans`.
+- Server limits: 0 = no limit, and 0 is the default now (`api/_util.js`, `server.py`). A number in Vercel under the same `RATE_LIMIT_*` name switches a limit on again. The same-site check, the model list, the
+  length caps and ACCESS_CODES are unchanged. Nothing but the credit limit at OpenRouter now holds the cost.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
