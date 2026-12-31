@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.34-2026-12-31';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.35-2026-12-31';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -641,11 +641,10 @@ var T = {
   "Share the picture":["चित्र साझा करें", "ચિત્ર શેર કરો"],
   "Notes of the typist, not the book’s text":["टंकणकर्ता की टिप्पणियाँ, ग्रंथ का पाठ नहीं", "ટાઇપ કરનારની નોંધો, ગ્રંથનો પાઠ નહીં"],
   "The book does not stop here. It asks:":["ग्रंथ यहीं नहीं रुकता। वह पूछता है:", "ગ્રંથ અહીં અટકતો નથી. તે પૂછે છે:"],
-  "The book itself asks:":["ग्रंथ स्वयं पूछता है:", "ગ્રંથ પોતે પૂછે છે:"],
   "Find out":["जानिए", "જાણો"],
   "Read it in the book":["ग्रंथ में पढ़ें", "ગ્રંથમાં વાંચો"],
   "Keep exploring":["और जानिए", "આગળ જાણો"],
-  "Not everyone agrees. See the other opinion":["सब एकमत नहीं हैं। दूसरा मत देखें", "બધા એકમત નથી. બીજો મત જુઓ"],
+  "Another opinion in the book (મતાંતર)":["ग्रंथ में दूसरा मत (मतांतर)", "ગ્રંથમાં બીજો મત (મતાંતર)"],
   "The book speaks of it here":["ग्रंथ में यह यहाँ है", "ગ્રંથમાં આ વાત અહીં છે"],
   "Try again":["फिर प्रयत्न करें", "ફરી પ્રયત્ન કરો"],
   "Volume 1 of the series, to read page by page and to ask as a whole: 12 books and a Flow Chart on who is born where, after the 24th Shatak of the Bhagavati Sutra.":["श्रेणी का भाग 1, पृष्ठ-दर-पृष्ठ पढ़ने और पूरे ग्रंथ से पूछने के लिए: भगवती सूत्र के 24वें शतक के अनुसार कौन कहाँ जन्म लेता है, इस पर 12 पुस्तकें और एक फ़्लो चार्ट।", "શ્રેણીનો ભાગ 1, પાને પાને વાંચવા અને આખા ગ્રંથને પૂછવા માટે: ભગવતી સૂત્રના 24મા શતક પ્રમાણે કોણ ક્યાં જન્મે છે, તેના પર 12 પુસ્તકો અને એક ફ્લો ચાર્ટ."],

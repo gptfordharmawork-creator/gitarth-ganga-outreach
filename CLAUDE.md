@@ -360,7 +360,12 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
 - `gg-sum.js` makes it with one short call (kind "verify") AFTER groundCheck and the second reading: the AI sees only the points and quotations that passed. `check` drops every sentence the points do not carry
   (`ggBacked`, `ggExactQuotes`, numbers); too little left, or no reply: the checked sentences themselves are the summary (`plain`). Do not loosen it.
 - The question must be one of `cand`: the book's own questions, those a sent piece answers (`next`), on the Kosh page the neighbouring sub-subjects (`ggRelatedList`). The AI may only put it into the reader's words.
-  Words of the book shown as they stand are introduced by "The book itself asks:". The translation (gg-lang.js) comes last and keeps the English in `base` for another reader.
+  The translation (gg-lang.js) comes last and keeps the English in `base` for another reader.
+
+## v44.35 (31 Dec 2026): clearer answers (owner's word)
+- No "The book itself asks:" before the last question of a summary. When the first reply has no usable summary or question, `make` asks ONCE more and says what was wrong; only then the book's own question
+  stands there as a plain link. `again` (gg-sum.js) leaves out a sentence that brings nothing new.
+- The line for a matantar is "Another opinion in the book (મતાંતર)". `ended` (gg-kal.js) lets a quotation end before a last sentence that only sends the reader to a remark; the rest is letter for letter.
 
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.

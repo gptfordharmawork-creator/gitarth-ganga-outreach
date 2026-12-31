@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.34-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.35-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -183,6 +183,11 @@ function nextOnes(L, units, points, q){
 /* the passage a quotation stands in, for the page beside the answer; Aagam Kalanidhan shows its whole page instead */
 function around(t, quote){ t = String(t || ''); if (t.length <= 1400) return t; var a = Math.max(0, t.indexOf(quote) - 500); return (a ? '…' : '') + t.slice(a, a + 1400) + (a + 1400 < t.length ? '…' : ''); }
 /* what is shown, as plain data, so that a kept conversation shows the same answer again without asking (gg-ask.js) */
+/* v44.35: a quotation ends before a last sentence that only sends the reader on ("for this see Analytical remark no. 2"): the pointer is followed by the page itself. What is shown is unchanged */
+function ended(q){
+  var m = /^([\s\S]*[.?!।])\s*([^?!।]*\bremarks?\b[^?!।]*)[।]?\s*$/i.exec(q); if (!m || !/જુઓ|જોવ|જોઈ|જાણવા|देख|\bsee\b|\brefer/i.test(m[2]) || HN(m[2]).length > 90) return q;
+  var c = m[1]; if (/\b(?:no|nos)\.$/i.test(c)) return q; return HN(c).length >= 15 ? c : q;
+}
 function view(C, units, g){
   var seen = [], v = { who:C.who, cls:C.cls || '', fit:g.fit, direct:g.direct, differs:g.differs, gaps:g.gaps, note:C.note || '', leads:[], points:[], next:g.next || [] };
   v.points = g.points.map(function(p){
@@ -190,7 +195,7 @@ function view(C, units, g){
       var h = HN(x.quote), u = units.filter(function(v){ return v.label === x.label && HN(v.text).indexOf(h) > -1; })[0] || units.filter(function(v){ return HN(v.text).indexOf(h) > -1; })[0]; if (!u) return null;
       var L = DATA && u.kind === 'kal' ? leads(DATA, DATA.pieces.indexOf(u.piece), x.quote) : [];
       L.forEach(function(l){ var k = l.i + l.text; if (seen.indexOf(k) < 0){ seen.push(k); v.leads.push(l); } });
-      return { quote:x.quote, table:u.type === 'table', link:C.link(u), kal:u.kind === 'kal' ? [u.piece[0], u.piece[1]] : null, ctx:u.kind === 'kal' ? '' : around(u.text, x.quote),
+      return { quote:ended(x.quote), table:u.type === 'table', link:C.link(u), kal:u.kind === 'kal' ? [u.piece[0], u.piece[1]] : null, ctx:u.kind === 'kal' ? '' : around(u.text, x.quote),
         notes:L.filter(function(l){ return l.text; }).map(function(l){ return pointer(C, l); }) };
     }).filter(Boolean) };
   });
@@ -285,7 +290,7 @@ function marked(host, text, notes, after){
 function bare(t){ return t.replace(/^(Footnote )?(M?\d+|[A-H]|[०-९૦-૯]+)\s?[.:]?\s+/, ''); }
 /* another opinion (a matantar), as one line to be opened */
 function other(y, who){
-  var d = el('details', 'm-other'), s = el('summary', '', T('Not everyone agrees. See the other opinion')), t = el('div', 'dev'), c = el('cite'); s.setAttribute('data-i18n-own', ''); marked(t, bare(y.text), y.notes || [], t); c.appendChild(source(y, who)); t.appendChild(c); d.appendChild(s); d.appendChild(t); return d;
+  var d = el('details', 'm-other'), s = el('summary', '', T('Another opinion in the book (મતાંતર)')), t = el('div', 'dev'), c = el('cite'); s.setAttribute('data-i18n-own', ''); marked(t, bare(y.text), y.notes || [], t); c.appendChild(source(y, who)); t.appendChild(c); d.appendChild(s); d.appendChild(t); return d;
 }
 /* where the book speaks of it, when the AI gave no usable answer: buttons that open the pages */
 function places(units, from){
@@ -300,6 +305,7 @@ function show(v, ask, askNew){
   function para(t, cls){ String(t || '').split(/\n\s*\n/).forEach(function(x){ if (x.trim()) b.appendChild(el('p', 'm-para' + (cls ? ' ' + cls : ''), x.trim())); }); }
   if (v.fit === 'analogy'){ var an = el('p', 'm-kal-note', T('The texts do not speak of this directly. This is their principle, applied to your question.')); an.setAttribute('data-i18n-own', ''); b.appendChild(an); }
   /* v44.34 (owner's word): the quotations first, then the summary; its last sentence is the next question */
+  v.points.forEach(function(p){ p.proofs.forEach(function(x){ x.quote = ended(x.quote); }); });   /* also in a conversation kept from before */
   var others = [], first = true; if (!v.cand) v.cand = cands(v);
   solid(v).forEach(function(p){ p.proofs.forEach(function(x){
     var bq = el('blockquote', 'dev m-kal-q' + (first ? ' m-q-lead' : '')), qt = el('span', 'm-kal-t'), c = el('cite'); first = false; marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x, v.who));
@@ -320,5 +326,5 @@ function show(v, ask, askNew){
   return box;
 }
 
-W.ggKal = { find:find, load:load, checked:checked, where:where, leads:leads, show:show, bare:bare, lure:lure, same:same, solid:solid, places:places };
+W.ggKal = { ended:ended, find:find, load:load, checked:checked, where:where, leads:leads, show:show, bare:bare, lure:lure, same:same, solid:solid, places:places };
 })();

@@ -21,7 +21,7 @@ var HOW = {
 function prompt(x, role, lang){
   return ['You write the summary that stands right under quotations from the books of Gitarth Ganga, a Jain scriptural research institute. The reader is ' + HOW[role], 'RULES',
     '- Say only what the POINTS and QUOTATIONS below say. No outside knowledge, no example, reason, number or name that they do not give. Use the key words of the points, so that it can be checked against them.',
-    '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. Nothing is said twice. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader.',
+    '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. Nothing is said twice: each sentence brings something new, and when the points hold only one thing, ONE paragraph is enough. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader.',
     '- Write in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English.' : ''),
     x.cand && x.cand.length ? '- THE LAST SENTENCE leads on, in two parts. "lead": its beginning, a clause built from the words of your summary, for example "Even though these animals are beyond counting,". "ask": the question that completes the sentence and makes the reader want to know. "ask" must also be clear when it stands alone: name the thing, never "it" or "this". It asks the same as ONE entry of WHAT CAN BE ASKED NEXT, whose number is "n"; choose the one that follows most naturally. Do not hint at the answer, and never name a remark, a page or a number of the book.' : '- "lead" and "ask" are "" and "n" is 0.',
     'REPLY WITH JSON ONLY: {"summary":["paragraph","paragraph"],"lead":"...","ask":"...?","n":1}', '',
@@ -33,25 +33,32 @@ function prompt(x, role, lang){
 function P(x){ return W.ggKal && ggKal.solid ? ggKal.solid(x) : x.points; }
 function digits(s){ return (String(s).replace(/[\u0966-\u096F\u0AE6-\u0AEF]/g, function(c){ return c.charCodeAt(0) - (c < "\u0AE0" ? 0x966 : 0xAE6); }).match(/\d+/g) || []); }
 function same(a, L){ function g(s){ var o = {}, h = HN(s); for (var i = 0; i + 3 <= h.length; i++) o[h.slice(i, i + 3)] = 1; return o; } var k = Object.keys(g(a)), b = g(L.join(' ')); return k.length > 5 && k.filter(function(z){ return b[z]; }).length / k.length >= 0.8; }
+/* v44.35: a sentence that brings almost nothing new after the ones before it */
+function again(t, L){
+  if (!L.length) return false; var N = digits(L.join(' ')); if (digits(t).some(function(d){ return N.indexOf(d) < 0; })) return false; if (same(t, L)) return true;
+  var had = {}, w = ggStems(t).filter(function(k, i, A){ return A.indexOf(k) === i; }); ggStems(L.join(' ')).forEach(function(k){ had[k] = 1; });
+  return w.length > 3 && w.filter(function(k){ return had[k]; }).length / w.length >= 0.65;
+}
 /* the checked sentences themselves, each thing once: when there is no usable summary, and for a conversation kept from before */
 function plain(x){
   var out = [], Q = [].concat.apply([], P(x).map(function(p){ return p.proofs.map(function(y){ return y.quote; }); }));
-  [x.direct].concat(P(x).map(function(p){ return p.text; })).forEach(function(t){ t = String(t || '').trim(); if (t && !same(t, Q.concat(out))) out.push(t); });
-  var c = (x.cand || [])[0]; return { paras:out, lead:'', ask:c ? c.q : '', n:c ? 1 : 0, own:c && c.book ? 1 : 0, fall:1 };
+  [x.direct].concat(P(x).map(function(p){ return p.text; })).forEach(function(t){ t = String(t || '').trim(); if (t && !same(t, Q.concat(out)) && !again(t, out)) out.push(t); });
+  var c = (x.cand || [])[0]; return { paras:out, lead:'', ask:c ? c.q : '', n:c ? 1 : 0, fall:1 };
 }
-function check(o, x){
+function check(o, x, lost){
+  lost = lost || []; var told = [];
   var kept = x.points.map(function(p){ return { text:p.text, proofs:p.proofs.map(function(y){ return { quote:y.quote, label:y.label || (y.link && y.link.t) || '' }; }) }; }).concat(x.direct ? [{ text:x.direct, proofs:[] }] : []);
   var nums = digits(JSON.stringify(kept)), all = 0, left = 0, first = true, U = [];
   kept.forEach(function(p){ p.proofs.forEach(function(y){ U.push({ u:{ kind:'passage', label:y.label, text:y.quote } }); }); });
   function clean(t){ t = String(t || '').trim(); if (!t || LEAK_RE.test(t)) return ''; t = ggExactQuotes(t, U, []); return t === null ? '' : t; }
   var paras = (Array.isArray(o.summary) ? o.summary : [o.summary]).slice(0, 3).map(function(t){
     return clean(t).split(/(?<=[।॥.?!])\s+/).filter(Boolean).filter(function(s){
-      all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text; if (!ok && all === 1) first = false; if (ok) left++; return ok; }).join(' ');
+      all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text; if (!ok && all === 1) first = false; if (ok) left++; else lost.push(s); return ok; }).filter(function(s){ if (again(s, told)) return false; told.push(s); return true; }).join(' ');
   }).filter(Boolean);
   if (!paras.length || !first || left / all < 0.5) return null;
   console.info('[Kosh] summary: ' + left + ' of ' + all + ' sentences are carried by the points');
   var c = (x.cand || [])[+o.n - 1], ask = clean(o.ask), lead = clean(o.lead), bad = /\b(remarks?|page|p\.)\s*(no\.?\s*)?\d/i;
-  if (!c || ask.length < 10 || ask.length > 260 || !/[?？؟]$/.test(ask) || bad.test(ask)){ var z = plain(x); return { paras:paras, lead:'', ask:z.ask, n:z.n, own:z.own }; }
+  if (!c || ask.length < 10 || ask.length > 260 || !/[?？؟]$/.test(ask) || bad.test(ask)){ var z = plain(x); return { paras:paras, lead:'', ask:z.ask, n:z.n, bare:x.cand && x.cand.length ? 1 : 0 }; }
   /* the lead only bridges from the checked summary to the question: two in five of its words from the points, the summary or the question are enough */
   var sup = {}, w = ggStems(lead); kept.forEach(function(p){ ggStems(p.text + ' ' + p.proofs.map(function(y){ return y.quote + ' ' + y.label; }).join(' ')).forEach(function(k){ sup[k] = 1; }); }); ggStems(paras.join(' ') + ' ' + ask).forEach(function(k){ sup[k] = 1; });
   if (lead.length > 220 || bad.test(lead) || /[.?!।]$/.test(lead) || !digits(lead).every(function(d){ return nums.indexOf(d) > -1; }) || (w.length && w.filter(function(k){ return sup[k]; }).length / w.length < 0.4)) lead = '';
@@ -59,13 +66,17 @@ function check(o, x){
   return { paras:paras, lead:lead, ask:ask, n:+o.n };
 }
 async function make(x, role, run){
-  var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null, lv = W.ggLevel ? ggLevel() : 'min', src = x.base ? Object.assign({}, x, x.base) : x, r = null;
+  var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null, L = [], first = null, lv = W.ggLevel ? ggLevel() : 'min', src = x.base ? Object.assign({}, x, x.base) : x, r = null;
   try {
     if (AI.proxy){ h['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS; } else { h['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
-    var a = await groundCall(end, h, AI.proxy ? lv : models[0], [{ role:'system', content:prompt(src, role, x.wl || 'English').slice(0, 38000) }, { role:'user', content:'Write the summary.' }], 1400, 20000, run, AI.proxy ? { level:lv, attempt:0, kind:'verify' } : null);
-    r = check(JSON.parse(a.text.slice(a.text.indexOf('{'), a.text.lastIndexOf('}') + 1)), src);
+    /* v44.35: one more try, told what was wrong, when the summary did not pass or its last sentence was no usable question */
+    for (var i = 0; i < 2 && !(run && run.stopped); i++){
+    var a = await groundCall(end, h, AI.proxy ? lv : models[0], [{ role:'system', content:prompt(src, role, x.wl || 'English').slice(0, 38000) }, { role:'user', content:'Write the summary.' + (i ? ' Your last reply could not be used.' + (L.length ? ' These sentences say more than the points, or say it in words that the points do not have: ' + JSON.stringify(L.slice(0, 5)) + '. Say it with the key words of the points, or leave it out.' : '') + (src.cand && src.cand.length ? ' "ask" must be ONE question of 10 to 250 letters that ends in a question mark, "n" the number of its entry, and "lead" a clause without a full stop.' : '') : '') }], 1400, i ? 14000 : 20000, run, AI.proxy ? { level:lv, attempt:i, kind:'verify' } : null);
+    L = []; var o = {}; try { o = JSON.parse(a.text.slice(a.text.indexOf('{'), a.text.lastIndexOf('}') + 1)); } catch (e1){}
+    r = check(o, src, L); if (r && !r.bare) break; if (r) first = r;
+    }
   } catch (e){ console.info('[Kosh] summary not written: ' + (e && e.message)); }
-  if (!r) r = plain(src);
+  r = r || first || plain(src);
   return r;
 }
 /* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum */
@@ -83,7 +94,7 @@ function block(x, go){
     s.paras.forEach(function(t){ t.split(/\n\s*\n/).forEach(function(z){ box.appendChild(el('p', 'm-para', z)); }); });
     var c = (x.cand || [])[s.n - 1]; if (!s.ask || !c || !go) return;
     var p = el('p', 'm-para m-sum-n'), a = el('span', 'm-sum-q', s.ask); a.setAttribute('role', 'link'); a.tabIndex = 0;   /* not a <button>: that never flows inside a sentence */
-    if (s.own) p.appendChild(own(el('span', '', T('The book itself asks:') + ' '))); else if (s.lead) p.appendChild(D.createTextNode(s.lead + ' '));
+    if (s.lead) p.appendChild(D.createTextNode(s.lead + ' '));
     var m = own(el('span', 'm-sum-m', T('Read more') + ' →')); a.appendChild(D.createTextNode(' ')); a.appendChild(m); a.onclick = function(){ go(c, s.ask); }; a.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(c, s.ask); } }; p.appendChild(a); box.appendChild(p);
   }
   async function pick(r){
