@@ -90,7 +90,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.24-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.25-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -114,6 +114,18 @@ async function fromDirs(rt){
   return out;
 }
 
+/* everything that is sent for a question; also used by the scholars' test page (gg-tests.js) */
+async function gather(q, rt){
+  var second = (rt.restated && rt.restated !== q) ? ggMeaning([rt.restated].concat(rt.concepts).join('. ')) : Promise.resolve(null), two = await Promise.all([ggMeaning(q), second]);
+  var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.indexOf('kal') > -1 ? fromKal(q, rt) : [], fromDirs(rt)]);
+  var B = ggBooks.pieces(two[0], two[1], ROOM.books), dirs = got[2], units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
+  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '').length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
+    var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
+    for (var z = units.length - 1; product(units[z].src).id !== most; z--); units.splice(z, 1);
+  }
+  return { units:units, dirs:dirs, meaning:!!(two[0] || two[1]) };
+}
+
 /* ---------- 3. the answer ---------- */
 function prompt(units, found, lang, why){
   return [
@@ -133,8 +145,9 @@ function prompt(units, found, lang, why){
     found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 160 characters from ONE line of ONE piece; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
     '- "direct": one to three sentences that answer the question and say only what the points prove. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "".',
+    '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. No such piece: [].',
     why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
-    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true}',
+    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',
     '',
     '=== PIECES ==='
   ].filter(Boolean).concat(units.map(function(u){ return '[' + u.label + (u.head ? ' · ' + u.head : '') + ']' + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + '\n' + u.text + (u.points ? '\nPOINTERS: ' + u.points : ''); })).join('\n');
@@ -160,6 +173,11 @@ function paintMore(box, L){
   L.forEach(function(x){ if (!/^(achaurya|product|ask)\.html(?=[?#]|$)/.test(x.href)) return; var a = el('a', 'm-cite', x.first ? T(x.a) + ' ' + x.b : (x.b ? x.b + ' ' : '') + T(x.a)); a.href = x.href; row.appendChild(a); });
   box.appendChild(row);
 }
+/* the row under an answer: gg-answer.js */
+function acts(box, m){
+  if (W.ggAnswer) ggAnswer.tools(box, m.q, m.v, { product:HERE || 'all', copy:1, save:1, url:'ask.html?' + (P ? 'in=' + P.id + '&' : '') + 'ask=' + encodeURIComponent(m.q), changed:function(){ if (now && now.id && now.msgs.indexOf(m) > -1) store(kept().map(function(c){ return c.id === now.id ? now : c; })); } });
+}
+function askThis(q){ if (S.run || busy) return; var t = D.getElementById('aiIn'); t.value = q; W.askAI(); }
 function mine(q){ var b = push('me', q); chat.pop(); return b; }
 function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
 
@@ -178,7 +196,7 @@ function fresh(){ if (S.run || busy) return; now = null; prev = null; D.getEleme
 function open(id){
   if (S.run || busy) return false; var c = kept().filter(function(x){ return x.id === id && x.in === HERE; })[0]; if (!c) return false;
   now = c; D.getElementById('aiMsgs').textContent = ''; var b = null;
-  c.msgs.forEach(function(m){ b = mine(m.q); paintMore(m.v ? ggKal.show(m.v) : own(T(NONE)), m.more); });
+  c.msgs.forEach(function(m){ b = mine(m.q); var x = m.v ? ggKal.show(m.v, askThis) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
   var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
   address(''); paintList(); shut(); if (b) see(b); return true;
 }
@@ -219,17 +237,8 @@ askAI = W.askAI = async function(){
     S.route = rt; if (rt.lang === 'Hindi' || rt.lang === 'Gujarati') S.style = { lang:/[ऀ-ॿ઀-૿]/.test(q) ? rt.lang : 'English' };
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
-    try {
-      var second = (rt.restated && rt.restated !== q) ? ggMeaning([rt.restated].concat(rt.concepts).join('. ')) : Promise.resolve(null), two = await Promise.all([ggMeaning(q), second]);
-      var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.indexOf('kal') > -1 ? fromKal(q, rt) : [], fromDirs(rt)]);
-      var B = ggBooks.pieces(two[0], two[1], ROOM.books); dirs = got[2];
-      units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
-    } finally { wait.remove(); }
-    while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '').length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
-      var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
-      for (var z = units.length - 1; product(units[z].src).id !== most; z--); units.splice(z, 1);
-    }
-    var C = { who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link,
+    try { var G = await gather(q, rt); units = G.units; dirs = G.dirs; } finally { wait.remove(); }
+    var C = { who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
       prompt:function(lang, why){ return prompt(units, dirs.found, lang, why); } };
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
@@ -237,15 +246,15 @@ askAI = W.askAI = async function(){
     if (C.stopped) return;
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
-      var more = further(C, dirs.found, q); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
-      keep({ q:q, rq:rt.restated, t:Date.now(), v:C.view, more:more }); return;
+      var more = further(C, dirs.found, q), msg = { q:q, rq:rt.restated, t:Date.now(), v:C.view, more:more }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
+      keep(msg); return;
     }
     var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
     paintMore(b, more2); if (!C.none) return;
     done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:q, rq:rt.restated, t:Date.now(), none:1, more:more2 });
   } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
 };
-W.ggAsk = { product:P, all:ALL, from:FROM, open:open, fresh:fresh };
+W.ggAsk = { product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
 W.deleteChat = function(){ if (now && now.id) drop(now.id); else fresh(); };   /* My account, Settings: "Delete chat" is the one on this page */
 
 /* ---------- the page ---------- */

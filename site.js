@@ -1667,6 +1667,37 @@ var GG_BLOCKED = false;
    TILES (number, name, how many pages the reader holds, the printed page range), under one heading. A tile opens that book right there, under the tiles (the page is scrolled to it only after such a click).
    The numbers on the tiles come from index.json; the Flow Chart's count is not in that file, so its tile shows it only
    once the Flow Chart has been opened. Still one small file with the page, one book file per book opened. */
+/* one page of the book as HTML: the reader below and the page beside an answer (gg-answer.js) */
+var ggKalPageHTML = window.ggKalPageHTML = (function(){
+  function cell(c){
+    if (typeof c === 'string') return '<td>' + esc(c) + '</td>';
+    var tag = c.h ? 'th' : 'td', a = '';
+    if (c.cs > 1) a += ' colspan="' + (+c.cs) + '"';
+    if (c.rs > 1) a += ' rowspan="' + (+c.rs) + '"';
+    if (c.hl) a += ' class="kal-hl"';
+    return '<' + tag + a + '>' + esc(c.t == null ? '' : String(c.t)) + '</' + tag + '>';
+  }
+  function lines(s){ return esc(s || '').replace(/\n/g, '<br>'); }
+  function pageHTML(pg){
+    var head = '<p class="kal-meta"><span>Printed page</span> <b data-no-i18n>' + esc(pg.book_page || '—') + '</b>' +
+      (pg.chart ? ' <span data-no-i18n>· ' + esc(pg.chart) + '</span>' : '') + '</p>';
+    if (pg.omitted) return head + '<p class="kal-msg">This page is not shown on the site.</p>';
+    var body = (pg.blocks || []).map(function(b){
+      if (b.type === 'heading') return '<h3 class="kal-h">' + lines(b.text) + '</h3>';
+      if (b.type === 'para') return '<p>' + lines(b.text) + '</p>';
+      if (b.type === 'note') return '<p class="kal-note">' + lines(b.text) + '</p>';   /* the transcriber's note, styled apart */
+      if (b.type === 'table') return '<div class="kal-tw"><table class="kal-t">' + (b.rows || []).map(function(r){ return '<tr>' + r.map(cell).join('') + '</tr>'; }).join('') + '</table></div>';
+      return '';
+    }).join('');
+    var extra = '';
+    if (body.indexOf('kal-note') >= 0) extra += '<p class="kal-msg">Lines in grey are the transcriber’s notes, not the book’s text.</p>';
+    if (pg.not_transcribed) extra += '<p class="kal-msg">This page has a picture or diagram that is not reproduced here.</p>';
+    if (pg.still_uncertain && pg.still_uncertain.length)
+      extra += '<div class="kal-unc"><p>Still unclear in the scan</p><ul data-no-i18n>' + pg.still_uncertain.map(function(u){ return '<li>' + esc(u) + '</li>'; }).join('') + '</ul></div>';
+    return head + '<div class="kal-text" data-no-i18n>' + body + '</div>' + extra;
+  }
+  return pageHTML;
+})();
 function ggKalReader(box, cfg){
   var v = '?v=' + encodeURIComponent(cfg.stamp || '');
   var cache = {}, idx = null, cur = null;   /* cur = { book, pages, i } */
@@ -1717,39 +1748,12 @@ function ggKalReader(box, cfg){
   function fail(el){ el.innerHTML = '<p class="kal-msg">Could not load this part of the book. Please try again.</p>'; }
   function getJSON(url){ return fetch(url + v).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
 
-  function cell(c){
-    if (typeof c === 'string') return '<td>' + esc(c) + '</td>';
-    var tag = c.h ? 'th' : 'td', a = '';
-    if (c.cs > 1) a += ' colspan="' + (+c.cs) + '"';
-    if (c.rs > 1) a += ' rowspan="' + (+c.rs) + '"';
-    if (c.hl) a += ' class="kal-hl"';
-    return '<' + tag + a + '>' + esc(c.t == null ? '' : String(c.t)) + '</' + tag + '>';
-  }
-  function lines(s){ return esc(s || '').replace(/\n/g, '<br>'); }
-  function pageHTML(pg){
-    var head = '<p class="kal-meta"><span>Printed page</span> <b data-no-i18n>' + esc(pg.book_page || '—') + '</b>' +
-      (pg.chart ? ' <span data-no-i18n>· ' + esc(pg.chart) + '</span>' : '') + '</p>';
-    if (pg.omitted) return head + '<p class="kal-msg">This page is not shown on the site.</p>';
-    var body = (pg.blocks || []).map(function(b){
-      if (b.type === 'heading') return '<h3 class="kal-h">' + lines(b.text) + '</h3>';
-      if (b.type === 'para') return '<p>' + lines(b.text) + '</p>';
-      if (b.type === 'note') return '<p class="kal-note">' + lines(b.text) + '</p>';   /* the transcriber's note, styled apart */
-      if (b.type === 'table') return '<div class="kal-tw"><table class="kal-t">' + (b.rows || []).map(function(r){ return '<tr>' + r.map(cell).join('') + '</tr>'; }).join('') + '</table></div>';
-      return '';
-    }).join('');
-    var extra = '';
-    if (body.indexOf('kal-note') >= 0) extra += '<p class="kal-msg">Lines in grey are the transcriber’s notes, not the book’s text.</p>';
-    if (pg.not_transcribed) extra += '<p class="kal-msg">This page has a picture or diagram that is not reproduced here.</p>';
-    if (pg.still_uncertain && pg.still_uncertain.length)
-      extra += '<div class="kal-unc"><p>Still unclear in the scan</p><ul data-no-i18n>' + pg.still_uncertain.map(function(u){ return '<li>' + esc(u) + '</li>'; }).join('') + '</ul></div>';
-    return head + '<div class="kal-text" data-no-i18n>' + body + '</div>' + extra;
-  }
   function show(i){
     if (!cur) return;
     cur.i = Math.max(0, Math.min(cur.pages.length - 1, i));
     var pg = cur.pages[cur.i];
     $('kalPage').value = String(cur.i);
-    $('kalPageBody').innerHTML = pageHTML(pg);
+    $('kalPageBody').innerHTML = ggKalPageHTML(pg);
     $('kalPrev').disabled = cur.i === 0; $('kalNext').disabled = cur.i === cur.pages.length - 1;
     try { history.replaceState(null, '', '#kal-' + cur.book + '-' + encodeURIComponent(pg.book_page || ('i' + cur.i))); } catch(e){}
   }

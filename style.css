@@ -3545,3 +3545,48 @@ html.dark .ask-box textarea{background:#0F2A44;color:#E7EFF7;border-color:rgba(1
 .ask-out .m{max-width:100%}
 @media (max-width:900px){.ask-wrap{grid-template-columns:minmax(0,1fr);gap:10px}.ask-side{position:static}#askHistBtn{display:inline-block}.ask-bar .rs-mini{min-height:40px}.ask-hist{display:none}.ask-hist.open{display:block}.ask-hist>.rs-lbl{display:none}.ask-out .m{scroll-margin-top:160px}.ask-main:has(.ask-out .m) .ask-box .search-row{flex-direction:row!important;align-items:stretch}.ask-main:has(.ask-out .m) .ask-box textarea{height:52px;min-height:0;resize:none}.ask-main:has(.ask-out .m) .ask-box .btn{width:auto!important;flex:0 0 auto!important;align-self:stretch}}
 @media (max-width:700px){.ask-main:not(:has(.ask-out .m)) .search-row{flex-direction:column}.ask-box .btn{align-self:stretch}.omni-page .omni-row .btn{flex:1 1 auto}}
+
+/* v44.25: under an answer, the source beside it, the microphone, the test questions */
+.m-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:0 16px}
+.m-kal .m-acts,.m-kal .m-next,.m-kal .m-report,.ask-check .m-acts,.m-report .m-acts{padding-left:0;padding-right:0}
+.m-act{appearance:none;border:1px solid rgba(39,101,152,.3);background:transparent;color:var(--ganga);border-radius:999px;padding:5px 12px;min-height:34px;font:inherit;font-size:.84rem;cursor:pointer}
+.m-act:hover,.m-act.on{background:rgba(39,101,152,.14)}
+.m-act.on{border-color:var(--ganga);box-shadow:inset 0 0 0 1px var(--ganga)}
+.m-act:disabled{opacity:.5}
+.m-act-l{font-size:.84rem;color:var(--shila)}.m-act-said{font-size:.84rem;color:var(--shila)}
+.m-act-sp{flex:1 1 0}
+.m-next{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.m-next .m-cite{letter-spacing:0;text-transform:none;font-family:inherit;font-size:.88rem;line-height:1.4;text-align:left;white-space:normal}
+.m-report{margin:12px 16px 0;padding:12px 14px;border:1px solid rgba(39,101,152,.3);border-radius:12px;font-size:.9rem}
+.m-kal .m-report{margin-left:0;margin-right:0;padding:12px 14px}
+.m-report fieldset{border:0;margin:0 0 10px;padding:0;min-width:0}.m-report legend{font-weight:600;margin-bottom:4px}
+.m-report fieldset label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;overflow-wrap:anywhere}.m-report input[type=checkbox]{width:18px;height:18px;flex:none;margin:2px 0 0}
+.m-report-l{display:block;margin-bottom:8px}.m-report-l input,.m-report-l textarea,.ck-form input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1.5px solid rgba(16,51,79,.2);border-radius:10px;font:inherit;font-size:16px;background:#fff;color:#10334F}
+.m-mark,.m-src{appearance:none;border:0;background:none;padding:0;font:inherit;color:var(--ganga);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.m-src{text-align:left;overflow-wrap:anywhere}
+.m-mark{background:rgba(39,101,152,.12);border-radius:5px;padding:0 4px;text-decoration:none;font-weight:600}
+.m-mark-note{display:block;margin:8px 0;padding:8px 12px;border-radius:8px;background:rgba(39,101,152,.09)}.m-mark-one{display:block}.m-mark-one+.m-mark-one{margin-top:8px}
+mark.ask-mark{background:#ffe58a;color:#10334F;border-radius:2px}tr.ask-mark-row>*{background:#ffe58a;color:#10334F}
+.ask-panel{position:fixed!important;top:0;right:0;bottom:0;width:min(480px,40vw);z-index:900!important;display:flex;flex-direction:column;background:#fff;color:#10334F;border-left:1px solid rgba(16,51,79,.2);box-shadow:-8px 0 30px rgba(16,51,79,.16)}
+.ask-panel[hidden]{display:none!important}.ask-panel:focus{outline:none}
+.ask-panel-top{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}.ask-panel-top b{flex:1;min-width:0;overflow-wrap:anywhere}
+.ask-panel-x{appearance:none;border:0;background:none;font-size:28px;line-height:1;width:44px;height:44px;cursor:pointer;color:inherit}
+.ask-panel-nav{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px;border-bottom:1px solid rgba(16,51,79,.12)}.ask-panel-nav a{text-decoration:none}.ask-panel-nav [hidden]{display:none}
+.ask-panel-body{position:relative;flex:1;overflow:auto;padding:14px 16px 30px;overscroll-behavior:contain}
+.ask-panel-text{white-space:pre-line;line-height:1.75;overflow-wrap:anywhere}
+html.dark .ask-panel{background:#0F2A44;color:#E7EFF7;border-color:rgba(168,220,245,.25)}
+@media (min-width:1100px){html.ask-panel-on .ask-wrap{margin-left:0;margin-right:min(480px,40vw);max-width:none;grid-template-columns:minmax(0,1fr)}html.ask-panel-on .ask-side{display:none}}
+@media (max-width:900px){.ask-panel{width:100%;top:12vh;border-left:0;border-radius:16px 16px 0 0}}
+.gg-voice{display:inline-flex;align-items:center;gap:4px;flex:none}
+.gg-mic{appearance:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgba(39,101,152,.35);background:#fff;color:#276598;cursor:pointer;flex:none}
+.gg-mic.on{background:#8a1c1c;border-color:#8a1c1c;color:#fff;animation:ggMic 1.2s ease-in-out infinite}@keyframes ggMic{50%{box-shadow:0 0 0 7px rgba(138,28,28,.18)}}
+@media (prefers-reduced-motion:reduce){.gg-mic.on{animation:none}}
+.gg-voice-l{font:inherit;font-size:14px;height:44px;max-width:96px;border:1px solid rgba(39,101,152,.35);border-radius:10px;background:#fff;color:#10334F;padding:0 4px}
+.gg-voice-s{margin:6px 4px 0;font-size:.84rem;color:var(--shila)}.ai-input+.gg-voice-s{margin:0 18px 10px}
+.ask-check{grid-template-columns:minmax(0,1fr)!important}
+.ck-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin:14px 0}
+.ck-deep{display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:.9rem}.ck-sum{font-weight:600}
+.ck-list{padding-left:26px}.ck-list li{padding:8px 0;border-bottom:1px solid rgba(16,51,79,.12)}.ck-list li>div{display:inline-block;width:calc(100% - 50px);vertical-align:top;overflow-wrap:anywhere}.ck-list small{display:block;color:var(--shila)}
+.ck-list .ask-del{appearance:none;border:0;background:none;width:40px;height:40px;font-size:20px;cursor:pointer;color:var(--shila)}
+.ck-list .yes .ck-r{color:#1d6b43}.ck-list .no .ck-r{color:#a3281f}html.dark .ck-list .yes .ck-r{color:#8fdcb4}html.dark .ck-list .no .ck-r{color:#F29A85}
+@media (max-width:700px){.ck-form{grid-template-columns:minmax(0,1fr)}.gg-voice-l{appearance:none;width:44px;padding:0;text-align:center;text-align-last:center}.m-act{min-height:40px}}

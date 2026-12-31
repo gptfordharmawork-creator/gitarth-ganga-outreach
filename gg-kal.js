@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.24-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.25-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -125,37 +125,77 @@ async function checked(q, C){
         console.info('[Kosh] ' + C.who + ': ' + c.points.length + ' of ' + obj.points.length + ' points have a proof found in its text' + (c.dropped.length ? ' | ' + c.dropped.join(' | ') : ''));
         /* the summary is held to the points sentence by sentence (ggBacked); without its first sentence the rest is not a summary: then the first point leads */
         if (c.direct && HN(c.direct).indexOf(HN(String(obj.direct).trim().split(/(?<=[।॥.?!])\s+/)[0])) !== 0) c.direct = '';
-        if (c.points.length) g = c; else why = 'no proof was found in the pieces';
+        if (!c.points.length){ why = 'no proof was found in the pieces'; continue; }
+        if (W.ggSecond){   /* v44.25, gg-verify.js: does each quotation say what its point says, and answer the question? */
+          await ggSecond(q, c, units, run, true); if (run.stopped) break;
+          if (!c.points.length){ why = 'the quotations did not carry the points, or did not answer what was asked'; if (k) C.none = true; continue; }
+        }
+        c.next = nextOnes(obj.next, units, c.points, q); g = c;
       } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)){ C.fatal = e; break; } }
     }
   } finally { run.done(); S.briefCtx = keep.briefCtx; }
   C.stopped = !!run.stopped; if (!g || run.stopped) return null;
   quotaUse(); C.direct = g.direct || g.points[0].text; C.points = g.points; C.view = view(C, units, g);
-  return (C.box = show(C.view));
+  return (C.box = show(C.view, C.ask));
 }
+/* questions a reader could ask next: each must name a piece that was sent and that this answer did not use, so that there is something to answer it from */
+function nextOnes(L, units, points, q){
+  var out = [];
+  (Array.isArray(L) ? L : []).forEach(function(x){
+    var t = String((x && x.q) || '').trim(), from = HN(String((x && x.from) || '').replace(/^\[|\]$/g, '')); if (t.length < 8 || t.length > 200 || from.length < 4 || HN(t) === HN(q)) return;
+    var U = units.filter(function(u){ var l = HN(u.label); return l.length > 3 && (from === l || from.indexOf(l + '·') === 0); });
+    if (!U.some(function(u){ return !points.some(function(p){ return p.proofs.some(function(y){ return HN(u.text).indexOf(HN(y.quote)) > -1; }); }); }) || out.indexOf(t) > -1) return;
+    out.push(t);
+  });
+  return out.slice(0, 3);
+}
+/* the passage a quotation stands in, for the page beside the answer; Aagam Kalanidhan shows its whole page instead */
+function around(t, quote){ t = String(t || ''); if (t.length <= 1400) return t; var a = Math.max(0, t.indexOf(quote) - 500); return (a ? '…' : '') + t.slice(a, a + 1400) + (a + 1400 < t.length ? '…' : ''); }
 /* what is shown, as plain data, so that a kept conversation shows the same answer again without asking (gg-ask.js) */
 function view(C, units, g){
-  var seen = [], v = { who:C.who, cls:C.cls || '', fit:g.fit, direct:g.direct, differs:g.differs, gaps:g.gaps, note:C.note || '', leads:[], points:[] };
+  var seen = [], v = { who:C.who, cls:C.cls || '', fit:g.fit, direct:g.direct, differs:g.differs, gaps:g.gaps, note:C.note || '', leads:[], points:[], next:g.next || [] };
   v.points = g.points.map(function(p){
     return { text:p.text, proofs:p.proofs.map(function(x){
       var h = HN(x.quote), u = units.filter(function(v){ return v.label === x.label && HN(v.text).indexOf(h) > -1; })[0] || units.filter(function(v){ return HN(v.text).indexOf(h) > -1; })[0]; if (!u) return null;
-      if (DATA && u.kind === 'kal') leads(DATA, DATA.pieces.indexOf(u.piece), x.quote).forEach(function(l){ var k = l.i + l.text; if (seen.indexOf(k) < 0){ seen.push(k); v.leads.push(l); } });
-      return { quote:x.quote, table:u.type === 'table', link:C.link(u) };
+      var L = DATA && u.kind === 'kal' ? leads(DATA, DATA.pieces.indexOf(u.piece), x.quote) : [];
+      L.forEach(function(l){ var k = l.i + l.text; if (seen.indexOf(k) < 0){ seen.push(k); v.leads.push(l); } });
+      return { quote:x.quote, table:u.type === 'table', link:C.link(u), kal:u.kind === 'kal' ? [u.piece[0], u.piece[1]] : null, ctx:u.kind === 'kal' ? '' : around(u.text, x.quote),
+        notes:L.filter(function(l){ return l.text; }).map(function(l){ return pointer(C, l); }) };
     }).filter(Boolean) };
   });
   var shown = HN(v.points.map(function(p){ return p.proofs.map(function(x){ return x.quote; }).join(' '); }).join(' '));
-  v.leads = v.leads.filter(function(l){ return !l.text || shown.indexOf(HN(l.text)) < 0; }).slice(0, 8).map(function(l){
-    var p = DATA.pieces[l.i]; return { kind:l.kind, mark:l.mark, text:l.text, head:l.head, link:C.link({ kind:'kal', src:'kal', piece:p, label:where(DATA, p) }) };
-  });
+  v.leads = v.leads.filter(function(l){ return !l.text || shown.indexOf(HN(l.text)) < 0; }).slice(0, 8).map(function(l){ return pointer(C, l); });
   return v;
 }
+function pointer(C, l){ var p = DATA.pieces[l.i]; return { kind:l.kind, mark:l.mark, text:l.text, head:l.head, kal:[p[0], p[1]], link:C.link({ kind:'kal', src:'kal', piece:p, label:where(DATA, p) }) }; }
 /* a link of an answer: { t: its words, href: a page of this site or '' } */
 function linkEl(x){
   var ok = /^(achaurya|product|ask)\.html(?=[?#]|$)/.test(x.href || ''), a = el(ok ? 'a' : 'span', '', x.t); a.setAttribute('data-no-i18n', '');
   if (ok){ a.href = x.href; a.target = '_blank'; a.rel = 'noopener'; } return a;
 }
+/* the source of a quotation: a press opens it beside the answer (gg-answer.js); with Ctrl, or without that file, its link opens as usual */
+function source(x){
+  var a = linkEl(x.link); if (!W.ggAnswer || !(x.kal || x.ctx)) return a;
+  if (a.tagName !== 'A'){ var b = el('button', 'm-src', x.link.t); b.type = 'button'; b.setAttribute('data-no-i18n', ''); a = b; }
+  a.addEventListener('click', function(e){ if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); ggAnswer.panel(x, a); }); return a;
+}
+/* the book's own text with its marks ([M3], [८]) as buttons: a press opens the note right there */
+function marked(host, text, notes, after){
+  String(text).split(/(\[[^\[\]]{1,9}\])/).forEach(function(s, i){
+    var k = i % 2 ? s.slice(1, -1).split(/[,-]/).map(function(z){ return z.replace(/[૦-૯]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x180); }); }) : [], N = (notes || []).filter(function(n){ return n.text && k.indexOf(n.mark) > -1; });
+    if (!N.length){ if (s) host.appendChild(D.createTextNode(s)); return; }
+    var b = el('button', 'm-mark', s), open = null; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.title = N.map(function(n){ return T(LEAD[n.kind]); }).join(', ');
+    b.onclick = function(){
+      if (open){ open.remove(); open = null; b.setAttribute('aria-expanded', 'false'); return; }
+      open = el('span', 'm-mark-note'); N.forEach(function(n){ var o = el('span', 'm-mark-one'), h = el('b', 'm-lead-k', T(LEAD[n.kind]) + ' ' + n.mark); h.setAttribute('data-i18n-own', ''); o.appendChild(h); marked(o, bare(n.text), notes, o); open.appendChild(o); });
+      after.appendChild(open); b.setAttribute('aria-expanded', 'true');
+    };
+    host.appendChild(b);
+  });
+}
+function bare(t){ return t.replace(/^(Footnote )?(M?\d+|[A-H]|[०-९૦-૯]+)\s?[.:]?\s+/, ''); }
 var LEAD = { M:'Another opinion (matantar)', F:'Footnote', N:'Note', R:'See also in the book' };
-function show(v){
+function show(v, ask){
   var box = push('ai', ''); chat.pop(); box.classList.add('m-kal'); if (v.cls) box.classList.add(v.cls);
   box.querySelector('.m-who').textContent = T(v.who);
   var b = box.querySelector('.m-body');
@@ -165,7 +205,7 @@ function show(v){
   v.points.forEach(function(p, i){
     para(p.text, !v.direct && !i ? 'm-direct' : '');
     p.proofs.forEach(function(x){
-      var bq = el('blockquote', 'dev m-kal-q', '“' + x.quote + '”'), c = el('cite'); c.appendChild(linkEl(x.link));
+      var bq = el('blockquote', 'dev m-kal-q'), qt = el('span', 'm-kal-t'), c = el('cite'); marked(qt, '“' + x.quote + '”', x.notes, qt); bq.appendChild(qt); c.appendChild(source(x));
       if (x.table) c.appendChild(D.createTextNode(' · ' + T('table row, written out by the page'))); bq.appendChild(c); b.appendChild(bq);
     });
   });
@@ -174,13 +214,17 @@ function show(v){
     var L = el('div', 'm-leads'), t = el('p', 'm-leads-h', T('The book itself points to')); t.setAttribute('data-i18n-own', ''); L.appendChild(t);
     v.leads.forEach(function(x){
       var q = el('blockquote', 'dev m-kal-q'), k = el('b', 'm-lead-k', T(LEAD[x.kind] || LEAD.N) + (x.kind === 'R' ? '' : ' ' + x.mark)); k.setAttribute('data-i18n-own', ''); q.appendChild(k);
-      var tx = x.text.replace(/^(Footnote )?(M?\d+|[A-H]|[०-९૦-૯]+)\s?[.:]?\s+/, '') || (x.head && HN(x.head) !== HN(x.mark) ? x.mark + ' · ' + x.head : x.mark); q.appendChild(el('span', 'm-lead-t', tx));
-      var c = el('cite'); c.appendChild(linkEl(x.link)); q.appendChild(c); L.appendChild(q);
+      var tx = bare(x.text) || (x.head && HN(x.head) !== HN(x.mark) ? x.mark + ' · ' + x.head : x.mark); var lt = el('span', 'm-lead-t'); marked(lt, tx, v.leads, lt); q.appendChild(lt);
+      var c = el('cite'); c.appendChild(source(x)); q.appendChild(c); L.appendChild(q);
     });
     b.appendChild(L);
   }
   if (v.gaps) b.appendChild(el('p', 'm-para', T('What the texts do not say here:') + ' ' + v.gaps));
   if (v.note){ var n = el('p', 'm-kal-note', T(v.note)); n.setAttribute('data-i18n-own', ''); b.appendChild(n); }
+  if (v.next && v.next.length && ask){
+    var nx = el('div', 'm-next'), nh = el('span', 'm-act-l', T('Ask next')); nh.setAttribute('data-i18n-own', ''); nx.appendChild(nh);
+    v.next.forEach(function(t){ var z = el('button', 'm-cite', t); z.type = 'button'; z.onclick = function(){ ask(t); }; nx.appendChild(z); }); box.appendChild(nx);
+  }
   return box;
 }
 

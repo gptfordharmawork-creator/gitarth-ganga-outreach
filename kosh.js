@@ -1884,7 +1884,7 @@ function groundCall(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv){
      A model id is sent only when the test copy forces one engine (the server honours it only where limits.config allows). */
   var body = lv ? { level:lv.level, attempt:lv.attempt, messages:msgs, max_tokens:maxTokens, temperature:0.1 }
                 : { model:id, messages:msgs, max_tokens:maxTokens, temperature:0.1 };
-  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = lv.kind === 'article' ? 0.1 : 0.3; if (lv.kind === 'article') body.section = lv.section || 0; if (lv.approved) body.approved = true; }   /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
+  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = /^(article|verify)$/.test(lv.kind) ? 0.1 : 0.3; if (lv.kind === 'article') body.section = lv.section || 0; if (lv.approved) body.approved = true; }   /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
   return fetch(endpoint, { method:'POST', headers:headers, signal:ctrl.signal, body: JSON.stringify(body) })
     .then(function(res){
       var left = res.headers && res.headers.get && res.headers.get('X-RateLimit-Remaining');
@@ -2503,6 +2503,7 @@ async function groundAttempts(run, ov, primary, hist, prev){
         if (r.finish === 'length' && !obj){ att.outcome = 'cut off (finish_reason: length) with no complete point - not shown'; S.groundWhy = 'it was cut off: keep each point shorter'; continue; }
         if (!obj){ att.outcome = LEAK_RE.test(r.text) ? 'recited its instructions - not shown' : 'reply was not complete JSON - not shown'; S.groundWhy = 'it was not complete JSON'; continue; }
         var g = groundCheck(obj, units, ov ? [] : primary, prev);
+        if (window.ggSecond && !ov && !prev && !S.article && g.points.length){ await ggSecond(S.askQ, g, units, run); if (run.stopped) break; }   /* v44.25: a second reading of every quotation (gg-verify.js) */
         if (g.fit === 'none' && !S.mayNone && !prev && !ov && k === 0 && !S.analogy && !S.quoted && S.verseHits && S.verseHits.length){ att.outcome = 'the engine said fit: none although verses naming the concepts were found across the Kosh - asked again by analogy'; att.returned = obj.points.length; att.kept = 0; S.analogy = true; S.mayNone = true; continue; }   /* step 4 C retry */
         if (g.fit === 'none' && !S.mayNone && !prev && !ov && k === 0 && S.analogy && !S.quoted && S.verseHits && S.verseHits.length){ att.outcome = 'the engine said none / not covered in analogy mode although verses naming the concepts were found across the Kosh - asked once more, free to say none'; att.returned = obj.points.length; att.kept = 0; S.mayNone = true; continue; }   /* step 4b 5; v44.22 */
         if (g.fit === 'none' && !prev && !ov){ att.outcome = 'the engine said this sub-subject does not answer the question (fit: none) - nothing from it is shown'; att.returned = obj.points.length; att.kept = 0; noFit = true; break; }

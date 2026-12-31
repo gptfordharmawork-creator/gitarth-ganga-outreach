@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULTS = { RATE_LIMIT_PER_HOUR: 30, RATE_LIMIT_MIN: 30, RATE_LIMIT_MODERATE: 15, RATE_LIMIT_MAX: 5, MAX_TOKENS: 9000, ALLOW_MODEL_PICK: 0,
-  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 24, RATE_LIMIT_KAL: 40 };   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
+  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 24, RATE_LIMIT_KAL: 40, RATE_LIMIT_VERIFY: 60 };   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
 function fileSettings() {
   const out = {};
   for (const dir of [SITE_DIR, process.cwd()]) {
@@ -132,6 +132,7 @@ export function rateLimit(req, opts) {
   const checks = [];
   for (const w of who) {
     if (opts.search) { checks.push([w + "|search", overall * 3, "hour"]); continue; }   /* v44.16: up to three meaning searches for each question of the hour */
+    if (opts.verify) { checks.push([w + "|verify", setting("RATE_LIMIT_VERIFY"), "verify"]); continue; }   /* v44.25: the second check of an answer; when it is used up the answer is shown without it */
     if (opts.kal) { checks.push([w + "|kal", setting("RATE_LIMIT_KAL"), "kal"]); continue; }   /* v44.17: the Aagam Kalanidhan part of an answer */
     if (opts.section) { checks.push([w + "|article", setting("RATE_LIMIT_ARTICLE"), "article"]); continue; }   /* v44.16: an article counts as one question (its outline); its sections have their own bucket */
     checks.push([w + (retry ? "|retry" : ""), overall, "hour"]);

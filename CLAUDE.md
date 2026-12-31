@@ -280,6 +280,17 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
 - Conversations of ask.html are in `gg.asks` (40, this browser only, not while Saving is off), apart from the Kosh's `gg.chats`; each belongs to one product (`in`). What is kept is
   what was shown (`ggKal.show(view)`), so reopening costs no AI call. A question held by gg-care.js is not kept.
 
+## v44.25 (31 Dec 2026): more to do with an answer (owner's yes: R1 R2 R3 S1 to S5; G1, real accounts, is for later)
+- `gg-verify.js` (`ggSecond`, kind "verify", own hourly limit `RATE_LIMIT_VERIFY`): a second, short AI call judges every point that `groundCheck` passed: does its quotation say
+  that, and does it answer the question? It only takes points away. If it fails, the answer is shown without it. Not for articles, overviews and "Explain in more detail".
+- `gg-answer.js`: the row under an answer (right / wrong, copy, notes, WhatsApp, share) and the source beside it (`panel`). Reports go to Firestore `answer_reports` once the rule in
+  `_source/firestore-answer-reports.rules.txt` is published in the Firebase console, and always to `/api/feedback` (a log that is kept only for a short time). A report carries the
+  account number, not the name or email; the privacy text says so.
+- `gg-tests.js`: the scholars' test set, `ask.html?in=<product>&check=1` (not linked from the site). It tests the SEARCH, not the written answer. `kalanidhan/test-starter.json` was
+  written by the AI assistant: not a measure until a scholar has confirmed it.
+- `gg-voice.js`: the browser's own speech recognition, no service of ours; it never asks by itself. `Permissions-Policy` in vercel.json must keep `microphone=(self)`.
+- A window of ours that closes on Escape must catch the key on `window` first: the site's own Escape goes back a page. Anything placed directly in `body` needs `position:...!important`.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

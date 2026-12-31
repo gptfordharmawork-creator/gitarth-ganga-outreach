@@ -38,7 +38,7 @@ export default async function handler(req, res) {
   const web = beyond && payload.web === true;
   if (web && setting("WEB_SEARCH") !== 1) { res.status(403).json({ error: { code: "web-off", message: "Web search is switched off on this server." } }); return; }
   const search = payload.kind === "search";   /* v44.16: the meaning leg of the hybrid search - no text is generated; its own bucket, so it never uses up a question or a retry */
-  const rl = rateLimit(req, { level, attempt: (beyond || route) ? 1 : attempt, search, kal: payload.kind === "kal", section: payload.kind === "article" && +payload.section > 0 });
+  const rl = rateLimit(req, { level, attempt: (beyond || route) ? 1 : attempt, search, kal: payload.kind === "kal", verify: payload.kind === "verify", section: payload.kind === "article" && +payload.section > 0 });
   res.setHeader("X-RateLimit-Remaining", String(rl.remaining));
   res.setHeader("X-GG-Level", level);
   if (!rl.ok) {

@@ -1,0 +1,159 @@
+/* v44.25 WHAT A READER CAN DO WITH AN ANSWER (owner's yes of 31 Dec 2026). Loaded on ask.html and on the Ask page of the Kosh, after kosh.js and gg-tools.js.
+   - ggAnswer.tools(): under an answer: was it right (a report to the institute), copy with sources, save to the research notes, WhatsApp, share;
+   - ggAnswer.panel(): the source beside the answer, with the quoted words marked: the whole printed page for Aagam Kalanidhan, else the passage it stands in.
+   A report holds the question, the sources shown and what the reader writes. It goes out only when the reader presses the button. */
+(function(){
+'use strict';
+var W = window, D = document;
+function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
+function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function btn(cls, text, fn){ var b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
+function toast(t){ if (W.ggTools && ggTools.toast) ggTools.toast(T(t)); }
+
+/* ---------- 1. an answer as text ---------- */
+/* v = what was shown (gg-kal.js, view): { who, direct, points:[{ text, proofs:[{ quote, link:{ t, href } }] }], leads, differs, note } */
+function abs(href){ try { return new URL(href, location.href).href; } catch (e){ return ''; } }
+function full(q, v){
+  var L = [q, ''];
+  if (v.direct) L.push(v.direct, '');
+  v.points.forEach(function(p){ L.push(p.text); p.proofs.forEach(function(x){ L.push('“' + x.quote + '”', '— ' + x.link.t + (x.link.href ? ' (' + abs(x.link.href) + ')' : '')); }); L.push(''); });
+  if (v.differs) L.push(T('Where the texts differ:') + ' ' + v.differs, '');
+  (v.leads || []).forEach(function(x){ if (x.text) L.push(x.text, '— ' + x.link.t, ''); });
+  if (v.note) L.push(T(v.note));
+  L.push(v.who + ' · Gitarth Ganga'); return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function brief(q, v, url){
+  var p = v.points[0], x = p && p.proofs[0], cut = function(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s; };
+  return [cut(q, 300), cut(v.direct || (p && p.text), 500), x ? '“' + cut(x.quote, 250) + '”\n— ' + x.link.t : '', v.who + ' · Gitarth Ganga', url].filter(Boolean).join('\n\n');
+}
+
+/* ---------- 2. reports ---------- */
+var KEY = 'gg.reports';
+function reports(){ try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (e){ return []; } }
+async function send(rec){
+  var L = reports(); L.push(rec); try { localStorage.setItem(KEY, JSON.stringify(L.slice(-100))); } catch (e){}
+  var out = await Promise.all([
+    W.ggAuth && ggAuth.report ? Promise.resolve(ggAuth.ready).then(function(){ return ggAuth.report(rec); }).then(function(r){ return !!(r && r.ok); }, function(){ return false; }) : false,
+    fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ k:'answer' }, rec)) }).then(function(r){ return r.ok; }, function(){ return false; })
+  ]);
+  if (!out[0]) console.info('[Kosh] the report is not in Firestore (its rule may not be published yet)');
+  return out[0] || out[1];
+}
+var WHY = ['A reference is wrong', 'It does not answer my question', 'The explanation is wrong or unclear', 'Something is missing'];
+function rate(box, bar, q, v, o){
+  var up = btn('m-act m-rate', '👍', function(){ done('up', {}); }), down = btn('m-act m-rate', '👎', form), said = el('span', 'm-act-said'), F = null;
+  up.setAttribute('aria-label', T('This answer is right')); up.title = T('This answer is right'); down.setAttribute('aria-label', T('Something is wrong')); down.title = T('Something is wrong'); said.setAttribute('role', 'status'); said.setAttribute('data-i18n-own', '');
+  var lab = el('span', 'm-act-l', T('Was this right?')); lab.setAttribute('data-i18n-own', '');
+  bar.appendChild(lab); bar.appendChild(up); bar.appendChild(down); bar.appendChild(said);
+  function mark(x){ up.classList.toggle('on', x === 'up'); down.classList.toggle('on', x === 'down'); up.setAttribute('aria-pressed', String(x === 'up')); down.setAttribute('aria-pressed', String(x === 'down')); }
+  mark(v.rated);
+  var P = [].concat.apply([], v.points.map(function(p){ return p.proofs; }));
+  async function done(verdict, x){
+    up.disabled = down.disabled = true; if (F){ F.remove(); F = null; }
+    var ok = await send({ t:Date.now(), verdict:verdict, product:String(o.product || '').slice(0, 60), q:q.slice(0, 1200), why:x.why || [], wrong:(x.wrong || []).slice(0, 8), right:String(x.right || '').slice(0, 300), note:String(x.note || '').slice(0, 1500),
+      direct:String(v.direct || (v.points[0] || {}).text || '').slice(0, 500), shown:P.map(function(y){ return y.link.t.slice(0, 200); }).slice(0, 12) });
+    up.disabled = down.disabled = false; v.rated = verdict; mark(verdict); if (o.changed) o.changed();
+    said.textContent = T(ok ? 'Thank you. The institute has received it.' : 'It could not be sent now. It is kept in this browser.');
+  }
+  function form(){
+    if (F){ F.remove(); F = null; return; }
+    F = el('form', 'm-report'); F.setAttribute('data-i18n-own', '');
+    var f1 = el('fieldset'), id = 'rp' + Date.now().toString(36); f1.appendChild(el('legend', '', T('What is wrong?')));
+    function box1(host, name, value, text, dev){ var l = el('label'), i = el('input'); i.type = 'checkbox'; i.name = name; i.value = value; l.appendChild(i); var s = el('span', dev ? 'dev' : '', text); l.appendChild(s); host.appendChild(l); return i; }
+    var f2 = el('fieldset'); f2.hidden = true; f2.appendChild(el('legend', '', T('Which reference?')));
+    WHY.forEach(function(w, i){ var c = box1(f1, 'why', w, T(w)); if (!i) c.onchange = function(){ f2.hidden = !c.checked; if (c.checked && P.length === 1) f2.querySelector('input').checked = true; }; });
+    P.forEach(function(x){ box1(f2, 'wrong', (x.link.t + ' — ' + x.quote).slice(0, 300), x.link.t + ': ' + x.quote.slice(0, 70) + (x.quote.length > 70 ? '…' : ''), 1); });
+    F.appendChild(f1); if (P.length) F.appendChild(f2);
+    function line(name, label, area){ var l = el('label', 'm-report-l', T(label)), i = el(area ? 'textarea' : 'input'); i.name = name; i.maxLength = area ? 1500 : 300; if (area) i.rows = 2; i.id = id + name; l.appendChild(i); F.appendChild(l); }
+    line('right', 'The right page or number, if you know it'); line('note', 'Anything else', 1);
+    F.appendChild(el('p', 'm-kal-note', T('Your question, the sources shown and these lines go to the institute.')));
+    var row = el('div', 'm-acts'), s = el('button', 'btn btn-solid btn-sm', T('Send')); s.type = 'submit'; row.appendChild(s); row.appendChild(btn('btn btn-ghost btn-sm', T('Cancel'), function(){ F.remove(); F = null; down.focus(); })); F.appendChild(row);
+    F.onsubmit = function(e){
+      e.preventDefault(); var d = new FormData(F), x = { why:d.getAll('why'), wrong:f2.hidden ? [] : d.getAll('wrong'), right:(d.get('right') || '').trim(), note:(d.get('note') || '').trim() };
+      if (!x.why.length && !x.right && !x.note){ toast('Tick one, or write a line'); return; } done('down', x);
+    };
+    bar.parentNode.insertBefore(F, bar.nextSibling); f1.querySelector('input').focus();
+  }
+}
+
+/* ---------- 3. the row under an answer ---------- */
+/* o = { product, url (of the question), copy, save: also those two (the Kosh's own page has them already), changed: called when v.rated changes } */
+function tools(box, q, v, o){
+  var bar = el('div', 'm-acts'); box.appendChild(bar); rate(box, bar, q, v, o); var sp = el('span', 'm-act-sp'); bar.appendChild(sp);
+  function add(text, fn){ var b = btn('m-act', T(text), fn); b.setAttribute('data-i18n-own', ''); bar.appendChild(b); return b; }
+  if (o.copy) add('Copy', function(){ try { navigator.clipboard.writeText(full(q, v)).then(function(){ toast('Copied, with the sources'); }, function(){ toast('Copying is not allowed in this browser'); }); } catch (e){ toast('Copying is not allowed in this browser'); } });
+  if (o.save) add('Save to notes', function(){ if (W.ggTools) ggTools.saveToNotes({ k:'answer', text:full(q, v), src:{ product:v.who, kind:'AI reading of the texts (verify against the references)', granth:[].concat.apply([], v.points.map(function(p){ return p.proofs.map(function(x){ return x.link.t; }); })).filter(function(x, i, a){ return a.indexOf(x) === i; }), question:q } }); });
+  add('WhatsApp', function(){ W.open('https://wa.me/?text=' + encodeURIComponent(brief(q, v, abs(o.url))), '_blank', 'noopener'); });
+  if (navigator.share) add('Share…', function(){ navigator.share({ title:'Gitarth Ganga', text:brief(q, v, ''), url:abs(o.url) }).catch(function(){}); });
+  return bar;
+}
+
+/* ---------- 4. the source beside the answer ---------- */
+var BOX = null, BACK = null, PAGES = {}, NAMES = {}, AT = null;
+function letters(s){ return String(s || '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, ''); }
+/* marks the words of a quotation where they stand, over line breaks and tags; letters only are compared. Returns the first mark */
+function markIn(root, quote){
+  var w = D.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, all = '', map = [], want = letters(quote); if (want.length < 6) return null;
+  while ((n = w.nextNode())){ for (var i = 0; i < n.data.length; i++){ var c = letters(n.data[i]); for (var j = 0; j < c.length; j++){ all += c[j]; map.push([n, i]); } } }
+  var at = all.indexOf(want); if (at < 0) return null;
+  var runs = []; for (var k = at; k < at + want.length; k++){ var m = map[k], r = runs[runs.length - 1]; if (r && r[0] === m[0]) r[2] = m[1] + 1; else runs.push([m[0], m[1], m[1] + 1]); }
+  var first = null;
+  runs.forEach(function(r){ var g = D.createRange(); g.setStart(r[0], r[1]); g.setEnd(r[0], r[2]); var e = el('mark', 'ask-mark'); g.surroundContents(e); first = first || e; });
+  return first;
+}
+/* a table row was written out for the AI: the row of the page that holds most of its parts */
+function markRow(root, quote){
+  var parts = quote.split(/[:;,|—]|\s\/\s/).map(letters).filter(function(x){ return x.length >= 3; }), best = null, most = 1;
+  root.querySelectorAll('tr').forEach(function(tr){ var t = letters(tr.textContent), n = parts.filter(function(p){ return t.indexOf(p) > -1; }).length; if (n > most){ most = n; best = tr; } });
+  if (best) best.classList.add('ask-mark-row'); return best;
+}
+function close(){ if (!BOX || BOX.hidden) return; BOX.hidden = true; D.documentElement.classList.remove('ask-panel-on'); AT = null; if (BACK && D.contains(BACK)) BACK.focus({ preventScroll:true }); }
+function build(){
+  BOX = el('aside', 'ask-panel'); BOX.hidden = true; BOX.setAttribute('role', 'dialog'); BOX.setAttribute('aria-labelledby', 'askPanelT'); BOX.tabIndex = -1;
+  BOX.innerHTML = '<div class="ask-panel-top"><b id="askPanelT" data-no-i18n></b><button type="button" class="ask-panel-x">×</button></div><div class="ask-panel-nav"><button type="button" class="rs-mini" data-go="-1"></button><button type="button" class="rs-mini" data-go="1"></button><a class="rs-mini" target="_blank" rel="noopener"></a></div><div class="ask-panel-body"></div>';
+  D.body.appendChild(BOX); BOX.querySelector('.ask-panel-x').onclick = close;
+  BOX.querySelectorAll('[data-go]').forEach(function(b){ b.onclick = function(){ if (AT) page(AT.book, AT.i + +b.getAttribute('data-go'), ''); }; });
+  /* on the window, first: the site's own Escape (go back a page, site.js) must not see it */
+  W.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !BOX.hidden && !D.querySelector('.modal-backdrop.open')){ e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+}
+function book(b){
+  return PAGES[b] || (PAGES[b] = fetch('kalanidhan/data/' + (b === 'FC' ? 'flowchart' : 'book-' + b) + '.json' + (W.ggAnswer.stamp || '')).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }).then(function(d){ NAMES[b] = d.name || 'Flow Chart'; return d.pages || d.tiles; }).catch(function(e){ delete PAGES[b]; throw e; }));
+}
+async function page(b, want, quote, table){
+  var body = BOX.querySelector('.ask-panel-body'), me = AT = { book:b, i:-1 }; body.textContent = T('Loading…');
+  try {
+    var P = await book(b); if (AT !== me) return;
+    var i = typeof want === 'number' ? want : P.findIndex(function(p){ return String(p.book_page) === String(want); }); i = Math.max(0, Math.min(P.length - 1, i)); me.i = i;
+    BOX.querySelector('#askPanelT').textContent = NAMES[b] + (b === 'FC' ? '' : ', p. ' + P[i].book_page);
+    var a = BOX.querySelector('a'); a.href = 'product.html?id=aagam-kalanidhan#kal-' + b + '-' + encodeURIComponent(P[i].book_page);
+    BOX.querySelector('[data-go="-1"]').disabled = i === 0; BOX.querySelector('[data-go="1"]').disabled = i === P.length - 1;
+    body.innerHTML = ggKalPageHTML(P[i]); body.scrollTop = 0;
+    if (quote){ var m = markIn(body, quote) || (table && markRow(body, quote)); if (m) body.scrollTop = Math.max(0, m.getBoundingClientRect().top - body.getBoundingClientRect().top - 60); }
+  } catch (e){ if (AT === me) body.textContent = T('Could not load this part of the book. Please try again.'); }
+}
+/* x = a proof or a pointer as gg-kal.js shows it: { quote | text, table, link, kal:[book, page] | ctx: the passage } */
+function panel(x, from){
+  if (!BOX) build(); BACK = from || D.activeElement; var nav = BOX.querySelector('.ask-panel-nav'), a = nav.querySelector('a'), body = BOX.querySelector('.ask-panel-body');
+  BOX.querySelector('.ask-panel-x').setAttribute('aria-label', T('Close')); nav.querySelector('[data-go="-1"]').textContent = '← ' + T('Previous'); nav.querySelector('[data-go="1"]').textContent = T('Next') + ' →';
+  BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); BOX.focus({ preventScroll:true });
+  nav.querySelectorAll('[data-go]').forEach(function(b){ b.hidden = !x.kal; });
+  a.textContent = T(x.kal ? 'Open in the reader' : 'Open its page'); a.hidden = !(x.kal || x.link.href);
+  if (x.kal) return page(x.kal[0], x.kal[1], x.quote || x.text || '', x.table);
+  AT = null; if (x.link.href) a.href = x.link.href; BOX.querySelector('#askPanelT').textContent = x.link.t; body.textContent = '';
+  var p = el('div', 'dev ask-panel-text', x.ctx); p.setAttribute('data-no-i18n', ''); body.appendChild(p); body.scrollTop = 0; var m = markIn(p, x.quote); if (m) body.scrollTop = Math.max(0, m.offsetTop - 60);
+}
+W.ggAnswer = { tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.25-2026-12-31' };
+
+/* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
+if (!W.GG_IS_ASK && typeof showGrounded === 'function'){
+  var _show = showGrounded;
+  showGrounded = W.showGrounded = function(points, cites, closing, extra){
+    var r = _show.apply(this, arguments), q = S.askQ || '';
+    try {
+      if (r && r.box && q && !S.article) tools(r.box, q, { who:'Arya Yug Vishay Kosh', direct:(extra && extra.direct) || '', points:points.map(function(p){ return { text:p.text, proofs:p.proofs.map(function(x){ return { quote:x.quote, link:{ t:ggProofLabel(x, x.label), href:x.no ? 'achaurya.html#browse/' + x.no.split('.')[0] + '/' + x.no : '' } }; }) }; }) },
+        { product:'achaurya', url:'achaurya.html?qf=' + encodeURIComponent(q) });
+    } catch (e){ console.warn('[Kosh] answer tools', e); }
+    return r;
+  };
+}
+})();

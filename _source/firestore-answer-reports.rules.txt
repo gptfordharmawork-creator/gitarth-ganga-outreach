@@ -1,0 +1,22 @@
+Reports on answers (v44.25): one rule to add in the Firebase console
+Firebase console > project gg-research-355ac > Firestore Database > Rules.
+Paste the block below INSIDE the existing  match /databases/{database}/documents { ... }  beside the rule for "subscriptions".
+Change nothing else, then press Publish. The reports then appear under Firestore Database > Data > answer_reports.
+A signed-in reader can add a report under their own account number. Nobody can read, change or delete reports from the site.
+
+    match /answer_reports/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.verdict in ['up', 'down']
+        && request.resource.data.keys().hasOnly(['uid', 'at', 't', 'verdict', 'product', 'q', 'why', 'wrong', 'right', 'note', 'direct', 'shown'])
+        && request.resource.data.q is string && request.resource.data.q.size() <= 1200
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1500
+        && request.resource.data.right is string && request.resource.data.right.size() <= 300
+        && request.resource.data.direct is string && request.resource.data.direct.size() <= 500
+        && request.resource.data.product is string && request.resource.data.product.size() <= 60
+        && request.resource.data.why is list && request.resource.data.why.size() <= 6
+        && request.resource.data.wrong is list && request.resource.data.wrong.size() <= 8
+        && request.resource.data.shown is list && request.resource.data.shown.size() <= 12;
+      allow read, update, delete: if false;
+    }

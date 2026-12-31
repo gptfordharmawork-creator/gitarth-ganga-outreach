@@ -164,6 +164,12 @@ var ggAuth = W.ggAuth = {
     return st.F.setDoc(st.F.doc(st.db, 'subscriptions', u.uid), rec)
       .then(function(){ return sync(); }).then(function(ses){ return { ok:true, session:ses }; }, fail);
   },
+  /* v44.25: a reader's report on one answer. It needs the rule in _source/firestore-answer-reports.rules.txt; without it Firestore refuses and ok is false */
+  report: function(rec){
+    var n = need(); if (n) return n;
+    var u = st.auth.currentUser; if (!u) return Promise.resolve(fail({ code:'not-signed-in' }));
+    return st.F.addDoc(st.F.collection(st.db, 'answer_reports'), Object.assign({}, rec, { uid:u.uid, at:st.F.serverTimestamp() })).then(function(){ return { ok:true }; }, fail);
+  },
   /* the Ask page's form also asks for institution and field: kept in gg.session (same shape), never sent anywhere */
   mergeUser: function(fields){
     if (st.mode !== 'firebase') return Promise.resolve(readSes());
