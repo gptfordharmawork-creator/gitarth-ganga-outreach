@@ -1,9 +1,10 @@
 /* ============================================================
-   GITARTH GANGA — PRODUCT LIST  (v15: three products; v44.5: five, see PRODUCTS below)
+   GITARTH GANGA — PRODUCT LIST  (v15: three products; v44.23: six, see PRODUCTS below)
    ------------------------------------------------------------
    The catalogue began (v15) as the three products described here. PRODUCTS below is the
-   current list: the Jain Kruti Parivarik Kosh was added later, and the Aagam Kalanidhan book
-   series (v44.4, status "not-on-site": not searchable, not given to the AI). v44.5 K2. v44.6: Volume 1 readable as draft text.
+   current list. v44.23 (owner's word of 31 Dec 2026): every product is live and answers ONLY from its own source. `ask.from` says
+   which sources those are: "kosh" (the seven Vishays), "kal" (Aagam Kalanidhan, Volume 1), a book name of api/_books.json
+   (M1 ... DT4), or a directory's own id. The search bar above the cards (ask.html without ?in=) asks all of them together.
 
      1. Aagam Suchi          — structured directory of PUBLICATIONS
                                (from AGAM_PRAKASHAN_SUCHI.pdf)
@@ -25,6 +26,7 @@ var PRODUCTS = [
 
   {
     id: "aagam-suchi",
+    ask: { from: ["aagam-suchi"] },
     dev: "आगम सूचि",
     latin: "Aagam Suchi",
     strand: "green",
@@ -41,6 +43,7 @@ var PRODUCTS = [
 
   {
     id: "kruti-suchi",
+    ask: { from: ["kruti-suchi"] },
     dev: "कृति सूचि",
     latin: "Kruti Suchi",
     strand: "royal",
@@ -57,6 +60,7 @@ var PRODUCTS = [
 
   {
     id: "jain-kruti-parivarik-kosh",
+    ask: { from: ["jain-kruti-parivarik-kosh"] },
     dev: "जैन कृति पारिवारिक कोष",
     latin: "Jain Kruti Parivarik Kosh",
     strand: "royal",
@@ -73,13 +77,14 @@ var PRODUCTS = [
 
   {
     id: "arya-yug-vishay-kosh",
+    ask: { from: ["kosh"] },
     href: "achaurya.html",          /* ONE workspace: a single AI covering every subject */
     dev: "आर्य युग विषय कोश",
     latin: "Arya Yug Vishay Kosh",
     strand: "coral",
     tag: "One AI · every subject inside",
     /* v44.7 A4c (owner 20 Nov 2026): subjects are named in the one Vishay order, अरिहंत last; the sample rows below too */
-    blurb: "One AI workspace holding every subject — Achaurya, 18 Paap Sthanak, 18000 Shilang Rath, Anashan, Anuyog Shaili, Aparigrah, Arihant and the Kruti Parivarik Kosh.",
+    blurb: "One AI workspace holding every subject — Achaurya, 18 Paap Sthanak, 18000 Shilang Rath, Anashan, Anuyog Shaili, Aparigrah and Arihant. Its answers come only from the Kosh.",
     about: "The institute's own encyclopedic classification of 1,000+ authentic scriptures, arranged by 108 vishays (subjects). Seven subjects are open today — Achaurya, 18 Paap Sthanak, 18,000 Shilang Rath, Anashan, Anuyog Shaili, Aparigrah and Arihant: 507 sub-subjects with 11,042 references; further vishays follow as they are opened. AI-assisted, because the value here is scholarly — the model reads the references the Kosh returns and draws the line to law, criminology, ethics or whatever field the question comes from, always quoting the scripture verbatim first.",
     placeholder: "Ask a research question, or search a term — e.g. mens rea, aparigraha, arihanta",
     samples: [
@@ -89,35 +94,29 @@ var PRODUCTS = [
     ]
   },
 
-  /* v44.4 K1 (20 Nov 2026): a book series whose books are NOT on the site. Its page (product.html?id=aagam-kalanidhan)
-     says what the series is and nothing more: no search box, no samples, no AI, no counts. Facts come only from the
-     owner's brief; Volume 2 is not named because it is not known.
-     v44.6 (23 Nov 2026, owner: "Publish as draft"): Volume 1's text is on the page as a READER - machine-read from the
-     printed book, checked twice, NOT proofread by the institute, and labelled so. Still no search box, no AI, no counts:
-     `status` stays "not-on-site" because it means "not searchable / not given to the AI" for the page code. The reader's
-     data is kalanidhan/data/ (built outside the site by _inventory/build_kal_data.py); pages on the owner's
-     do-not-publish list are stubs with no text. */
+  /* v44.4: a book series. v44.6: Volume 1 as a reader. v44.23 (owner's word of 31 Dec 2026: "nothing shall be in the demo or draft, every
+     kosh should be live"): the draft wording is gone, the page has a question box, and Manthan 1 to 5 belong to this product.
+     `page: "books"` = ggBooksPage() in site.js paints it (question box, what is included, the reader), not the directory page.
+     Volume 1's text here was read by machine from the printed book: one line, "Compare with the printed book before citing.", stays.
+     The reader's data is kalanidhan/data/ (built, never typed); pages on the owner's do-not-publish list are stubs with no text. */
   {
     id: "aagam-kalanidhan",
-    status: "not-on-site",
-    noAccount: true,   /* A8-P1 (owner's decision, 1 Dec 2026): this page opens without an account (ggNoAccountPage in site.js). No other product has this. */
+    page: "books",
+    noAccount: true,   /* A8-P1 (owner's decision, 1 Dec 2026): this page opens without an account (ggNoAccountPage in site.js). No other product has this. Its question box leads to ask.html, which asks for one. */
     dev: "आगम कलानिधान",
     latin: "Aagam Kalanidhan",
     strand: "orange",
-    tag: "Book series · Volume 1 as draft text",
-    /* v44.11 A8 (1 Dec 2026): the card says plainly what is on the site - Volume 1 of the series (its 12 books) - and that the
-       other volumes are not. The reader's data stamp is raised so that no browser keeps the text of before 28 Nov. */
-    open: "Read Volume 1 →",
-    blurb: "A book series published under the Aagam Ratnakar Manthan series. On the site: Volume 1 of the series (12 books), as draft text that is not yet proofread. The other volumes are not on the site yet.",
+    tag: "Book series · AI-assisted",
+    open: "Read and ask →",
+    ask: { from: ["kal", "M1", "M2", "M3", "M4", "M5"], ph: "Ask Aagam Kalanidhan, in English, Hindi or Gujarati",
+           line: "Answers come only from Aagam Kalanidhan: Volume 1 and Manthan 1 to 5.",
+           eg: ["Why are yugalik animals only countable in number?", "What is the bone structure (sanghayan) of the gods?"] },
+    blurb: "A book series published under the Aagam Ratnakar Manthan series. Included: Manthan 1 (Aryayug Agam Kalanidhan, 12 books to read page by page), 2 (Alpbahutva Kosh), 3 (Sankshipt Sankalan Kosh), 4 (Kram Kosh) and 5 (Bhed-Prabhed Kosh).",
     reader: { index: "kalanidhan/data/index.json", base: "kalanidhan/data/", stamp: "v44.11-2026-12-01" },   /* v44.6; stamp v44.11 */
     about: "A book series, आर्ययुग आगमकलानिधान, published under the Aagam Ratnakar Manthan series.",   /* v44.5 K2: the series name joins the header */
+    included: ["Manthan 1, Aryayug Agam Kalanidhan", "Manthan 2, Alpbahutva Kosh", "Manthan 3, Sankshipt Sankalan Kosh", "Manthan 4, Kram Kosh", "Manthan 5, Bhed-Prabhed Kosh"],
     cover: { src: "kalanidhan/kal-cover.jpg", w: 1240, h: 1202,
              alt: "Cover illustration of the book, with its title in Hindi" },
-    notOnSite: "Volume 1 is on the site as draft text, not yet proofread by the institute.",   /* v44.6 */
-    /* v44.12 A9 (2 Dec 2026): shortened so the tiles come up into the first screen. Its first sentence ("Volume 1 has 12 books and a
-       Flow Chart: choose one below to read it page by page.") is dropped: the line right above the tiles says the same
-       ("12 books and the Flow Chart. Choose one to read it here."). */
-    notOnSiteSub: "The other volumes of the series are not on the site yet. The text cannot be searched or asked about here.",   /* v44.11 A8; v44.12 A9 */
     volumes: [
       { label: "Volume 1 · Series book no. 336",
         title: "आगमरत्नाकर मंथन-1, श्रीभगवतीसूत्र चतुर्विंशतितम शतक (Charts)",
@@ -129,11 +128,26 @@ var PRODUCTS = [
         ],
         image: { src: "kalanidhan/kal-chart-page.jpg", w: 1240, h: 1755, caption: "From the book's brochure",
                  alt: "A page of the book's brochure, in Hindi: a sample chart and the features of the Descriptive Remarks" },
-        link: { href: "https://agamkalanidhan.gitarthganga.com/", label: "The book's own website" } },
-      { label: "Volume 3",
-        title: "श्री बृहत्कल्पसूत्र : संक्षिप्त संकलन कोश",
-        note: "Not on the site yet." }   /* v44.11 A8 */
+        link: { href: "https://agamkalanidhan.gitarthganga.com/", label: "The book's own website" } }
     ]
+  },
+
+  /* v44.23 (owner's answer of 31 Dec 2026): the institute's books that belong to none of the products above. Their text stays on the server
+     (api/_books.json); the page has a question box and says which books are included. */
+  {
+    id: "other-books",
+    page: "books",
+    dev: "अन्य ग्रंथ",
+    latin: "Other Books",
+    strand: "green",
+    tag: "Books · AI-assisted",
+    open: "Ask these books →",
+    ask: { from: ["DT1", "DT4", "K13", "C17"], ph: "Ask these books, in English, Hindi or Gujarati",
+           line: "Answers come only from these four works: Dharmatirth 1 and 4, the Introduction to the 13 Kosh and the one-page charts.",
+           eg: ["What makes a dharmatirth?", "What are the thirteen Kosh?"] },
+    blurb: "Four works of the institute in one place. Included: Dharmatirth Part 1, Dharmatirth Part 4, the Introduction to the 13 Kosh and the one-page charts.",
+    about: "Four works of the institute, answering together. Ask in the language of your own field; every point is shown with its exact words and the place in the book.",
+    included: ["Dharmatirth, Part 1", "Dharmatirth, Part 4", "Introduction to the 13 Kosh", "The one-page charts"]
   }
 
 ];

@@ -1021,7 +1021,7 @@ function mythAsk(id){ var c = mythById(id); if (!c) return; close('myModal'); va
 function mythSave(id){
   var c = mythById(id); if (!c) return;
   saveToNotes({ k:'text', text:c.myth + ' \u2014 ' + c.short, html:'<p><b>Often said:</b> ' + esc(c.myth) + '</p><p>' + esc(c.short) + '</p>' + c.detail.split(/\n\n+/).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join(''),
-    src:{ product:INSTITUTE + ' \u2014 Common misconceptions', kind:'Institute clarification' + (c.status === 'draft' ? ' (draft, under scholarly review)' : ''), refs:c.refs || [] } });
+    src:{ product:INSTITUTE + ' \u2014 Common misconceptions', kind:'Institute clarification', refs:c.refs || [] } });
 }
 
 /* ============================================================
@@ -1264,7 +1264,6 @@ function accountTab(t){
         '<div class="dc-actions"><button class="btn btn-solid btn-sm" onclick="ggTools.accountSave()">Save changes</button></div></div>' +
       '<div class="ac-set"><div><b>Language</b><span data-no-i18n>English · हिन्दी · ગુજરાતી</span></div><div class="ac-set-btns lang-pick" data-no-i18n>' +
         ['en','hi','gu'].map(function(k){ return '<button class="btn btn-ghost btn-sm' + (curL === k ? ' on' : '') + '" onclick="ggI18n.setLang(\'' + k + '\');ggTools.accountTab(\'settings\')">' + ({en:'English',hi:'हिन्दी',gu:'ગુજરાતી'})[k] + '</button>'; }).join('') + '</div></div>' +
-      (curL !== 'en' ? '<p class="rs-note ac-draft">Hindi and Gujarati interface text is a draft awaiting review by the institute.</p>' : '') +
       '<div class="ac-set"><div><b>Appearance</b><span>' + (dark ? 'Dark' : 'Light') + '</span></div><button class="btn btn-ghost btn-sm" onclick="toggleTheme();ggTools.paintThemeBtn();ggTools.accountTab(\'settings\')">' + (dark ? '\u2600' : '\u263E') + '</button></div>' +
       (typeof W.toggleHistory === 'function' && W.S ? '<div class="ac-set"><div><b>Chat history</b></div><div class="ac-set-btns"><button class="btn btn-ghost btn-sm" onclick="toggleHistory();ggTools.accountTab(\'settings\')">Saving: ' + (W.S.hist ? 'On' : 'Off') + '</button><button class="btn btn-ghost btn-sm" onclick="deleteChat();ggTools.toast(\'Chat deleted\')">Delete chat</button></div></div>' : '') +
       '<div class="ac-set"><div><b>Search history</b></div><button class="btn btn-ghost btn-sm" onclick="ggTools.dictHistToggle(!(window.ggMatch&&ggMatch.histOn()));ggTools.accountTab(\'settings\')">' + (W.ggMatch && W.ggMatch.histOn() ? 'On' : 'Off') + '</button></div>' +
@@ -1311,11 +1310,11 @@ function accountTab(t){
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a>' +
       '<a class="btn btn-ghost btn-sm" href="mailto:?subject=' + encodeURIComponent('Gitarth Ganga') + '&body=' + encodeURIComponent(msg) + '">Email</a></div>';
   } else if (t === 'privacy'){
-    /* v44.14: rewritten to what the site does today (accounts are held by Google Firebase). DRAFT: the owner approves the wording. */
-    h = '<h4>Privacy policy</h4><p class="rs-note">Draft for the institute\u2019s review \u00b7 December 2026</p><div class="ac-policy">' +
+    /* v44.14: rewritten to what the site does today (accounts are held by Google Firebase). v44.23: the draft line is gone by the owner's word of 31 Dec 2026. */
+    h = '<h4>Privacy policy</h4><p class="rs-note">December 2026</p><div class="ac-policy">' +
       '<p><b>Your account.</b> When you register, your name, email address and password go to Google Firebase, the sign-in service this site uses. The institute never sees your password. Your plan, its currency, the date it began and any receipt email you give are stored there too.</p>' +
       '<p><b>What stays in your browser.</b> Your institution and field, conversations, research notes, search history and settings are stored in this browser. Clearing this site\u2019s data in your browser removes them. It does not close your account.</p>' +
-      '<p><b>What is sent when you ask.</b> Your question, your stated field, the recent messages of that conversation and the text it matched in the Kosh or the institute\u2019s other books go through this site\u2019s server to OpenRouter, which passes them to the AI companies that search the Kosh by meaning and write the answer. Your name and email address are not added. Please do not put private details in a question.</p>' +
+      '<p><b>What is sent when you ask.</b> Your question, your stated field, the recent messages of that conversation and the text it matched in the products asked go through this site\u2019s server to OpenRouter, which passes them to the AI companies that search by meaning and write the answer. Your name and email address are not added. Please do not put private details in a question.</p>' +
       '<p><b>If you seem to be in distress.</b> Before a question is sent, this page checks it on your own device for signs that someone is in danger or does not want to live. If it finds one, it shows helpline numbers and sends nothing. The result of the check is not stored or reported to anyone.</p>' +
       '<p><b>What is sent to the institute.</b> Feedback, ratings and contributions are sent with your email address so that someone can read and reply. Feedback on the Kosh also carries the last question you asked.</p>' +
       '<p><b>Visits.</b> The site is hosted by Vercel and loads its fonts from Google, so both receive your internet address, as any website\u2019s host does. Page views may be counted by Vercel Web Analytics; words you search for are removed before counting.</p>' +
@@ -1539,7 +1538,7 @@ function mount(){
     '<h3>Common misconceptions</h3><p class="sub">Statements often made about Jainism, and the accurate position. When a question put to the Kosh touches one of these, the AI is given the institute\u2019s clarification so that its answer cannot be reduced to a misleading one-liner.</p>' +
     '<div class="dc-search"><input id="myQ" type="search" placeholder="Search a claim \u2014 god, temple, hindu, santhara\u2026" oninput="ggTools.mythFilter(this.value)"></div>' +
     '<div id="myList"></div>' +
-    '<p class="rs-note my-foot">These clarifications are drafted for review by the institute\u2019s scholars; the wording may be refined. Where a claim you have met is missing, tell the institute through Feedback in My account.</p></div></div>' +
+    '<p class="rs-note my-foot">Where a claim you have met is missing, tell the institute through Feedback in My account.</p></div></div>' +
 
   /* teach & learn */
   '<div class="modal-backdrop gg-sheet" id="clModal" onclick="if(event.target===this)closeModal(\'clModal\')">' +

@@ -41,8 +41,9 @@ var DIRS = [
   { id:'aagam-suchi',               dev:'\u0906\u0917\u092e \u0938\u0942\u091a\u093f',       latin:'Aagam Suchi' },
   { id:'kruti-suchi',               dev:'\u0915\u0943\u0924\u093f \u0938\u0942\u091a\u093f', latin:'Kruti Suchi' },
   { id:'jain-kruti-parivarik-kosh', dev:'\u092a\u093e\u0930\u093f\u0935\u093e\u0930\u093f\u0915 \u0915\u094b\u0936', latin:'Parivarik Kosh' },
-  /* v44.4 K1: a book series, not a directory; its books are not on the site (dashed pill, its own page) */
-  { id:'aagam-kalanidhan', dev:'\u0906\u0917\u092e \u0915\u0932\u093e\u0928\u093f\u0927\u093e\u0928', latin:'Aagam Kalanidhan', off:true }
+  /* v44.23: two products made of books */
+  { id:'aagam-kalanidhan', dev:'\u0906\u0917\u092e \u0915\u0932\u093e\u0928\u093f\u0927\u093e\u0928', latin:'Aagam Kalanidhan' },
+  { id:'other-books', dev:'अन्य ग्रंथ', latin:'Other Books' }   /* v44.23 */
 ];
 function vShown(n){ return window.ggVishayShow ? ggVishayShow(n) : n; }   /* v44.7 A4c: the Vishay name the reader sees */
 function paintPills(){
@@ -58,8 +59,7 @@ function paintPills(){
     return '<a class="pill pill-subj' + (live ? '' : ' pill-prep') + '" href="achaurya.html?v=' + s.v + '" title="' + esc(s.latin) + '"><span class="dev">' + esc(vShown(s.dev)) + '</span><small>' + esc(line) + '</small></a>';
   }).join('');
   var dirs = DIRS.map(function(d){
-    return '<a class="pill pill-dir' + (d.off ? ' pill-prep' : '') + '" href="product.html?id=' + d.id + '"' +
-      (d.off ? ' title="Book series \u00b7 Volume 1 as draft text"' : '') + '><span class="dev">' + esc(d.dev) + '</span>' + esc(d.latin) + '</a>';   /* v44.4 K1 */
+    return '<a class="pill pill-dir" href="product.html?id=' + d.id + '"><span class="dev">' + esc(d.dev) + '</span>' + esc(d.latin) + '</a>';   /* v44.4 K1 */
   }).join('');
   host.innerHTML = fields + '<span class="pill-sep"></span>' + subjects + '<span class="pill-sep"></span>' + dirs;
   /* v39: the rows are long; show the first few of each and a "Show all" switch */
@@ -82,9 +82,7 @@ function paintPills(){
     note.innerHTML = 'The first row is the Kosh\u2019s own classification \u2014 choose a field and the Kosh answers from that angle. ' +
       'The second row is its seven subjects, each with its sub-subjects and scriptural references in the database today. ' +
       'The last row opens the three directories that sit beside the Kosh.' +
-      /* v44.4 K1: one more sentence in its own span, so the sentence above (and its translation) stays as it was */
-      /* v44.11 A8: says that it is Volume 1 (12 books) and that the other volumes are not on the site */
-      ' <span id="fieldsNoteK1">The Aagam Kalanidhan book series stands at the end of that row; Volume 1 (12 books) can be read as draft text, not yet proofread. The other volumes are not on the site yet.</span>';
+      ' <span id="fieldsNoteK1">Aagam Kalanidhan and the institute’s other books stand at the end of that row.</span>';
     host.parentNode.insertBefore(note, host.nextSibling);
   }
 }

@@ -1,16 +1,13 @@
-/* v44.17 AAGAM KALANIDHAN on the Ask page (asked for on 30 Dec 2026), loaded after gg-article.js.
-   Volume 1 is DRAFT text: machine-read, not proofread by the institute. It is therefore a SEPARATE source with a separate answer:
-   - its own search (words of the question + meaning) over kalanidhan/kal-pieces.json (built by _source/hybrid-search/kal.py from the
-     reader's data; the pages on the owner's do-not-publish list hold no text there);
-   - its own call and its own box under the Kosh's answer, with "draft, not proofread" on the box and on every quotation;
-   - the same check as the Kosh: groundCheck shows a point only with a proof found word for word in the pieces sent.
-   Its text is never put among the Kosh's references, never sent with them, and never kept in the conversation that is sent back.
-   Nothing is shown when the book does not answer the question. */
+/* v44.17 AAGAM KALANIDHAN, Volume 1: finding its pieces, and one checked answer from a separate source. Loaded on ask.html only (v44.23, owner's word of
+   31 Dec 2026: every product answers from its own source; the Ask page of the Kosh no longer loads this file).
+   - find(): its own search (words of the question + meaning) over kalanidhan/kal-pieces.json (built by _source/hybrid-search/kal.py from the reader's
+     data; the pages on the owner's do-not-publish list hold no text there);
+   - checked(): one answer from the pieces given to it, whichever source they are from. groundCheck shows a point only with a proof found word for word in them. */
 (function(){
 'use strict';
 var W = window, D = document;
-if (typeof askAI !== 'function' || typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.22-2026-12-30', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
+var STAMP = '?v=v44.23-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -73,46 +70,10 @@ function ofRemark(d, texts, p, no){
 }
 function where(d, p){ return (d.books[p[0]] || p[0]) + (p[0] === 'FC' ? '' : ', p. ' + p[1]); }
 
-/* ---------- the instructions ---------- */
-function prompt(d, ids, lang, why){
-  return [
-    'You answer a question from ONE book only: Aagam Kalanidhan, Volume 1, of Gitarth Ganga, a Jain scriptural research institute. It explains the 24th Shataka of the Bhagavati Sutra: where beings are born (upapāta), in what number, with what body, bone structure, life-span, leshya, knowledge and so on. The pieces of the book that may bear on the question are below.',
-    'RULES',
-    '- Use only these pieces: no outside knowledge. No exception, reason, number or claim that they do not state.',
-    '- If they do not answer the question, reply exactly: {"fit":"none","covered":false,"points":[]}. Being near the topic is not enough. Never fill the answer with other facts of the book.',
-    '- Write "direct", "text", "differs" and "gaps" in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English, also when the question is in Hindi or Gujarati words written in Latin letters. A Jain term may stand, with its meaning beside it.' : ''),
-    '- When the question asks WHY, give the reason the book gives. Keep apart what the book says by itself and what it quotes from a scripture (its footnotes): name the scripture only where the piece names it.',
-    '- When a piece raises the same question and sends the reader to an "Analytical remark", the pieces of that remark are given too: use them for the answer.',
-    '- Another opinion (matāntara) that the pieces record goes in "differs", with whose it is.',
-    '- A piece marked TABLE is a table of the book with each row written out: "row — column: value". ज./જ. = least, उ./ઉ. = most.',
-    '- "points": 1 to 5, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 160 characters from ONE piece; leave the marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
-    '- "direct": one to three sentences that answer the question and say only what the points prove. "gaps": what is asked and not answered here, or "".',
-    why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
-    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true}',
-    '',
-    '=== PIECES OF AAGAM KALANIDHAN ==='
-  ].filter(Boolean).concat(ids.map(function(i){ var p = d.pieces[i]; return '[' + where(d, p) + (p[2] ? ' · ' + p[2] : '') + ']' + (p[3] === 'table' ? ' TABLE' : p[3] === 'footnote' ? ' FOOTNOTE' : '') + '\n' + p[4]; })).join('\n');
-}
-
-/* ---------- the answer ---------- */
-async function answer(q, o){
-  var rt = S.route && S.askQ === q ? S.route : null, hit;
-  try { hit = await find(q, rt); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return null; }
-  W.GG_LAST_KAL = hit;
-  if (!DATA.settings.ask) return null;   /* switched off in sources.json */
-  if (!hit.ids.length || !(hit.strong || hit.mean >= (o && o.status === 'answered' && o.fit === 'full' ? DATA.settings.meanFull : DATA.settings.meanElse))) return null;
-  if (S.run) return null;   /* a new question has begun */
-  var d = DATA;
-  return checked(q, o, {
-    who:'Aagam Kalanidhan', cls:'', wait:'Looking in Aagam Kalanidhan…', mark:'draft, not proofread',
-    note:'From Aagam Kalanidhan, Volume 1: draft text, not proofread. Compare every quotation with the printed page before you use it.',
-    units:hit.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', label:where(d, p), type:p[3], text:p[4], piece:p }; }),
-    prompt:function(lang, why){ return prompt(d, hit.ids, lang, why); }, link:function(u){ return link(d, u); }
-  });
-}
-/* v44.20: one checked answer from a separate source, in its own box (also used by gg-books.js). C.units = the pieces sent; a point is shown only with a proof
-   found word for word in them. null = nothing to show. */
-async function checked(q, o, C){
+/* v44.20: one checked answer from a separate source, in its own box. C.units = the pieces sent; a point is shown only with a proof
+   found word for word in them. null = nothing to show; then C.fatal (an error that ends it), C.none (the engine said that the pieces do not answer)
+   or neither (no usable answer). C.box = what was shown, C.direct = its first lines. */
+async function checked(q, C){
   if (S.run) return null;
   var units = C.units;
   var virt = [{ no:'', dev:'', sc:units.map(function(u){ return { t:'', s:u.text }; }) }];
@@ -129,17 +90,17 @@ async function checked(q, o, C){
         var r = await groundCall(end, headers, AI.proxy ? level : models[Math.min(k, models.length - 1)], [{ role:'system', content:C.prompt(lang, why) }, { role:'user', content:q }], 3000, GROUND_MS, run, AI.proxy ? { level:level, attempt:k, kind:'kal' } : null);
         if (run.stopped) break;
         var obj = parseGround(r.text); if (!obj){ why = 'it was not complete JSON'; continue; }
-        if (obj.fit === 'none' || obj.covered === false) break;
+        if (obj.fit === 'none' || obj.covered === false){ C.none = true; break; }
         S.analogy = false; S.multi = null; S.article = null;
         var c; try { c = groundCheck(obj, units, virt, null); } finally { S.analogy = keep.analogy; S.multi = keep.multi; S.article = keep.article; }
         console.info('[Kosh] ' + C.who + ': ' + c.points.length + ' of ' + obj.points.length + ' points have a proof found in its text' + (c.dropped.length ? ' | ' + c.dropped.join(' | ') : ''));
         if (c.points.length) g = c; else why = 'no proof was found in the pieces';
-      } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)) break; }
+      } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)){ C.fatal = e; break; } }
     }
   } finally { run.done(); S.briefCtx = keep.briefCtx; }
-  if (!g || run.stopped) return null;
-  if (o && o.status !== 'answered' && !o.counted){ o.counted = true; quotaUse(); }   /* the question got its answer here: counted once, also when two sources answer */
-  return show(C, units, g);
+  C.stopped = !!run.stopped; if (!g || run.stopped) return null;
+  quotaUse(); C.direct = g.direct; C.points = g.points;
+  return (C.box = show(C, units, g));
 }
 function link(d, u){
   var p = u.piece, a = el('a', '', 'Aagam Kalanidhan · ' + where(d, p)); a.href = PAGE + '#kal-' + p[0] + '-' + encodeURIComponent(p[1]); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('data-no-i18n', ''); return a;
@@ -147,32 +108,24 @@ function link(d, u){
 function show(C, units, g){
   var box = push('ai', ''); chat.pop(); box.classList.add('m-kal'); if (C.cls) box.classList.add(C.cls);
   box.querySelector('.m-who').textContent = T(C.who);
-  var b = box.querySelector('.m-body'), n = el('p', 'm-kal-note', T(C.note)); n.setAttribute('data-i18n-own', '');
-  b.appendChild(n);
+  var b = box.querySelector('.m-body');
   function para(t, cls){ String(t || '').split(/\n\s*\n/).forEach(function(x){ if (x.trim()) b.appendChild(el('p', 'm-para' + (cls ? ' ' + cls : ''), x.trim())); }); }
+  if (g.fit === 'analogy'){ var an = el('p', 'm-kal-note', T('The texts do not speak of this directly. This is their principle, applied to your question.')); an.setAttribute('data-i18n-own', ''); b.appendChild(an); }
   para(g.direct, 'm-direct');
   g.points.forEach(function(p){
     para(p.text);
     p.proofs.forEach(function(x){
       var h = HN(x.quote), u = units.filter(function(v){ return v.label === x.label && HN(v.text).indexOf(h) > -1; })[0] || units.filter(function(v){ return HN(v.text).indexOf(h) > -1; })[0]; if (!u) return;
       var bq = el('blockquote', 'dev m-kal-q', '“' + x.quote + '”'), c = el('cite'); c.appendChild(C.link(u));
-      c.appendChild(D.createTextNode((u.mark || C.mark ? ' · ' + T(u.mark || C.mark) : '') + (u.type === 'table' ? ' · ' + T('table row, written out by the page') : ''))); bq.appendChild(c); b.appendChild(bq);
+      c.appendChild(D.createTextNode((u.type === 'table' ? ' · ' + T('table row, written out by the page') : ''))); bq.appendChild(c); b.appendChild(bq);
     });
   });
   if (g.differs) b.appendChild(el('p', 'm-para', T('Where the texts differ:') + ' ' + g.differs));
-  if (g.gaps) b.appendChild(el('p', 'm-para', T('What the book does not say here:') + ' ' + g.gaps));
+  if (g.gaps) b.appendChild(el('p', 'm-para', T('What the texts do not say here:') + ' ' + g.gaps));
+  if (C.note){ var n = el('p', 'm-kal-note', T(C.note)); n.setAttribute('data-i18n-own', ''); b.appendChild(n); }
   var m = D.getElementById('aiMsgs'); if (m) m.scrollTop = Math.max(0, box.offsetTop - m.offsetTop - 40);
   return box;
 }
 
-/* ---------- after the Kosh's own answer (or when it has none) ---------- */
-var last = null, _bd = W.ggBriefDone, _ask = askAI;
-W.ggBriefDone = function(o){ last = o; if (typeof _bd === 'function') return _bd.apply(this, arguments); };
-askAI = W.askAI = async function(){
-  var ta = D.getElementById('aiIn'), q = ta ? ta.value.trim() : '', busy = !!S.run; last = null;
-  var r = await _ask.apply(this, arguments);
-  if (!busy && q && last && last.q === q && /^(answered|no answer)$/.test(last.status) && last.how !== 'quoted' && !S.run) await answer(q, last);
-  return r;
-};
-W.ggKal = { find:find, load:load, answer:answer, checked:checked };
+W.ggKal = { find:find, load:load, checked:checked, where:where, link:link };
 })();

@@ -3502,7 +3502,28 @@ html.dark .m-sub,html.dark .m-art-h{color:#8fd0f4}
 .m-care-lines{list-style:none;margin:.6em 0;padding:0;display:grid;gap:8px}
 .m-care-lines a{display:inline-block;min-width:4.2em;font-size:1.25rem;font-weight:700}
 .m-care-note{font-size:.85rem}
-.m-kal{border:1px dashed var(--coral-text,#DB6C72);border-radius:12px;padding:14px 16px}
-.m-kal-note{font-size:.85rem;margin:0 0 .7em;color:var(--coral-text,#b3474e)}
+.m-kal{border:1px solid rgba(39,101,152,.3);border-radius:12px;padding:14px 16px}
+.m-kal-note{font-size:.85rem;margin:.4em 0 .7em;color:var(--shila,#59636E)}
 .m-kal-q{margin:.4em 0 .9em;padding:.4em .8em;border-left:3px solid var(--ganga,#276598);overflow-wrap:anywhere;white-space:pre-line}
 .m-kal-q cite{display:block;font-style:normal;font-size:.78rem;opacity:.85;margin-top:.2em}
+
+/* ---------- v44.23: one bar for all products (home), the question box of a books product, and ask.html ---------- */
+.omni-page{max-width:820px;margin:22px 0 26px}
+.omni-page .omni-row{flex-wrap:wrap}
+.omni-page .omni-row input{flex:1 1 300px;font-size:16px}
+.omni-line{margin:10px 2px 0;font-size:13.5px;color:var(--shila)}
+.nos-inc{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0}
+.nos-inc li{padding:6px 14px;border:1px solid rgba(39,101,152,.3);border-radius:999px;font-size:14px}
+.m-kal-q cite{font-family:'Montserrat',sans-serif}
+.m-kal-q cite a{color:var(--ganga)}
+.ask-box .btn{align-self:flex-start}
+.ask-wrap{max-width:900px}
+.ask-box .search-row{align-items:stretch}
+.ask-box textarea{flex:1;min-width:0;padding:12px 14px;border:1.5px solid rgba(16,51,79,.2);border-radius:12px;font:inherit;font-size:16px;line-height:1.5;resize:vertical;background:#fff;color:var(--indigo)}
+.ask-box textarea:focus-visible{outline:2px solid var(--ganga);outline-offset:1px}
+html.dark .ask-box textarea{background:#0F2A44;color:#E7EFF7;border-color:rgba(168,220,245,.25)}
+.ask-eg,.m-ask-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ask-eg .m-cite,.m-ask-more .m-cite{letter-spacing:0;text-transform:none;font-family:inherit;font-size:.86rem;line-height:1.35;text-align:left;text-decoration:none;white-space:normal}
+.ask-out{display:flex;flex-direction:column;gap:18px;margin:26px 0 10px;min-height:120px}
+.ask-out .m{max-width:100%}
+@media (max-width:700px){.ask-box .search-row{flex-direction:column}.ask-box .btn{align-self:stretch}.omni-page .omni-row .btn{flex:1 1 auto}}

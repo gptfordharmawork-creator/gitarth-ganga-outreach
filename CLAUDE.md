@@ -259,6 +259,18 @@ need their contents, it does not: the code reads them at runtime via
 - OWNER'S DECISION, 30 Dec 2026: when the first reply says that the Kosh does not answer, the second reading (`S.mayNone`) may say so too. It replaces the insisting of step 4b 5
   (`S.verseInsist`, removed). The first reading still looks for the nearest principle. Do not bring back an instruction that forbids "none" on the second reading.
 
+## v44.23 (31 Dec 2026): each product answers from its own source, one bar asks them all
+OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17, v44.18, v44.20), this one stands.
+- Nothing on the site is shown as demo or draft: the draft labels of Aagam Kalanidhan, the Hindi/Gujarati interface, the misconceptions list and the privacy
+  policy are gone. ONE line stays under quotations from the books: "Compare with the printed book before citing." Payments are still said not to be live: that is a fact.
+- A product answers ONLY from its own source. `ask.from` in products.js is the one place that says which: the Ask page of the Kosh asks for no other source
+  and loads neither gg-kal.js nor gg-books.js; Manthan 1 to 5 belong to Aagam Kalanidhan; Dharmatirth 1 and 4, the 13 Kosh introduction and the charts are
+  the sixth product, "Other Books" (`other-books`). The three directories list their own records, as before.
+- `ask.html` + `gg-ask.js`: `?in=<product>` = that product alone, without it = all together (the bar above the cards on the home page). Sign-in is needed, as on the Ask page.
+  Its question travels as `?ask=` (round6.js reads `?q=`). Same check as always: ggKal.checked -> groundCheck. gg-care.js stays the last wrapper there too.
+- The server gives a separate source only to a page that names it (`from` in the search request; api/_search.js `askedFor`, the same in server.py).
+- server.py had lost its request handler in v44.18 and did not start; it is whole again. After an edit of it, start it once.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

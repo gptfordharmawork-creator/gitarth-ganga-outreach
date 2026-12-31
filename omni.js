@@ -40,7 +40,7 @@ function load(){
   }).concat([window.ggFind ? ggFind.load().then(function(M){ FINDM = M; IDX = M ? M.ix : null; }) : (window.ggIndex ? ggIndex().then(function(ix){ IDX = ix; }) : Promise.resolve())])).then(function(){ ready = true; });   /* v44.9 A6: + the search index; v44.10 A7: through gg-find.js, with the granth rows */
   return loading;
 }
-box.addEventListener('focus', function(){ load().then(function(){ if (!box.value.trim()) out.hidden = true; }); });
+/* v44.23: the catalogues load when "Find by name" is pressed, no longer when the bar is touched: most readers ask */
 
 function words(q){ return q.toLowerCase().split(/[^\w\u0900-\u097F]+/).filter(function(w){ return w.length > 1; }); }
 function hits(list, fields, q){
@@ -57,6 +57,8 @@ function vShown(n){ return window.ggVishayShow ? ggVishayShow(n) : n; }   /* v44
 function esc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function clean(t){ return String(t || '').replace(/\(TEXT WITH[^)]*\)/gi, '').replace(/\{[^}]*\}/g, '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim(); }
 
+/* v44.23: the bar's first button: one answer from all products */
+window.omniAsk = function(){ var q = box.value.trim(); if (!q){ box.focus(); return false; } location.href = 'ask.html?ask=' + encodeURIComponent(q.slice(0, 1200)); return false; };
 window.omniGo = function(){
   var q = box.value.trim(); if (!q) return false;
   load().then(function(){
@@ -99,7 +101,7 @@ window.omniGo = function(){
     var total = groups.reduce(function(a, g){ return a + g.list.length; }, 0);
     out.hidden = false;
     if (!total){
-      out.innerHTML = '<p class="omni-none">Nothing in the four products matches \u201c' + esc(q) + '\u201d. Try a shorter word, or the Devanagari form.</p>';
+      out.innerHTML = '<p class="omni-none">Nothing in the products matches \u201c' + esc(q) + '\u201d. Try a shorter word, or the Devanagari form.</p>';
       return;
     }
     out.innerHTML = '<p class="omni-sum">' + total + ' match' + (total === 1 ? '' : 'es') + ' across ' +

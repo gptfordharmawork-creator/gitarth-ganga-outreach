@@ -1,9 +1,9 @@
 # Gitarth Ganga outreach site
 
 Research website of Gitarth Ganga, Ahmedabad: the Arya Yug Vishay Kosh (ask or browse 7 Vishays, 507 sub-subjects, 11,042 scriptural
-references), three directories (Aagam Suchi, Kruti Suchi, Jain Kruti Parivarik Kosh) and the Aagam Kalanidhan reader (draft text).
+references), three directories (Aagam Suchi, Kruti Suchi, Jain Kruti Parivarik Kosh) Aagam Kalanidhan (Volume 1 to read, Manthan 1 to 5 to ask) and Other Books. Each answers from its own source; `ask.html` asks all of them together.
 
-**Status:** v44.22. `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
+**Status:** v44.23. `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
 
 > **Read [CLAUDE.md](CLAUDE.md) before changing anything.** It holds the owner's standing decisions, for people as much as for AI tools.
 
@@ -17,6 +17,7 @@ Plain HTML, CSS and JavaScript. No framework, no build step, nothing to install.
 | `kosh.html`, `product.html`, `help.html` | Kosh hub, the product pages, help |
 | `kosh.js` and `round*.js` | The Ask page: matching, prompts, answer and quote checks |
 | `gg-v44.js`, `gg-find.js`, `gg-arrange.js` | Browse, search, display rules |
+| `ask.html`, `gg-ask.js` | Answers from one product (`?in=`) or from all of them |
 | `gg-i18n.js` | Hindi and Gujarati interface text (drafts, awaiting review) |
 | `api/` | `chat` (the only route to OpenRouter), `health`, `models`, shared rules in `_util.js` |
 | `books/`, `kosh-data.js`, `kalanidhan/data/`, `search-index.js` | Built data. Do not edit by hand |

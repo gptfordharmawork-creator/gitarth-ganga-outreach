@@ -117,25 +117,28 @@ export function scoreBooks(text, q, open, dir = DIR, w = settings(dir).books) {
   ix.meta.lists.forEach((name, l) => { const g = w.meaning[name] || 0, m = top(L[l]); if (g) for (let i = 0; i < n; i++) total[i] += g * (L[l][i] - m) * settings(dir).scale; });
   return { order: [...total.keys()].filter(i => ok[i]).sort((a, b) => total[b] - total[a] || a - b), near };
 }
-export function searchBooks(text, q, dir = DIR) {
-  const B = loadBooks(dir), open = openBooks(B.books); if (!open.length) return null;
+/* v44.23: `only` = the books of the product that asks (products.js, "ask"). near = the nearest piece, enough = near enough to be worth a call: the page decides,
+   because a reader who asks inside ONE product wants that product to look in any case. */
+export function searchBooks(text, q, only, dir = DIR) {
+  const B = loadBooks(dir), open = openBooks(B.books).filter(id => only.includes(id)); if (!open.length) return null;
   const w = settings(dir).books, { order, near } = scoreBooks(text, q, open, dir), best = order.length ? Math.max(...order.slice(0, 10).map(i => near[i])) : 0;
-  if (best < w.near) return null;   /* nothing near enough: the books are not asked */
   /* the best pieces, then what stands directly beside the first three in the same chapter */
   const out = []; let size = 0;
   const add = i => { const p = B.pieces[i]; if (!p || out.includes(i) || size + p[3].length > w.letters) return; size += p[3].length; out.push(i); };
   order.slice(0, 6).forEach(add);
   order.slice(0, 3).forEach(i => [i + 1, i - 1].forEach(j => { const p = B.pieces[j], o = B.pieces[i]; if (p && p[0] === o[0] && p[2].split(" · ")[0] === o[2].split(" · ")[0]) add(j); }));
   order.slice(6, 30).forEach(i => { if (out.length < w.send) add(i); });
-  return { near: round(best), books: Object.fromEntries([...new Set(out.map(i => B.pieces[i][0]))].map(id => [id, B.books[id]])), pieces: out.map(i => B.pieces[i]) };
+  return { near: round(best), enough: best >= w.near, books: Object.fromEntries([...new Set(out.map(i => B.pieces[i][0]))].map(id => [id, B.books[id]])), pieces: out.map(i => B.pieces[i]) };
 }
+/* v44.23: which separate sources a page asks for, from its request: "kal" and book names. The Ask page of the Kosh asks for none, so nothing but the Kosh is looked into there. */
+export const askedFor = x => Array.isArray(x) ? x.slice(0, 20).map(String).filter(id => /^[A-Za-z0-9]{1,6}$/.test(id)) : [];
 /* the whole search. When the engine cannot be used, the word search alone answers (mode "words", why = the reason) */
-export async function hybridSearch(text, key, fetcher = fetch) {
-  let out; try { out = await meaningSearch(text, key, fetcher); } catch (e) { out = { ok: false, why: "unreachable" }; }
+export async function hybridSearch(text, key, from = [], fetcher = fetch) {
+  let out; try { out = await meaningSearch(text, key, from, fetcher); } catch (e) { out = { ok: false, why: "unreachable" }; }
   if (out.ok) return { ...out, mode: "both" };
   try { return { ok: true, mode: "words", why: out.why, ...search(text, null) }; } catch (e) { return out; }
 }
-async function meaningSearch(text, key, fetcher) {
+async function meaningSearch(text, key, from, fetcher) {
   let ix; try { ix = loadIndex(); } catch (e) { return { ok: false, why: "no-index" }; }
   const up = await fetcher(OR_EMBED, {
     method: "POST",
@@ -150,7 +153,7 @@ async function meaningSearch(text, key, fetcher) {
   let same = 0; for (let i = 0; i < c.length; i++) same += c[i] * w[i];
   if (same < CHECK_MIN) return { ok: false, why: "engine-differs" };
   const q = unit(d[1].embedding, ix.meta.dim), out = { ok: true, ...search(text, q) };
-  try { out.kal = nearestPieces(q, loadIndex("_kal-vectors"), 40); } catch (e) { /* no Kalanidhan index: its word search works alone */ }
-  try { const b = searchBooks(text, q); if (b) out.books = b; } catch (e) { console.warn("books: " + (e && e.message)); }
+  if (from.includes("kal")) try { out.kal = nearestPieces(q, loadIndex("_kal-vectors"), 40); } catch (e) { /* no Kalanidhan index: its word search works alone */ }
+  if (from.some(id => id !== "kal")) try { const b = searchBooks(text, q, from); if (b) out.books = b; } catch (e) { console.warn("books: " + (e && e.message)); }
   return out;
 }

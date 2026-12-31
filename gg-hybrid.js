@@ -12,7 +12,7 @@
 var W = window;
 
 /* ---------- 2. meaning ---------- */
-var CACHE = {}, OFF = false;
+var CACHE = {}, OFF = false;   /* v44.23: GG_FROM = the separate sources this page may look into (ask.html); the Ask page of the Kosh sets none */
 W.ggMeaning = async function(text){
   text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
   if (!text || OFF) return null;
@@ -22,7 +22,7 @@ W.ggMeaning = async function(text){
     if (!AI.proxy) return null;   /* the vectors are on the server only */
     var c = new AbortController(), timer = setTimeout(function(){ c.abort(); }, 9000);
     var h = { 'Content-Type':'application/json', 'X-GG-Visitor':visitorId() }; if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS;
-    var r = await fetch(AI.proxy, { method:'POST', headers:h, body:JSON.stringify({ kind:'search', q:text }), signal:c.signal });
+    var r = await fetch(AI.proxy, { method:'POST', headers:h, body:JSON.stringify({ kind:'search', q:text, from:W.GG_FROM || [] }), signal:c.signal });
     var j = r.ok ? await r.json() : null; clearTimeout(timer);
     if (!j || !j.ok){
       if (j && /^(no-index|engine-differs|engine-404)$/.test(j.why)) OFF = true;   /* will not change during this visit */

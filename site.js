@@ -1150,10 +1150,10 @@ function completePayIndexLocal(){
    page directly is sent home with ?next=, signs in or registers,
    completes, and is carried straight to where they were going.
    =========================================================== */
-var GATED_PAGES = ['product.html', 'achaurya.html', 'kosh.html'];
+var GATED_PAGES = ['product.html', 'achaurya.html', 'kosh.html', 'ask.html'];   /* v44.23: ask.html = answers from one product or from all */
 /* ---------- A8-P1 (owner's decision, 1 Dec 2026): a product page that opens WITHOUT an account ----------
    A product opens to everyone only when its own entry in products.js says `noAccount:true`. Today that is one product,
-   Aagam Kalanidhan: its books are public draft text, with no search, no AI and no plan behind them. Every other product
+   Aagam Kalanidhan: its Volume 1 is public text. Its question box leads to ask.html, which is behind the gate. Every other product
    page, the Ask page and Browse keep the gate exactly as it was. `href` is a page's own file name with its query, such
    as "product.html?id=aagam-kalanidhan" (a part after # is ignored). Do not add a product here by name: set the flag. */
 function ggNoAccountPage(href){
@@ -1651,12 +1651,11 @@ var GG_BLOCKED = false;
    time and the product renders nothing. New tables can be added
    anywhere above this point.
    =========================================================== */
-/* ---------- v44.4 K1 (20 Nov 2026): a product whose books are not on the site ----------
-   product.html?id=<a product with status 'not-on-site'> says what the product is, shows the line "These books are
-   not yet on the site." and lists every other product. The search box, the results and the plans box are taken off
-   the page, so nothing on it can search, show samples or call the AI. Returns true when it painted the page. */
-/* ---------- v44.6 (23 Nov 2026): Aagam Kalanidhan Volume 1 as DRAFT text ----------
-   The owner approved publishing Volume 1 before the institute's proofread, labelled as draft ("Publish as draft").
+/* ---------- v44.23: the page of a product made of books (products.js, page:"books") ----------
+   A question box first (it leads to ask.html, which answers only from this product), then which books are included, then the reader and
+   what is said about the volumes. The directory search, its results and the plans box are taken off the page. True when it painted the page. */
+/* ---------- v44.6 (23 Nov 2026): Aagam Kalanidhan Volume 1, page by page ----------
+   v44.23 (owner's word of 31 Dec 2026): shown as live text, no draft label; one line, "Compare with the printed book before citing.", stays.
    A reader under the Volumes list: choose a book (or the Flow Chart), then move page by page in printed-book order.
    Data: kalanidhan/data/index.json, then ONE book file fetched when that book is opened (the v41 rule for books).
    What it never does: search, send any of this text to the AI or to verifyQuotes, or show a page on the owner's
@@ -1665,8 +1664,7 @@ var GG_BLOCKED = false;
    it are interface text with Hindi and Gujarati drafts in gg-i18n.js. Address of a page: #kal-<book>-<printed page>.
    v44.11 A8 (1 Dec 2026): the reader no longer sits at the foot of the page, after the brochure picture, where it was two
    to three screens down and easy to miss. It now stands FIRST in the Volumes area: the 12 books and the Flow Chart as
-   TILES (number, name, how many pages the reader holds, the printed page range), under the label "Draft text, not
-   proofread". A tile opens that book right there, under the tiles (the page is scrolled to it only after such a click).
+   TILES (number, name, how many pages the reader holds, the printed page range), under one heading. A tile opens that book right there, under the tiles (the page is scrolled to it only after such a click).
    The numbers on the tiles come from index.json; the Flow Chart's count is not in that file, so its tile shows it only
    once the Flow Chart has been opened. Still one small file with the page, one book file per book opened. */
 function ggKalReader(box, cfg){
@@ -1674,9 +1672,9 @@ function ggKalReader(box, cfg){
   var cache = {}, idx = null, cur = null;   /* cur = { book, pages, i } */
   var wrap = document.createElement('div'); wrap.className = 'kal'; wrap.id = 'kalReader';
   wrap.innerHTML =
-    '<div class="kal-top"><h2 class="nos-h">Read Volume 1 (draft text)</h2><span class="kal-badge">Draft text, not proofread</span></div>' +
+    '<div class="kal-top"><h2 class="nos-h">Read Volume 1</h2></div>' +
     '<div class="kal-books" id="kalBooks"><p class="kal-msg">Loading…</p></div>' +
-    '<p class="kal-draft" id="kalDraft">Draft text: read by machine from the printed book and checked twice, but not yet proofread by the institute. Mistakes are possible; the printed book is the authority.</p>';
+    '<p class="kal-draft" id="kalDraft">Compare with the printed book before citing.</p>';
   var firstVol = box.querySelector('.nos-vol');   /* first in the Volumes area: before the description of Volume 1 */
   if (firstVol) box.insertBefore(wrap, firstVol); else box.appendChild(wrap);
   /* v44.12 A9 (2 Dec 2026): the tiles come first. The cover leaves the header and the book's website link leaves Volume 1;
@@ -1815,11 +1813,12 @@ function ggKalReader(box, cfg){
   }).catch(function(){ fail($('kalBooks')); });
 }
 
-function ggNotOnSitePage(){   /* v44.5 K2: the cover beside the header; Volume 1's text, brochure page and website link */
+function ggBooksPage(){
   var id0 = null; try { id0 = new URLSearchParams(location.search).get('id'); } catch(e){}
   var p = PRODUCTS.filter(function(x){ return x.id === id0; })[0];
-  if (!p || p.status !== 'not-on-site') return false;
+  if (!p || p.page !== 'books') return false;
   document.title = p.latin + ' · Gitarth Ganga';
+  var head = document.querySelector('header.prod-hero'); if (head) head.classList.add('kal-hero');   /* the tighter header */
   document.getElementById('pDev').textContent = p.dev;
   pTitle.textContent = p.latin;
   document.getElementById('pAbout').textContent = p.about;
@@ -1846,19 +1845,20 @@ function ggNotOnSitePage(){   /* v44.5 K2: the cover beside the header; Volume 1
     }).join('');
     var box = document.createElement('div'); box.className = 'nos'; box.id = 'notOnSite';
     box.innerHTML =
-      '<div class="nos-flag"><p class="nos-line">' + esc(p.notOnSite) + '</p>' +
-        (p.notOnSiteSub ? '<p class="nos-sub">' + esc(p.notOnSiteSub) + '</p>' : '') + '</div>' +
-      (p.series ? '<h2 class="nos-h">The series</h2><div class="nos-series"><span class="dev nos-title" data-no-i18n>' + esc(p.series) + '</span></div>' : '') +
+      '<form class="omni omni-light omni-page" action="ask.html"><input type="hidden" name="in" value="' + esc(p.id) + '"><label class="omni-lbl" for="askQ">Ask a question</label>' +
+        '<div class="omni-row"><input id="askQ" name="ask" type="search" required maxlength="1200" autocomplete="off" placeholder="' + esc(p.ask.ph) + '"><button class="btn btn-light" type="submit">Ask</button></div>' +
+        '<p class="omni-line">' + esc(p.ask.line) + '</p></form>' +
+      '<h2 class="nos-h">Included</h2><ul class="nos-inc">' + p.included.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
       (vols ? '<h2 class="nos-h">Volumes</h2>' + vols : '');
     ws.insertBefore(box, ws.firstChild);
-    if (p.reader) ggKalReader(box, p.reader);   /* v44.6: Volume 1 as draft text */
+    if (p.reader) ggKalReader(box, p.reader);   /* v44.6 */
   }
   var ag = document.getElementById('alsoGrid');
   if (ag) ag.innerHTML = PRODUCTS.filter(function(x){ return x.id !== p.id; }).map(cardHTML).join('');
   window.CURRENT_PRODUCT = p;
   return true;
 }
-if (pTitle && !GG_BLOCKED && !ggNotOnSitePage()) {
+if (pTitle && !GG_BLOCKED && !ggBooksPage()) {
   /* a query carried in from the home-page search box */
   (function(){
     var q0 = null; try { q0 = new URLSearchParams(location.search).get('q'); } catch(e){}
