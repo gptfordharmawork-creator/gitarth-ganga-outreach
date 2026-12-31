@@ -56,7 +56,7 @@ W.ggJainWords = function(q){ return JAIN_Q.test(String(q || '')); };
 /* =====================================================================
    A2. the understand step: the routing call with the shortlist and its phrases
    ===================================================================== */
-var ROUTE_MODELS = { min:'openai/gpt-4.1-mini', moderate:'anthropic/claude-haiku-4.5' };   /* when the key is in the page; through the server only the level name is sent */
+var ROUTE_MODELS = { min:'anthropic/claude-haiku-5.5', moderate:'anthropic/claude-sonnet-5.6' };   /* when the key is in the page; through the server only the level name is sent */
 function endpointAndHeaders(){
   var endpoint = AI.proxy || AI.url, headers = { 'Content-Type':'application/json' };
   if (AI.proxy){ headers['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) headers['X-GG-Access'] = W.GG_ACCESS; }

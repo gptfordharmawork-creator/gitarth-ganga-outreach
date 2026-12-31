@@ -150,7 +150,7 @@ function board(title, node, from){
   BOX.querySelector('#askPanelT').textContent = title; var b = BOX.querySelector('.ask-panel-body'); b.textContent = ''; b.appendChild(node); BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); b.scrollTop = 0; BOX.focus({ preventScroll:true });
 }
 function leaf(b, want){ return book(b).then(function(P){ return P.filter(function(p){ return String(p.book_page) === String(want); })[0] || null; }); }
-W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.43-2026-12-31' };
+W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.44-2026-12-31' };
 
 /* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
 if (!W.GG_IS_ASK && typeof showGrounded === 'function'){

@@ -33,9 +33,9 @@ var SUCHI_AI = {
      with Devanagari. The server chooses the engine by the number of the attempt
      and never uses a free one (v44.21: the free names are gone from this list). */
   models: [
-    'openai/gpt-4.1-mini',
-    'google/gemini-2.5-flash',
-    'anthropic/claude-haiku-4.5'
+    'anthropic/claude-haiku-5.5',
+    'anthropic/claude-haiku-4.5',
+    'anthropic/claude-sonnet-5.6'
   ],
   timeoutSec: 30
 };

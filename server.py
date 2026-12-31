@@ -127,10 +127,10 @@ def setting(name):
 
 _BUCKETS = {}
 LEVELS = ["min", "moderate", "max"]
-LEVEL_DEFAULTS = {"min": ["openai/gpt-4.1-mini", "google/gemini-2.5-flash"],
-                  "moderate": ["anthropic/claude-haiku-4.5", "openai/gpt-4.1-mini", "google/gemini-2.5-flash"],
-                  "max": ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-4.5"]}
-ALLOWED = ["openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.5",
+LEVEL_DEFAULTS = {"min": ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6"],
+                  "moderate": ["anthropic/claude-sonnet-5.6", "anthropic/claude-haiku-5.5"],
+                  "max": ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"]}
+ALLOWED = ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6", "anthropic/claude-opus-5.6", "openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-sonnet-5.5",
            "deepseek/deepseek-chat-v3-0324", "deepseek/deepseek-chat-v3.2", "minimax/minimax-m2", "minimax/minimax-m2.5",
            "qwen/qwen3-235b-a22b-2507", "qwen/qwen3-30b-a3b"]   # the same allow-list as api/_util.js, without the free model
 
@@ -528,6 +528,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 _sl = sources_list()
                 if _sl["domains"]:
                     clean["plugins"][0]["include_domains"] = _sl["domains"]
+        if model.startswith("anthropic/"):   # v44.44: as shape() in api/_util.js
+            clean.pop("temperature", None)
+            if any(("claude-%s-5" % x) in model for x in ("haiku", "sonnet", "opus")):
+                _deep = "haiku" in model and _p.get("kind") not in ("route", "verify", "beyond")
+                clean["reasoning"] = {"effort": "medium" if _deep else "low", "exclude": True}
+                clean["max_tokens"] += 6000 if _deep else 3000
         body = json.dumps(clean).encode("utf-8")
         codes = access_codes()
         if codes and (self.headers.get("X-GG-Access", "").strip() not in codes):

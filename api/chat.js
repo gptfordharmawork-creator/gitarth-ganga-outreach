@@ -1,4 +1,4 @@
-import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList } from "./_util.js";
+import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList, shape } from "./_util.js";
 import { hybridSearch, askedFor, MAX_QUERY } from "./_search.js";
 
 const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
@@ -80,13 +80,13 @@ export default async function handler(req, res) {
     const upstream = await fetch(OR_CHAT, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://gitarthganga.com", "X-Title": "Gitarth Ganga - Arya Yug Vishay Kosh" },
-      body: JSON.stringify(clean)
+      body: JSON.stringify(shape(clean, payload.kind))
     });
     let data = await upstream.text();
     if (!pickAllowed) {   /* visitors never see engine names */
       try { const j = JSON.parse(data); delete j.model; delete j.provider; j.level = level; data = JSON.stringify(j); } catch (e) {}
     }
-    if (!upstream.ok) { let why = ""; try { why = String(JSON.parse(data).error.message || "").replace(/sk-[\w-]+/g, "(key)").slice(0, 200); } catch (e) {} console.error("[Kosh] OpenRouter " + upstream.status + " | " + level + " " + (payload.kind || "") + " | " + why); }   /* v44.42: seen in Vercel > Logs; never a question, never a key */
+    if (!upstream.ok) { let why = ""; try { why = String(JSON.parse(data).error.message || "").replace(/sk-[\w-]+/g, "(key)").slice(0, 200); } catch (e) {} console.error("[Kosh] OpenRouter " + upstream.status + " | " + model + " | " + level + " " + (payload.kind || "") + " | " + why); }   /* v44.42: seen in Vercel > Logs; never a question, never a key */
     res.status(upstream.status);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.send(data);

@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.43-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.44-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -185,7 +185,7 @@ async function checked(q, C){
           if (gone.length && !k){ best = c; why = 'no point with a proof says what this is: ' + gone.join(', ') + '. Give one for each, with its "part"'; continue; } if (best && best.gone <= c.gone) c = best; }
         g = c;
       } catch (e){ if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)){ C.fatal = e; break; }
-        bad = e && e.name === 'AbortError' ? 'time' : /^http \d+$/.test(e && e.message) ? e.message.slice(5) : 'network'; if (run.stopped) break; C.why.push(bad); why = bad === 'time' ? 'it took too long: at most 3 points, short texts' : ''; console.warn('[Kosh] ' + C.who + ': try ' + (k + 1) + ' failed: ' + (e && e.message)); }
+        bad = e && e.name === 'AbortError' ? 'time' : /^http \d+( site)?$/.test(e && e.message) ? e.message.slice(5) : 'network'; if (run.stopped) break; C.why.push(bad); why = bad === 'time' ? 'it took too long: at most 3 points, short texts' : ''; console.warn('[Kosh] ' + C.who + ': try ' + (k + 1) + ' failed: ' + (e && e.message)); }
     }
     if (!g && best && !run.stopped){ g = best; C.none = false; C.fatal = null; }
     if (g && !run.stopped){

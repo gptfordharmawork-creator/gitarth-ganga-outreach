@@ -177,7 +177,7 @@ need their contents, it does not: the code reads them at runtime via
 - v44.13 (3 Dec 2026): a result list (`.results`) is a grid whose column is `minmax(0,1fr)` and whose rows may break a long word - never a bare one-column grid (it ran 83 px off phones). The line above the Kosh page's title takes its totals from `ggBrowseCounts` (two lines of kosh.js marked `v44.13 C-S2`; a8_test A8-7 allows only those). A new `?v=` stamp must be added to EIGHT suites' accepted lists (a8, a7, v446, k1, k2, a6, a4c, browse_owner_server).
 
 ## v44.14 (23 Dec 2026): the 17 approved fixes (`_notes/CHANGELOG-v44.14.md`)
-- Level Min asks `openai/gpt-4.1-mini` first, Gemini second. The order must agree in levels.config, api/_util.js, server.py, kosh.js, round10.js, round13.js, suchi-ai.js.
+- (Changed by the owner on 31 Dec 2026, see v44.44: Claude at every level.) The order must agree in levels.config, api/_util.js, server.py, kosh.js, round10.js, round13.js, suchi-ai.js.
 - `api/_util.js` `ownVercelHosts()`: only this project's own vercel.app addresses are accepted. A new address goes into ALLOWED_ORIGINS, never a wildcard.
 - `diagnose.html` is in `.vercelignore`: localhost only. Set-up instructions are shown on localhost only (site.js `aiKeyHelp`).
 - kosh.js: `ggBacked` drops summary sentences the shown points do not support; `ggProofPart` shows part of an over-long quote, and only after the whole quote was
@@ -407,6 +407,12 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
 ## v44.43 (31 Dec 2026): answering by number
 - ask.html: after a reply that was late, cut off or misquoted, the nearest pieces are sent again with every sentence numbered (`numbered`, `byNumber` in gg-kal.js); the engine names numbers, the page puts
   in the source's own sentence, and `groundCheck` follows unchanged. Three tries at most. "Not a usable answer" now ends in what went wrong: (time), (format), (quotation), (network) or the server's number.
+
+## v44.44 (31 Dec 2026): Claude writes the answers (owner's word: "lets use claude haiku and other claude models")
+- Min = `anthropic/claude-haiku-5.5`, then `anthropic/claude-haiku-4.5`, then `anthropic/claude-sonnet-5.6`; Moderate = Sonnet 5.6, then Haiku 5.5; Max = Opus 5.6, then Sonnet 5.6. Why: GPT-4.1 mini and Gemini both answered 404 on the live site.
+  `LEVEL_*` in Vercel still wins over `levels.config`. The meaning search stays on `baai/bge-m3`: Claude has no such model.
+- `shape()` (api/_util.js, the same in server.py): no temperature for Claude; low or medium thinking, with room for it added to max_tokens. Without it the short calls come back empty or are refused.
+- "(404 site)" under a failed answer = our own /api did not answer; "(404)" = OpenRouter refused the model.
 
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.

@@ -63,7 +63,8 @@ export function maxTokensCap() { return setting("MAX_TOKENS"); }
    kosh.js (the client lists are a menu; this list is the law). */
 export const ALLOWED_MODELS = [
   // the page's paid chain (billed to the key's credit), in the order the page tries them
-  "openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-haiku-4.5",
+  "anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6", "anthropic/claude-opus-5.6",   // v44.44: Claude at every level (owner's word of 31 Dec 2026)
+  "openai/gpt-4.1-mini", "google/gemini-2.5-flash",
   "anthropic/claude-sonnet-5.5",   // v43 Batch 1C (test copy): the stronger engine of the picker / Compare engines; $2 / $10 per million tokens
   // paid open-weight models: no request cap, a few paise per question (diagnose.html tests them; drop any that 404 there)
   "deepseek/deepseek-chat-v3-0324", "deepseek/deepseek-chat-v3.2", "minimax/minimax-m2", "minimax/minimax-m2.5",
@@ -162,9 +163,9 @@ export function accessOk(req){ if (!ACCESS_CODES.length) return true; const c = 
    the site folder, then the defaults below. Only engines on ALLOWED_MODELS are used, never the free model. */
 export const LEVELS = ["min", "moderate", "max"];
 const LEVEL_DEFAULTS = {
-  min: ["openai/gpt-4.1-mini", "google/gemini-2.5-flash"],   // v44.14: Gemini answered 404 to all 35 calls of 6 Dec 2026
-  moderate: ["anthropic/claude-haiku-4.5", "openai/gpt-4.1-mini", "google/gemini-2.5-flash"],
-  max: ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-4.5"]
+  min: ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6"],   // v44.44: the first; the next on each further attempt
+  moderate: ["anthropic/claude-sonnet-5.6", "anthropic/claude-haiku-5.5"],
+  max: ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6"]
 };
 function levelsFile() {
   const out = {};
@@ -179,6 +180,18 @@ function levelsFile() {
     break;
   }
   return out;
+}
+/* v44.44: what a Claude engine takes. It refuses a temperature, and from 5 on it thinks before it writes; the thinking counts in max_tokens, so a short
+   call would come back empty. It is kept low, and room for it is added to what the page asked. Other engines are sent what they were sent before. The same in server.py */
+export function shape(body, kind) {
+  if (!/^anthropic\//.test(body.model)) return body;
+  delete body.temperature;
+  if (/claude-(haiku|sonnet|opus)-5/.test(body.model)) {
+    const deep = /haiku/.test(body.model) && !/^(route|verify|beyond)$/.test(kind || "");
+    body.reasoning = { effort: deep ? "medium" : "low", exclude: true };
+    body.max_tokens += deep ? 6000 : 3000;
+  }
+  return body;
 }
 export function levelModels(level) {
   if (!LEVELS.includes(level)) level = "min";

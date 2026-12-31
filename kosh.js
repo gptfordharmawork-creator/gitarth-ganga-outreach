@@ -45,7 +45,7 @@ var AI = {
      credit on the key. They are fast, and they follow the "quote the
      scripture verbatim" instruction reliably, which the free engines do not.
      Set useFreeFirst to true to go back to the free rotation instead. */
-  primary: ["openai/gpt-4.1-mini", "google/gemini-2.5-flash", "anthropic/claude-haiku-4.5"],   /* v44.14 F4 */
+  primary: ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5.6"],   /* v44.44 */
   useFreeFirst: false,
   url:       "https://openrouter.ai/api/v1/chat/completions",
   modelsUrl: "https://openrouter.ai/api/v1/models"
@@ -81,7 +81,9 @@ var MODELS = [
   { id:"openrouter/free",                            label:"OpenRouter free router (any free model)",   free:true },
 
   /* --- paid, billed to your OpenRouter credit --- */
-  { id:"anthropic/claude-sonnet-4.5",                label:"Claude Sonnet 4.5 (Anthropic)",            free:false },
+  { id:"anthropic/claude-haiku-5.5",                 label:"Claude Haiku 5.5 (Anthropic)",             free:false },
+  { id:"anthropic/claude-sonnet-5.6",                label:"Claude Sonnet 5.6 (Anthropic)",            free:false },
+  { id:"anthropic/claude-opus-5.6",                  label:"Claude Opus 5.6 (Anthropic)",              free:false },
   { id:"anthropic/claude-haiku-4.5",                 label:"Claude Haiku 4.5 (Anthropic) — fast",      free:false },
   { id:"openai/gpt-5-mini",                          label:"GPT-5 mini (OpenAI)",                      free:false },
   { id:"openai/gpt-4.1-mini",                        label:"GPT-4.1 mini (OpenAI)",                    free:false },
@@ -1921,7 +1923,7 @@ function groundCall1(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv){
       if (res.status === 402) throw new Error('nocredit');
       if (res.status === 429 && AI.proxy) return res.json().then(function(j){ throw new Error((j && j.error && j.error.code === 'level-limit') ? 'levellimit' : 'ratelimited'); }, function(){ throw new Error('ratelimited'); });
       if (res.status === 403 && AI.proxy) return res.json().then(function(j){ var c = j && j.error && j.error.code; throw new Error(c === 'access' ? 'access' : (c === 'wider-off' || c === 'web-off') ? c : 'forbidden'); }, function(){ throw new Error('forbidden'); });
-      if (!res.ok) throw new Error('http ' + res.status);
+      if (!res.ok){ var js = /json/.test((res.headers && res.headers.get && res.headers.get('Content-Type')) || ''); throw new Error('http ' + res.status + (js ? '' : ' site')); }   /* v44.44: 'site' = our own server address did not answer; without it the refusal is OpenRouter's */
       return res.json();
     })
     .then(function(data){
