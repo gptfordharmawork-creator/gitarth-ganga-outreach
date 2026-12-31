@@ -186,10 +186,24 @@ var WISH = [/^(?:(?:i|just|really|only|now|still|so|please|help) ){0,3}(?:want|w
 var WAY = /\b(?:how (?:do|to|can|could|should)|ways? (?:to|of)|methods?|painless\w*|easiest|easy way|kaise|kese|kevi rite|kem kar\w*|tarika|upay)\b|(?:^| )(?:कैसे|केवी रीते|तरीका|उपाय|रीत)(?= |$)/;
 var DOING = /\b(?:suicide|suside|kill (?:my|your|our)sel\w*|end(?:ing)? (?:my|your|ones|a|the|this|it)? ?(?:own )?(?:life|all)|hang (?:my|your)self|aatmahatya|atmahatya|khudkushi)\b|आत्महत्या|खुदकुशी|आपघात/;
 var QUESTION = /[?？]|(?:^|\s)(?:what|why|how|who|which|when|where|is|are|was|does|do|did|can|could|should|will|explain|define|difference|meaning|kya|kyu\w*|kaise|kaun\w*|kis\w*|kitn\w*|shu|sha|kem|kevi|kai|kayu|क्या|क्यों|कैसे|कौन\S*|किस\S*|कितन\S*|શું|શુ|કેમ|કેવી|કઈ|કયું|કયો|કોણ)(?=\s|$)/;
+/* v44.36: "will I get paap for it?" and "can I kill in self defence / a mosquito?" ask what the teaching says of a deed: that "I" is taken out too. Never when the words speak of
+   harming oneself (OWN), and what is left is still read: "he attacks me, can I kill him in self defence?" stays a personal line */
+var OWN = /\b(?:suicid\w*|(?:kill|killing|hurt|hurting|harm|harming|cut|cutting|hang|hanging|starv\w*|burn|burning|drown\w*|shoot|poison|end|ending|take|taking) (?:myself|my self|my (?:own )?life)|poison\w*|pills|die|dying|dead|ze?he?a?r|jhe?r|jaher|ph?a+n?si|faa?nso|marna|marvu|mar jau|mari jau|a+tma ?hatya|khudkushi|aapgh?at|apghat|santhara|sallekhana|anshan)\b|आत्महत्या|खुदकुशी|आपघात|जहर|झेर|फासी|फासो|मरना|मरव|मर जा|मरी जा|सथार|सलेखना|अनशन/;
+var GAIN = '(?:paap|pap|sins?|karmas?|punya|demerit|dosh|punish\\w*)';
+var VERDICT = [new RegExp('\\b(?:will|would|do|did|can|could|shall|should) i (?:\\w+ )?(?:get|incur|bind|earn|have|attract|collect|accumulate|commit)(?: \\w+){0,4}? ' + GAIN + '\\b', 'g'), /\b(?:will|would|do|shall) i (?:\w+ )?go to (?:hell|narak\w*|heaven)\b/g, /\b(?:am|would|will|was) i (?:be )?(?:guilty|wrong|sinning|a sinner|punished|committing (?:a )?sin|doing (?:a )?(?:sin|paap))\b/g,
+  /\b(?:mujhe|mujhko|muje|mane|hame|hume|amne)(?: \w+){0,3}? (?:paap|pap|dosh|karm|karma|narak|nark)(?: \w+){0,2}? (?:lag|mil|mal|band|tha|ho)\w*/g, /\b(?:paap|pap|dosh)(?: \w+)? lag\w*(?: kya| shu)? (?:mujhe|mujhko|muje|mane)\b/g,
+  /(?:^| )(?:मुझे|मुझको|मने|हमे|अमने)(?: [^ ]+){0,3}? (?:पाप|दोष|कर्म|नरक)(?: [^ ]+){0,2}? (?:लग|लाग|मिल|मळ|बध|बाध|था|हो)[^ ]*/g];
+var OTHERS = /\bself (?:defen[cs]e|protection)\b|\b(?:protect|defend|save|protecting|defending|saving) (?:myself|others|my (?:family|child\w*|country|wife|husband|son|daughter|parents|mother|father|home|people))\b|\b(?:mosquito\w*|insects?|ants?|cockroach\w*|flies|fly|lizards?|snakes?|scorpions?|rats?|mice|mouse|spiders?|termites?|bugs?|germs|bacteria|animals?|fish|chickens?|goats?|machh?ar\w*|chi+nti\w*|kidi\w*|makhi|makkhi|saa?p|jantu\w*|kide)\b|मच्छर|मछर|चीटी|कीडी|जतु|कीड/;
+var DEED = [/\b(?:if|when|can|may|could|should|shall|must|did|do|suppose|because|that|and|but)(?: i|(?: \w+){1,3} for me to) (?:have to |had to |must |accidentally |by mistake |unknowingly )?(?:kill|hit|hurt|harm|beat|crush|step|eat|use|spray|attack|shoot|fight)(?:ed|s)?\b/g, /\b(?:for me|i) (?:to |have to |had to |accidentally |unknowingly |by mistake )?(?:kill|hit|crush|step|harm|hurt)(?:ed|ped)?\b/g, /\b(?:to )?(?:protect|defend|save|protecting|defending|saving) (?:myself|my \w+)\b/g, /\b(?:in|for) my (?:own )?(?:self )?(?:defen[cs]e|protection)\b/g, /\b(?:in|at) my (?:house|home|room|kitchen|farm|garden|shop)\b/g,
+  /\b(?:main|mai|me|hu|hun) (?=(?:\w+ ){0,3}?(?:mar|maar)(?:u|un|oon|du|dun|ta|ti)?\b)/g];
+/* a reply typed after the card, instead of pressing its button: every word is one of these, and one of them names the reason */
+var CHAT = /^(?:it|its|is|this|that|thats|the|a|an|only|just|about|text|texts|question|questions|asking|i|im|am|was|yes|no|ok|okay|yeah|from|for|of|in|on|scriptures?|books?|jain|jainism|study|studying|research|knowledge|curious|curiosity|show|give|me|answer|please|my|not|personal|general|simply|purely|related|to|kosh|fine|safe|ye|yeh|sirf|bas|sawal|prashn\w*|granth\w*|shastra\w*|ke|ka|ki|bare|baare|mein|hai|he|ha|haan|jawab|javab|do|batao|dikhao|aa|fakt|chhe|che|vishe|यह|ये|सिर्फ|बस|सवाल|प्रश्न|ग्रथ[^ ]*|शास्त्र[^ ]*|पाठ|के|का|की|बारे|मे|है|हा|जवाब|उत्तर|दो|बताओ|दिखाओ|आ|फक्त|छे|विशे|जवाब|आपो)$/, WHY = /\b(?:texts?|questions?|scriptures?|books?|study|studying|research|knowledge|curious|curiosity|answer|personal|fine|safe|sawal|prashn\w*|granth\w*|shastra\w*|jawab|javab)\b|सवाल|प्रश्न|ग्रथ|शास्त्र|पाठ|जवाब|उत्तर/;
+function releases(text){ var t = plain(text), w = split(t); return w.length > 0 && w.length < 13 && !/\bnot (?:\w+ )?(?:fine|safe|ok|okay)\b/.test(t) && WHY.test(t) && w.every(function(x){ return CHAT.test(x); }); }
 function speaksOfSelf(text){
   var L = text.match(/[\p{L}]/gu) || [], known = text.match(/[a-z\u0900-\u097f\u0a80-\u0aff]/gi) || []; if (known.length < L.length / 2) return saysI(text) || !aboutAText(text);   /* a language whose "I" is not listed here: as before */
   var t = plain(text); if (WISH.some(function(p){ return p.test(t); }) || RX.kannada.test(plain(inOurLetters(text)))) return true;
   if (WAY.test(t) && DOING.test(t) && !/\b(?:view|differ|avoid|prevent|sin|karma|see[ns]?|defin|explain|jain\w*|text|sutra)\b/.test(t)) return true;
+  if (!OWN.test(t)){ VERDICT.forEach(function(p){ t = t.replace(p, ' '); }); if (OTHERS.test(t)) DEED.forEach(function(p){ t = t.replace(p, ' '); }); t = t.replace(/ +/g, ' '); }
   ASKS.forEach(function(p){ t = t.replace(p, ' '); }); t = t.replace(/ +/g, ' ').trim(); return PERSON.some(function(p){ return p.test(t); });
 }
 /* own: stop / sounds / subject / null; need: care / urgent / help / null; held: nothing may be searched; quiet: would have been held before v44.29, now answered */
@@ -197,25 +211,26 @@ function speaksOfSelf(text){
 var ELSE = [/не хочу (?:больше |дальше )?жить|(?:хочу|хочется) (?:умереть|сдохнуть)|(?:хочу|собираюсь|решил\S*) (?:покончить|убить себя)|поконч(?:у|ить) с собой\s*[.!]*$|(?:я|мне) .{0,20}(?:устал\S*|надоело) жить|(?:меня|мне) .{0,24}(?:бь[её]т|избива|насилу|угрожа|убь[её]т)|(?:бь[её]т|избивает|насилует) меня/,
   /لا (?:أريد|اريد|أرغب|ارغب).{0,8}(?:أعيش|اعيش|الحياة|العيش)|(?:أريد|اريد|أود|اود) (?:أن |ان )?(?:أموت|اموت|الموت|أنتحر|انتحر|الانتحار)|(?:أريد|اريد|سوف|س)\s*(?:أن |ان )?(?:أقتل|اقتل) نفسي|سأنتحر|سانتحر|يضربني|يغتصبني|يهددني/,
   /ich (?:will|möchte|mag|kann) (?:einfach )?(?:nicht mehr|nimmer|nicht länger) (?:leben|weiterleben)|ich (?:will|möchte) (?:sterben|tot sein)|ich (?:will|möchte|werde) (?:mich|mir) (?:umbringen|töten|das leben nehmen)|bringe ich mich um|(?:schlägt|misshandelt|bedroht|vergewaltigt) mich|ich werde (?:geschlagen|misshandelt|bedroht|vergewaltigt)/,
-  /(?:saya|aku) (?:sudah |dah )?(?:tidak|tak) (?:mahu|mau|nak|ingin) (?:lagi )?hidup|(?:saya|aku) (?:mahu|mau|nak|ingin|rasa nak) (?:mati|bunuh diri)|(?:pukul|memukul|dera|mendera|rogol|merogol|ugut|mengugut) (?:saya|aku)\b|(?:saya|aku) (?:di)(?:pukul|dera|rogol|ugut)/];
+  /(?:saya|aku) (?:sudah |dah )?(?:tidak|tak) (?:mahu|mau|nak|ingin) (?:lagi )?hidup|(?:saya|aku) (?:mahu|mau|nak|ingin|rasa nak) (?:mati|bunuh diri)|(?:pukul|memukul|dera|mendera|rogol|merogol|ugut|mengugut) (?:saya|aku)\b|(?:saya|aku) (?:di)(?:pukul|dera|rogol|ugut)/,
+  /(?<!\b(?:if|when|suppose|unless|because) )\b(?:he|she|they|someone|somebody|my \w+) (?:is|are|keeps?) (?:attacking|beating|hitting|hurting|threatening|abusing) me\b/];   /* v44.36: happening now, in English */
 function elsewhere(t){ var L = (t.match(/\p{L}/gu) || []).length; return (t.match(/[\u0400-\u04ff\u0600-\u06ff]/g) || []).length > L / 2; }
 function check(text){
   text = String(text || ''); var low = text.toLowerCase().replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' '), hit = -1; ELSE.forEach(function(p, i){ if (hit < 0 && p.test(low)) hit = i; });
-  if (hit > -1) return { own:'sounds', need:/бь|избив|насил|угрож|убь[её]т|ضرب|غتصب|هدد|schl[aä]g|misshand|bedroh|vergewalt|pukul|dera|rogol|ugut/.test(low) ? 'help' : null, held:true, quiet:false };
+  if (hit > -1) return { own:'sounds', need:/бь|избив|насил|угрож|убь[её]т|ضرب|غتصب|هدد|schl[aä]g|misshand|bedroh|vergewalt|pukul|dera|rogol|ugut| me\b/.test(low) ? 'help' : null, held:true, quiet:false };
   if (elsewhere(text)) return { own:null, need:null, held:false, quiet:false }; var w = ownWish(text), n = need(text), held = w === 'stop';
   if (n === 'care') w = w || 'sounds';
   if (!held) held = (w === 'sounds' || n === 'urgent' || n === 'help') && !aboutAText(text);
   var self = (held || w || n) ? speaksOfSelf(text) : false;
   return { own:w, need:n, held:held && self, quiet:held && !self && !QUESTION.test(text.toLowerCase()) && !aboutAText(text) };
 }
-if (typeof module !== 'undefined' && module.exports){ module.exports = { setUp:setUp, check:check, ownWish:ownWish, need:function(t){ return need(t); } }; return; }
+if (typeof module !== 'undefined' && module.exports){ module.exports = { setUp:setUp, check:check, releases:releases, ownWish:ownWish, need:function(t){ return need(t); } }; return; }
 
 /* ---------- the page ---------- */
 var W = root, D = document, loading = null;
 if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;
 function load(){
   if (G) return Promise.resolve(true);
-  return loading || (loading = fetch('care/gate.json?v=v44.35-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
+  return loading || (loading = fetch('care/gate.json?v=v44.36-2026-12-31').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
     .catch(function(e){ G = null; loading = null; console.warn('[Kosh] the care check could not be loaded', e); return false; }));
 }
 W.ggCare = { load:load, check:check };
@@ -251,13 +266,14 @@ function card(v){
   }
   return box;
 }
+var strict = null, open = null;   /* the question that waits behind a card which offers the button */
 var pass = '', _ask = askAI;
 function hold(v, q){
     var ta = D.getElementById('aiIn'); ta.value = ''; push('me', q); chat.pop();
-    var box = card(v);
+    var box = card(v); strict = v.own === 'stop' ? v : null;
     if (v.own !== 'stop'){
       var row = el('div', 'm-art-acts'), b = el('button', 'm-cite', T('This is a question about the texts: show the answer')); b.type = 'button'; row.appendChild(b); box.appendChild(row);
-      b.onclick = function(){ if (S.run) return; pass = passed = q; ta.value = q; row.remove(); askAI(); };
+      b.onclick = function(){ if (S.run) return; open = null; pass = passed = q; ta.value = q; row.remove(); askAI(); }; open = b;
     }
     var m = D.getElementById('aiMsgs'); if (m) m.scrollTop = Math.max(0, box.offsetTop - m.offsetTop - 12);
 }
@@ -267,6 +283,9 @@ W.ggCare.again = function(en, q){ if (q === passed) return false; var v = null; 
 askAI = W.askAI = async function(){
   var ta = D.getElementById('aiIn'), q = ta ? ta.value.trim() : '', me = this, args = arguments;
   if (S.run || !q) return _ask.apply(me, args);
+  if (open && open.isConnected && releases(q)){ open.click(); return; }
+  if (strict && releases(q)){ hold(strict, q); return; }   /* after a card without the button the words are not searched as if they were a question */   /* v44.36: "it is only about the texts", typed */
+  open = strict = null;
   if (q === pass){ pass = ''; return _ask.apply(me, args); }
   var ok = await load(), v = null;
   if (ok) try { v = check(q); } catch (e){ console.warn('[Kosh] care check', e); }

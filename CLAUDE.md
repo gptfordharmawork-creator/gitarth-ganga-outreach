@@ -367,6 +367,11 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
   stands there as a plain link. `again` (gg-sum.js) leaves out a sentence that brings nothing new.
 - The line for a matantar is "Another opinion in the book (મતાંતર)". `ended` (gg-kal.js) lets a quotation end before a last sentence that only sends the reader to a remark; the rest is letter for letter.
 
+## v44.36 (31 Dec 2026): "will I get paap for it?" is a question about the teaching
+- gg-care.js: `VERDICT` (will I get paap / go to hell) and `DEED` beside `OTHERS` (self-defence, an insect, an animal) are taken out before "I" is looked for, never when `OWN` names a harm to oneself. What is
+  left still decides: "my husband beats me, can I kill him in self defence" stays held. `care/gate.json` is unchanged. A present attack in English ("he is attacking me") is held now.
+- `releases`: a reply made only of words like "it is only about text", right after a card with the button, does what the button does. Not after a "stop" card.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
