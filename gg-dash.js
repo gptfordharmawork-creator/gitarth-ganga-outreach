@@ -65,13 +65,13 @@ function savedNos(){ var s = {}; allItems().forEach(function(x){ var no = x.it.s
 function overviewHTML(ses){
   var h = '';
   /* D1 — continue where you left off */
-  var chats = jget('gg.chats', []).slice().sort(function(a, b){ return (lastT(b)) - (lastT(a)); });
+  var chats = jget('gg.chats', []).concat(jget('gg.asks', [])).sort(function(a, b){ return (lastT(b)) - (lastT(a)); });
   var lastChat = chats[0] || null;
   var papers = (T().rnLoad ? T().rnLoad().papers : []).slice().sort(function(a, b){ return Date.parse(b.u || b.t || 0) - Date.parse(a.u || a.t || 0); });
   var lastPaper = papers[0] || null;
   var r = readLog(), lastNo = Object.keys(r).sort(function(a, b){ return r[b] - r[a]; })[0] || null;
   var cards = [];
-  if (lastChat) cards.push(card('Last conversation', lastChat.title || 'Untitled conversation', fmtDate(new Date(lastT(lastChat)).toISOString()), onKosh() ? 'ggDash.openChat(\'' + esc(lastChat.id) + '\')' : 'location.href=\'' + KOSH_PAGE + '?chat=' + encodeURIComponent(lastChat.id) + '\''));
+  if (lastChat) cards.push(card('Last conversation', lastChat.title || 'Untitled conversation', fmtDate(new Date(lastT(lastChat)).toISOString()), 'in' in lastChat ? 'location.href=\'ask.html?' + (lastChat.in ? 'in=' + encodeURIComponent(lastChat.in) + '&amp;' : '') + 'chat=' + encodeURIComponent(lastChat.id) + '\'' : onKosh() ? 'ggDash.openChat(\'' + esc(lastChat.id) + '\')' : 'location.href=\'' + KOSH_PAGE + '?chat=' + encodeURIComponent(lastChat.id) + '\''));
   if (lastPaper) cards.push(card('Last paper', lastPaper.title || 'Untitled paper', (lastPaper.items || []).length + ' saved \u00b7 ' + fmtDate(lastPaper.u || lastPaper.t), 'ggTools.accountClose();ggTools.notesOpenPaper(\'' + esc(lastPaper.id) + '\');ggTools.notesOpen()'));
   if (lastNo) cards.push(card('Last sub-subject', '<span class="dev" id="ggLastDev">' + esc(lastNo) + '</span>', 'Opened ' + fmtDate(new Date(r[lastNo]).toISOString()), onKosh() ? 'ggTools.accountClose();openTopic(\'' + esc(lastNo) + '\')' : 'location.href=\'' + KOSH_PAGE + '?no=' + encodeURIComponent(lastNo) + '\''));
   h += '<div class="ac-sec dash-sec"><span class="rs-lbl">Continue where you left off</span>' +

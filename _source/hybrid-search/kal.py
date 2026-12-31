@@ -55,11 +55,63 @@ def split(s):
         yield s[:cut].strip(); s = s[cut:]
     yield s.strip()
 P, T, REM = [], [], {}
+DEF, SEC, PARA, REMARK, CHART = [], [], {}, set(), {}   # the notes a mark leads to (mark, book, page, piece, from, to); the sections (book, heading, first piece, page); where paragraphs begin, by piece
 def add(book, page, head, kind, s):
     for x in split(clean(s) if kind != 'table' else s):
         if len(IND.findall(x)) + len(LAT.findall(x)) < 15: continue
         P.append([book, page, head, kind, x]); T.append({'no': book, 'i': len(P) - 1, 's': (NAMES[book] + '. ' + head + ': ' + (x[:350] if kind == 'table' else x)).strip()})
 NAMES = {}
+MARK = re.compile(r'(M\d+|[A-H]|\d{1,2})\.\s|Remark (\d+)\s*:|Footnote ([0-9०-९૦-૯]+)\s*:|([०-९૦-૯]{1,2})\s')
+def mark(m): return next(g for g in m.groups() if g).translate({0x0AE6 + k: 0x0966 + k for k in range(10)})   # one script for the footnote numbers
+def paras(first, ps):
+    """remember where each paragraph of the pieces just added begins, and which of them is the note of a mark (M3., A., 4., Footnote ८:)"""
+    j, at = first, 0
+    for t in ps:
+        k, n = t[:50], None
+        for i in range(j, len(P)):
+            n = P[i][4].find(k, at if i == j else 0)
+            if n >= 0: break
+        if n is None or n < 0: continue
+        j, at = i, n + 1; m = MARK.match(t)
+        PARA.setdefault(i, []).append((n, bool(m)))
+        if m: DEF.append([mark(m), P[i][0], P[i][1], i, n])
+def hooks():
+    """the book's own pointers. piece -> [from, to, mark, ...]: the words from..to of the piece carry the mark, and it leads to
+       a note        [.., piece, from, to]      M3 (another opinion), A, 4, a footnote: on the same page; an M mark also elsewhere in the same book
+       a remark      [.., number]               "Analytical remark no. 2"
+       a section     [.., first piece, last]    "see the remark of the ... dvar", "see '...' Descriptive Remark", "Remark Section Page No 411" """
+    out, notes, by = {}, {}, {}
+    for m, b, pg, i, n in DEF:
+        ends = [x for x, isdef in PARA.get(i, []) if x > n and isdef]; notes.setdefault((b, m), []).append((i, n, ends[0] if ends else len(P[i][4]), pg))
+    for i, x in enumerate(P): by.setdefault((x[0], x[1]), []).append(i)
+    secs = [(b, re.sub(r'^\d+\.\s*(\([A-Z]\)\s*)?', '', h), i, bool(re.match(r'\d+\.\s', h)) and h.rstrip(' :').endswith('દ્વાર')) for b, h, i, _ in SEC]
+    dvar = [s for s in secs if s[3]]
+    def end(i, L): return next((s[2] - 1 for s in L if s[2] > i and s[0] == P[i][0]), None)
+    for i, (b, pg, head, kind, t) in enumerate(P):
+        H = []
+        def unit(at):
+            if kind == 'table': return t.rfind('\n', 0, at) + 1, (t.find('\n', at) + 1 or len(t) + 1) - 1
+            st = [n for n, d in PARA.get(i, []) if d]; return max([n for n in st if n <= at], default=0), min([n for n in st if n > at], default=len(t))
+        def put(at, mark, *to):
+            h = [*unit(at), mark, *to]
+            if h not in H: H.append(h)
+        for m, x in ((m, x) for m in re.finditer(r'\[([^\[\]]{1,9})\]', t) for x in re.split('[,-]', m.group(1)) if re.fullmatch(r'M\d+|[A-H]|[0-9०-९૦-૯]{1,2}', x)):
+            k = x.translate({0x0AE6 + d: 0x0966 + d for d in range(10)})
+            c = [n for n in notes.get((b, k), []) if n[0] != i or not n[1] <= m.start() < n[2]]
+            c = [n for n in c if n[3] == pg] or [n for n in c if k[0] == 'M'] or [n for n in c if n[0] in REMARK and CHART.get((b, pg)) and CHART.get((b, pg)) == CHART.get((b, n[3]))]
+            if c: n = min(c, key=lambda n: (n[0] < i, abs(n[0] - i))); put(m.start(), k, n[0], n[1], n[2])
+        for m in re.finditer(r'Analytical remark no\.?\s*(\d)', t, re.I): put(m.start(), m.group(0), int(m.group(1)))
+        for m in re.finditer(r'(\S.{0,60}?દ્વાર)ની (?:\w+ )?remarks?', t, re.I):
+            s = next((s for s in dvar if m.group(1).endswith(' ' + s[1]) or m.group(1) == s[1]), None)
+            if s: put(m.end() - 1, s[1], s[2], end(s[2], dvar) or s[2])
+        for m in re.finditer(r'‘([^’]{8,80})’ Descriptive Remark', t, re.I):
+            s = next((s for s in secs if s[1].startswith(m.group(1))), None)
+            if s: put(m.start(), s[1], s[2], next((s2[2] - 1 for s2 in secs if s2[2] > s[2] and re.match(r'\D', s2[1])), s[2]))
+        for m in re.finditer(r'Remark Section,? Page No\.?\s*-?\s*(\d+)', t, re.I):
+            c = next((by[k] for k in by if k[1] == m.group(1) and k[0] == '011'), None)
+            if c: put(m.start(), 'p. ' + m.group(1), c[0], c[-1])
+        if H: out[i] = H
+    return out
 def pages():
     for f in sorted(glob.glob(R + '/data/book-*.json')):
         d = json.load(open(f, encoding='utf-8')); NAMES[d['book']] = d['name']
@@ -77,13 +129,15 @@ def main():
         if p['page_type'] != 'chart': title = ''
         m = re.search(r'Analytical Remark\s*-\s*(\d)', p.get('chart') or '')
         if m: REM[book + ':' + page] = int(m.group(1))   # so that "see Analytical remark no. 2" can be followed
-        head, buf, fresh = [title] if title else [], '', True
+        head, buf, fresh, ps = [title] if title else [], '', True, []; note = None; CHART[(book, page)] = p.get('chart')
         def flush():
-            nonlocal buf
-            if buf: add(book, page, ' · '.join(dict.fromkeys(head[-3:]))[:220], 'text', buf); buf = ''
+            nonlocal buf, note; n0 = len(P)
+            if buf: add(book, page, ' · '.join(dict.fromkeys(head[-3:]))[:220], 'text', buf); paras(n0, ps); buf = ''
+            if note and len(P) > n0: DEF.append([note.group(1), book, page, n0, 0]); REMARK.add(n0); note = None
+            ps.clear()
         for b in bl:
             if b['type'] == 'heading':
-                flush(); t = clean(b['text'])
+                flush(); t = clean(b['text']); SEC.append((book, t, len(P), page)); note = re.match(r'(M\d+)\.\s', t) or re.match(r'(\d+)\. Remark\b', t)   # a note whose mark stands in its heading
                 if not fresh: head = head[:1] if len(head) > 1 else []
                 head.append(t); fresh = True; continue
             if b['type'] == 'table':
@@ -98,16 +152,15 @@ def main():
                 t = re.sub(r'^\s*[A-Za-z][^\n:]*:\s*\n', '', t) if re.match(r'\s*Tree diagram', t) else t
                 if re.match(r'\s*(Green|Red|Blue|Arrow|Title|Logo|Columns?|Rows?|Right|Left|Top|Table|Part)\b', t): continue
                 if b['type'] == 'note' and len(LAT.findall(re.sub('^Footnote', '', t))) >= len(IND.findall(t)): continue
-                flush(); add(book, page, ' · '.join(dict.fromkeys(head[-3:]))[:220], 'footnote', t); continue
+                flush(); n0 = len(P); add(book, page, ' · '.join(dict.fromkeys(head[-3:]))[:220], 'footnote', t); paras(n0, [clean(t)]); continue
             t = clean(t)
             if re.match(r'Labels\b', t): continue
             if buf and len(buf) + len(t) > LIM: flush()
-            buf += (' ' if buf else '') + t; fresh = False
+            buf += (' ' if buf else '') + t; ps.append(t); fresh = False
         flush()
-    # a piece that says "Analytical remark no. 2" leads to that remark: found here once, so the page needs no rule about this book
-    follow = {i: int(m.group(1)) for i, x in enumerate(P) for m in [re.search(r'Analytical remark no\.?\s*(\d)', x[4], re.I)] if m}
+    HK = hooks()
     here = os.path.dirname(os.path.abspath(__file__)); conf = next(s for s in json.load(open(here + '/sources.json', encoding='utf-8'))['sources'] if s['id'] == 'kalanidhan')['settings']
-    json.dump({'status': 'machine-read, checked twice, NOT proofread', 'books': NAMES, 'settings': conf, 'follow': follow, 'remarks': REM, 'pieces': P}, open(R + '/kal-pieces.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump({'status': 'machine-read, checked twice, NOT proofread', 'books': NAMES, 'settings': conf, 'hooks': HK, 'remarks': REM, 'pieces': P}, open(R + '/kal-pieces.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(T, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False)
-    print(len(P), 'pieces', {k: sum(x[3] == k for x in P) for k in ('text', 'table', 'footnote')}, os.path.getsize(R + '/kal-pieces.json') // 1024, 'KB')
+    print(sum(map(len, HK.values())), 'pointers', len(P), 'pieces', {k: sum(x[3] == k for x in P) for k in ('text', 'table', 'footnote')}, os.path.getsize(R + '/kal-pieces.json') // 1024, 'KB')
 main()

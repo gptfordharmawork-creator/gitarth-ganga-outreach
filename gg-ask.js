@@ -5,7 +5,8 @@
    How: 1. read() - one small call: the question in plain English, its Jain terms with their spellings, the works and persons it names;
         2. the search of each source (all of them existed before: the Kosh's verse and meaning search, gg-kal.js, gg-books.js; the three directories by name, here);
         3. ggKal.checked() - one answer from all pieces found; a point is shown only with a proof found word for word in them (groundCheck in kosh.js).
-   Each question stands by itself, but the one before is given to step 1, so that "and why?" is understood. Nothing is stored. */
+   Questions and answers stay on the page as a conversation (v44.24). The one before is given to step 1, so that "and why?" is understood. Conversations are kept in
+   this browser only ("gg.asks", at most 40; not while "Saving" is off), apart from those of the Kosh's own page ("gg.chats"): each belongs to the product it was held with. */
 (function(){
 'use strict';
 var W = window, D = document;
@@ -69,11 +70,15 @@ async function fromKosh(q, rt, m2){
   hits.forEach(function(h){ var t = byNo(h.no); add(t || { no:h.no, dev:h.dev, v:+h.no.split('.')[0] }, t && t.sc && t.sc[h.i], 1100); });
   return units;
 }
+/* the book's own pointers of a piece, told to the engine beside the piece (never part of its text, so never quotable) */
+function pointers(d, i){
+  return d.hooks[i].slice(0, 8).map(function(h){ return (h.length === 6 ? '[' + h[2] + ']' : '"' + h[2] + '"') + ' leads to ' + (h.length === 4 ? 'that remark' : ggKal.where(d, d.pieces[h[3]]) + ': "' + d.pieces[h[3]][4].slice(h[4] && h.length === 6 ? h[4] : 0).slice(0, 50) + '..."'); }).join('; ');
+}
 async function fromKal(q, rt){
   var h; try { h = await ggKal.find(q, rt); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
   var d = await ggKal.load(), size = 0;
   if (ALL && !(h.strong || h.mean >= d.settings.meanElse)) return [];   /* all products: only when something is near enough */
-  return h.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:p[2], type:p[3], text:p[4], piece:p }; }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
+  return h.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:p[2], type:p[3], text:p[4], piece:p, points:d.hooks[i] ? pointers(d, i) : '' }; }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
 }
 /* the three directories: records whose work AND person carry the names in the question, in any script (gg-match.js) */
 var DIRS = {
@@ -85,7 +90,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.23-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.24-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -120,36 +125,81 @@ function prompt(units, found, lang, why){
     '- If the question is about a modern matter that the pieces do not name, but they state the principle it turns on, answer with "fit":"analogy", say which principle it is, and claim no more.',
     '- Write "direct", "text", "differs" and "gaps" in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English, also when the question is in Hindi or Gujarati words written in Latin letters. A Jain term may stand, with its meaning beside it.' : ''),
     '- Keep apart what a book says by itself and what it quotes from a scripture: name the scripture only where the piece names it. "સાહેબજી" is the speaker of a discourse and "સભા" a listener: a listener\'s words are a question, never the teaching.',
-    '- When the question asks WHY, give the reason the piece gives. When a piece sends the reader to an "Analytical remark", the pieces of that remark are given too: use them.',
+    '- Every point must give what is ASKED, not only speak of the same thing. When the question asks WHY something is so, only the reason answers it: a piece that merely says again that it is so, or uses it to explain something else, is no answer. Give each point a "role": "answer" (its proof itself gives what was asked, or a needed part of it), "repeats" (its proof only states what the question already takes for granted) or "background". Only "answer" is shown. One good point is better than two of which one repeats.',
+    '- THE BOOK\'S OWN POINTERS: a mark in a piece, such as [M3], [A], [4] or [८], or "see Analytical remark no. 2", leads to another piece, named after it under POINTERS. Those pieces are given too. When a piece that answers carries one, read what it leads to: a remark that carries the reason further is a further point; an M note (મતાંતર) is another opinion and goes into "differs", with the text that holds it. Never quote a POINTERS line.',
     '- Where a piece speaks of another religion, its followers or its teachers, say plainly that this is the book\'s own view, keep to its reasoning, and pass on no word of contempt.',
     '- A remedy, a medicine, a mantra, an omen or a fast is what an old text records. Say so, and never put it as advice.',
     '- A piece marked TABLE has each row written out: "row — column: value". In other table rows the cells are divided by |; the sign > means "the same as the cell to the left" and " means "the same as the cell above". ज./જ. = least, उ./ઉ. = most.',
     found.length ? '- The directory records below are only the first of those found. In all: ' + found.map(function(f){ return product(f.id).latin + ' ' + f.n; }).join(', ') + '. Never count the records yourself.' : '',
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 160 characters from ONE line of ONE piece; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
-    '- "direct": one to three sentences that answer the question and say only what the points prove. "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "".',
+    '- "direct": one to three sentences that answer the question and say only what the points prove. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "".',
     why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
-    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true}',
+    'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true}',
     '',
     '=== PIECES ==='
-  ].filter(Boolean).concat(units.map(function(u){ return '[' + u.label + (u.head ? ' · ' + u.head : '') + ']' + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + '\n' + u.text; })).join('\n');
+  ].filter(Boolean).concat(units.map(function(u){ return '[' + u.label + (u.head ? ' · ' + u.head : '') + ']' + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + '\n' + u.text + (u.points ? '\nPOINTERS: ' + u.points : ''); })).join('\n');
 }
 function link(u){
   var p = product(u.src), href = u.src === 'kosh' ? 'achaurya.html#browse/' + u.v + '/' + u.no : u.kind === 'record' ? 'product.html?id=' + u.src + '&open=' + u.n : u.kind === 'kal' ? 'product.html?id=' + p.id + '#kal-' + u.piece[0] + '-' + encodeURIComponent(u.piece[1]) : '';
-  var a = el(href ? 'a' : 'span', '', (ALL && u.kind !== 'record' ? p.latin + ' · ' : '') + u.label); a.setAttribute('data-no-i18n', '');
-  if (href){ a.href = href; a.target = '_blank'; a.rel = 'noopener'; }
-  return a;
+  return { t:(ALL && u.kind !== 'record' ? p.latin + ' · ' : '') + u.label, href:href };
 }
 function used(C, u){ return C.points.some(function(x){ return x.proofs.some(function(y){ return HN(u.text).indexOf(HN(y.quote)) > -1; }); }); }
-/* below an answer: the product each proof is from, and the records found */
-function further(box, C, found, q){
-  var row = el('div', 'm-ask-more'), seen = {};
-  found.forEach(function(f){ var a = el('a', 'm-cite', product(f.id).latin + ': ' + f.n + ' ' + T(f.n === 1 ? 'record' : 'records')); a.href = 'product.html?id=' + f.id + '&q=' + encodeURIComponent(f.q); row.appendChild(a); seen[f.id] = 1; });
+/* below an answer: the product each proof is from, and the records found. A list of { href, a: words of the page (translated when shown), b: a name } */
+function further(C, found, q){
+  var out = [], seen = {};
+  found.forEach(function(f){ out.push({ b:product(f.id).latin + ': ' + f.n, a:f.n === 1 ? 'record' : 'records', href:'product.html?id=' + f.id + '&q=' + encodeURIComponent(f.q) }); seen[f.id] = 1; });
   if (ALL && C.points) C.units.forEach(function(u){
     var p = product(u.src); if (seen[p.id] || !used(C, u)) return; seen[p.id] = 1;
-    var a = el('a', 'm-cite', T('Ask only in') + ' ' + p.latin); a.href = p.href ? p.href + '?qf=' + encodeURIComponent(q) : p.page === 'books' ? 'ask.html?in=' + p.id + '&ask=' + encodeURIComponent(q) : 'product.html?id=' + p.id;   /* ?qf= = the whole question (round6.js) */ row.appendChild(a);
+    out.push({ a:'Ask only in', b:p.latin, first:1, href:p.href ? p.href + '?qf=' + encodeURIComponent(q) : p.page === 'books' ? 'ask.html?in=' + p.id + '&ask=' + encodeURIComponent(q) : 'product.html?id=' + p.id });   /* ?qf= = the whole question (round6.js) */
   });
-  if (row.children.length) box.appendChild(row);
+  if (!ALL && !C.box && !C.fatal) out.push({ a:'Ask all products', b:'', href:'ask.html?ask=' + encodeURIComponent(q) });
+  return out;
 }
+function paintMore(box, L){
+  if (!L || !L.length) return; var row = el('div', 'm-ask-more');
+  L.forEach(function(x){ if (!/^(achaurya|product|ask)\.html(?=[?#]|$)/.test(x.href)) return; var a = el('a', 'm-cite', x.first ? T(x.a) + ' ' + x.b : (x.b ? x.b + ' ' : '') + T(x.a)); a.href = x.href; row.appendChild(a); });
+  box.appendChild(row);
+}
+function mine(q){ var b = push('me', q); chat.pop(); return b; }
+function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
+
+/* ---------- 4. conversations, kept in this browser ---------- */
+var KEY = 'gg.asks', HERE = P ? P.id : '', now = null;   /* now = the conversation on the page: { id, in, title, t, msgs:[{ q, rq, t, v: what was shown (ggKal.show) or none: 1, more }] } */
+function kept(){ try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (e){ return []; } }
+function store(L){ L = L.slice(-40); for (;;){ try { localStorage.setItem(KEY, JSON.stringify(L)); return true; } catch (e){ if (L.length < 2) return false; L.shift(); } } }   /* no room: the oldest goes */
+function address(q){ try { history.replaceState(null, '', location.pathname + '?' + [P ? 'in=' + P.id : '', now && now.id ? 'chat=' + now.id : q ? 'ask=' + encodeURIComponent(q) : ''].filter(Boolean).join('&')); } catch (e){} }
+function keep(m){
+  if (!now) now = { id:'', in:HERE, title:m.q.slice(0, 80), t:Date.now(), msgs:[] };
+  now.msgs.push(m); now.msgs = now.msgs.slice(-30);
+  if (S.hist){ if (!now.id) now.id = 'a' + Date.now().toString(36); store(kept().filter(function(c){ return c.id !== now.id; }).concat(now)); }
+  address(m.q); paintList();
+}
+function fresh(){ if (S.run || busy) return; now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
+function open(id){
+  if (S.run || busy) return false; var c = kept().filter(function(x){ return x.id === id && x.in === HERE; })[0]; if (!c) return false;
+  now = c; D.getElementById('aiMsgs').textContent = ''; var b = null;
+  c.msgs.forEach(function(m){ b = mine(m.q); paintMore(m.v ? ggKal.show(m.v) : own(T(NONE)), m.more); });
+  var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
+  address(''); paintList(); shut(); if (b) see(b); return true;
+}
+function drop(id){ store(kept().filter(function(c){ return c.id !== id; })); if (now && now.id === id) fresh(); else paintList(); }
+function shut(){ var h = D.getElementById('askHist'); h.classList.remove('open'); D.getElementById('askHistBtn').setAttribute('aria-expanded', 'false'); }
+function paintList(){
+  var h = D.getElementById('askConvs'), L = kept().filter(function(c){ return c.in === HERE; }).reverse(); h.textContent = '';
+  if (!L.length) h.appendChild(el('p', 'rs-empty', T('Your conversations will be listed here.')));
+  var ul = el('ul', 'rs-convs ask-convs');
+  L.forEach(function(c){
+    var li = el('li', now && now.id === c.id ? 'on' : ''), b = el('button', 'ask-open'), x = el('button', 'ask-del', '×'), t = el('b', '', c.title); t.setAttribute('data-no-i18n', '');
+    b.type = x.type = 'button'; b.appendChild(t); b.appendChild(el('small', '', c.msgs.length + ' · ' + new Date(c.msgs[c.msgs.length - 1].t).toLocaleDateString('en-GB', { day:'numeric', month:'short' })));
+    x.setAttribute('aria-label', T('Delete') + ': ' + c.title); x.title = T('Delete'); b.onclick = function(){ open(c.id); };
+    x.onclick = async function(){ if (!W.ggTools || !ggTools.dialog || await ggTools.dialog({ title:'Delete this conversation?', body:'It is removed from this browser.', ok:'Delete', cancel:'Cancel', danger:true })) drop(c.id); };
+    li.appendChild(b); li.appendChild(x); ul.appendChild(li);
+  });
+  if (L.length) h.appendChild(ul);
+  var s = el('button', 'rs-mini ask-save', T(S.hist ? 'Saving: On' : 'Saving: Off')); s.type = 'button'; s.setAttribute('aria-pressed', String(!!S.hist));
+  s.onclick = function(){ if (W.toggleHistory) toggleHistory(); if (!S.hist && now) now.id = ''; paintList(); }; h.appendChild(s);
+}
+var NONE = ALL ? 'None of the products answers this question. Try other words, or name a text or a subject.' : 'This product does not answer this question. Try other words, or ask all products together.';
 askAI = W.askAI = async function(){
   if (S.run){ if (!(W.event && W.event.type === 'keydown')) ggStop(); return; }
   var ta = D.getElementById('aiIn'), q = ta.value.trim(); if (!q || busy) return;
@@ -159,14 +209,13 @@ askAI = W.askAI = async function(){
     if (!code) return; W.GG_ACCESS = String(code).trim(); try { localStorage.setItem('gg.access', W.GG_ACCESS); } catch(e){}
   }
   if (quotaLeft() <= 0){ own(T('The Free plan allows three questions a day, and today\'s are used. Come back tomorrow, or see Plans in the top bar (or My account → My subscription) to move to a larger plan.')); return; }
-  busy = true; D.getElementById('aiMsgs').textContent = ''; S.askQ = q;   /* like a results page: the new answer takes the place of the old one, and the question stays in the box */
-  try { history.replaceState(null, '', location.pathname + '?' + (P ? 'in=' + P.id + '&' : '') + 'ask=' + encodeURIComponent(q)); } catch(e){}
+  busy = true; S.askQ = q; ta.value = ''; var bubble = mine(q), done = false; see(bubble);
   S.verseHits = []; S.lastRefs = []; S.style = null;
   try {
     if (!AI.proxy) await proxyReady;
     var rt = await read(q); if (rt.stopped) return;   /* ggStop has said so */
     if (rt.fatal){ own(groundError(rt.fatal)); return; }
-    if (rt.respect === 'decline'){ own(T('The Kosh does not help with a request meant to insult, mock or defame a tradition or community. A question asked in good faith about history, disputes, differences or criticism is welcome.')); return; }
+    if (rt.respect === 'decline'){ done = true; own(T('The Kosh does not help with a request meant to insult, mock or defame a tradition or community. A question asked in good faith about history, disputes, differences or criticism is welcome.')); return; }
     S.route = rt; if (rt.lang === 'Hindi' || rt.lang === 'Gujarati') S.style = { lang:/[ऀ-ॿ઀-૿]/.test(q) ? rt.lang : 'English' };
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
@@ -176,6 +225,10 @@ askAI = W.askAI = async function(){
       var B = ggBooks.pieces(two[0], two[1], ROOM.books); dirs = got[2];
       units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
     } finally { wait.remove(); }
+    while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '').length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
+      var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
+      for (var z = units.length - 1; product(units[z].src).id !== most; z--); units.splice(z, 1);
+    }
     var C = { who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
       prompt:function(lang, why){ return prompt(units, dirs.found, lang, why); } };
@@ -184,15 +237,16 @@ askAI = W.askAI = async function(){
     if (C.stopped) return;
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
-      further(C.box, C, dirs.found, q); prev = { q:rt.restated || q, direct:C.direct }; return;
+      var more = further(C, dirs.found, q); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
+      keep({ q:q, rq:rt.restated, t:Date.now(), v:C.view, more:more }); return;
     }
-    var b = own(C.fatal ? groundError(C.fatal) : C.none ? T(ALL ? 'None of the products answers this question. Try other words, or name a text or a subject.' : 'This product does not answer this question. Try other words, or ask all products together.') : T('The AI did not give a usable answer this time. Please ask again.'));
-    further(b, C, dirs.found, q);
-    if (!ALL && !C.fatal){ var r2 = el('div', 'm-ask-more'), a2 = el('a', 'm-cite', T('Ask all products')); a2.href = 'ask.html?ask=' + encodeURIComponent(q); r2.appendChild(a2); b.appendChild(r2); }
-    prev = { q:rt.restated || q, direct:'' };
-  } finally { busy = false; }
+    var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
+    paintMore(b, more2); if (!C.none) return;
+    done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:q, rq:rt.restated, t:Date.now(), none:1, more:more2 });
+  } finally { busy = false; if (!done && !ta.value) ta.value = q; see(bubble); }   /* a question without an answer goes back into the box */
 };
-W.ggAsk = { product:P, all:ALL, from:FROM };
+W.ggAsk = { product:P, all:ALL, from:FROM, open:open, fresh:fresh };
+W.deleteChat = function(){ if (now && now.id) drop(now.id); else fresh(); };   /* My account, Settings: "Delete chat" is the one on this page */
 
 /* ---------- the page ---------- */
 var ta = D.getElementById('aiIn'), eg = D.getElementById('askEg');
@@ -204,7 +258,11 @@ if (!ALL){
   var b = el('button', 'm-cite', t); b.type = 'button'; b.onclick = function(){ if (S.run || busy) return; ta.value = t; W.askAI(); }; eg.appendChild(b);
 });
 /* a question brought along in the address is asked once; coming back to the page, or loading it again, only puts it in the box */
+D.getElementById('askNew').onclick = fresh;
+D.getElementById('askHistBtn').onclick = function(){ var o = D.getElementById('askHist').classList.toggle('open'); this.setAttribute('aria-expanded', String(o)); };
 W.addEventListener('load', function(){
+  paintList(); var id = ''; try { id = new URLSearchParams(location.search).get('chat') || ''; } catch(e){}
+  if (id && open(id)) return;
   var q = ''; try { q = (new URLSearchParams(location.search).get('ask') || '').trim().slice(0, 1200); } catch(e){}
   if (!q){ ta.focus(); return; }
   ta.value = q; var n = (performance.getEntriesByType('navigation') || [])[0];

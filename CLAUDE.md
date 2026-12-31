@@ -271,6 +271,15 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
 - The server gives a separate source only to a page that names it (`from` in the search request; api/_search.js `askedFor`, the same in server.py).
 - server.py had lost its request handler in v44.18 and did not start; it is whole again. After an edit of it, start it once.
 
+## v44.24 (31 Dec 2026): the book's own pointers, and conversations on ask.html
+- `kalanidhan/kal-pieces.json` has `hooks` (BUILT by `kal.py`, it replaces `follow`): piece -> [from, to, mark, target]. A mark ([M3], [A], [4], a footnote), "Analytical remark no. N"
+  or "see the remark of the ... dvar" leads to the text the book means. `find()` sends that text too; the PAGE (not the AI) shows it under the answer ("The book itself points to").
+  Never edit it by hand and never add a pointer for one question. The pieces and their order did not change, so the vectors did not either.
+- Every point carries a `role`; only "answer" is shown ("repeats" and "background" are left out). It is the engine's own judgement, not a proof check: `groundCheck` still decides.
+- If `ggBacked` drops the first sentence of the summary, the whole summary is dropped and the first point leads: a leftover sentence once stood there as the answer.
+- Conversations of ask.html are in `gg.asks` (40, this browser only, not while Saving is off), apart from the Kosh's `gg.chats`; each belongs to one product (`in`). What is kept is
+  what was shown (`ggKal.show(view)`), so reopening costs no AI call. A question held by gg-care.js is not kept.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

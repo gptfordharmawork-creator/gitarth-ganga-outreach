@@ -1219,7 +1219,7 @@ function accountTab(t){
   var h = '';
   if (t === 'overview'){
     var notes = 0; try { rnLoad().papers.forEach(function(p){ notes += p.items.length; }); } catch(e){}
-    var chats = jget('gg.chats', []).length, contrib = jget('gg.contrib', []).length;
+    var chats = jget('gg.chats', []).concat(jget('gg.asks', [])).length, contrib = jget('gg.contrib', []).length;
     h = '<div class="ac-id"><span class="ac-av">' + esc((u.name || '?').trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(u.name || '') + '</b><span>' + esc(u.email || '') + '</span>' +
         (u.inst || u.field ? '<span>' + esc([u.inst, u.field].filter(Boolean).join(' \u00b7 ')) + '</span>' : '') + '</div></div>' +
       '<div class="ac-plan"><span class="rs-lbl">Current plan</span><p><b>' + esc(pl.label) + '</b> \u00b7 ' + esc(pl.price) + '</p><p class="rs-note">' + esc(pl.line) + '</p>' +
@@ -1239,6 +1239,7 @@ function accountTab(t){
   } else if (t === 'activity'){
     var ev = [];
     jget('gg.chats', []).forEach(function(c){ ev.push({ t:c.u || c.t || c.updated || 0, k:'Asked the Kosh', d:c.title || c.q || 'Conversation' }); });
+    jget('gg.asks', []).forEach(function(c){ var p = typeof PRODUCTS !== 'undefined' && PRODUCTS.filter(function(x){ return x.id === c.in; })[0]; ev.push({ t:(c.msgs.slice(-1)[0] || c).t, k:'Asked a question', d:(p ? p.latin : 'All products') + ': ' + c.title }); });
     try { rnLoad().papers.forEach(function(p){ (p.items || []).forEach(function(it){ ev.push({ t:it.t, k:'Saved to \u201c' + (p.title || 'Untitled paper') + '\u201d', d:(it.src && it.src.dev) || (it.text || '').slice(0, 70) }); }); }); } catch(e){}
     jget('gg.contrib', []).forEach(function(x){ ev.push({ t:x.t, k:'Contributed', d:x.title }); });
     ev = ev.filter(function(e){ return e.t; }).map(function(e){ e.ms = typeof e.t === 'number' ? e.t : Date.parse(e.t); return e; }).filter(function(e){ return e.ms; })
