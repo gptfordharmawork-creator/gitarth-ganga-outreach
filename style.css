@@ -3714,5 +3714,5 @@ html.dark .m.me .ask-edit{color:#a8dcf5}
 .m-all-l{margin:8px 0}
 .m-all-l summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px;box-sizing:border-box}
 .m-all-l .m-cites{max-height:320px;overflow:auto}
-.m-all-l .m-cite{text-decoration:none;white-space:normal}
+.m-all .m-cite{text-decoration:none;white-space:normal;text-transform:none;letter-spacing:normal}
 .m-all-l .m-kal-note{overflow-wrap:anywhere;max-height:260px;overflow:auto}

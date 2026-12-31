@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.45-2026-12-31';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.46-2026-12-31';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -610,6 +610,9 @@ var T = {
   "Aagam Kalanidhan and the institute’s other books stand at the end of that row.":["उसी पंक्ति के अंत में आगम कलानिधान और संस्थान के अन्य ग्रंथ हैं।", "એ જ પંક્તિના અંતે આગમ કલાનિધાન અને સંસ્થાના અન્ય ગ્રંથો છે."],
   "What the texts do not say here:":["जो ग्रंथ यहाँ नहीं कहते:", "જે ગ્રંથો અહીં કહેતા નથી:"],
   "The texts do not speak of this directly. This is their principle, applied to your question.":["ग्रंथ इस विषय में सीधे कुछ नहीं कहते। यह उनका सिद्धांत है, जो आपके प्रश्न पर लागू किया गया है।", "ગ્રંથો આ વિશે સીધું કંઈ કહેતા નથી. આ તેમનો સિદ્ધાંત છે, જે તમારા પ્રશ્ન પર લાગુ કર્યો છે."],
+  "Kinds that the Kosh records under this name:":["कोश में इस नाम के अंतर्गत दर्ज प्रकार:", "કોશમાં આ નામ હેઠળ નોંધાયેલા પ્રકાર:"],
+  "Where the word stands in the texts:":["ग्रंथों में यह शब्द जहाँ आता है:", "ગ્રંથોમાં આ શબ્દ જ્યાં આવે છે:"],
+  "No passage was found that says more about it. What the texts hold is listed above.":["इसके बारे में और बताने वाला कोई पाठ नहीं मिला। ग्रंथों में जो है, वह ऊपर दिया गया है।", "આ વિશે વધુ કહેતો કોઈ પાઠ મળ્યો નથી. ગ્રંથોમાં જે છે, તે ઉપર આપ્યું છે."],
   "Counting in the whole text…":["पूरे पाठ में गिन रहे हैं…", "આખા પાઠમાં ગણીએ છીએ…"],
   "Places found:":["मिले हुए स्थान:", "મળેલાં સ્થાન:"],
   "Words counted:":["गिने गए शब्द:", "ગણેલા શબ્દો:"],

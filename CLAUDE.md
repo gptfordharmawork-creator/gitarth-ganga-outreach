@@ -425,6 +425,11 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
   `teacher-names.js` is BUILT (`teacher-names.mjs`) from the directories. (3) `ggRules`: the common sentences of every instruction. gg-care.js stays the last wrapper.
 - Unchanged: `verifyQuotes`, `ggExactQuotes`, the परिचय rule, and Aagam Kalanidhan, which the Kosh's own page still never uses.
 
+## v44.46 (31 Dec 2026): "types of" shows the types
+- A question for the kinds of a thing shows the sub-subjects whose name ends in it (`family` in gg-all.js, read from the names, no list by hand); where the word stands is folded below. The AI gets the passage that
+  names most of them (`listed`) and must correct a wrong number in the question instead of saying "none". No "none answers" stands below a list of what was found (`noneText`).
+- all-words.mjs: a word for the whole group (papasthanak) never stands for one of its members.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

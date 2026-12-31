@@ -20,9 +20,11 @@ for (const e of w.KOSH_NAMES.k) {
 for (const p of JSON.parse(fs.readFileSync(R + 'kalanidhan/kal-pieces.json', 'utf8')).pieces) add(['kal', p[0], p[1]], p[2] + '\n' + p[4]);
 for (const p of JSON.parse(fs.readFileSync(R + 'api/_books.json', 'utf8')).pieces) add([p[0], p[1] || '', p[1] ? '' : p[2]], p[2] + '\n' + p[3]);
 /* the names of the Kosh, and the English words kept for the eighteen seats of sin (books/english.js): how a word typed in Latin letters is understood without an engine */
-const bare = s => s.replace(/\([^)]*\)|\{[^}]*\}/g, ' ').replace(/पापस्थानक/g, ' ').trim(), names = [...new Set(w.KOSH_NAMES.k.flatMap(e => [e.d, ...(e.a || []).map(a => a.n)]).flatMap(s => bare(s).split(/\s+/)).map(wordKey))].filter(k => k.length > 1).sort(), EN = {};
+const bare = s => s.replace(/\([^)]*\)|\{[^}]*\}/g, ' ').replace(/(\S)पापस्थानक/g, '$1 ').trim(), names = [...new Set(w.KOSH_NAMES.k.flatMap(e => [e.d, ...(e.a || []).map(a => a.n)]).flatMap(s => bare(s).split(/\s+/)).map(wordKey))].filter(k => k.length > 1).sort(), EN = {};
 vm.runInContext(fs.readFileSync(R + 'books/english.js', 'utf8'), w);
 for (const e of w.KOSH_NAMES.k) if (/.पापस्थानक$/.test(e.d)) for (const k of (w.KOSH_EN.k[e.no] || {}).kw || []) (EN[k.toLowerCase()] ??= []).push(wordKey(bare(e.d)));
+/* a word that means the whole group (its keywords in the entry पापस्थानक itself, or one that several of the eighteen carry) never stands for a single one of them */
+for (const k of [...((w.KOSH_EN.k['2.21'] || {}).kw || []), 'papasthan', 'papasthana', 'papasthanaka']) if (k !== 'sin') EN[k.toLowerCase()] = ['पापस्थानक', 'पापस्थान'];
 const line = s => { let last = 0; return [...s].sort((a, b) => a - b).map(n => { const d = n - last; last = n; return d.toString(36); }).join(' '); };
 const text = JSON.stringify({ note: 'BUILT by _source/hybrid-search/all-words.mjs', names, eng: EN, places, W: [...W.keys()].sort().map(k => k + ' ' + line(W.get(k))).join('\n') });
 if (process.argv[2] === '--check') { const same = fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8') === text; console.log(same ? 'up to date' : 'OUT OF DATE: run node all-words.mjs'); process.exit(same ? 0 : 1); }

@@ -92,11 +92,25 @@ async function run(q, from, before, o){
     var r = await count(L, from, R); if (R.stopped) return { stopped:true }; if (!r) return { failed:true, kind:k };
     if (!r.words.some(function(w){ return w.length; })) return null;   /* nothing to look for in it */
     var v = Object.assign({ q:q, kind:k, typed:L, words:r.words, total:r.total, inside:r.inside, looked:r.looked, each:r.each, from:from.slice(), more:tally(r.insidePlaces || []) }, tally(r.places));
-    if (k === 'kinds' && !v.total) return null;
-    if (o.records) v.rec = await o.records(L, r.words);
+    if (k === 'kinds' && !v.total && !family(v)) return null;
+    v.fam = family(v); if (o.records) v.rec = await o.records(L, r.words);
     if (before) v.note = note(before, v, again);
     return v;
   } finally { R.done(); }
+}
+/* v44.46: the kinds of a thing as the Kosh itself names them: the sub-subjects whose name ends in it (क्रोधपापस्थानक, कायिकअदत्तादान). Read from the names, no list by hand.
+   A name that denies it (अपरिग्रह for परिग्रह) is another thing. [[no, what stands before], ...] or null */
+function plainName(d){ return dev(d).replace(/\([^)]*\)|\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim(); }
+function family(v){
+  if (v.kind !== 'kinds' || v.words.length !== 1 || v.from.indexOf('kosh') < 0 || !W.KOSH_NAMES) return null; var best = null;
+  v.words[0].forEach(function(k){ var L = KOSH_NAMES.k.map(function(e){ var d = plainName(e.d), s = d.slice(0, -k.length).trim(); return d.slice(-k.length) === k && s.length > 1 && !/अ$/.test(s) ? [e.no, s] : null; }).filter(Boolean); if (L.length > 1 && (!best || L.length > best.length)) best = L; });
+  return best;
+}
+/* the passages of the sub-subject itself that name most of these kinds in one place: they are given to the AI, so that the list has its proof. [{ no, i }] */
+async function listed(v){
+  if (!v || !v.fam) return []; var t = KOSH_NAMES.k.filter(function(e){ return v.words[0].indexOf(plainName(e.d)) > -1; })[0]; if (!t || !W.KN_BY) return []; t = entryRec(KN_BY[t.no]); try { await ggEnsurePassages([t]); } catch (e){} t = byNo(t.no) || t;
+  return (t.sc || []).map(function(s, i){ var x = s.t === 'परिचय' || typeof s.s !== 'string' ? '' : dev(s.s); return { no:t.no, i:i, dev:t.dev, type:s.t, g:(s.g && s.g.length) ? s.g.join('; ') : '', text:s.s, keys:[], n:v.fam.filter(function(f){ return x.indexOf(f[1]) > -1; }).length, len:x.length }; })
+    .filter(function(h){ return h.n >= Math.max(2, v.fam.length / 2); }).sort(function(a, b){ return b.n - a.n || a.len - b.len; }).slice(0, 2);
 }
 function key(x){ return JSON.stringify(x.words) + '|' + x.from.slice().sort().join(); }
 function note(a, b, again){
@@ -116,6 +130,11 @@ function lists(v, x, host){
 function card(v, box){
   box = box || push('ai', ''); box.classList.add('m-all'); var b = box.querySelector('.m-body'); b.textContent = ''; b.setAttribute('data-no-i18n', '');
   function p(l, t, cls){ var e = el('p', cls || 'm-para'); e.appendChild(el('span', '', T(l) + ' ')); if (t != null) e.appendChild(el('b', '', t)); b.appendChild(e); return e; }
+  if (v.fam){   /* the kinds are what was asked; where the word stands is folded under them */
+    p('Kinds that the Kosh records under this name:', String(v.fam.length), 'm-para m-all-n'); var fr = el('div', 'm-cites'), hg = W.ggI18n && /^(hi|gu)$/.test(ggI18n.lang());
+    v.fam.forEach(function(f){ var e = W.KN_BY && KN_BY[f[0]], m = (e && e.en) || (((W.KOSH_EN || { k:{} }).k[f[0]] || {}).kw || [])[0] || '', a = el('a', 'm-cite'); a.href = (W.GG_ASK_PAGE ? 'achaurya.html' : '') + '#browse/' + f[0].split('.')[0] + '/' + f[0]; a.appendChild(el('span', 'dev', name(f[0]))); a.appendChild(D.createTextNode(' ' + f[0] + (m && !hg ? ' · ' + m : ''))); fr.appendChild(a); }); b.appendChild(fr);
+    if (!total(v)) return box; var fd = el('details', 'm-all-l'); fd.appendChild(el('summary', '', T('Where the word stands in the texts:') + ' ' + total(v))); b.appendChild(fd); b = fd;
+  }
   p('Places found:', String(total(v)), 'm-para m-all-n');
   var w = p('Words counted:', null); v.words.forEach(function(x, i){ if (i) w.appendChild(D.createTextNode(' + ')); w.appendChild(el('span', 'dev', x.length ? x.join(' / ') : v.typed[i])); });
   if (v.note) b.appendChild(el('p', 'm-para', T(v.note)));
@@ -128,19 +147,19 @@ function card(v, box){
   return box;
 }
 /* the count in words: for the conversation, and as a fact for the AI */
-function text(v){ return 'Counted in the whole text: ' + v.words.map(function(x, i){ return x.join(' / ') || v.typed[i]; }).join(' + ') + ' stands in ' + total(v) + ' places' + (v.inside ? ' (and in ' + v.inside + ' more only inside a longer word)' : '') + ', of ' + v.looked + ' looked through.'; }
+function text(v){ return 'Counted in the whole text: ' + v.words.map(function(x, i){ return x.join(' / ') || v.typed[i]; }).join(' + ') + ' stands in ' + total(v) + ' places' + (v.inside ? ' (and in ' + v.inside + ' more only inside a longer word)' : '') + ', of ' + v.looked + ' looked through.' + (v.fam ? ' The Kosh records ' + v.fam.length + ' kinds as sub-subjects: ' + v.fam.map(function(f){ return f[0] + ' ' + name(f[0]); }).join(', ') + '.' : ''); }
 function facts(v, max){
   var L = v.subs.map(function(s){ return s[0] + ' ' + name(s[0]) + ': ' + s[1]; }).concat(Object.keys(v.by).filter(function(k){ return k !== 'kosh'; }).map(function(k){ return book(k) + ' (' + v.by[k] + '): ' + v.pages.filter(function(p){ return p[0] === k; }).map(function(p){ return p[1]; }).join(', '); }), Object.keys(v.rec || {}).map(function(k){ return k + ': ' + v.rec[k] + ' records'; }));
-  return '- THE COUNT, made by the page over the ENTIRE text, not only the pieces below. It is exact and final: ' + text(v) + ' EVERY PLACE: ' + L.join('; ').slice(0, max || 5000) + '\n  The reader sees this count above your answer. Never give another number of places, and never count the pieces yourself. How many KINDS, causes or parts a thing has is another matter: give such a number only when a piece states it, with that sentence as the proof; when texts give different numbers, give each with its own proof and say that they differ.';
+  return '- THE COUNT, made by the page over the ENTIRE text, not only the pieces below. It is exact and final: ' + text(v) + ' EVERY PLACE: ' + L.join('; ').slice(0, max || 5000) + '\n  The reader sees this count above your answer. Never give another number of places, and never count the pieces yourself. How many KINDS, causes or parts a thing has is another matter: give such a number only when a piece states it, with that sentence as the proof; when texts give different numbers, give each with its own proof and say that they differ. When the question itself takes a number for granted that the texts do not give, never reply "none" for that: say kindly in the first sentence which number the texts give, and answer with that.' + (v.fam ? ' The list of sub-subjects in THE COUNT is shown to the reader too: do not write it out again; explain what the kinds are and what they have in common, from the pieces.' : '');
 }
 
 /* ---------- a checked answer to a "how many" question comes back unchanged ---------- */
-var FK = 'gg.found';
+var FK = 'gg.found'; try { var f0 = JSON.parse(localStorage.getItem(FK) || 'null'); if (f0 && f0.v !== 2) localStorage.removeItem(FK); } catch (e){}   /* v44.46: what was kept before a mistake in the words was corrected */
 function qkey(q){ return dev(q).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(); }
 var MEM = null;
-function mem(){ if (MEM) return MEM; try { MEM = JSON.parse(localStorage.getItem(FK) || 'null'); } catch (e){} return MEM = MEM && MEM.a ? MEM : { a:[], last:{} }; }
+function mem(){ if (MEM) return MEM; try { MEM = JSON.parse(localStorage.getItem(FK) || 'null'); } catch (e){} return MEM = MEM && MEM.a ? MEM : { v:2, a:[], last:{} }; }
 function put(){ if (!S.hist) return; try { localStorage.setItem(FK, JSON.stringify(MEM)); } catch (e){ MEM.a = MEM.a.slice(-3); try { localStorage.setItem(FK, JSON.stringify(MEM)); } catch (e2){} } }
-W.ggAll = { want:want, words:words, run:run, card:card, text:text, facts:facts, qkey:qkey, total:total, note:note,
+W.ggAll = { listed:listed, want:want, words:words, run:run, card:card, text:text, facts:facts, qkey:qkey, total:total, note:note,
   kept:function(q){ var k = qkey(q); return mem().a.filter(function(x){ return x.k === k; })[0] || null; },
   keep:function(q, x){ var m = mem(), k = qkey(q); m.a = m.a.filter(function(y){ return y.k !== k; }).concat(Object.assign({ k:k }, x)).slice(-15); put(); },
   last:function(id, v){ var m = mem(); if (v){ m.last[id] = v; var L = Object.keys(m.last); if (L.length > 15) delete m.last[L[0]]; put(); } return m.last[id] || null; } };

@@ -2410,6 +2410,7 @@ async function askAI(){
   var hist = ggTurns();
   S.seeAlso = seeAlso;
   if (was){ was = JSON.parse(JSON.stringify(was)); push('ai', '').querySelector('.m-body').textContent = window.ggI18n ? ggI18n.t('This was asked before. Here is the same checked answer.') : 'This was asked before. Here is the same checked answer.'; chat.pop(); }   /* v44.45: a "how many" question asked again */
+  if (S.find && S.find.fam && !was){ var bh = await ggAll.listed(S.find); S.verseHits = bh.concat((S.verseHits || []).filter(function(h){ return !bh.some(function(x){ return x.no === h.no && x.i === h.i; }); })); }   /* v44.46: the passages that list the kinds */
   var out = was ? { result:was.result, used:'kept' } : await groundAttempts(run, ov, primary, hist, null);
   if (run.stopped) return;           /* Stop has already said so and re-enabled Ask */
   /* step 5d 1 (7 Nov 2026): FALL THROUGH FROM THE ENGLISH / NAME MATCH. The direct match (no router call) picked a sub-subject

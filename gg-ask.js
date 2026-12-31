@@ -70,6 +70,7 @@ async function fromKosh(q, rt, m2, room){
   ggMeaningSubs(m2 || await ggMeaning(q), 3).forEach(function(n){ if (nos.indexOf(n) < 0) nos.push(n); });
   var ts = nos.slice(0, 4).map(function(n){ return entryRec(KN_BY[n]); }).filter(Boolean);
   try { await ggEnsurePassages(ts); } catch (e){}
+  (rt.best || []).forEach(function(h){ var t = byNo(h.no); if (t) add(t, t.sc[h.i], 1100); });   /* v44.46: the passages that list the kinds asked for */
   ts.forEach(function(t){ t = byNo(t.no) || t; leadPassages(t).forEach(function(s){ add(t, s, 1100); }); });
   var hits = []; try { hits = await ggVerseHits(rt); } catch (e2){ console.warn('[Kosh] verse search', e2); }
   hits.forEach(function(h){ var t = byNo(h.no); add(t || { no:h.no, dev:h.dev, v:+h.no.split('.')[0] }, t && t.sc && t.sc[h.i], 1100); });
@@ -118,7 +119,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.45-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.46-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -378,7 +379,7 @@ function open(id, once){
   /* kept before v44.30: its hook is made when the book is at hand, and the conversation painted once more */
   if (!once && c.msgs.some(function(m){ return m.v && !m.v.made && m.v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); }); })) ggKal.load().then(function(){ c.msgs.forEach(function(m){ if (m.v && !m.v.made) ggKal.lure(m.v, m.q, []); }); if (now === c && !S.run && !busy) open(id, c); }, function(){});
   stopReady(); EDIT = null; WAS = '';
-  c.msgs.forEach(function(m){ b = mine(m.q); b.ggMsg = m; if (m.all && W.ggAll){ ggAll.card(m.all, own('')); if (!m.v && !m.none) return; } var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(T(NONE)); if (m.v) acts(x, m); paintMore(x, m.more); });
+  c.msgs.forEach(function(m){ b = mine(m.q); b.ggMsg = m; if (m.all && W.ggAll){ ggAll.card(m.all, own('')); if (!m.v && !m.none) return; } var x = m.v ? ggKal.show(m.v, askThis, askNew) : own(noneText(m.all)); if (m.v) acts(x, m); paintMore(x, m.more); });
   var l = c.msgs[c.msgs.length - 1]; prev = l ? { q:l.rq || l.q, direct:l.v ? l.v.direct || (l.v.points[0] || {}).text || '' : '' } : null;
   address(''); paintList(); shut(); if (b) see(b); return true;
 }
@@ -399,6 +400,7 @@ function paintList(){
   var s = el('button', 'rs-mini ask-save', T(S.hist ? 'Saving: On' : 'Saving: Off')); s.type = 'button'; s.setAttribute('aria-pressed', String(!!S.hist));
   s.onclick = function(){ if (W.toggleHistory) toggleHistory(); if (!S.hist && now) now.id = ''; paintList(); }; h.appendChild(s);
 }
+function noneText(f){ return f ? T('No passage was found that says more about it. What the texts hold is listed above.') : T(NONE); }   /* v44.46: never "nothing answers" below a list of what was found */
 var NONE = ALL ? 'None of the products answers this question. Try other words, or name a text or a subject.' : 'This product does not answer this question. Try other words, or ask all products together.';
 askAI = W.askAI = async function(){
   if (S.run){ if (!(W.event && W.event.type === 'keydown')) ggStop(); return; }
@@ -431,6 +433,7 @@ askAI = W.askAI = async function(){
     S.route = rt; S.style = { lang:/[ऀ-ॿ઀-૿]/.test(q) && /^(Hindi|Gujarati)$/.test(rt.lang) ? rt.lang : answerLang(q) || 'English' };
     var wait = own(T(ALL ? 'Searching all products…' : 'Searching…')); wait.querySelector('.m-body').classList.add('m-wait');
     var units = [], dirs = { units:[], found:[] };
+    if (FIND && FIND.fam) rt.best = await ggAll.listed(FIND);
     try { var G = await gather(q, rt); units = G.units; dirs = G.dirs; } finally { wait.remove(); }
     var full = now && now.msgs.length && rt.restated !== q ? rt.restated : '';
     var C = { full:full, who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
@@ -453,7 +456,7 @@ askAI = W.askAI = async function(){
       try { x0 = r0 && await r0.p; } finally { w0.remove(); }
       if (x0 && READY === r0){ bubble.remove(); done = true; busy = false; release(x0, m0, m0.v.hookAsk); return; }
     }
-    var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.') + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
+    var b = own(C.fatal ? groundError(C.fatal) : (C.none && FIND ? noneText(FIND) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')) + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
     paintMore(b, more2); if (!C.none) return;
     done = true; prev = { q:rt.restated || q, direct:'' }; keep(Object.assign({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }, FIND ? { all:FIND } : {})); WAS = '';
