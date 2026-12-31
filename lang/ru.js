@@ -6,6 +6,7 @@
 "Writing the summary…":"Составляется краткое изложение…",
 "The summary.":"Краткое изложение.",
 "Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.":"Передаётся также, читаете ли вы как студент, преподаватель или исследователь, чтобы краткое изложение под цитатой подходило вам.",
+"Nothing new was found to add to what you have just read.":"К тому, что вы только что прочитали, ничего нового не найдено.",
 "Other languages.":"Другие языки.",
 "A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"Вопрос не на английском, хинди или гуджарати сначала тем же путём отправляется на перевод, а ответ переводится обратно. Если проверка на признаки беды не может прочитать язык сама, она выполняется по переводу.",
 "My research":"Мои исследования",

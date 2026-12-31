@@ -76,11 +76,21 @@ function pointers(d, i){
   return d.hooks[i].slice(0, 8).map(function(h){ return (h.length === 6 ? '[' + h[2] + ']' : '"' + h[2] + '"') + ' leads to ' + (h.length === 4 ? 'that remark' : ggKal.where(d, d.pieces[h[3]]) + ': "' + d.pieces[h[3]][4].slice(h[4] && h.length === 6 ? h[4] : 0).slice(0, 50) + '..."'); }).join('; ');
 }
 var REMARK = null;   /* the remark behind a hook that was pressed: { q, n } */
+/* v44.38 READING ON: the question at the end of an answer was pressed: { q, at: the piece that answers it, seen: the quotations already read } */
+var MORE = null;
+function onward(q){ return MORE && (MORE.q === q || MORE.q === said(q)) ? MORE : null; }
+async function forced(q){
+  var m = onward(q), a = m && m.at; if (!a) return []; if (a.unit) return [a.unit];
+  try { var d = await ggKal.load(), p = d.pieces[a.ix]; if (!p || HN(p[4]).slice(0, 40) !== a.h) return [];
+    var rm = d.remarks[p[0] + ':' + p[1]], L = [a.ix]; for (var i = a.ix + 1; a.on && i < d.pieces.length && L.length < 6; i++){ var y = d.pieces[i]; if (y[0] !== p[0] || !(y[1] === p[1] || (rm && d.remarks[y[0] + ':' + y[1]] === rm))) break; L.push(i); }   /* a question of the book: its answer follows it */
+    return L.map(function(i){ return kalUnit(d, i); }); } catch (e){ return []; }
+}
+function kalUnit(d, i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:(d.remarks[p[0] + ':' + p[1]] ? 'Analytical remark no. ' + d.remarks[p[0] + ':' + p[1]] + ' · ' : '') + p[2], type:p[3], text:p[4], piece:p, points:d.hooks[i] ? pointers(d, i) : '' }; }
 async function fromKal(q, rt){
   var h; try { h = await ggKal.find(q, rt, REMARK && (REMARK.q === q || REMARK.q === said(q)) ? REMARK.n : 0); } catch (e){ console.info('[Kosh] Aagam Kalanidhan not searched: ' + (e && e.message)); return []; }
   var d = await ggKal.load(), size = 0;
   if (ALL && !(h.strong || h.mean >= d.settings.meanElse)) return [];   /* all products: only when something is near enough */
-  return h.ids.map(function(i){ var p = d.pieces[i]; return { kind:'kal', src:'kal', label:ggKal.where(d, p), head:(d.remarks[p[0] + ':' + p[1]] ? 'Analytical remark no. ' + d.remarks[p[0] + ':' + p[1]] + ' · ' : '') + p[2], type:p[3], text:p[4], piece:p, points:d.hooks[i] ? pointers(d, i) : '' }; }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
+  return h.ids.map(function(i){ return kalUnit(d, i); }).filter(function(u){ return (size += u.text.length) <= ROOM.kal; });
 }
 /* the three directories: records whose work AND person carry the names in the question, in any script (gg-match.js) */
 var DIRS = {
@@ -92,7 +102,7 @@ function loadDir(id){
   var d = DIRS[id]; if (W[d.list]) return Promise.resolve(true);
   return d.wait || (d.wait = new Promise(function(res){ var s = D.createElement('script'); s.src = d.file + STAMP; s.onload = function(){ res(true); }; s.onerror = function(){ d.wait = null; res(false); }; D.head.appendChild(s); }));
 }
-var STAMP = '?v=v44.37-2026-12-31', KEYS = {};
+var STAMP = '?v=v44.38-2026-12-31', KEYS = {};
 /* one name without its ending (सूत्र, sutra), so that "निशीथसूत्र", "निशीथ" and "Nishith Sutra" meet */
 function nameKey(s){ return ggMatch.loose(s).replace(/\b(sutram|sutra|sutr|sut|suri|surisvarji|ji|maharaj|muni|acarya)\b/g, ' ').replace(/\s+/g, '').replace(/(sutram|sutra|suri)$/, ''); }
 async function fromDirs(rt){
@@ -121,15 +131,16 @@ async function gather(q, rt){
   var second = (rt.restated && rt.restated !== q) ? ggMeaning([rt.restated].concat(rt.concepts).join('. ')) : Promise.resolve(null), two = await Promise.all([ggMeaning(q), second]);
   var got = await Promise.all([FROM.indexOf('kosh') > -1 ? fromKosh(q, rt, two[1]) : [], FROM.some(function(x){ return x === 'kal' || /^K(\d{3}|FC)$/.test(x); }) ? fromKal(q, rt) : [], fromDirs(rt)]);
   var B = ggBooks.pieces(two[0], two[1], ROOM.books), dirs = got[2], units = dirs.units.concat(got[0], got[1], (B && (!ALL || B.enough)) ? B.units : []);
-  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '').length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
+  var F = await forced(q); if (F.length) units = F.concat(units.filter(function(u){ return !F.some(function(f){ return f.text === u.text; }); }));
+  while (units.length > 1 && prompt(units, dirs.found, 'Gujarati', '', onward(q), F.length).length > 39000){   /* the server cuts a message at 40,000: the source with most pieces gives up its last one */
     var n = {}, most = ''; units.forEach(function(u){ var k = product(u.src).id; n[k] = (n[k] || 0) + 1; if (!most || n[k] > n[most]) most = k; });
-    for (var z = units.length - 1; product(units[z].src).id !== most; z--); units.splice(z, 1);
+    for (var z = units.length - 1; z > 0 && product(units[z].src).id !== most; z--); units.splice(z, 1);
   }
-  return { units:units, dirs:dirs, meaning:!!(two[0] || two[1]) };
+  return { lead:F.length, units:units, dirs:dirs, meaning:!!(two[0] || two[1]) };
 }
 
 /* ---------- 3. the answer ---------- */
-function prompt(units, found, lang, why){
+function prompt(units, found, lang, why, more, lead){
   return [
     'You answer a question for Gitarth Ganga, a Jain scriptural research institute of the Śvetāmbara Mūrtipūjaka tradition, ONLY from the pieces below' + (ALL ? ', which come from several of its products' : ', which come from its product ' + P.latin) + '. Each piece has its label in square brackets.',
     'RULES',
@@ -148,6 +159,7 @@ function prompt(units, found, lang, why){
     '- "points": 1 to 6, each "text" one to four sentences that say only what its proofs say. "proof": 1 to 2 exact copies, letter for letter, of 20 to 250 characters from ONE line of ONE piece, whole sentences where possible and never without the words that hold the conclusion; leave marks such as [3] as they stand. A point whose proof is not found word for word is deleted.',
     '- "direct": one to three sentences that answer the question and say only what the points prove. The quotation is shown right below it, so never copy it: say it shorter and simpler, as to a student. Its FIRST sentence is the answer itself, complete, and never begins with a word like "moreover" or "therefore". "differs": another opinion the pieces record, with whose it is, or "". "gaps": what is asked and not answered here, or "". When the question names a circumstance of which no piece speaks (such as self-defence), do not answer as if they did: "fit" is "partial" and "gaps" says that the pieces do not speak of it.',
     '- "next": 0 to 3 short questions a reader could well ask after this answer, in the language of "direct", each fully answered by a piece below that your points do not use; "from" is that piece\'s label. Prefer what a POINTERS line leads to. Ask about the matter itself and make the reader want to know; never name a remark, a page or a number of the book. No such piece: [].',
+    more && more.seen && more.seen.quotes.length ? '- THE READER IS READING ON: this question was pressed at the end of an answer. What was already read: ' + more.seen.quotes.slice(-8).map(function(x){ return '"' + x.slice(0, 300) + '"'; }).join('; ') + '. Never give those quotations or what they say again: begin where they end, and bring what is new.' + (lead ? ' The first ' + (lead > 1 ? lead + ' pieces were' : 'piece was') + ' chosen for this question: answer from ' + (lead > 1 ? 'them' : 'it') + ' first.' : '') : '',
     why ? '- Your previous reply could not be used (' + why + '). Copy every proof letter for letter; keep proofs short.' : '',
     'REPLY WITH JSON ONLY: {"fit":"full","direct":"...","points":[{"role":"answer","text":"...","proof":[{"quote":"...","granth":"the label of the piece"}]}],"differs":"","gaps":"","covered":true,"next":[{"q":"...","from":"the label of the piece"}]}',
     '',
@@ -187,7 +199,12 @@ function askNew(a){
   fresh(); if (a.remark) REMARK = { q:a.q, n:a.remark }; drawn(a); askThis(a.q);
 }
 /* v44.34: the question at the end of a summary is asked in the same conversation; with the remark that answers it, when the book has one */
-function askMore(a){ if (S.run || busy) return; if (a.remark && (ALL || (P.shelf === 'volume' && P.id !== 'kal-remarks'))){ askNew(a); return; } REMARK = a.remark ? { q:a.q, n:a.remark } : null; askThis(a.q); }
+/* what this conversation has shown and asked, so that it never comes round again */
+function past(){
+  var o = { quotes:[], qs:[], remarks:[] }; ((now && now.msgs) || []).forEach(function(m){ o.qs.push(m.q); if (m.rq) o.qs.push(m.rq); if (m.on){ o.qs.push(m.on.q); if (m.on.n) o.remarks.push(m.on.n); } if (m.v) m.v.points.forEach(function(p){ p.proofs.forEach(function(x){ o.quotes.push(x.quote); }); }); });
+  var c = onward(S.askQ || ''); if (c){ o.qs.push(c.base); if (c.remark) o.remarks.push(c.remark); } return o;
+}
+function askMore(a){ if (S.run || busy) return; if (a.remark && !ALL && P.shelf === 'volume' && P.id !== 'kal-remarks'){ askNew(a); return; } MORE = { q:a.q, at:a.at || null, base:a.base || a.q, remark:a.remark || 0, seen:{ quotes:past().quotes.concat((a.seen && a.seen.quotes) || []).filter(function(x, i, L){ return L.indexOf(x) === i; }) } }; REMARK = a.remark ? { q:a.q, n:a.remark } : null; askThis(a.q); }
 function drawn(a){ if (W.ggMap && W.matchMedia('(min-width:1100px)').matches){ MAP = a; ggMap.open(a.q, null, { start:a.link && a }); } }
 function mapped(m){ var a = MAP; MAP = null; if (!a) return; if (m && m.v && m.q === a.q && D.documentElement.classList.contains('ask-panel-on')) ggMap.open(m.q, m.v, { start:a.link && a, ask:askThis, askNew:askNew }); else if (W.ggAnswer) ggAnswer.close(); }
 function said(q){ return W.ggLang ? ggLang.said(q) : q; }   /* v44.33: the question as typed */
@@ -257,16 +274,17 @@ askAI = W.askAI = async function(){
     try { var G = await gather(q, rt); units = G.units; dirs = G.dirs; } finally { wait.remove(); }
     var C = { who:ALL ? 'All products' : P.latin, cls:'m-ask', wait:'Reading the pieces found…', units:units, link:link, ask:askThis, askNew:askNew, q:q,
       note:units.some(function(u){ return u.kind === 'kal' || u.kind === 'book'; }) ? 'Compare with the printed book before citing.' : '',
-      prompt:function(lang, why){ return prompt(units, dirs.found, lang, why); } };
+      past:past(), seen:(onward(q) || {}).seen || null, prompt:function(lang, why){ return prompt(units, dirs.found, lang, why, onward(q), G && G.lead); } };
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
     if (!units.length) C.none = true; else await ggKal.checked(q, C);
+    if (C.none && onward(q) && units.length) C.none = false;   /* read on, and nothing new was found: the places are offered instead */
     if (C.stopped) return;
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
-      var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
+      var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; if (onward(q)) msg.on = { q:MORE.base, n:MORE.remark }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
       keep(msg); mapped(msg); return;
     }
-    var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
+    var b = own(C.fatal ? groundError(C.fatal) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
     paintMore(b, more2); if (!C.none) return;
     done = true; prev = { q:rt.restated || q, direct:'' }; keep({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 });

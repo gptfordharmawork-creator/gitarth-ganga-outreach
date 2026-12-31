@@ -23,6 +23,9 @@ var GG_NOTICES = [
   /* ---- What's new (kind:'new'). Release notes moved here from the Help page in v38 (B6). Newest first. ---- */
   /* v44.11 (1 Dec 2026, task A8; the sentence "without an account" is A8-P1, the owner's decision of the same day). Hindi and Gujarati are DRAFTS pending the institute's review */
   /* v44.19 (30 Dec 2026): a person in need comes first. Hindi and Gujarati are DRAFTS pending the institute's review */
+  { id:'new-v44.38', kind:'new', date:'2026-12-31', title:"v44.38 — reading on", text:"The question at the end of a summary now takes you further: to the place in the book that answers it, not back to a quotation you have just read.",
+    title_hi:"v44.38 — आगे पढ़ें", text_hi:"सारांश के अंत का प्रश्न अब आपको आगे ले जाता है: ग्रंथ में जहाँ उसका उत्तर है, वहाँ; अभी पढ़े हुए उद्धरण पर वापस नहीं।",
+    title_gu:"v44.38 — આગળ વાંચો", text_gu:"સારાંશના અંતનો પ્રશ્ન હવે તમને આગળ લઈ જાય છે: ગ્રંથમાં જ્યાં તેનો જવાબ છે ત્યાં; હમણાં વાંચેલા ઉદ્ધરણ પર પાછા નહીં." },
   { id:'new-v44.37', kind:'new', date:'2026-12-31', title:"v44.37 — whole sentences, questions that fit", text:"A quotation no longer stops in the middle of a sentence. The question at the end of a summary now belongs to the same matter.",
     title_hi:"v44.37 — पूरे वाक्य, उपयुक्त प्रश्न", text_hi:"उद्धरण अब वाक्य के बीच में नहीं रुकता। सारांश के अंत का प्रश्न अब उसी विषय का होता है।",
     title_gu:"v44.37 — પૂરાં વાક્યો, યોગ્ય પ્રશ્નો", text_gu:"ઉદ્ધરણ હવે વાક્યની વચ્ચે અટકતું નથી. સારાંશના અંતનો પ્રશ્ન હવે એ જ વિષયનો હોય છે." },

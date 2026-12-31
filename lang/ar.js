@@ -6,6 +6,7 @@
 "Writing the summary…":"تُكتب الخلاصة…",
 "The summary.":"الخلاصة.",
 "Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.":"يُرسل أيضًا هل تقرأ بصفتك طالبًا أو معلّمًا أو باحثًا، لكي تناسبك الخلاصة التي تحت الاقتباس.",
+"Nothing new was found to add to what you have just read.":"لم يُعثر على شيء جديد يُضاف إلى ما قرأته الآن.",
 "Other languages.":"اللغات الأخرى.",
 "A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.":"السؤال الذي ليس بالإنجليزية أو الهندية أو الغوجاراتية يُرسل أولًا بالطريقة نفسها لترجمته، ثم تُترجم الإجابة إلى لغته. وإذا لم يستطع فحص علامات الخطر قراءة لغة ما، فإنه يُجرى على الترجمة.",
 "My research":"أبحاثي",

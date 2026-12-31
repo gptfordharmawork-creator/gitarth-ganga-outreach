@@ -377,6 +377,11 @@ Where v44.30 describes a separate hook box and a summary above the quotation, th
 - `asks`: a question from another page found must share two words with the answer (`near`). With nothing to go on with, `soft` entries (what other pieces speak of) are given to the AI only, never shown as they stand.
 - The lead of the last question may not use a word of the reader's question of which the points do not speak: "killing in self-defence is sin" was our claim, not the book's.
 
+## v44.38 (31 Dec 2026): the last question reads ON (owner's word)
+- Every question that can be pressed keeps the piece that answers it (`at`: gg-kal.js `keepUnit`; for a question of the book also the pieces that follow it). A press (`askMore`, `MORE`, `forced` in gg-ask.js) puts
+  that piece first and names the quotations already read; `groundCheck` gets them as `prev`, so a point that only rests on them is dropped. Nothing new found: the places in the book are offered.
+- `nextOnes`: a question is suggested only when NO piece under its label was used in the answer. A press in "All products" stays in the same conversation.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
