@@ -1678,23 +1678,59 @@ var ggKalPageHTML = window.ggKalPageHTML = (function(){
     return '<' + tag + a + '>' + esc(c.t == null ? '' : String(c.t)) + '</' + tag + '>';
   }
   function lines(s){ return esc(s || '').replace(/\n/g, '<br>'); }
+  /* v44.28: a line of print is not a sentence. Lines are joined where the print only ran out of room; a list, a numbered note, a verse or a short label keeps its own line. No letter is changed */
+  var ITEM = /^(?:[•→»►▪✓✔~*]|[-–]\s|\(?[0-9૦-૯०-९]{1,3}[.)]\s|\(?(?:M\d+|[A-Z]|[IVX]+|[ivx]+)[.)]\s|(?:Footnote|Step|શંકા|સમાધાન|शंका|समाधान)\b)/;
+  function flow(s){
+    var L = String(s || '').split('\n').filter(function(x){ return x.trim(); }), max = Math.max.apply(null, L.map(function(x){ return x.length; }).concat(0)), out = [], prev = '';
+    L.forEach(function(x){
+      var t = x.trim(), last = out.length - 1, cut = !prev || /^\s{2,}/.test(x) || ITEM.test(t) || max < 32 || prev.length < max * 0.62 || /(?:[।॥|:：]|:-)$/.test(prev);
+      if (cut) out.push(t); else out[last] += (/\S-$/.test(prev) ? '' : ' ') + t;
+      prev = t;
+    });
+    return out;
+  }
+  var DEF = /^(?:Footnote\s*)?\(?(M\d+|[A-H]|[0-9]{1,2}|[०-९૦-૯]{1,2})\s?[.:)]/;
+  function num(k){ return k.replace(/[૦-૯]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x0AE6 + 0x0966); }); }   /* Gujarati and Devanagari numbers of a footnote are one */
+  function dk(t){ var m = DEF.exec(t); return m ? ' data-d="' + num(m[1]) + '"' : ''; }
+  /* the marks that have a note on this page become buttons (gg-read.js opens the note) */
+  function marks(html){
+    var have = {}; html.replace(/ data-d="([^"]+)"/g, function(_, k){ have[k] = 1; });
+    return html.replace(/\[([^\[\]<>]{1,9})\]/g, function(all, k){ var L = k.split(/[,-]/).map(function(x){ return num(x.trim()); }).filter(function(x){ return have[x]; }); return L.length ? '<button type="button" class="kal-mk" aria-expanded="false" data-k="' + L.join(',') + '">' + all + '</button>' : all; });
+  }
+  /* a line of the person who typed the book ("Bold in print ..."), not of the book: a word about the print, or mostly English beside Indian letters (as in _source/hybrid-search/kal.py) */
+  function typist(t){
+    if (/^\s*(?:Footnote|Tree)/.test(t)) return false;
+    return /^\s*(?:Green|Red|Blue|Arrow|Title|Logo|Columns?|Rows?|Right|Left|Top|Table|Part)\b/.test(t) || (t.match(/[A-Za-z]/g) || []).length >= (t.match(/[\u0900-\u097F\u0A80-\u0AFF]/g) || []).length;
+  }
+  /* a tree diagram of the book, typed as indented lines: drawn again. null when it is not one */
+  function tree(t){
+    var L = String(t).split('\n'); if (!/^\s*Tree diagram \(indentation/.test(L[0]) || L.length < 3) return null;
+    var root = { k:[] }, st = [[-1, root]];
+    L.slice(1).forEach(function(x){ if (!x.trim()) return; var d = /^ */.exec(x)[0].length, n = { t:x.trim(), k:[] }; while (st[st.length - 1][0] >= d) st.pop(); st[st.length - 1][1].k.push(n); st.push([d, n]); });
+    var deep = 0; function ul(K, d){ deep = Math.max(deep, d); return K.length ? '<ul>' + K.map(function(n){ return '<li><span>' + esc(n.t) + '</span>' + ul(n.k, d + 1) + '</li>'; }).join('') + '</ul>' : ''; }
+    return '<figure class="kal-tree">' + ul(root.k, 0) + '</figure>';
+  }
   function pageHTML(pg){
     var head = '<p class="kal-meta"><span>Printed page</span> <b data-no-i18n>' + esc(pg.book_page || '—') + '</b>' +
       (pg.chart ? ' <span data-no-i18n>· ' + esc(pg.chart) + '</span>' : '') + '</p>';
     if (pg.omitted) return head + '<p class="kal-msg">This page is not shown on the site.</p>';
-    var body = (pg.blocks || []).map(function(b){
-      if (b.type === 'heading') return '<h3 class="kal-h">' + lines(b.text) + '</h3>';
-      if (b.type === 'para') return '<p>' + lines(b.text) + '</p>';
-      if (b.type === 'note') return '<p class="kal-note">' + lines(b.text) + '</p>';   /* the transcriber's note, styled apart */
+    var typed = [], body = (pg.blocks || []).map(function(b){
+      if (b.type === 'heading') return '<h3 class="kal-h"' + dk(b.text) + '>' + lines(b.text) + '</h3>';
+      if (b.type === 'para') return flow(b.text).map(function(t){ return '<p' + dk(t) + (ITEM.test(t) ? ' class="kal-item"' : '') + '>' + esc(t) + '</p>'; }).join('');
+      if (b.type === 'note' || b.type === 'footnote'){
+        var tr = tree(b.text); if (tr) return tr;
+        if (b.type === 'note' && typist(b.text)){ typed.push(b.text); return ''; }
+        return '<p class="kal-foot"' + dk(b.text) + '>' + lines(b.text) + '</p>';
+      }
       if (b.type === 'table') return '<div class="kal-tw"><table class="kal-t">' + (b.rows || []).map(function(r){ return '<tr>' + r.map(cell).join('') + '</tr>'; }).join('') + '</table></div>';
       return '';
     }).join('');
     var extra = '';
-    if (body.indexOf('kal-note') >= 0) extra += '<p class="kal-msg">Lines in grey are the transcriber’s notes, not the book’s text.</p>';
+    if (typed.length) extra += '<details class="kal-typed"><summary>Notes of the typist, not the book’s text</summary><div data-no-i18n>' + typed.map(function(t){ return '<p class="kal-note">' + lines(t) + '</p>'; }).join('') + '</div></details>';
     if (pg.not_transcribed) extra += '<p class="kal-msg">This page has a picture or diagram that is not reproduced here.</p>';
     if (pg.still_uncertain && pg.still_uncertain.length)
       extra += '<div class="kal-unc"><p>Still unclear in the scan</p><ul data-no-i18n>' + pg.still_uncertain.map(function(u){ return '<li>' + esc(u) + '</li>'; }).join('') + '</ul></div>';
-    return head + '<div class="kal-text" data-no-i18n>' + body + '</div>' + extra;
+    return head + '<div class="kal-text" data-no-i18n>' + marks(body) + '</div>' + extra;
   }
   return pageHTML;
 })();
@@ -1736,14 +1772,22 @@ function ggKalReader(box, cfg){
     var view = document.createElement('div'); view.className = 'kal-view'; view.id = 'kalView';
     view.innerHTML =
       '<p class="kal-now"><span>Now reading:</span> <b id="kalNow">…</b></p>' +
-      '<div class="kal-nav"><button type="button" class="btn btn-ghost" id="kalPrev"><span aria-hidden="true">← </span>Previous</button>' +
+      '<div class="kal-nav" id="kalBar"><button type="button" class="btn btn-ghost" id="kalPrev"><span aria-hidden="true">← </span><span class="kal-w">Previous</span></button>' +
       '<select id="kalPage" aria-label="Page" data-no-i18n></select>' +
-      '<button type="button" class="btn btn-ghost" id="kalNext">Next<span aria-hidden="true"> →</span></button></div>' +
-      '<div class="kal-page" id="kalPageBody"><p class="kal-msg">Loading…</p></div>';
+      '<button type="button" class="btn btn-ghost" id="kalNext"><span class="kal-w">Next</span><span aria-hidden="true"> →</span></button><span class="kal-zs" data-no-i18n>' + (window.ggRead ? ggRead.buttons : '') + '</span></div>' +
+      '<div class="kal-page" id="kalPageBody"><p class="kal-msg">Loading…</p></div>' +
+      '<div class="kal-nav kal-foot-nav"><button type="button" class="btn btn-ghost" id="kalPrev2"><span aria-hidden="true">← </span><span>Previous</span></button><span id="kalAt" class="kal-msg" data-no-i18n></span><button type="button" class="btn btn-ghost" id="kalNext2"><span>Next</span><span aria-hidden="true"> →</span></button></div>';
     wrap.insertBefore(view, $('kalAbout'));   /* v44.12 A9: above the "About the book" strip (appended when there is none) */
-    $('kalPrev').addEventListener('click', function(){ if (cur) show(cur.i - 1); });
-    $('kalNext').addEventListener('click', function(){ if (cur) show(cur.i + 1); });
-    $('kalPage').addEventListener('change', function(){ show(+this.value); });
+    function turn(i){ if (!cur) return; show(i); top(); }   /* a new page begins at its top */
+    ['kalPrev', 'kalPrev2'].forEach(function(x){ $(x).addEventListener('click', function(){ if (cur) turn(cur.i - 1); }); });
+    ['kalNext', 'kalNext2'].forEach(function(x){ $(x).addEventListener('click', function(){ if (cur) turn(cur.i + 1); }); });
+    $('kalPage').addEventListener('change', function(){ turn(+this.value); });
+    if (window.ggRead) ggRead.apply();
+  }
+  var moved = false; ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function(e){ window.addEventListener(e, function(){ moved = true; }, { passive:true }); });   /* the reader's own scrolling wins */
+  function top(){   /* the page under the bar */
+    var y = $('kalBar').getBoundingClientRect(), nav = document.querySelector('nav'), b = $('kalPageBody').getBoundingClientRect().top - (nav ? nav.getBoundingClientRect().height : 0) - y.height - 10;
+    window.scrollTo({ top:window.scrollY + b, behavior:'instant' });
   }
   function fail(el){ el.innerHTML = '<p class="kal-msg">Could not load this part of the book. Please try again.</p>'; }
   function getJSON(url){ return fetch(url + v).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
@@ -1754,7 +1798,7 @@ function ggKalReader(box, cfg){
     var pg = cur.pages[cur.i];
     $('kalPage').value = String(cur.i);
     $('kalPageBody').innerHTML = ggKalPageHTML(pg);
-    $('kalPrev').disabled = cur.i === 0; $('kalNext').disabled = cur.i === cur.pages.length - 1;
+    $('kalPrev').disabled = $('kalPrev2').disabled = cur.i === 0; $('kalNext').disabled = $('kalNext2').disabled = cur.i === cur.pages.length - 1; $('kalAt').textContent = (cur.i + 1) + ' / ' + cur.pages.length;
     try { history.replaceState(null, '', '#kal-' + cur.book + '-' + encodeURIComponent(pg.book_page || ('i' + cur.i))); } catch(e){}
   }
   function openBook(book, want){
@@ -1781,7 +1825,7 @@ function ggKalReader(box, cfg){
       }).join('');
       var at = 0;
       if (want) pages.forEach(function(pg, i){ if (String(pg.book_page) === want) at = i; });
-      show(at);
+      show(at); if (want && !/[?&]cite=/.test(location.search)) [300, 750].forEach(function(ms){ setTimeout(function(){ if (!moved) top(); }, ms); });   /* a link to a page leads to that page; a cited link goes to its words (gg-mark.js) */
     }).catch(function(){ delete cache[book]; fail($('kalPageBody')); });
   }
   getJSON(cfg.index).then(function(d){

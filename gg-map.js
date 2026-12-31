@@ -39,7 +39,51 @@ function open(q, v, o){
     asks(v.asks || [], 'mp-r', 'The book itself asks', 'Ask in a new chat', o.askNew);
     asks((v.next || []).map(function(t){ return { q:t }; }), 'mp-nx', 'Ask next', 'Ask', o.ask && function(x){ o.ask(x.q); });
   }
-  ggAnswer.board(T('The question as a map'), root, o.from);
+  if (!v){ ggAnswer.board(T('The question as a picture'), root, o.from); return; }
+  suit(q, v, o, root);
+}
+/* WHICH PICTURE SUITS (owner's word of 31 Dec 2026). By rule, from what the answer rests on:
+   the book's own tree diagram, when a quoted page has one; the book's table, when a quotation is from a table; the map, when the answer hangs together with other
+   things (more points, notes, questions of the book); else a card with the quotation. The reader can change between those that there are. Nothing is drawn that the book does not say */
+var RUN = 0;
+async function suit(q, v, o, map){
+  var me = ++RUN, P = [].concat.apply([], v.points.map(function(p){ return p.proofs; })), V = [], seen = {}, wrap = el('div', 'mp-all'), tabs = el('div', 'mp-tabs'), body = el('div', 'mp-body');
+  wrap.setAttribute('data-i18n-own', ''); tabs.setAttribute('role', 'group'); wrap.appendChild(tabs); wrap.appendChild(body); body.appendChild(map); ggAnswer.board(T('The question as a picture'), wrap, o.from);
+  function from(x){ var b = el('button', 'mp-src', x.link.t); b.type = 'button'; b.setAttribute('data-no-i18n', ''); b.onclick = function(){ ggAnswer.panel(x, o.from, v.who, function(){ suit(q, v, o, map); }); }; return b; }
+  for (var i = 0; i < P.length; i++){
+    var x = P[i], k = x.kal && x.kal.join(':'); if (!k || seen[k + !!x.table]) continue; seen[k + !!x.table] = 1;
+    try {
+      var pg = await ggAnswer.leaf(x.kal[0], x.kal[1]); if (me !== RUN) return; if (!pg) continue;
+      var h = el('div'); h.innerHTML = ggKalPageHTML(pg);
+      if (!seen[k]) h.querySelectorAll('.kal-tree').forEach(function(t){ var d = el('div', 'kal-text'); d.setAttribute('data-no-i18n', ''); d.appendChild(t); var w = el('div'); w.appendChild(d); w.appendChild(from(x)); V.push({ k:'tree', n:'Diagram of the book', e:w }); }); seen[k] = 1;
+      if (x.table){ var r = ggAnswer.markRow(h, x.quote), tw = r && r.closest('.kal-tw'); if (tw){ var d2 = el('div', 'kal-text'); d2.setAttribute('data-no-i18n', ''); d2.appendChild(tw); var w2 = el('div'); w2.appendChild(d2); w2.appendChild(from(x)); V.push({ k:'table', n:'Table of the book', e:w2 }); } }
+    } catch (e){}
+  }
+  if (me !== RUN || !D.contains(wrap)) return;
+  var linked = v.points.length > 1 || (v.leads || []).length || (v.asks || []).length || P.some(function(y){ return (y.notes || []).length; });
+  V.push({ k:'map', n:'Map', e:map }); if (P[0]) V.push({ k:'card', n:'Card', e:null });
+  var first = V[0].k === 'map' && !linked && P[0] ? V[V.length - 1] : V[0];
+  function show(z){
+    if (!z.e) z.e = card(q, v, P[0]); body.textContent = ''; body.appendChild(z.e);
+    tabs.querySelectorAll('button').forEach(function(b, i){ b.setAttribute('aria-pressed', String(V[i] === z)); b.classList.toggle('on', V[i] === z); }); var m = body.querySelector('.ask-mark-row'); if (m) m.scrollIntoView({ block:'nearest' });
+  }
+  V.forEach(function(z){ var same = V.filter(function(y){ return y.n === z.n; }), b = el('button', 'mp-tab', T(z.n) + (same.length > 1 ? ' ' + (same.indexOf(z) + 1) : '')); b.type = 'button'; b.onclick = function(){ show(z); }; tabs.appendChild(b); }); show(first);
+}
+/* the quotation as a picture, drawn in the browser: word for word, with its source */
+function card(q, v, x){
+  var c = el('canvas'), g, w = 1080, h = 1350, m = 96, F = '"Noto Sans Gujarati","Noto Sans Devanagari","Nirmala UI","Shruti","Mangal",sans-serif'; c.width = w; c.height = h; g = c.getContext('2d');
+  function wrap(t, font, width){ g.font = font; var L = [], cur = ''; String(t).split(/\s+/).forEach(function(s){ var n = cur ? cur + ' ' + s : s; if (cur && g.measureText(n).width > width){ L.push(cur); cur = s; } else cur = n; }); if (cur) L.push(cur); return L; }
+  g.fillStyle = '#FAF7F2'; g.fillRect(0, 0, w, h); var r = g.createLinearGradient(0, 0, w, 0); [['0', '#8CC95B'], ['.3', '#0F5AB4'], ['.6', '#1FB0DC'], ['1', '#F28C46']].forEach(function(s){ r.addColorStop(+s[0], s[1]); }); g.fillStyle = r; g.fillRect(0, 0, w, 14);
+  g.textBaseline = 'top'; g.fillStyle = '#276598'; var y = 90, Q = wrap(q, '500 32px ' + F, w - 2 * m); if (Q.length > 4){ Q = Q.slice(0, 4); Q[3] += '…'; } Q.forEach(function(t){ g.fillText(t, m, y); y += 50; }); y += 40;
+  var S, L, size = 66, src = v.who === 'All products' || x.link.t.indexOf(v.who) === 0 ? x.link.t : v.who + ' · ' + x.link.t; S = wrap(src, '500 30px ' + F, w - 2 * m);
+  var room = h - y - 190 - S.length * 46; do { size -= 2; L = wrap('“' + x.quote + '”', '600 ' + size + 'px ' + F, w - 2 * m - 34); } while (L.length * size * 1.6 > room && size > 20);
+  y += Math.max(0, (room - L.length * size * 1.6) / 2); g.fillStyle = '#276598'; g.fillRect(m, y, 7, L.length * size * 1.6); g.fillStyle = '#10334F'; g.font = '600 ' + size + 'px ' + F; L.forEach(function(t){ g.fillText(t, m + 34, y + size * .2); y += size * 1.6; });
+  y = h - 130 - S.length * 46; g.fillStyle = '#4a5a68'; g.font = '500 30px ' + F; S.forEach(function(t){ g.fillText(t, m, y); y += 46; }); g.fillStyle = '#10334F'; g.font = '700 34px ' + F; g.fillText('Gitarth Ganga', m, h - 92);
+  var box = el('div', 'mp-card'), im = el('img'); im.alt = '“' + x.quote + '” — ' + src; im.src = c.toDataURL('image/png'); box.appendChild(im); var row = el('div', 'm-acts'); box.appendChild(row);
+  function act(t, fn){ var b = el('button', 'm-act', T(t)); b.type = 'button'; b.onclick = fn; row.appendChild(b); }
+  act('Save the picture', function(){ var a = el('a'); a.href = im.src; a.download = 'gitarth-ganga.png'; D.body.appendChild(a); a.click(); a.remove(); });
+  c.toBlob(function(b){ var f; try { f = new File([b], 'gitarth-ganga.png', { type:'image/png' }); } catch (e){ return; } if (navigator.canShare && navigator.canShare({ files:[f] })) act('Share the picture', function(){ navigator.share({ files:[f], title:'Gitarth Ganga' }).catch(function(){}); }); });
+  return box;
 }
 W.ggMap = { open:open };
 })();

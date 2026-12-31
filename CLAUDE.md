@@ -305,6 +305,13 @@ OWNER'S WORD, 31 Dec 2026; where an older section says otherwise (v44.6, v44.17,
 - The mail of a cite note is the quotation, its source, a link and one line. A mail link can carry plain text only. For Aagam Kalanidhan the link has `?cite=<length>.<checksum>`:
   `gg-mark.js` on product.html finds the words by it and marks them. The quotation itself is not in the address.
 
+## v44.28 (31 Dec 2026): reading, and a picture that suits (owner's wish)
+- `ggKalPageHTML` (site.js, reader block): lines of print are joined into sentences, but NO letter may be lost or changed. Notes of the typist about the print stand folded under the page.
+  A "Tree diagram (indentation ...)" note is drawn as the tree it is; the trees typed with arrows stay text, because their shape would have to be guessed.
+- `gg-read.js`: marks open their note, size of letters (`gg.readsize`), height of the top bar (`--navh`) for the reader's bar.
+- `gg-map.js` `suit()`: which picture opens first is a rule: the book's diagram on a quoted page, its table when a table is quoted, the map when the answer is linked to other things,
+  else a card with the quotation. NO image made by an AI or taken from the web: what is drawn is the book's own words. Printed drawings need the institute's own scans.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.
