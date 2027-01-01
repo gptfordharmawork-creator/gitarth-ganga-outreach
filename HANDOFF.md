@@ -178,26 +178,7 @@ Each needs the owner's yes before it goes live. The code below was tried on a co
 **What is wrong.** A report on an answer (👍 / 👎) goes to `/api/feedback`, which only writes a line to the function's log. Vercel keeps that log for about an hour on the Hobby plan and a day on Pro. The lasting copy in Firestore (`report` in `gg-firebase.js`) needs a signed-in reader, and nobody signs in while `GG_OPEN` is true.
 The reader sees a thank-you all the same. Besides, "Report a wrong answer" in the More menu of the Kosh page (`openReport` in `gg-v44.js`) sends nothing at all: it only keeps a copy in the reader's browser, and says so.
 
-**Steps**
-1. Ask the owner. Suggested: a Redis store from the Vercel Marketplace (Upstash). It needs no new package and no accounts. In Vercel → Storage, connect it to this project; that sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Check the names there. Never copy their values into a file.
-2. New file `api/_store.js` (a name with `_` is never a route):
-
-   ```js
-   // Keeps one report in the Redis store over its REST address. Without the two settings it does nothing.
-   export async function keep(name, rec, url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN) {
-     if (!url || !token) return false;
-     const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-       body: JSON.stringify(["LPUSH", name, JSON.stringify(rec)]), signal: AbortSignal.timeout(4000) });
-     return r.ok;
-   }
-   ```
-
-3. In `api/feedback.js`: put the record that is logged now into a variable, log it as before, then `const kept = await keep("gg:answer-reports", rec).catch(() => false)` (and `"gg:feedback"` for the other kind), and answer `{ ok: true, kept }`. Wait for it before answering, or the function may stop first. Keep `sameSite` and all length caps.
-4. Protect the store: anybody can post to this address. Limit the calls for each visitor as `rateLimit` in `api/_util.js` does, and cut the lists (`LTRIM`) at, say, 10,000 entries.
-5. In `gg-v44.js`, let `saveReport` send the report too (`k: 'answer'`, the same fields as `send` in `gg-answer.js`), and change the sentence "Nothing is sent from this page ...".
-6. **The privacy text must match** (`gg-tools.js`, "When you rate an answer"): it speaks of an account number, which an open site does not have, and must now name the store and how long reports are kept. New sentences need all six translations.
-7. Test: without the two settings everything works as today and `kept` is `false`; with them, send one report and read it in the store's own console.
-8. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
+**Done on branches, not live.** The store is Supabase, not Upstash (1 January 2027). On this branch `api/feedback.js` writes to the table `reviews` (`supabase/schema.sql`), and `supabase/reports.sql` deletes every report within one year. The branch `claude/reports-supabase` does the same without accounts, and has the Send button on the Kosh page, the thank-you only when `kept` is true, and the privacy text in all languages. When the two are merged, `api/feedback.js` must answer with `kept` as well as `stored`.
 
 ### 2. Comments that are out of date
 

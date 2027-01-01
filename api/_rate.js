@@ -1,16 +1,18 @@
 // Lightweight distributed rate-limit seam (zero npm dependencies).
-// Uses Upstash Redis REST API (KV_REST_API_URL + KV_REST_API_TOKEN) when configured
-// for cross-instance hourly rate limiting. Falls back seamlessly to an in-memory
-// per-instance bucket when env vars are absent or Upstash is unreachable.
+// Uses the function rate_limit_hit in Supabase (supabase/schema.sql; SUPABASE_URL +
+// SUPABASE_SERVICE_ROLE_KEY) for cross-instance hourly rate limiting. Falls back seamlessly
+// to an in-memory per-instance bucket when env vars are absent or Supabase is unreachable.
+
+import { createHash } from "node:crypto";
 
 const DEFAULT_WINDOW_MS = 60 * 60 * 1000;
 const MEM_MAX_KEYS = 5000;
 const memBuckets = new Map();
 
-function upstashConfig() {
-  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
-  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
-  return url && token ? { url, token } : null;
+function supabaseConfig() {
+  const url = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  return url && key ? { url, key } : null;
 }
 
 function checkMemory(key, limit, windowMs) {
@@ -35,42 +37,27 @@ function checkMemory(key, limit, windowMs) {
   };
 }
 
-async function checkUpstash(cfg, key, limit, windowMs) {
-  const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
-  const redisKey = `gg:rl:${key}`;
-  const body = JSON.stringify([
-    ["INCR", redisKey],
-    ["TTL", redisKey]
-  ]);
-  const r = await fetch(`${cfg.url}/pipeline`, {
+async function checkSupabase(cfg, key, limit, windowMs) {
+  const r = await fetch(`${cfg.url}/rest/v1/rpc/rate_limit_hit`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${cfg.token}`,
-      "Content-Type": "application/json"
-    },
-    body
+    headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, "Content-Type": "application/json" },
+    // The key may hold an internet address: only its fingerprint is stored.
+    body: JSON.stringify({
+      p_key: createHash("sha256").update(key).digest("hex"),
+      p_window_seconds: Math.max(1, Math.ceil(windowMs / 1000))
+    }),
+    signal: AbortSignal.timeout(2000)
   });
-  if (!r.ok) {
-    throw new Error(`upstash-${r.status}`);
-  }
-  const data = await r.json();
-  const count = Number(data?.[0]?.result ?? 0);
-  let ttl = Number(data?.[1]?.result ?? -1);
-
-  if (count === 1 || ttl < 0) {
-    await fetch(`${cfg.url}/expire/${encodeURIComponent(redisKey)}/${windowSec}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${cfg.token}` }
-    }).catch(() => {});
-    ttl = windowSec;
-  }
-
+  if (!r.ok) throw new Error(`supabase-${r.status}`);
+  const row = (await r.json())?.[0];
+  const count = Number(row?.hits);
+  if (!(count >= 1)) throw new Error("supabase-empty");
   const ok = count <= limit;
   return {
     ok,
     remaining: Math.max(0, limit - count),
-    retryAfter: ok ? 0 : Math.max(1, ttl > 0 ? ttl : windowSec),
-    backend: "upstash"
+    retryAfter: ok ? 0 : Math.max(1, Number(row.retry_after) || 1),
+    backend: "supabase"
   };
 }
 
@@ -82,12 +69,12 @@ export async function checkRateLimit(key, limitPerHour, windowMs = DEFAULT_WINDO
   const cleanKey = String(key || "anon").slice(0, 128);
   const winMs = Number.isFinite(Number(windowMs)) && Number(windowMs) > 0 ? Number(windowMs) : DEFAULT_WINDOW_MS;
 
-  const cfg = upstashConfig();
+  const cfg = supabaseConfig();
   if (cfg) {
     try {
-      return await checkUpstash(cfg, cleanKey, Math.floor(limit), winMs);
+      return await checkSupabase(cfg, cleanKey, Math.floor(limit), winMs);
     } catch {
-      // Seamless fallback to in-memory limiter if Upstash is temporarily unavailable.
+      // Seamless fallback to in-memory limiter if Supabase is temporarily unavailable.
     }
   }
   return checkMemory(cleanKey, Math.floor(limit), winMs);

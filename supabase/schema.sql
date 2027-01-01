@@ -16,6 +16,8 @@
 --   9. bookmarks      — Phase 4 synced saved passages / bookmarks
 --  10. read_log       — Phase 4 synced sub-subject reading log
 --  11. usage_daily    — Server-written daily question counters
+--  12. rate_limits    — Server-written hourly counters (api/_rate.js)
+-- Then run reports.sql: it deletes what readers send within one year.
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -466,3 +468,50 @@ create policy "usage_daily_select_scoped" on public.usage_daily
     or public.is_super_admin()
     or (public.is_client_admin() and client_id = public.current_client_id())
   );
+
+-- ----------------------------------------------------------------------------
+-- Hourly rate limit, shared by all server instances (api/_rate.js; replaces Upstash Redis)
+-- "key" is a fingerprint made by the server, never an internet address.
+-- ----------------------------------------------------------------------------
+create table if not exists public.rate_limits (
+  key text primary key,
+  count int not null,
+  reset_at timestamptz not null
+);
+
+alter table public.rate_limits enable row level security;
+
+create or replace function public.rate_limit_hit(p_key text, p_window_seconds int)
+returns table (hits int, retry_after int)
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if random() < 0.01 then
+    delete from public.rate_limits r where r.reset_at < now();
+  end if;
+  return query
+    insert into public.rate_limits as r (key, count, reset_at)
+    values (p_key, 1, now() + make_interval(secs => p_window_seconds))
+    on conflict (key) do update set
+      count    = case when r.reset_at <= now() then 1 else r.count + 1 end,
+      reset_at = case when r.reset_at <= now() then excluded.reset_at else r.reset_at end
+    returning r.count, greatest(1, ceil(extract(epoch from r.reset_at - now())))::int;
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Rights for the server
+-- Supabase gives new tables no rights by themselves any more (since 30 Oct 2026): without these lines every call of
+-- api/_db.js is answered "permission denied". The pages never read a table themselves (they use /auth/v1 and our /api),
+-- so the public key gets no right on any table. Should a page ever read one directly, grant that one table to "authenticated".
+-- ----------------------------------------------------------------------------
+revoke all on table public.clients, public.profiles, public.subscriptions, public.reviews, public.admin_logs, public.settings,
+  public.conversations, public.notes_papers, public.bookmarks, public.read_log, public.usage_daily, public.rate_limits
+  from anon, authenticated;
+grant select, insert, update, delete on table public.clients, public.profiles, public.subscriptions, public.reviews, public.admin_logs, public.settings,
+  public.conversations, public.notes_papers, public.bookmarks, public.read_log, public.usage_daily, public.rate_limits
+  to service_role;
+
+revoke all on function public.rate_limit_hit(text, int) from public, anon, authenticated;
+grant execute on function public.rate_limit_hit(text, int) to service_role;

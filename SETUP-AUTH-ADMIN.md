@@ -12,9 +12,11 @@ This guide walks the site owner through configuring the Phase 0–4 backend infr
 2. Wait ~1–2 minutes for provisioning to finish.
 3. Open **SQL Editor → New query**.
 4. Copy the entire contents of [supabase/schema.sql](supabase/schema.sql), paste it into the editor, and click **Run**.
+5. Do the same with [supabase/reports.sql](supabase/reports.sql). It deletes what readers send within one year (the owner's decision of 1 January 2027).
 
 What `supabase/schema.sql` creates:
-- Tables: `clients`, `profiles`, `subscriptions`, `reviews`, `admin_logs`, `settings`, plus Phase 4 sync tables (`conversations`, `notes_papers`, `bookmarks`, `read_log`, `usage_daily`).
+- Tables: `clients`, `profiles`, `subscriptions`, `reviews`, `admin_logs`, `settings`, plus Phase 4 sync tables (`conversations`, `notes_papers`, `bookmarks`, `read_log`, `usage_daily`) and `rate_limits`.
+- Rights on every table for the server's secret key only. Supabase no longer gives new tables any rights by themselves (since 30 October 2026).
 - Seed row in `clients`: `'public'` (`slug = 'public'`, `status = 'active'`, `plan_tier = 'free'`).
 - Auth trigger `handle_new_user()` that automatically creates a `profiles` row whenever a user signs up.
 - Helper functions (`current_access_role()`, `current_client_id()`, `is_super_admin()`, `is_client_admin()`) and strict **Row Level Security (RLS)** on every table.
@@ -34,9 +36,7 @@ Go to **Vercel → Project → Settings → Environment Variables** and add thes
 | `SUPABASE_JWT_SECRET` | Optional | *(empty)* | Legacy HS256 JWT secret for local verification in `api/_auth.js`. If omitted, `api/_auth.js` verifies via `GET /auth/v1/user` (supports Supabase asymmetric ES256/RS256 keys). |
 | `PAYWALL_MODE` | Optional | `preview` | `'preview'` soft-allows requests with locked-preview metadata. Set `'enforced'` only when ready to hard-block disallowed features/daily limits with HTTP `402`. |
 | `ALLOW_GUEST_ASK` | Optional | `1` (allowed) | Set `'0'` to require a verified Supabase access token on `POST /api/chat`. |
-| `RATE_LIMIT_PER_HOUR` | Optional | `120` | Hourly per-visitor API call limit (`0` disables locally). |
-| `KV_REST_API_URL` | Optional | *(empty)* | Upstash Redis REST URL for distributed cross-instance hourly rate limiting (`api/_rate.js`). When unset, falls back automatically to in-memory buckets. |
-| `KV_REST_API_TOKEN` | Optional | *(empty)* | Upstash Redis REST token paired with `KV_REST_API_URL`. **Server-side only — never commit or expose to the browser.** |
+| `RATE_LIMIT_PER_HOUR` | Optional | `120` | Hourly per-visitor API call limit (`0` disables locally). `api/_rate.js` can count it for all server instances together in Supabase (table `rate_limits`); it needs no setting of its own, but no route calls it yet. |
 
 > Until `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set, `/api/admin/*` and `/api/sync` safely return `{ ok: false, code: 'db-not-configured' }` and the Admin Panel displays an amber setup banner.
 
