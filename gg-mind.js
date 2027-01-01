@@ -108,7 +108,7 @@ function fill(obj, map){
       if (prev && last[0] === k[0] && last[1] + 1 === k[1] && !/\n/.test(m.u.text.slice(prev.b, m.a)) && m.b - out[out.length - 1].a <= 700) out[out.length - 1].b = m.b; else out.push({ u:m.u, a:m.a, b:m.b }); last = k; });
     /* words instead of a number: they are looked for word for word in groundCheck, as every quotation */
     var said = (Array.isArray(p.proof) ? p.proof : [p.proof]).map(function(x){ return typeof x === 'string' ? x : (x && x.quote) || ''; }).filter(function(t){ return t.length > 24; });
-    p.proof = out.length || !said.length ? out.slice(0, 3).map(function(x){ return { quote:x.u.text.slice(x.a, x.b).trim(), granth:x.u.label, whole:true, lay:W.ggLayer ? ggLayer.unit(x.u, x.u.text.slice(x.a, x.b).trim()) : null }; }) : said.slice(0, 3).map(function(t){ return { quote:t }; });
+    p.proof = out.length || !said.length ? out.slice(0, 5).map(function(x){ return { quote:x.u.text.slice(x.a, x.b).trim(), granth:x.u.label, whole:true, lay:W.ggLayer ? ggLayer.unit(x.u, x.u.text.slice(x.a, x.b).trim()) : null }; }) : said.slice(0, 3).map(function(t){ return { quote:t }; });
   });
   (Array.isArray(obj.next) ? obj.next : []).forEach(function(x){ var k = x && /\d+/.exec(String(x.from == null ? '' : x.from)); if (k && map[k[0]]) x.from = map[k[0]].u.label; });
   return obj;

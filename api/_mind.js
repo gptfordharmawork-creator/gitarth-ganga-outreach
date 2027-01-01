@@ -181,7 +181,11 @@ export async function mind({ q, talk = "", from = ["kosh"], missing = "", key, m
   const Q = own ? [{ text: own, vec: v1 || null, w: 1 }, { text: q, vec: v0 || null, w: .5, h: .5 }] : [{ text: q, vec: v0 || null, w: 1 }];
   try { quick = gather(Q, [[]], from, { subs: 6, kal: 6, letters: 5000, send: 5 }, { find: [own || q], named: about, near: true }); mark("first"); } catch (e) { console.warn("[Kosh] mind, first: " + (e && e.message)); }
   /* a passage of the scripture that was named, in which no other word of the question stands, does not go first */
-  if (quick && quick.hits && about) try { const T2 = loadText(), rest = String(own || q).split(/[\s?!।,.]+/).filter(w => w && !named(w + " sutra")).join(" "), R2 = wordsIn("kosh", rest, { n: 3000 }), has = new Set(R2.filter(x => x[1] > R2[0][1] * .4).map(x => T2.ids[x[0]])); quick.hits.sort((a, b) => has.has(b[0]) - has.has(a[0])); } catch (e) { /* as it was */ }
+  if (quick && quick.hits && about) try {
+    const T2 = loadText(), near = quick.hits.slice(0, 12).map(h => h[0]); let best = null, lift = 0;   /* the word that marks what is asked: many of the nearest passages have it, few of the others */
+    for (const w of String(own || q).split(/[\s?!।,.]+/)) { if (w.length < 3 || named(w + " sutra")) continue; const has = new Set(wordsIn("kosh", w, { n: 6000 }).map(x => T2.ids[x[0]])), n = near.filter(id => has.has(id)).length; if (n > 1 && n / (has.size + 20) > lift) { lift = n / (has.size + 20); best = has; } }
+    if (best) quick.hits.sort((a, b) => best.has(b[0]) - best.has(a[0]));
+  } catch (e) { /* as it was */ }
   if (quick && quick.hits) { const ids = quick.hits.map(h => h[0]), want = wanted(own || q); again = second(own && talk ? own : q, ids.map(id => [id, look(id, want)]), key, { ms: 9000, fetcher: go }).then(S => S && (mark("second"), { ids: joined(ids, S), top: Math.max(...S.values()) })).catch(() => null); }
   if (onFirst && quick && !talk) Promise.race([again || null, wait(Math.max(0, FIRST_MS - (Date.now() - t0 - T.question)))]).then(r => { const f = { ...quick }; if (f.hits) f.hits = (r ? r.ids : f.hits.map(h => h[0])).slice(0, 6).map(id => [id, 0]); return onFirst({ ...f, near: v0 ? closest(v0) : 0, second: r ? cut(r.top) : undefined }); }).catch(() => {});
   await Promise.race([A, late]); clearInterval(halt.t); mark("think");

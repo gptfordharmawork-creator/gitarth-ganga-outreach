@@ -3750,3 +3750,4 @@ html.dark .m-ref{background:rgba(156,199,234,.18);color:#9CC7EA}html.dark .m-ref
 .m.m-first .m-first-h{margin:0 0 8px;font-weight:600}
 .m-first .m-first-q{margin:0 0 12px;opacity:.92}
 .m-first .m-first-q cite{display:block;font-style:normal;font-family:'Montserrat',sans-serif;font-size:.78rem;opacity:.85;margin-top:.2em;overflow-wrap:anywhere}
+.bf-opts{max-height:min(340px,48vh);overflow:auto}

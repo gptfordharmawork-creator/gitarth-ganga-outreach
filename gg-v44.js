@@ -336,7 +336,7 @@ function render(v, no, focus){
    the Hindi dictionary order). The letter is a filter like the others: a chip, live counts, removed by "Clear all". The sort is
    not a filter: it has its own two buttons and "Clear all" leaves it alone. gqPending: words for the granth picker, carried by
    the home search box's "See all N in Granths cited in the Kosh" link (?gq=<words>). */
-var FS = { v:null, type:null, granth:null, sheet:{}, letter:null, sort:'no' }, FM = null, fsPending = null, gqPending = null, PG = 8;
+var FS = { v:null, type:null, granth:null, sheet:{}, layer:null, by:null, letter:null, sort:'no' }, FM = null, fsPending = null, gqPending = null, PG = 8;
 try { var gq = /[?&]g=([^&#]*)/.exec(location.search); if (gq) fsPending = decodeURIComponent(gq[1].replace(/\+/g, ' ')); } catch(e){}
 try { var gqq = /[?&]gq=([^&#]*)/.exec(location.search); if (gqq) gqPending = decodeURIComponent(gqq[1].replace(/\+/g, ' ')).trim() || null; } catch(e){}
 function letterOf(name){ return W.ggFind ? W.ggFind.letterOf(name) : String(name).charAt(0); }
@@ -354,12 +354,18 @@ function findReady(fn){
 }
 function keepScroll(fn){ var x = W.pageXOffset, y = W.pageYOffset; fn(); if (W.pageYOffset !== y){ try { W.scrollTo({ left:x, top:y, behavior:'instant' }); } catch(e){ W.scrollTo(x, y); } } }   /* at once: the page's smooth scrolling must not animate this */
 function typeRank(M, t){ var i = M.I.types.indexOf(t); return i < 0 ? 999 : i; }
-var BF_LABEL = { v:'Vishay', type:'Type', granth:'Granth', letter:'First letter' };
-function chipHTML(f, k, val){
-  return '<span class="bf-chip" data-f="' + esc(f) + '"><span class="bf-ck">' + esc(k) + '</span> <span class="dev" data-no-i18n>' + esc(val) + '</span>' +
+/* v44.49: two more filters, both read from the address of a passage (gg-layer.js): the text layer (root text, Niryukti, Bhashya, Churni, commentary ...) and the commentator */
+var LAYERS = ['mula', 'niryukti', 'bhasya', 'curni', 'tika', 'avacuri', 'balavabodha', 'chaya', 'dictionary', 'institute'], BY_LAYER = ['layer', 'by'];
+function layerFacets(){ return W.ggLayer && ggLayer.parts ? BY_LAYER : []; }
+function inLayer(names, f, val){ return names.some(function(n){ var x = ggLayer.parts(n); return f === 'layer' ? x.layers.indexOf(val) > -1 : x.by === val; }); }
+function layerVals(names, f){ var o = {}; names.forEach(function(n){ var x = ggLayer.parts(n); (f === 'layer' ? x.layers : x.by ? [x.by] : []).forEach(function(k){ o[k] = 1; }); }); return Object.keys(o); }
+function layerOpts(per, f){ return Object.keys(per).filter(function(k){ return per[k]; }).map(function(k){ return f === 'layer' ? { value:k, label:ggLayer.names[k], n:per[k] } : { value:k, dev:k, n:per[k] }; }).sort(function(a, b){ return f === 'layer' ? LAYERS.indexOf(a.value) - LAYERS.indexOf(b.value) : b.n - a.n; }); }
+var BF_LABEL = { layer:'Text layer', by:'Commentator', v:'Vishay', type:'Type', granth:'Granth', letter:'First letter' };
+function chipHTML(f, k, val, own){
+  return '<span class="bf-chip" data-f="' + esc(f) + '"><span class="bf-ck">' + esc(k) + '</span> ' + (own ? '<span>' : '<span class="dev" data-no-i18n>') + esc(val) + '</span>' +
     '<button type="button" class="bf-x" data-f="' + esc(f) + '" aria-label="Remove this filter" title="Remove this filter">×</button></span>';
 }
-function fsOn(f, value){ return f === 'v' ? FS.v === value : f === 'type' ? FS.type === value : f === 'letter' ? FS.letter === value : f.indexOf('sheet:') === 0 ? FS.sheet[f.slice(6)] === value : false; }
+function fsOn(f, value){ return f === 'v' ? FS.v === value : f === 'type' ? FS.type === value : f === 'letter' ? FS.letter === value : BY_LAYER.indexOf(f) > -1 ? FS[f] === value : f.indexOf('sheet:') === 0 ? FS.sheet[f.slice(6)] === value : false; }
 function fsSet(model, f, value, toggle){
   if (f.indexOf('sheet:') === 0){ var k = f.slice(6); FS.sheet[k] = (toggle && FS.sheet[k] === value) ? null : value; }
   else FS[f] = (toggle && FS[f] === value) ? null : value;
@@ -373,6 +379,7 @@ function paintBar(host, model, open, pickQ){
   if (ch.v) chips.push(chipHTML('v', 'Vishay ' + ch.v + ' ·', vName(vishayOf(ch.v))));
   if (ch.type) chips.push(chipHTML('type', 'Type:', typeShow(ch.type)));
   if (ch.granth) chips.push(chipHTML('granth', 'Granth:', ch.granth));
+  if (ch.layer) chips.push(chipHTML('layer', 'Text layer:', ggLayer.names[ch.layer], true)); if (ch.by) chips.push(chipHTML('by', 'Commentator:', ch.by));   /* v44.49 */
   if (ch.letter) chips.push(chipHTML('letter', 'First letter:', ch.letter));   /* v44.11 A8 */
   sheet.forEach(function(f){ if (FS.sheet[f.field]) chips.push(chipHTML('sheet:' + f.field, f.label + ':', FS.sheet[f.field])); });
   /* v44.11 A8: "Sort: Number order | A-Z" for a list of sub-subjects (not inside a sub-subject: its references keep the stored order) */
@@ -391,7 +398,7 @@ function paintBar(host, model, open, pickQ){
   /* v44.11 A8: the first letters that really begin a sub-subject name here, each with how many sub-subjects (under the other choices) */
   else if (open === 'letter') panel.innerHTML = '<div class="bf-letters bf-subl" data-no-i18n>' + model.opts('letter').map(function(o){
       return '<button type="button" class="bf-let bf-slet' + (fsOn('letter', o.value) ? ' on' : '') + '" data-sl="' + esc(o.value) + '" aria-pressed="' + (fsOn('letter', o.value) ? 'true' : 'false') + '">' + esc(o.dev) + '<i>' + num(o.n) + '</i></button>'; }).join('') + '</div>';
-  else if (open) panel.innerHTML = '<div class="bf-opts">' + model.opts(open).slice(0, 12).map(function(o){
+  else if (open) panel.innerHTML = '<div class="bf-opts">' + model.opts(open).slice(0, open === 'by' ? 60 : 12).map(function(o){
       return '<button type="button" class="bf-opt' + (fsOn(open, o.value) ? ' on' : '') + '" data-v="' + esc(o.value) + '">' + (o.label ? '<span class="bf-ol">' + esc(o.label) + '</span>' : '') +
         (o.dev ? '<span class="dev" data-no-i18n>' + esc(o.dev) + '</span>' : '') + '<i>' + num(o.n) + '</i></button>'; }).join('') + '</div>';
   if (host.__wired) return;
@@ -403,19 +410,19 @@ function paintBar(host, model, open, pickQ){
     else if (b.classList.contains('bf-slet')) fsSet(m, 'letter', b.getAttribute('data-sl'), true);                                  /* v44.11 A8 */
     else if (b.classList.contains('bf-sortb')){ var so = b.getAttribute('data-s') === 'az' ? 'az' : 'no'; if (FS.sort !== so){ FS.sort = so; keepScroll(m.apply); } }
     else if (b.classList.contains('bf-x')) fsSet(m, b.getAttribute('data-f'), null);
-    else if (b.classList.contains('bf-clear')){ FS.v = FS.type = FS.granth = FS.letter = null; FS.sheet = {}; keepScroll(m.apply); }
+    else if (b.classList.contains('bf-clear')){ FS.v = FS.type = FS.granth = FS.letter = FS.layer = FS.by = null; FS.sheet = {}; keepScroll(m.apply); }
   });
 }
 /* ---------- the top of Browse: counts from the search index ---------- */
 function topModel(M){
   var SF = W.ggFind.sheetFacets(M.rows, M.sheet);   /* publisher / year: [] unless the institute's sheet exists and covers 60 percent */
-  function sheetSet(){
-    var set = null;
+  function sheetSet(skip){
+    var set = null; layerFacets().forEach(function(f){ if (f === skip || !FS[f]) return; set = (set || M.rows).filter(function(r){ return inLayer(r.names, f, FS[f]); }); });
     SF.forEach(function(f){ var val = FS.sheet[f.field], list = val ? f.values[val] : null; if (list) set = set ? set.filter(function(x){ return list.indexOf(x) > -1; }) : list.slice(); });
     return set;
   }
-  function rowsF(){
-    var r = FS.granth ? M.byName[FS.granth] : null, set = sheetSet();
+  function rowsF(skip){
+    var r = FS.granth ? M.byName[FS.granth] : null, set = sheetSet(skip);
     if (r) return (!set || set.indexOf(r) > -1) ? [r] : [];
     return set;
   }
@@ -423,15 +430,17 @@ function topModel(M){
      is shown in place of the seven cards, which is also the case when only "A-Z" is chosen (all sub-subjects, alphabetically). */
   function F(){ return { v:FS.v, type:(FS.type && M.I.types.indexOf(FS.type) > -1) ? FS.type : null, rows:rowsF(), letter:FS.letter || null }; }
   function filtered(){ var f = F(); return !!(f.v || f.type || f.rows || f.letter); }
-  var model = { level:'top', facets:['v', 'type', 'granth', 'letter'], sheet:SF, sortable:true,
+  var model = { level:'top', facets:['v', 'type', 'granth'].concat(layerFacets(), 'letter'), sheet:SF, sortable:true,
     apply:function(){ paintTop(M); },
-    chips:function(){ var f = F(); return { v:FS.v, type:f.type, granth:(FS.granth && M.byName[FS.granth]) ? FS.granth : null, letter:f.letter }; },
+    chips:function(){ var f = F(); return { v:FS.v, type:f.type, granth:(FS.granth && M.byName[FS.granth]) ? FS.granth : null, layer:FS.layer, by:FS.by, letter:f.letter }; },
     filtered:filtered,
     active:function(){ return filtered() || FS.sort === 'az'; },
     opts:function(f){
       var c = M.count(F());
       if (f === 'v') return C.list.filter(function(g){ return c.byV[g.v]; }).map(function(g){ return { value:g.v, label:'Vishay ' + g.v + ' ·', dev:vName(g), n:c.byV[g.v] }; });
       if (f === 'type') return M.I.types.map(function(x, i){ return { value:x, dev:typeShow(x), n:c.byType[i] || 0 }; }).filter(function(o){ return o.n; });
+      if (BY_LAYER.indexOf(f) > -1){ var base = rowsF(f) || M.rows, n = {}, by = {}; base.forEach(function(r){ layerVals(r.names, f).forEach(function(k){ (by[k] = by[k] || []).push(r); }); });
+        Object.keys(by).forEach(function(k){ n[k] = M.count({ v:FS.v, type:F().type, rows:by[k], letter:F().letter }).total; }); return layerOpts(n, f); }
       if (f === 'letter'){   /* how many sub-subjects begin with each letter, under the Vishay, type and granth chosen (the letter choice itself left out) */
         var fo = F(), c0 = M.count({ v:fo.v, type:fo.type, rows:fo.rows, letter:null }), per = {};
         Object.keys(c0.subs).forEach(function(si){ var l = M.subLetter[si]; per[l] = (per[l] || 0) + 1; });
@@ -482,17 +491,18 @@ function vishayModel(v, g, apply){
 /* ---------- inside a sub-subject: counts from that sub-subject's own passages only ---------- */
 function subModel(M, t, apply){
   var P = (t.sc || []).filter(function(s){ return s && s.t !== 'परिचय'; }).map(function(s){ return { s:s, t:String(s.t || '—'), rows:M.rowsOf(s) }; });
-  var hasT = {}, hasG = {}, at = new Map();
-  P.forEach(function(p){ hasT[p.t] = 1; at.set(p.s, p); p.rows.forEach(function(r){ hasG[r.name] = r; }); });
+  var hasT = {}, hasG = {}, hasL = { layer:{}, by:{} }, at = new Map();
+  P.forEach(function(p){ var g = (p.s.g || []).join('; '); p.names = W.ggLayer && ggLayer.each ? ggLayer.each(g) : []; layerFacets().forEach(function(f){ p[f] = layerVals(p.names, f); p[f].forEach(function(k){ hasL[f][k] = 1; }); }); hasT[p.t] = 1; at.set(p.s, p); p.rows.forEach(function(r){ hasG[r.name] = r; }); });
   function fT(){ return (FS.type && hasT[FS.type]) ? FS.type : null; }          /* a choice that this sub-subject cannot meet is not applied here */
   function fG(){ return (FS.granth && hasG[FS.granth]) ? FS.granth : null; }
-  function ok(p, skip){ var a = skip === 'type' ? null : fT(), g = skip === 'granth' ? null : fG(); return (!a || p.t === a) && (!g || p.rows.some(function(r){ return r.name === g; })); }
-  var model = { level:'sub', facets:['type', 'granth'], total:P.length,
+  function fL(f){ return FS[f] && hasL[f][FS[f]] ? FS[f] : null; }
+  function ok(p, skip){ if (layerFacets().some(function(f){ return f !== skip && fL(f) && p[f].indexOf(FS[f]) < 0; })) return false; var a = skip === 'type' ? null : fT(), g = skip === 'granth' ? null : fG(); return (!a || p.t === a) && (!g || p.rows.some(function(r){ return r.name === g; })); }
+  var model = { level:'sub', facets:['type', 'granth'].concat(layerFacets()), total:P.length,
     apply:apply,
-    chips:function(){ return { v:null, type:fT(), granth:fG() }; },
-    active:function(){ return !!(fT() || fG()); },
+    chips:function(){ return { v:null, type:fT(), granth:fG(), layer:fL('layer'), by:fL('by') }; },
+    active:function(){ return !!(fT() || fG() || fL('layer') || fL('by')); },
     match:function(s){ var p = at.get(s); return p ? ok(p) : true; },
-    opts:function(){ var n = {}; P.forEach(function(p){ if (ok(p, 'type')) n[p.t] = (n[p.t] || 0) + 1; }); return Object.keys(n).sort(function(a, b){ return typeRank(M, a) - typeRank(M, b); }).map(function(x){ return { value:x, dev:typeShow(x), n:n[x] }; }); },
+    opts:function(f){ var n = {}; if (BY_LAYER.indexOf(f) > -1){ P.forEach(function(p){ if (ok(p, f)) p[f].forEach(function(k){ n[k] = (n[k] || 0) + 1; }); }); return layerOpts(n, f); } P.forEach(function(p){ if (ok(p, 'type')) n[p.t] = (n[p.t] || 0) + 1; }); return Object.keys(n).sort(function(a, b){ return typeRank(M, a) - typeRank(M, b); }).map(function(x){ return { value:x, dev:typeShow(x), n:n[x] }; }); },
     rows:function(){ var n = {}, out = []; P.forEach(function(p){ if (ok(p, 'granth')) p.rows.forEach(function(r){ n[r.name] = (n[r.name] || 0) + 1; }); }); Object.keys(n).forEach(function(k){ out.push({ row:hasG[k], n:n[k] }); }); return out; },
     shown:function(){ return P.filter(function(p){ return ok(p); }).length; },
     line:function(){ return model.active() ? 'Showing ' + num(model.shown()) + ' of ' + num(P.length) + ' references' : ''; } };

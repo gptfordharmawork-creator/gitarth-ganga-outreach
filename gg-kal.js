@@ -189,7 +189,7 @@ function near(t, L){ var had = {}; ggStems(L.join(' ')).forEach(function(k){ had
 function said(v){ return [v.q || '', v.direct || ''].concat([].concat.apply([], v.points.map(function(p){ return [p.text].concat(p.proofs.map(function(x){ return x.quote; })); }))); }
 function view(C, units, g){
   var seen = [], v = { who:C.who, cls:C.cls || '', fit:g.fit, direct:g.direct, differs:g.differs, gaps:g.gaps, note:C.note || '', lean:C.lean ? 1 : 0, leads:[], points:[], next:g.next || [], nextAt:g.nextAt || [] };
-  if (C.parts){ v.parts = C.parts; g.points = g.points.slice().sort(function(a, b){ return (a.part || 99) - (b.part || 99); }); } if (g.analysis) v.analysis = g.analysis; if (C.article) v.article = C.article;
+  if (C.parts){ v.parts = C.parts.slice(); g.points = g.points.slice().sort(function(a, b){ return (a.part || 99) - (b.part || 99); }); } if (g.analysis) v.analysis = g.analysis; if (C.article) v.article = C.article;
   v.points = g.points.map(function(p){
     return { text:p.text, told:!!p.told, part:p.part || 0, proofs:p.proofs.map(function(x){
       var h = HN(x.quote), u = units.filter(function(v){ return v.label === x.label && HN(v.text).indexOf(h) > -1; })[0] || units.filter(function(v){ return HN(v.text).indexOf(h) > -1; })[0]; if (!u) return null;

@@ -62,7 +62,7 @@ function whole(a, b){
 async function out(g, run, lang){
   lang = lang || (now && now.lang); if (!lang || !g || S.article) return;
   var L = []; ['direct', 'differs', 'gaps', 'example', 'asked', 'analysis'].forEach(function(k){ if (typeof g[k] === 'string' && g[k]) L.push([g, k]); });
-  (g.points || []).forEach(function(p){ if (p.text) L.push([p, 'text']); }); (g.next || []).forEach(function(x, i){ L.push([g.next, i]); });
+  (g.points || []).forEach(function(p){ if (p.text) L.push([p, 'text']); }); (g.next || []).forEach(function(x, i){ L.push([g.next, i]); }); if (Array.isArray(g.parts)) g.parts.forEach(function(x, i){ if (typeof x === 'string' && x) L.push([g.parts, i]); });
   if (g.sum){ g.sum.paras.forEach(function(x, i){ L.push([g.sum.paras, i]); }); ['lead', 'ask'].forEach(function(k){ if (g.sum[k]) L.push([g.sum, k]); }); }   /* v44.34, gg-sum.js */
   if (!L.length) return; var src = L.map(function(x){ return x[0][x[1]]; }), left = src.map(function(x, i){ return i; });
   g.en = g.direct; g.tl = lang; if (g.points) g.base = { q:now ? now.en : g.q, direct:g.direct, points:g.points.map(function(p){ return Object.assign({}, p); }) };   /* a summary for another reader is written from the English again */

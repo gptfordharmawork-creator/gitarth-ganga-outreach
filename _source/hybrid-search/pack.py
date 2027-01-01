@@ -1,6 +1,7 @@
 """Step 3 of the meaning index: vectors -> api/_kosh-vectors.json + .bin (numbers only, no Kosh text).
 python pack.py <texts.json> <vectors.npy> <check.npy> [_kal-vectors]     check.npy = the vector of CHECK, made with vectors.py from [{"s": CHECK}]"""
 import sys, json, os, numpy as np
+from rows import write
 CHECK = "Taking what is not given is theft. अदत्तादान"
 if __name__ == "__main__":
     X = json.load(open(sys.argv[1], encoding="utf-8")); V = np.load(sys.argv[2]); C = np.load(sys.argv[3])[0]
@@ -14,4 +15,4 @@ if __name__ == "__main__":
     A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "api")
     json.dump({"model": "baai/bge-m3", "dim": V.shape[1], "check": {"text": CHECK, "vec": [round(float(x), 5) for x in C]}, "nos": nos, "lists": lists, "rows": [[at[x["no"]], x["i"], lists.index(x.get("list", "pieces"))] for x in X]},
               open(os.path.join(A, N + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    B.tofile(os.path.join(A, N + ".bin")); print(len(X), "vectors,", B.nbytes // 1024, "KB")
+    B.tofile(os.path.join(A, N + ".bin")); write(N, [x["s"] for x in X]); print(len(X), "vectors,", B.nbytes // 1024, "KB")

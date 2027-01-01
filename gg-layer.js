@@ -91,5 +91,8 @@ function tag(t){
   function add(x, own){ if (!x) return; if (e.firstChild) e.appendChild(document.createTextNode(' · ')); var s = document.createElement('span'); s.textContent = own ? T(x) : x; s.setAttribute(own ? 'data-i18n-own' : 'data-no-i18n', ''); if (!own) s.className = 'dev'; e.appendChild(s); }
   add(t.label, true); add(t.own ? 'by the author of the root text' : '', true); add(t.by, false); add(t.group, true); return e;
 }
-G.ggLayer = { title:title, addr:addr, each:each, unit:unit, tag:tag,  of:of, at:at, tell:tell, line:line, top:top, names:NAME, groups:GROUP, canon:HAS, same:SAME, norm:norm };
+/* for the filters of Browse: the layers that an address names (an Agama without one = its root text), and its commentator. Nothing named = nothing said */
+function parts(a){ var o = of(a); return { layers:o.tier === 'dictionary' ? ['dictionary'] : o.tier === 'institute' ? ['institute'] : o.layers.length ? o.layers : o.base !== 'mula' ? [o.base] : o.group ? ['mula'] : [], by:o.by.replace(/ मलधारी$/, '').replace(/^(?:उपा?\.|पं\.|आ\.|मलधारी)\s*/, '').replace(/सूरि(?:जी|श्वरजी)$|सूरीश्वरजी$/, 'सूरि') }; }
+NAME.dictionary = 'Dictionary'; NAME.institute = 'Word analysis of the institute';
+G.ggLayer = { parts:parts, title:title, addr:addr, each:each, unit:unit, tag:tag,  of:of, at:at, tell:tell, line:line, top:top, names:NAME, groups:GROUP, canon:HAS, same:SAME, norm:norm };
 })(typeof window !== 'undefined' ? window : globalThis);

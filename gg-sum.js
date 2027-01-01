@@ -59,8 +59,9 @@ function check(o, x, lost){
   kept.forEach(function(p){ p.proofs.forEach(function(y){ U.push({ u:{ kind:'passage', label:y.label, text:y.quote } }); }); });
   function clean(t){ t = String(t || '').trim().replace(/\b(the|these) (?:given |supplied )?points\b/gi, function(m, a){ return a.charAt(0) === 'T' ? 'The texts' : 'the texts'; }); if (!t || LEAK_RE.test(t)) return ''; t = ggExactQuotes(t, U, []); return t === null ? '' : t; }
   var paras = (Array.isArray(o.summary) ? o.summary : [o.summary]).slice(0, 3).map(function(t){
+    var gone = false;   /* v44.49: "His death is ..." after a sentence that fell says nothing by itself */
     return clean(t).split(CUT).filter(Boolean).filter(function(s){ return !namesOnly(s); }).filter(function(s){
-      all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text && !(W.ggNamed && ggNamed.strange(s, x.points, x.q)); if (!ok && all === 1) first = false; if (ok) left++; else lost.push(s); return ok; }).filter(function(s){ if (again(s, told)) return false; told.push(s); return true; }).join(' ');
+      all++; if (gone && LOOSE.test(s)){ lost.push(s); return false; } var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text && !(W.ggNamed && ggNamed.strange(s, x.points, x.q)); if (!ok && all === 1) first = false; if (ok) left++; else lost.push(s); gone = !ok; return ok; }).filter(function(s){ if (again(s, told)) return false; told.push(s); return true; }).join(' ');
   }).filter(Boolean);
   /* v44.45: a summary that begins with nobody ("Their fault is ..."), or pastes a line of the scripture into its own prose, is written again */
   if (paras.length && (/^(?:their|they|its|his|her|he|she)\b|^(?:this|these|those|such)\s+(?:is|are|was|were|means?|shows?)\b/i.test(paras[0]) || (!/^(Hindi|Gujarati)$/.test(x.wl || '') && paras.some(function(t){ return /(?:[\u0900-\u097F\u0A80-\u0AFF]+[ ,;।-]+){4}[\u0900-\u097F\u0A80-\u0AFF]+/.test(t); })))){ lost.push(paras[0].slice(0, 200)); return null; }
@@ -102,7 +103,7 @@ async function settle(x, run, units){
     var n = T.length, l = s.lead ? T.push(s.lead) - 1 : -1, d = x.direct ? T.push(x.direct) - 1 : -1, side = ['gaps', 'differs'].map(function(f){ return x[f] ? [f, T.push(x[f]) - 1] : null; }).filter(Boolean), p0 = T.length; x.points.forEach(function(p){ T.push(p.text); });
     var w = await W.ggWeigh({ q:x.q, texts:T, points:x.points, units:units, run:run, fit:x.fit }); if (!w || !w.length || run && run.stopped) return;
     var by = {}, out = 0; w.forEach(function(y){ by[y.n] = y; }); W.ggWeighed(x, w, p0, d); side.forEach(function(y){ if (by[y[1]]) x[y[0]] = by[y[1]].say; });
-    var P1 = s.paras.map(function(t, i){ return T.slice(0, n).map(function(z, m){ if (at[m] !== i) return ''; if (!by[m]) return z; if (!by[m].say) out++; return by[m].say; }).filter(Boolean).join(' '); }).filter(Boolean);
+    var P1 = s.paras.map(function(t, i){ var gone = false; return T.slice(0, n).map(function(z, m){ if (at[m] !== i) return ''; if (!by[m]){ if (gone && LOOSE.test(z)){ out++; return ''; } gone = false; return z; } if (!by[m].say) out++; gone = !by[m].say; return by[m].say; }).filter(Boolean).join(' '); }).filter(Boolean);
     if (l > -1 && by[l]){ s.lead = ''; s.ask = s.ask.charAt(0).toUpperCase() + s.ask.slice(1); } s.paras = P1;
     if (!out || (out / n < 0.4 && P1.length && !LOOSE.test(P1[0])) || k || run && run.stopped) return;
     x.sum = await make(x, x.role, run); if (run && run.stopped) return;

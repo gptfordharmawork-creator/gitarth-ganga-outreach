@@ -993,6 +993,8 @@ function overviewScope(q, refs){
   if (named.length >= 2 && /\bcompar|तुलना|સરખામણી/i.test(q)) return null;
   if (named.length && !v) return null;
   if (!v && !/kosh|कोश|કોશ|vishay|विषय|વિષય|\b(?:all|every|each)\b|सभी|सारे|प्रत्येक|બધા|બધાં|દરેક|sub-?subjects?|उप-?विषय|પેટા|overview|\blist\b|सूची|यादी|યાદી|how many\b[^?]{0,30}\b(?:topics?|entries|references|subjects?|passages|granths?)\b/i.test(q)) return null;   /* round 10: "how many kinds of theft" is a question, not an overview of the whole Kosh; v44.20: nor is "how many kinds of trees" */
+  /* v44.49: "list", "all" or "each" alone say nothing about the Kosh ("write a program that sorts a list"): what is to be listed must be named, or the message is only that ("list all") */
+  if (!v && !/kosh|कोश|કોશ|vishay|विषय|વિષય|sub-?subjects?|પેટા|overview|\b(?:topics?|subjects?|fields?|entries|references|passages|granths?|everything|contents?)\b|ग्रंथ|ગ્રંથ|सब कुछ|બધું/i.test(q) && String(q).trim().split(/\s+/).length > 4) return null;
   return { v:v || null };
 }
 function byNumber(a, b){ var x = a.no.split('.'), y = b.no.split('.'); return (+x[0] - +y[0]) || (+x[1] - +y[1]); }
@@ -1752,7 +1754,7 @@ function groundCheck(obj, units, refs, prev){
     if (LEAK_RE.test(txt)){ dropped.push(n + ': it repeats the instructions'); return; }
     if (!pf.length){ dropped.push(n + ': no proof'); return; }
     var proofs = [], lost = [], srcs = [];   /* step 4 A (6 Nov 2026): a proof that fails is left out; the point falls only when none of its proofs passes */
-    pf.slice(0, 3).forEach(function(x){   /* v43 cards round: up to 3 proofs */
+    pf.slice(0, pf[0].whole ? 5 : 3).forEach(function(x){   /* v43 cards round: up to 3 proofs; v44.49: 5 when the page put them in by number, so that every work a point names has its own */
       var qt = String(x.quote || '').trim().replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, '').trim();
       var h = HN(qt);
       if (h.length < 15){ lost.push('proof too short: "' + qt + '"'); return; }
@@ -1774,7 +1776,7 @@ function groundCheck(obj, units, refs, prev){
     var vq = verifyQuotes(txt, pool);
     if (vq.missing){ dropped.push(n + ': a quotation in its own text is not in the Kosh'); return; }
     /* v44.49: a scripture, a commentator or a verse number that the sources of this point do not have (gg-guard.js) */
-    var odd = window.ggNamed ? ggNamed.strange(txt, [{ proofs:srcs }], S.askQ || (S.briefCtx && S.briefCtx.q) || '') : ''; if (odd){ dropped.push(n + ': it names "' + odd + '", which its sources do not'); return; }
+    var odd = window.ggNamed ? ggNamed.strange(txt, [{ proofs:srcs }], S.askQ || (S.briefCtx && S.briefCtx.q) || '') : ''; if (odd){ dropped.push(n + ': it names "' + odd + '", which its sources do not (' + srcs.map(function(x){ return ggNamed.addr(x).slice(0, 50); }).join(' | ') + ')'); return; }
     /* v43 depth round: filler (only "the texts agree", with no difference named) and repeats are dropped */
     var ht = HN(txt);
     if (FILLER_RE.test(txt) && !DIFF_RE.test(txt)){ dropped.push(n + ': filler (only says the texts agree)'); return; }
@@ -2618,7 +2620,7 @@ function groundStart(){
 function groundWait(run, say){
   say = say || 'Reading the Kosh…'; var wait = run.wait = push('ai', say); chat.pop();
   var wb = wait.querySelector('.m-body'); wb.classList.add('m-wait');
-  run.tick = setInterval(function(){ wb.textContent = (run.say && window.ggI18n ? ggI18n.t(run.say) : run.say || say) + ' ' + Math.round((Date.now() - run.t0) / 1000) + ' s'; }, 1000);
+  run.tick = setInterval(function(){ wb.textContent = (window.ggI18n ? ggI18n.t(run.say || say) : run.say || say) + ' ' + Math.round((Date.now() - run.t0) / 1000) + ' s'; }, 1000);
 }
 async function groundAttempts(run, ov, primary, hist, prev){
   var result = null, fatal = null, used = '', best = null, bestId = '', noFit = false;
