@@ -1,4 +1,4 @@
-# Gitarth Ganga outreach site
+# Gitarth Ganga outreach
 
 > **New here? Read [CLAUDE.md](CLAUDE.md) (the rules), then [HANDOFF.md](HANDOFF.md) (how to take over), then [ARCHITECTURE.md](ARCHITECTURE.md) (how it works and where everything is).**
 
