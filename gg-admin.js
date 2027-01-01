@@ -1508,11 +1508,48 @@ async function renderSystemAuditLogs(el){
   paint();
 }
 
-/* ---------- Events & Init ---------- */
+/* ---------- Events & Auto-Refresh ---------- */
+var autoTimer = null, autoOn = true, autoBusy = false;
+function canAutoRefresh(){
+  if (!autoOn || state.demoMode || autoBusy) return false;
+  if (D.hidden || $('admShell').hidden) return false;
+  if (!$('admModalBack').hidden || !$('admDrawerBack').hidden) return false;
+  if (state.tab === 'plans') return false; /* never overwrite unsaved plan editor inputs */
+  var ae = D.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && $('admMain').contains(ae)) return false;
+  return true;
+}
+function runAutoRefresh(){
+  if (!canAutoRefresh()) return;
+  autoBusy = true;
+  Promise.resolve(loadTab(state.tab)).catch(function(){}).finally(function(){ autoBusy = false; });
+}
+function paintLivePill(){
+  var p = $('admLiveBtn');
+  if (!p) return;
+  p.textContent = autoOn ? 'Live \u25cf' : 'Paused';
+  p.className = 'adm-btn adm-btn-sm ' + (autoOn ? 'adm-badge-ok' : 'adm-btn-ghost');
+  p.title = autoOn ? 'Auto-refreshing every 8s (click to pause)' : 'Auto-refresh paused (click to resume)';
+}
+function startAutoRefresh(){
+  if (autoTimer) clearInterval(autoTimer);
+  autoTimer = setInterval(runAutoRefresh, 8000);
+  paintLivePill();
+}
 function bindGlobal(){
   $('admThemeBtn').onclick = toggleTheme;
   $('admThemeBtnGate').onclick = toggleTheme;
   $('admRefreshBtn').onclick = function(){ loadTab(state.tab); };
+  if (!$('admLiveBtn')){
+    var liveBtn = D.createElement('button');
+    liveBtn.type = 'button';
+    liveBtn.id = 'admLiveBtn';
+    liveBtn.onclick = function(){ autoOn = !autoOn; paintLivePill(); if (autoOn) runAutoRefresh(); };
+    var rb = $('admRefreshBtn');
+    if (rb && rb.parentNode) rb.parentNode.insertBefore(liveBtn, rb);
+  }
+  D.addEventListener('visibilitychange', function(){ if (!D.hidden) runAutoRefresh(); });
+  startAutoRefresh();
   $('admModalClose').onclick = closeModal;
   $('admDrawerClose').onclick = closeDrawer;
   $('admModalBack').onclick = function(e){ if (e.target === this) closeModal(); };
