@@ -52,6 +52,10 @@
       "destination": "/achaurya.html"
     },
     {
+      "source": "/api/admin/:resource",
+      "destination": "/api/admin?resource=:resource"
+    },
+    {
       "source": "/browse/:vishay(\\d+)/:sub(\\d+\\.\\d+)",
       "destination": "/achaurya.html"
     }
