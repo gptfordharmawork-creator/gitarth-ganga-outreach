@@ -21,14 +21,14 @@ var HOW = {
 function prompt(x, role, lang){
   return ['You write the summary that stands right under quotations from the books of Gitarth Ganga, a Jain scriptural research institute. The reader is ' + HOW[role], 'RULES',
     '- Say only what the POINTS and QUOTATIONS below say. No outside knowledge, no example, reason, number or name that they do not give. Use the key words of the points, so that it can be checked against them.',
-    '- Explain the MEANING in your own words, as a good teacher speaks: whole, natural sentences. Name who or what a sentence is about; never begin with "their", "they", "it" or "this" before that is said. Keep every "not", "only", "some", "except" and every condition. No piece of a quotation, no reference and no verse number in the prose. Never the name of a monk, acharya or other religious teacher (a Tirthankara may be named): say "the author" or "the text". When the points do not carry what the question claims, say so plainly.',
+    '- Explain the MEANING in your own words, as a good teacher speaks: whole, natural sentences. Name who or what a sentence is about; never begin with "their", "they", "it" or "this" before that is said. Keep every "not", "only", "some", "except" and every condition. No piece of a quotation, no reference and no verse number in the prose. The braces after a quotation say whether it is the root text of a scripture or a commentary, and whose: never give the one as the other, and where it matters say whose word it is ("the root text says", "the commentary of Haribhadra Suri explains"). Name a scripture or a commentator only as the source of the very quotation you speak of; no other monk, acharya or religious teacher is named (a Tirthankara may be): say "the author" or "the text". Where readings, teachers or traditions differ, report each and decide nothing. When the points do not carry what the question claims, say so plainly.',
     '- Flowing prose, no list, no heading. Never copy a quotation, it stands right above. The reader does not know the word POINT: write "the text" or "the texts". Nothing is said twice: each sentence brings something new, and when the points hold only one thing, ONE paragraph is enough. Begin with the matter itself, never with "this passage" or "the quotation". Do not speak to or about the reader. The source stands under each quotation: no sentence only to name it, and no page number.',
     x.parts ? '- The question asks for a difference. What each thing is stands above already. Say what separates them and where two of them could be taken for one another; do not define each again.' : '',
     '- Write in ' + lang + '.' + (lang === 'English' ? ' Pure, correct English.' : ''),
     x.cand && x.cand.length ? '- THE LAST SENTENCE leads on, in two parts. "lead": its beginning, a clause built from the words of your summary, of the form "Even though ... ," or "If ... , then". "ask": the question that completes the sentence and makes the reader want to know. "ask" must also be clear when it stands alone: name the thing, never "it" or "this". It asks the same as ONE entry of WHAT CAN BE ASKED NEXT, whose number is "n"; choose the one that follows most naturally. Take an entry that the points do not already answer. In "lead" say nothing of what the QUESTION names when the points do not speak of it. Do not hint at the answer, and never name a remark, a page or a number of the book.' : '- "lead" and "ask" are "" and "n" is 0.',
     'REPLY WITH JSON ONLY: {"summary":["paragraph","paragraph"],"lead":"...","ask":"...?","n":1}', '',
     'QUESTION: ' + x.q, x.direct ? 'ANSWER IN SHORT: ' + x.direct : '', '',
-    P(x).map(function(p, i){ return 'POINT ' + (i + 1) + ': ' + p.text + p.proofs.map(function(y){ return '\nQUOTATION: "' + y.quote + '"' + (y.link || y.label ? ' (' + (y.link ? y.link.t : y.label) + ')' : ''); }).join(''); }).join('\n\n'), '',
+    P(x).map(function(p, i){ return 'POINT ' + (i + 1) + ': ' + p.text + p.proofs.map(function(y){ return '\nQUOTATION: "' + y.quote + '"' + (y.link || y.label ? ' (' + (y.link ? y.link.t : y.label) + ')' + (y.lay && W.ggLayer ? ' {' + ggLayer.line(ggLayer.addr(y.link ? y.link.t : y.label)) + '}' : '') : ''); }).join(''); }).join('\n\n'), '',
     x.cand && x.cand.length ? 'WHAT CAN BE ASKED NEXT\n' + x.cand.map(function(c, i){ return x.only > -1 && x.only !== i ? '' : (i + 1) + '. ' + (x.only === i && x.hookAsk ? x.hookAsk : c.q); }).filter(Boolean).join('\n') : ''].filter(function(s, i){ return s || i > 6; }).join('\n');
 }
 /* the points that say something themselves: one that only sends the reader to a remark is left out (gg-kal.js) */
@@ -60,7 +60,7 @@ function check(o, x, lost){
   function clean(t){ t = String(t || '').trim().replace(/\b(the|these) (?:given |supplied )?points\b/gi, function(m, a){ return a.charAt(0) === 'T' ? 'The texts' : 'the texts'; }); if (!t || LEAK_RE.test(t)) return ''; t = ggExactQuotes(t, U, []); return t === null ? '' : t; }
   var paras = (Array.isArray(o.summary) ? o.summary : [o.summary]).slice(0, 3).map(function(t){
     return clean(t).split(CUT).filter(Boolean).filter(function(s){ return !namesOnly(s); }).filter(function(s){
-      all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text; if (!ok && all === 1) first = false; if (ok) left++; else lost.push(s); return ok; }).filter(function(s){ if (again(s, told)) return false; told.push(s); return true; }).join(' ');
+      all++; var ok = digits(s).every(function(d){ return nums.indexOf(d) > -1; }) && !!ggBacked(s, kept, x.q).text && !(W.ggNamed && ggNamed.strange(s, x.points, x.q)); if (!ok && all === 1) first = false; if (ok) left++; else lost.push(s); return ok; }).filter(function(s){ if (again(s, told)) return false; told.push(s); return true; }).join(' ');
   }).filter(Boolean);
   /* v44.45: a summary that begins with nobody ("Their fault is ..."), or pastes a line of the scripture into its own prose, is written again */
   if (paras.length && (/^(?:their|they|its|his|her|he|she)\b|^(?:this|these|those|such)\s+(?:is|are|was|were|means?|shows?)\b/i.test(paras[0]) || (!/^(Hindi|Gujarati)$/.test(x.wl || '') && paras.some(function(t){ return /(?:[\u0900-\u097F\u0A80-\u0AFF]+[ ,;।-]+){4}[\u0900-\u097F\u0A80-\u0AFF]+/.test(t); })))){ lost.push(paras[0].slice(0, 200)); return null; }
@@ -88,7 +88,7 @@ async function make(x, role, run){
     }
   } catch (e){ console.info('[Kosh] summary not written: ' + (e && e.message)); }
   r = r || first || plain(src);
-  if (W.ggNoNames){ r.paras = r.paras.map(W.ggNoNames); r.lead = W.ggNoNames(r.lead); r.ask = W.ggNoNames(r.ask); }   /* v44.45 */
+  if (W.ggNoNames){ var who = W.ggNamed ? ggNamed.who(src.points) : []; r.paras = r.paras.map(function(t){ return W.ggNoNames(t, who); }); r.lead = W.ggNoNames(r.lead, who); r.ask = W.ggNoNames(r.ask); }   /* v44.45, v44.49 */
   return r;
 }
 /* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum. units = the passages that were sent */
@@ -115,7 +115,7 @@ async function recheck(x, was, run, lang, units, P0){
   if (x.direct) x.direct = was.direct; var key = function(p){ return p.proofs.map(function(y){ return HN(y.quote); }).join('|'); }, L = x.points.filter(function(p){ var m = (P0 || []).filter(function(y){ return key(y) === key(p); })[0]; if (m && m !== p) p.text = m.text; return !m || was.points.indexOf(m) > -1; }); if (L.length) x.points = L;
   x.cand = was.cand; if (was.hook !== undefined) x.hook = was.hook; x.wl = lang || 'English'; x.role = was.role || roleNow();
   var s0 = was.sum, r = s0 && !s0.fall && s0.paras.length ? check({ summary:s0.paras, lead:s0.lead, ask:s0.ask, n:s0.n }, x) : null; if (!r || r.bare && !s0.bare) return add(x, run, lang, '', units);
-  if (W.ggNoNames){ r.paras = r.paras.map(W.ggNoNames); r.lead = W.ggNoNames(r.lead); r.ask = W.ggNoNames(r.ask); } x.sum = r; x.sums = {}; x.sums[x.role] = r;
+  if (W.ggNoNames){ var wh = W.ggNamed ? ggNamed.who(x.points) : []; r.paras = r.paras.map(function(t){ return W.ggNoNames(t, wh); }); r.lead = W.ggNoNames(r.lead, wh); r.ask = W.ggNoNames(r.ask); } x.sum = r; x.sums = {}; x.sums[x.role] = r;
 }
 function text(x){ var s = x.sum || plain(x); return s.paras.join('\n\n') + (s.ask ? '\n\n' + (s.lead ? s.lead + ' ' : '') + s.ask : ''); }
 /* the summary on the page. go(entry of the list, the question as shown) */

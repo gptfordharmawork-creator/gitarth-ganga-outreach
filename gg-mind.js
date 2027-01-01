@@ -11,25 +11,48 @@
    =========================================================== */
 (function(){
 'use strict';
-var W = window, OFF = false;
+var W = window, D = document, OFF = false;
+function T(s){ return W.ggI18n ? ggI18n.t(s) : s; }
 function letters(s){ return String(s || '').replace(/[\s\u200b-\u200f]+/g, '').length; }
 
 /* ---------- 1. read ---------- */
 /* o = { talk, from, run, missing: the second search of a question: only searched, not read again }. The answer: { plan, subs:[[number, score]], hits:[[number#place, score]], kal, books, parts } or null; { fatal } when the credit or the key is the reason */
+/* v44.49: o.first(x) is called with the passages that are found first, after a second or two; o.anyway: the reader wants it looked for although it seemed to be outside the books */
 async function read(q, o){
   if (OFF || typeof AI === 'undefined') return null;
   try {
     if (!AI.proxy) await proxyReady; if (!AI.proxy) return null;
     var h = { 'Content-Type':'application/json', 'X-GG-Visitor':visitorId() }; if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS;
-    var c = new AbortController(), timer = setTimeout(function(){ c.abort(); }, 26000), t0 = Date.now(); if (o.run) o.run.ctrl = c;
-    var r = await fetch(AI.proxy, { method:'POST', headers:h, signal:c.signal, body:JSON.stringify({ kind:'mind', level:W.ggLevel ? ggLevel() : 'min', q:String(q).slice(0, 2000), talk:String(o.talk || '').slice(-9000), from:o.from, missing:String(o.missing || '').slice(0, 600) || undefined }) });
-    var j = r.ok ? await r.json() : null; clearTimeout(timer);
+    var c = new AbortController(), timer = setTimeout(function(){ c.abort(); }, 26000), t0 = Date.now(), any = !!o.anyway || ANY === q; if (o.run) o.run.ctrl = c;
+    var r = await fetch(AI.proxy, { method:'POST', headers:h, signal:c.signal, body:JSON.stringify({ kind:'mind', stream:o.first ? true : undefined, anyway:any || undefined, fresh:S.fresh === q || undefined, level:W.ggLevel ? ggLevel() : 'min', q:String(q).slice(0, 2000), talk:String(o.talk || '').slice(-9000), from:o.from, missing:String(o.missing || '').slice(0, 600) || undefined }) });
+    var j = r.ok ? await lines(r, function(f){ if (o.first && !(o.run && o.run.stopped)) try { console.info('[Kosh] first passages after ' + Math.round((Date.now() - t0) / 100) / 10 + ' s'); o.first(f); } catch (e0){ console.warn(e0); } }) : null; clearTimeout(timer);
     if (r.status === 429) return { fatal:new Error('ratelimited') }; if (r.status === 403) return { fatal:new Error('forbidden') };
     if (j && !j.ok && (j.status === 401 || j.status === 402)) return { fatal:new Error(j.status === 402 ? 'nocredit' : 'badkey') };
     if (!j || !j.ok || !(j.plan || j.hits || j.kal || j.books)){ if (r.status === 400 || (j && j.why === 'none')) OFF = true; console.info('[Kosh] the mind was not reached (' + r.status + '): the older way'); return null; }
-    if (!o.missing) console.info('[Kosh] read in ' + Math.round((Date.now() - t0) / 100) / 10 + ' s: ' + JSON.stringify(j.plan || null).slice(0, 700)); return j;
+    if (j.gate && !any && W.ggJainWords && ggJainWords(q)) return read(q, Object.assign({}, o, { anyway:true }));   /* it names something of the teaching: then it is never outside */
+    if (!o.missing) console.info('[Kosh] read in ' + Math.round((Date.now() - t0) / 100) / 10 + ' s' + (j.kept ? ' (kept)' : '') + ': ' + JSON.stringify(j.plan || null).slice(0, 700)); return j;
   } catch (e){ if (!(o.run && o.run.stopped)) console.info('[Kosh] the mind was not reached: ' + (e && e.message)); return null; }
 }
+var ANY = '';   /* the question that is to be looked for in any case */
+/* the reply comes in lines: first the passages that are found at once, last the whole. A server that sends one piece of JSON is understood too */
+async function lines(r, first){
+  var last = null, rest = '', take = function(t){ t = t.trim(); if (!t) return; var j = JSON.parse(t); if (j.first) first(j.first); else last = j; };
+  if (!r.body || !r.body.getReader || !/ndjson/.test(r.headers.get('Content-Type') || '')) return r.json();
+  var rd = r.body.getReader(), dec = new TextDecoder(), x; while (!(x = await rd.read()).done){ rest += dec.decode(x.value, { stream:true }); var L = rest.split('\n'); rest = L.pop(); L.forEach(take); }
+  take(rest + dec.decode()); return last;
+}
+/* THE FIRST PASSAGES: the three nearest to the question as it was typed, word for word, while it is still being read. f = what the server sent first; more(f) = pieces of the other books as units.
+   Shown only when the nearest is really near: of questions whose answer is in the books two in three get them, of the others almost none. They go when the checked answer comes */
+var NEAR = .6;
+async function firstBox(f, q, run, more){
+  if (!(f.near >= NEAR)) return; var A = await Promise.all([f.hits ? units(f.hits, q, 6000) : [], more ? more(f) : []]), L = [], i; if (run.stopped || S.run !== run || !run.wait || !run.wait.parentNode) return;
+  for (i = 0; L.length < 3 && (A[0][i] || A[1][i]); i++) [A[0][i], A[1][i]].forEach(function(u){ if (u && L.length < 3 && !L.some(function(y){ return HN(y.text).slice(0, 60) === HN(u.text).slice(0, 60); })) L.push(u); }); if (!L.length) return;
+  var b = push('ai', ''); chat.pop(); b.classList.add('m-first'); if (W.GG_ASK_PAGE) b.querySelector('.m-who').textContent = run.wait.querySelector('.m-who').textContent; var m = b.querySelector('.m-body'); m.textContent = '';
+  var h = D.createElement('p'); h.className = 'm-first-h'; h.setAttribute('data-i18n-own', ''); h.textContent = T('Nearest passages found so far. The answer is being prepared.'); m.appendChild(h);
+  L.forEach(function(u){ var k = bestParts(passageParts(u.text, 320), q, 1)[0] || 0, t = passageParts(u.text, 320)[k], z = D.createElement('blockquote'), c = D.createElement('cite'); z.className = 'dev m-first-q'; z.setAttribute('data-no-i18n', ''); z.textContent = (k ? '… ' : '') + t.trim() + (t.length < u.text.length ? ' …' : ''); c.textContent = u.label; z.appendChild(c); m.appendChild(z); });
+  firstGone(); run.wait.after(b); FIRST = b; return b;
+}
+var FIRST = null; function firstGone(){ if (FIRST){ FIRST.remove(); FIRST = null; } }
 
 /* ---------- 2. sentences with numbers ---------- */
 var END = /(?:[?!।॥]|(?<!\b(?:no|nos|p|pp|vol|ch|dr|st|cf|etc|e\.g|i\.e))\.)["”’)\]]*(?=\s|$)/gi, LONG = 300;
@@ -50,7 +73,7 @@ function number(units, max){
   var map = {}, out = [], size = 0;
   units.forEach(function(u){
     var L = sentences(u.text); if (!L.length || size + u.text.length > max) return; size += u.text.length; var i = out.length + 1;
-    out.push('[' + i + '] ' + (u.from ? u.from + ': ' : '') + u.label + (u.head ? ' · ' + u.head : '') + (u.type && !/^(?:text|table|footnote)$/.test(u.type) ? ' (' + u.type + ')' : '') + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + '\n' +
+    out.push('[' + i + '] ' + (u.from ? u.from + ': ' : '') + u.label + (u.head ? ' · ' + u.head : '') + (u.type && !/^(?:text|table|footnote)$/.test(u.type) ? ' (' + u.type + ')' : '') + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + (u.addr && W.ggLayer ? ' {' + ggLayer.line(u.addr) + '}' : '') + '\n' +
       L.map(function(s, j){ map[i + '.' + (j + 1)] = { u:u, a:s[0], b:s[1] }; return '#' + i + '.' + (j + 1) + ' ' + u.text.slice(s[0], s[1]).trim(); }).join('\n') + (u.points ? '\nPOINTERS: ' + u.points : ''));
     map[i] = { u:u };
   });
@@ -72,7 +95,7 @@ function fill(obj, map){
       if (prev && last[0] === k[0] && last[1] + 1 === k[1] && !/\n/.test(m.u.text.slice(prev.b, m.a)) && m.b - out[out.length - 1].a <= 700) out[out.length - 1].b = m.b; else out.push({ u:m.u, a:m.a, b:m.b }); last = k; });
     /* words instead of a number: they are looked for word for word in groundCheck, as every quotation */
     var said = (Array.isArray(p.proof) ? p.proof : [p.proof]).map(function(x){ return typeof x === 'string' ? x : (x && x.quote) || ''; }).filter(function(t){ return t.length > 24; });
-    p.proof = out.length || !said.length ? out.slice(0, 3).map(function(x){ return { quote:x.u.text.slice(x.a, x.b).trim(), granth:x.u.label, whole:true }; }) : said.slice(0, 3).map(function(t){ return { quote:t }; });
+    p.proof = out.length || !said.length ? out.slice(0, 3).map(function(x){ return { quote:x.u.text.slice(x.a, x.b).trim(), granth:x.u.label, whole:true, lay:W.ggLayer ? ggLayer.unit(x.u, x.u.text.slice(x.a, x.b).trim()) : null }; }) : said.slice(0, 3).map(function(t){ return { quote:t }; });
   });
   (Array.isArray(obj.next) ? obj.next : []).forEach(function(x){ var k = x && /\d+/.exec(String(x.from == null ? '' : x.from)); if (k && map[k[0]]) x.from = map[k[0]].u.label; });
   return obj;
@@ -88,7 +111,7 @@ async function units(hits, words, letters1){
   L.forEach(function(x, r){
     if (size > letters1) return; var t = T[x.no] && T[x.no].sc ? T[x.no] : byNo(x.no), s = t && t.sc && t.sc[x.i]; if (!s || typeof s.s !== 'string' || s.t === 'परिचय') return;
     var P = s.s.length > WHOLE ? passageParts(s.s, PART) : [s.s]; if (P.length > 1) P = bestParts(P, words, r < 12 ? 2 : 1).map(function(i){ return P[i]; });
-    P.forEach(function(p){ if (size && size + p.length > letters1) return; size += p.length; out.push({ kind:'verse', src:'kosh', no:x.no, i:x.i, v:+x.no.split('.')[0], dev:t.dev, label:x.no + ' ' + t.dev + ((s.g && s.g.length) ? ' · ' + s.g.join('; ') : ''), type:s.t, text:p }); });
+    P.forEach(function(p){ if (size && size + p.length > letters1) return; size += p.length; out.push({ kind:'verse', src:'kosh', no:x.no, i:x.i, addr:(s.g || [])[0] || '', whole:s.s, at0:Math.max(0, s.s.indexOf(p)), v:+x.no.split('.')[0], dev:t.dev, label:x.no + ' ' + t.dev + ((s.g && s.g.length) ? ' · ' + s.g.join('; ') : ''), type:s.t, text:p }); });
   });
   return out;
 }
@@ -164,7 +187,7 @@ function better(a, b){ if (!b) return a; if (!a) return b; if ((a.gone || 0) !==
          more(missing, units): the units of a second search or null, shape(g, units): the answer as the summary wants it, sum: false for none, full: the question for the second reading }
    -> { g, x, units, none, fatal, why:[], log:[] } */
 async function answer(o){
-  var run = o.run, out = { why:[], log:run.log || [], units:o.units }, best = null, why = '', fails = 0, looked = false, asked = 0, kept = null, h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, level = W.ggLevel ? ggLevel() : 'min', models = null, t0 = Date.now();
+  var run = o.run, out = { why:[], log:run.log || [], units:o.units }, best = null, why = '', fails = 0, looked = false, asked = 0, kept = null, h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, level = W.ggLevel ? ggLevel() : 'min', models = null, t0 = Date.now(); run.talk = !!o.before; run.fresh = !!S.fresh && S.fresh === o.q;
   if (AI.proxy){ h['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS; } else { h['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
   if (!W.ggVerse){ try { await ggNormLoad(); } catch (e0){} }
   function bad(k, w){ out.why.push(k); why = w; fails++; }
@@ -280,5 +303,5 @@ async function kosh(o){
   if (R.x){ var last = R.log[R.log.length - 1]; if (last) last.used = true; out.used = last ? last.model : ''; if (W.ggLang && !run.stopped) await ggLang.out(out.result, run); }
   S.lastLog = run.log; S.askLang = o.lang; return out;
 }
-W.ggMind = { past:past, route:route, kosh:kosh, answer:answer, units:units, words:words, joinUnits:joinUnits, read:read, sentences:sentences, number:number, fill:fill, prompt:prompt, messages:messages };
+W.ggMind = { firstBox:firstBox, firstGone:firstGone, anyway:function(q){ ANY = q; }, past:past, route:route, kosh:kosh, answer:answer, units:units, words:words, joinUnits:joinUnits, read:read, sentences:sentences, number:number, fill:fill, prompt:prompt, messages:messages };
 })();

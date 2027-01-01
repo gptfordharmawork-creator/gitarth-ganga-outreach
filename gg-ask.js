@@ -44,7 +44,7 @@ async function read(q){
   run.wait = own(T('Reading your question…')); run.wait.querySelector('.m-body').classList.add('m-wait');
   try {
     /* v44.48 (gg-mind.js, api/_mind.js): one call reads the question AND searches. Without it (null) the older way below */
-    var M = W.ggMind ? await ggMind.read(q, { talk:talk(100) ? talk(9000) : '', from:FROM, run:run }) : null;
+    var M = W.ggMind ? await ggMind.read(q, { talk:talk(100) ? talk(9000) : '', from:FROM, run:run, first:function(f){ return ggMind.firstBox(f, q, run, firstBooks); } }) : null;
     if (M && M.fatal) out.fatal = M.fatal; else if (M){ out = fromMind(M, q); }
     if (M || run.stopped){ out.stopped = run.stopped; return out; }
     var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
@@ -63,6 +63,11 @@ async function read(q){
   out.stopped = run.stopped; return out;
 }
 
+/* v44.49: the pieces of the other books among the passages that are found first */
+async function firstBooks(f){
+  var out = [], B = ggBooks.pieces(f, null, 5000); if (B) out = B.units.slice(0, 3); if (f.kal && f.kal.length){ var d = await ggKal.load(); f.kal.slice(0, 3).forEach(function(x){ if (d.pieces[x[0]]) out.splice(out.length ? 1 : 0, 0, kalUnit(d, x[0])); }); }
+  if (ALL) out.forEach(function(u){ u.label = product(u.src).latin + ' · ' + u.label; }); return out;
+}
 /* what the mind understood, in the form this page has always worked with */
 function fromMind(M, q){
   var p = M.plan || {}, parts = (p.parts || []).map(function(x){ return x.name; });
@@ -445,6 +450,7 @@ function paintList(){
   s.onclick = function(){ if (W.toggleHistory) toggleHistory(); if (!S.hist && now) now.id = ''; paintList(); }; h.appendChild(s);
 }
 function noneText(f){ return f ? T('No passage was found that says more about it. What the texts hold is listed above.') : T(NONE); }   /* v44.46: never "nothing answers" below a list of what was found */
+var OUTSIDE = 'This is outside the books of the institute. Answers here come only from them, never from general knowledge.';   /* v44.49 */
 var NONE = ALL ? 'None of the products answers this question. Try other words, or name a text or a subject.' : 'This product does not answer this question. Try other words, or ask all products together.';
 askAI = W.askAI = async function(){
   if (S.run){ if (!(W.event && W.event.type === 'keydown')) ggStop(); return; }
@@ -525,11 +531,12 @@ askAI = W.askAI = async function(){
       try { x0 = r0 && await r0.p; } finally { w0.remove(); }
       if (x0 && READY === r0){ bubble.remove(); done = true; busy = false; release(x0, m0, m0.v.hookAsk); return; }
     }
-    var b = own(C.fatal ? groundError(C.fatal) : (C.none && (FIND || DK || HOLDS) ? DK && ggDesk.card.lost ? T('The passages could not be loaded. Please try again.') : noneText(FIND || DK || HOLDS) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')) + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
-    if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ askThis(q); }; b.appendChild(ag); }
+    var out = C.none && rt.outside && !FIND && !DK && !HOLDS, b = own(C.fatal ? groundError(C.fatal) : out ? T(OUTSIDE) : (C.none && (FIND || DK || HOLDS) ? DK && ggDesk.card.lost ? T('The passages could not be loaded. Please try again.') : noneText(FIND || DK || HOLDS) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')) + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
+    if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ S.fresh = q; askThis(q); }; b.appendChild(ag); }
+    if (out){ var aw = el('button', 'btn btn-ghost btn-sm', T('Search anyway')); aw.type = 'button'; aw.setAttribute('data-i18n-own', ''); aw.onclick = function(){ ggMind.anyway(q); askThis(q); }; b.appendChild(aw); }
     paintMore(b, more2); if (!C.none){ if (DK) onlyLook(); return; }   /* what was looked up stands and is kept; only its explanation is missing */
     done = true; prev = { q:rt.restated || q, direct:'' }; keep(Object.assign({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }, FIND ? { all:FIND } : {}, DK ? { look:DK } : {})); WAS = '';
-  } finally { busy = false; if (!done && !ta.value) ta.value = q; if (!(C && C.early && done)) see(bubble); }   /* a question without an answer goes back into the box */
+  } finally { busy = false; if (W.ggMind) ggMind.firstGone(); if (S.fresh === q) S.fresh = ''; if (!done && !ta.value) ta.value = q; if (!(C && C.early && done)) see(bubble); }   /* a question without an answer goes back into the box */
 };
 W.ggAsk = { more:askMore, product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
 W.deleteChat = function(){ if (now && now.id) drop(now.id); else fresh(); };   /* My account, Settings: "Delete chat" is the one on this page */

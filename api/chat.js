@@ -1,7 +1,9 @@
 import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList, shape } from "./_util.js";
 import { hybridSearch, askedFor, MAX_QUERY, loadBooks, openBooks, contents } from "./_search.js";
 import { everyPlace } from "./_all.js";
-import { mind, sourcesOf } from "./_mind.js";
+import { mind, sourcesOf, thinkPrompt } from "./_mind.js";
+import { loadText } from "./_text.js";
+import { keyOf, kept, keep } from "./_cache.js";
 
 const OR_CHAT = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -13,13 +15,19 @@ async function readBody(req, cap) {
   return Buffer.concat(chunks);
 }
 
+let BUILD = ""; const build = from => keyOf(BUILD ||= loadText().raw.stamp, thinkPrompt(from));   /* a new index or a new instruction makes the kept readings old */
+/* a reply worth keeping: complete, and with an answer in it */
+function whole(data, kind) {
+  try { const c = JSON.parse(data).choices[0], t = String(c.message.content || ""); if (c.finish_reason !== "stop" || t.length < 2) return false; return kind !== "answer" || (/"points"\s*:\s*\[\s*\{/.test(t) && !/"fit"\s*:\s*"none"/.test(t)); } catch (e) { return false; }
+}
+
 /* G4-b (v39): the server, not the page, decides what reaches OpenRouter.
    - same-site only: other websites cannot spend the institute's credit
    - a per-visitor, per-hour rate limit bounds the worst case (v43: also per answer level)
    - v43 levels: the page sends only a level name (min / moderate / max) and the attempt number; the engine comes from
      levelModels(level) (levels.config). A model id from the page is honoured only when ALLOW_MODEL_PICK=1 (test copy).
    - a max_tokens cap: a tampered page cannot ask for an enormous answer
-   - streaming is off (the page does not use it; it would bypass the caps)
+   - an engine's reply is never streamed to the page: nothing is shown before it is checked. Only the first passages found, the books' own words, go ahead (v44.49, kind: mind)
    - on the live build the reply carries no engine name */
 export default async function handler(req, res) {
   if (req.method !== "POST") { res.status(404).json({ error: { message: "not found" } }); return; }
@@ -66,8 +74,13 @@ export default async function handler(req, res) {
     const q = String(payload.q || "").replace(/\s+/g, " ").trim().slice(0, 2000), from = sourcesOf(payload.from);
     if (!q || !from.length) { res.status(400).json({ error: { message: "No question" } }); return; }
     const L = levelModels(level), model = level === "min" ? L[0] : L.find(m => /sonnet/.test(m)) || L[0];   /* reading needs no Opus */
-    try { res.status(200).json(await mind({ q, talk: String(payload.talk || "").slice(-9000), missing: String(payload.missing || "").slice(0, 600), from, key, model, spare: L.find(m => m !== model) })); }
-    catch (e) { console.error("[Kosh] mind: " + (e && e.message)); res.status(200).json({ ok: false, why: "error" }); }
+    const talk = String(payload.talk || "").slice(-9000), missing = String(payload.missing || "").slice(0, 600), anyway = payload.anyway === true;
+    /* v44.49: when the page asks for it (stream), the first passages go out in a line of their own as soon as they are found; the last line is the whole reply */
+    const live = payload.stream === true, line = o => res.write(JSON.stringify(o) + "\n"); if (live) { res.status(200); res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8"); res.setHeader("Cache-Control", "no-store, no-transform"); res.setHeader("X-Accel-Buffering", "no"); }
+    const done = o => { if (live) res.end(JSON.stringify(o) + "\n"); else res.status(200).json(o); };
+    let k = ""; try { k = talk ? "" : keyOf("mind", build(from), model, q, missing, from, anyway); } catch (e) { console.warn("[Kosh] mind, key: " + (e && e.message)); } const old = k && payload.fresh !== true ? await kept(k) : null; if (old) { done({ ...old, kept: true }); return; }
+    try { const out = await mind({ q, talk, missing, from, key, model, anyway, spare: L.find(m => m !== model), onFirst: live ? f => { if (!res.writableEnded) line({ first: f }); } : null }); if (k && out.ok && (out.plan || missing) && (out.hits || out.kal || out.books || (out.plan && out.plan.outside && out.gate))) await keep(k, { ...out, ms: undefined }); done(out); }
+    catch (e) { console.error("[Kosh] mind: " + (e && e.message)); done({ ok: false, why: "error" }); }
     return;
   }
 
@@ -90,17 +103,20 @@ export default async function handler(req, res) {
   }
   if (!clean.messages.length) { res.status(400).json({ error: { message: "No messages" } }); return; }
 
+  const body = shape(clean, payload.kind), ck = payload.keep === true && !web && !forced && attempt === 0 ? keyOf("chat", payload.kind || "", body) : "";   /* v44.49: kept for a day (api/_cache.js) */
+  if (ck && payload.fresh !== true) { const old = await kept(ck); if (old) { res.status(200); res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("X-GG-Kept", "1"); res.send(old); return; } }
   try {
     const upstream = await fetch(OR_CHAT, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://gitarthganga.com", "X-Title": "Gitarth Ganga - Arya Yug Vishay Kosh" },
-      body: JSON.stringify(shape(clean, payload.kind))
+      body: JSON.stringify(body)
     });
     let data = await upstream.text();
     if (!pickAllowed) {   /* visitors never see engine names */
       try { const j = JSON.parse(data); delete j.model; delete j.provider; j.level = level; data = JSON.stringify(j); } catch (e) {}
     }
     if (!upstream.ok) { let why = ""; try { why = String(JSON.parse(data).error.message || "").replace(/sk-[\w-]+/g, "(key)").slice(0, 200); } catch (e) {} console.error("[Kosh] OpenRouter " + upstream.status + " | " + model + " | " + level + " " + (payload.kind || "") + " | " + why); }   /* v44.42: seen in Vercel > Logs; never a question, never a key */
+    if (ck && upstream.ok && whole(data, payload.kind)) await keep(ck, data);
     res.status(upstream.status);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.send(data);

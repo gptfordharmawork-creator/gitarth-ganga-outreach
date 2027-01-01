@@ -18,7 +18,9 @@ W.ggRules = function(){ return [
   '- MEMORY AND CONSISTENCY: the conversation so far, when given, is what was really said. Use it to understand the question; it is never a source. When the reader asks the same again, or doubts an earlier answer, compare with it: if the texts still show the same, say the same again; if something is different now, say why (another scope, other words, another text). When the reader says that an earlier answer said something it did not say, say so kindly. Never agree with a statement, a number or a premise only because the reader insists on it.',
   '- NO FORCED LINK: when the texts do not carry what the question claims or takes for granted, say so plainly. Never stretch a comparison to please the reader.',
   '- IN YOUR OWN WORDS: "text" and "direct" explain what the passage MEANS, in complete, natural sentences. Never paste a piece of the passage into them, and no source, page or verse number: the quotation and its reference stand beside them. Name who or what is spoken of; never begin with "their", "they", "it" or "this" when the reader cannot know who is meant. Keep every "not", "only", "some", "except" and every condition exactly as the source has it.',
-  '- NO NAMES OF MAHARAJ SAHEBS: never write the name of a monk, nun, acharya, muni or other religious teacher in "text", "direct" or any other sentence of yours, also when a piece or the question names one: say "the author" or "the text", or give the point without anybody. A Tirthankara may be named. Exact proofs and labels stay as they are. When the question asks who wrote or edited a work, say that the records quoted beside the answer name them.'
+  '- WHOSE WORD IT IS: the braces {...} after the source of a passage say what it is: the root text of a scripture, a commentary on it (and by whom), a dictionary. Inside a passage that holds both, मू॰ marks the root text, निर्यु॰ the Niryukti, भा॰ the Bhashya, चू॰ the Churni, टी॰ or व्या॰ the commentary, अव॰ or अ॰ the commentary\'s introduction to a verse, छा॰ the Sanskrit rendering. Never give the words of a commentary as those of the root text, or the other way round. Where it matters, say whose word it is: "the root text says", "the commentary of Haribhadra Suri explains". Name a scripture or a commentator ONLY when it is given with the very passage your sentence rests on, in Latin letters as scholars write it.',
+  '- READINGS AND SCHOOLS: when passages have different readings (पाठान्तर), or teachers or traditions differ, report each with who holds it, and do not decide between them.',
+  '- NO OTHER NAMES OF MAHARAJ SAHEBS: apart from that commentator, never write the name of a monk, nun, acharya, muni or other religious teacher in "text", "direct" or any other sentence of yours, also when a piece or the question names one: say "the author" or "the text", or give the point without anybody. A Tirthankara may be named. Exact proofs and labels stay as they are. When the question asks who wrote or edited a work, say that the records quoted beside the answer name them.'
 ].join('\n'); };
 
 /* ---------- 2. names ---------- */
@@ -37,7 +39,7 @@ function noA(w){ return w.replace(/(.)a/g, '$1').replace(/m/g, 'n'); }   /* Deep
 function kosh(){ if (kosh.o) return kosh.o; var o = kosh.o = Object.create(null); ((W.KOSH_NAMES || {}).k || []).forEach(function(e){ String(e.l || '').split(' ').forEach(function(w){ o[latKey(w)] = 1; }); }); return o; }
 /* is this capitalised word a name? titled = a title of a monk stands beside it */
 function latinName(w, titled){
-  w = w.replace(/[’']s?$/, ''); var k = latKey(w), S = names(); if (k.length < 4 || KEEP[k]) return false; if (FULL.test(k)) return true;
+  w = w.replace(/[’']s?$/, ''); var k = latKey(w), S = names(); if (k.length < 4 || KEEP[k] || allowed(w)) return false; if (FULL.test(k)) return true;
   var c = k.replace(LSUF, ''), x = [k, c, c.replace(/a$/, '')]; return x.some(function(z){ return z.length > 3 && !KEEP[z] && (S.bl[z] || (titled && S.l[z]) || ((titled || c !== k) && z.length > 5 && S.x[noA(z)])); }) || (titled === 2 && !kosh()[k]);
 }
 var KEEP = set('risab adinat ajit sambav abinandan sumati padmaprab suparsv candraprab suvidi sital sreyans vasupujy vimal anant darm santi kuntu mali munisuvrat nami nemi aristanemi parsv parsvanat mahavir mahavirsvami vardaman jin jinesvar jinendr tirtankar kosh sutr agam sastr');
@@ -56,7 +58,7 @@ function latin(t){
 var DT = '(?:(?:परम\\s+)?पूज्य|आचार्य|उपाध्याय|पंन्यास|पंन्यासप्रवर|गच्छाधिपति|साध्वी|महासती|मुनिराज|मुनि|गणि|गणिवर्य|गणधर|श्री|श्रीमद्|महाराजा|महाराज|महाराजसाहेब|महाराजसाहब|साहेब|साहेबजी|साहब|म\\.\\s?सा\\.|जी|दिवाकर|क्षमाश्रमण|वाचक)',
   DTIT = new RegExp('^' + DT + '$'), DSUF = /(?:सूरीश्वर|सूरि|सूरी|विजय|सागर|गणि|गणी|मुनि|ऋषि|स्वामी|श्री)?(?:जी)?(?:ए|नी|ना|नो|नुं|ने|नुं|थी|मां)?$/, DFULL = /^[\u0900-\u097f]{3,}(?:सूरीश्वर|सूरि|सूरी|विजयजी|सागरजी|मुनिजी|गणिजी)(?:जी)?(?:ए|नी|ना|नो|नुं|ने)?$/;
 function devName(w, titled){
-  var k = devKey(w), S = names(); if (DFULL.test(k) && !/(?:गिरि|अरि)$/.test(k)){ var h = k.replace(DSUF, ''); return h.length > 2 && !KEEPD[h]; }
+  var k = devKey(w), S = names(); if (allowed(w)) return false; if (DFULL.test(k) && !/(?:गिरि|अरि)$/.test(k)){ var h = k.replace(DSUF, ''); return h.length > 2 && !KEEPD[h]; }
   var c = k.replace(DSUF, ''), e = k.replace(/(?:जी)?(?:ए|नी|ना|नो|नुं|ने)$/, ''); return [k, c, e].some(function(z){ return z.length > 3 && !KEEPD[z] && (S.b[z] || (titled && S.s[z])); });
 }
 var KEEPD = set('ऋषभ अजित संभव अभिनंदन सुमति पद्मप्रभ सुपार्श्व चंद्रप्रभ सुविधि शीतल श्रेयांस वासुपूज्य विमल अनंत धर्म शांति कुंथु मल्लि मुनिसुव्रत नमि नेमि अरिष्टनेमि पार्श्व पार्श्वनाथ महावीर वर्धमान जिन तीर्थंकर');
@@ -70,7 +72,32 @@ function indian(t){
     return done < 0 ? m : out.join('');
   });
 }
-W.ggNoNames = function(t){ if (typeof t !== 'string' || !t || !W.GG_TEACHERS) return t; try { return indian(latin(t)); } catch (e){ console.warn('[Kosh] names', e); return t; } };
+/* v44.49: who = the commentators whose commentary a sentence rests on (ggNamed.who): these may be named, nobody else */
+var ALLOW = null;
+W.ggNoNames = function(t, who){ if (typeof t !== 'string' || !t || !W.GG_TEACHERS) return t; ALLOW = Array.isArray(who) && who.length ? who : null; try { return indian(latin(t)); } catch (e){ console.warn('[Kosh] names', e); return t; } finally { ALLOW = null; } };
+/* the consonants of a name, alike for Latin and Indian letters: Abhayadeva = अभयदेव = અભયદેવ */
+var CONS = { क:'k', ख:'k', ग:'g', घ:'g', च:'c', छ:'c', ज:'j', झ:'j', ट:'t', ठ:'t', त:'t', थ:'t', ड:'d', ढ:'d', द:'d', ध:'d', न:'n', ण:'n', ञ:'n', ङ:'n', 'ं':'n', 'ँ':'n', प:'p', फ:'p', ब:'b', भ:'b', म:'m', य:'y', र:'r', ल:'l', ळ:'l', व:'v', श:'s', ष:'s', स:'s', ह:'h' };
+function cons(w){ var d = toDev(w), o; if (/[\u0900-\u097f]/.test(d)) o = d.normalize('NFD').replace(/ज्ञ/g, 'gy').replace(/क्ष/g, 'ks').split('').map(function(c){ return /[a-z]/.test(c) ? c : CONS[c] || (c === 'ृ' ? 'r' : ''); }).join(''); else o = latKey(w).replace(/[aeiou]/g, ''); return o.replace(/m(?=[kgcjtdsvlh])/g, 'n').replace(/n(?=[pb])/g, 'm').replace(/(.)\1+/g, '$1'); }
+/* the name without its title: "शीलांकाचार्य" -> "शीलांक" */
+function core(w){ var d = toDev(w); return /[\u0900-\u097f]/.test(d) ? d.replace(/(?:ाचार्य|आचार्य|गणिमहत्तर|महत्तर|मलधारी)$/, '').replace(DSUF, '') : latKey(w).replace(LSUF, ''); }
+function like(a, b){ var x = cons(a), y = cons(b), z = cons(core(a)), v = cons(core(b)); return x.length > 2 && (x === y || x === v) || z.length > 2 && (z === v || z === y); }
+function allowed(w){ return !!ALLOW && ALLOW.some(function(n){ return n.split(' ').some(function(p){ return p.length > 2 && like(w, p); }); }); }
+/* WHAT MAY BE NAMED: the scriptures and commentators of the passages that a sentence rests on. Their names stand in the addresses, and only there */
+function addr(x){ return String((x && (x.label || (x.link && x.link.t))) || '').replace(/^.*?(?:^|· )\d{1,2}\.\d{1,3} [^·]*· /, ''); }
+function who(points){ var out = []; if (W.ggLayer) (points || []).forEach(function(p){ (p.proofs || []).forEach(function(x){ addr(x).split(';').forEach(function(a){ var o = ggLayer.of(a.trim()); if (o.by && out.indexOf(o.by) < 0) out.push(o.by); }); }); }); return out; }
+var BOOKS = null;
+function books(){ if (BOOKS) return BOOKS; BOOKS = []; ggLayer.canon.forEach(function(g){ g[1].forEach(function(n){ BOOKS.push([cons(n.replace(/सूत्र$/, '')), n]); }); }); Object.keys(ggLayer.same).forEach(function(n){ BOOKS.push([cons(n), ggLayer.same[n]]); }); BOOKS = BOOKS.filter(function(b){ return b[0].length > 3; }); return BOOKS; }
+/* '' = good; otherwise the scripture, the commentator or the number that the sources of this sentence do not have. q = the question: what the reader named may be named back */
+function strange(t, points, q){
+  if (!W.ggLayer) return ''; t = String(t || ''); var src = (q || '') + ' ' + (points || []).map(function(p){ return (p.proofs || []).map(function(x){ return addr(x) + ' ' + (x.quote || ''); }).join(' '); }).join(' '), key = ' ' + src.split(/[^\p{L}\p{M}]+/u).map(cons).join(' ') + ' ', all = key.replace(/ /g, '');
+  var w = t.match(/\p{Lu}[\p{L}\u0300-\u036f]{4,}|[\u0900-\u0963\u0a80-\u0ae3]{4,}/gu) || [], bad = '';
+  w.forEach(function(x, i){ if (bad) return; var k = cons(x.replace(/[’']s$/, '').replace(/s[uū]tra$|सूत्र$|સૂત્ર$/i, '')), after = t.slice(t.indexOf(x) + x.length, t.indexOf(x) + x.length + 9), sutra = /^\s*-?\s*(?:s[uū]tra|सूत्र|સૂત્ર)/i.test(after) || /s[uū]tra$|सूत्र$|સૂત્ર$/i.test(x);
+    var b = books().filter(function(y){ return y[0] === k && (sutra || k.length > 5); })[0]; if (b && all.indexOf(k) < 0 && all.indexOf(cons(b[1])) < 0) bad = x; });
+  if (!bad){ var nums = (toDigits(src).match(/\d+/g) || []), m, re = /\b(?:verses?|g[aā]th[aā]s?|s[uū]tras?|[sś]h?lokas?|chapters?|[sś]h?ataka?s?|udde[sś]h?aka?s?|adhyayana?s?|pages?)\s*(?:no\.?\s*)?(\d+)/gi; while ((m = re.exec(toDigits(t)))) if (nums.indexOf(m[1]) < 0 && nums.indexOf('0' + m[1]) < 0){ bad = m[0]; break; } }
+  return bad;
+}
+function toDigits(s){ return String(s).replace(/[\u0966-\u096f\u0ae6-\u0aef]/g, function(c){ return c.charCodeAt(0) - (c < '\u0ae0' ? 0x966 : 0xae6); }); }
+W.ggNamed = { who:who, strange:strange, like:like, addr:addr };
 
 /* ---------- 1. respect ---------- */
 var E = '(?=$|[^\\p{L}\\p{M}])', B = '(?:^|[^\\p{L}\\p{M}])';

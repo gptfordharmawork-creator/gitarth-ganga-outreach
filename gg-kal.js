@@ -132,7 +132,7 @@ async function checked(q, C){
     R = await ggMind.answer({ run:run, q:q, units:C.units, before:C.before, refs:virt, clean:true, seen:C.seen || null, more:C.more || null, p:Object.assign({ lang:lang, role:C.role || (W.ggSum && ggSum.role ? ggSum.role() : 'researcher'), q:q }, C.p),
       full:function(g){ return (C.run && askedOk(g.obj.asked)) || C.full || q; },
       early:C.run || C.lean ? null : function(v){
-        if (!run.wait || !run.wait.parentNode) return; if (eb) eb.remove(); eb = show(Object.assign({}, v, { early:1, sum:null, cand:[], points:JSON.parse(JSON.stringify(v.points)) }), null, null);
+        if (!run.wait || !run.wait.parentNode) return; if (eb) eb.remove(); if (W.ggMind) ggMind.firstGone(); eb = show(Object.assign({}, v, { early:1, sum:null, cand:[], points:JSON.parse(JSON.stringify(v.points)) }), null, null);
         run.wait.after(eb); C.early = 1; wb.textContent = T('The passages are found. The summary is being written and checked…'); },
       shape:function(g, units){
         C.units = units;
@@ -146,7 +146,7 @@ async function checked(q, C){
   } finally { var top = eb && quotesTop(eb); run.done(); if (eb) eb.remove(); if (!C.run) S.briefCtx = keep; }
   C.stopped = !!run.stopped; if (!R.g || run.stopped) return null;
   if (!C.run) quotaUse(); C.points = R.g.points;
-  if (C.run) return C.view;
+  if (C.run) return C.view; if (W.ggMind) ggMind.firstGone();
   C.box = show(C.view, C.ask, C.askNew); if (eb && top != null) try { W.scrollBy({ top:quotesTop(C.box) - top, behavior:'instant' }); } catch (e2){}   /* what is being read stays where it is */
   return C.box;
 }
@@ -195,7 +195,7 @@ function view(C, units, g){
       var h = HN(x.quote), u = units.filter(function(v){ return v.label === x.label && HN(v.text).indexOf(h) > -1; })[0] || units.filter(function(v){ return HN(v.text).indexOf(h) > -1; })[0]; if (!u) return null;
       var L = DATA && u.kind === 'kal' ? leads(DATA, DATA.pieces.indexOf(u.piece), x.quote) : [];
       L.forEach(function(l){ var k = l.i + l.text; if (seen.indexOf(k) < 0){ seen.push(k); v.leads.push(l); } });
-      return { quote:ended(x.quote), table:u.type === 'table', link:C.link(u), kal:u.kind === 'kal' ? [u.piece[0], u.piece[1]] : null, ctx:u.kind === 'kal' ? '' : around(u.text, x.quote),
+      return { quote:ended(x.quote), lay:x.lay || null, table:u.type === 'table', link:C.link(u), kal:u.kind === 'kal' ? [u.piece[0], u.piece[1]] : null, ctx:u.kind === 'kal' ? '' : around(u.text, x.quote),
         notes:L.filter(function(l){ return l.text; }).map(function(l){ return pointer(C, l); }) };
     }).filter(Boolean) };
   });

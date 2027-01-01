@@ -2,5 +2,8 @@
   "name": "achaurya-gitarthganga",
   "version": "1.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "4.0.10"
+  }
 }

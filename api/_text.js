@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stem, split, tokens, fold, bare, isIndic } from "./_skt.js";
+import "../gg-layer.js";   /* the same file the pages use: it sets globalThis.ggLayer */
 const DIR = dirname(fileURLToPath(import.meta.url));
 let D = null;
 export function loadText(dir = DIR) {
@@ -57,3 +58,27 @@ export function inOwnLetters(text, T = loadText()) {
   }
   return best && best.met >= words.length * .6 ? best.out : "";
 }
+/* ---------- a scripture, a commentator or a layer that the question names ---------- */
+/* -> null, or { works: numbers in the list of works, label }. It is only a preference for the search (api/_mind.js): passages of the work that is named come forward, nothing is shut out.
+   The names are those in the addresses of the passages; a name that is also an everyday word of the texts (vyavahara, avashyaka) counts only beside "sutra" */
+let NM = null;
+const TITLES = /(?:suris?varji|suriji|suri|ganimahatar|ganiji|gani|acary|vijayji|vijay|sagarji|candraji|ji|svami|maharaj)$/, LAYERS = [["tika", /^(?:tik$|tika|vriti|vrti|vivaran|comentar)/], ["curni", /^curni/], ["niryukti", /^niryukti/], ["bhasya", /^[bB]asy/], ["avacuri", /^avacur/], ["mula", /^(?:mul|mulpat)$/]];
+const sound = f => f.replace(/a/g, "").replace(/[KGCJTDPB]/g, c => c.toLowerCase()), SUTRA = /(?:sutra?m?|sut|agama?|granTa?|granta?|prakarana?|caritra?)$/;
+export function named(text, T = loadText()) {
+  const Y = globalThis.ggLayer; if (!Y || !T.raw.works) return null;
+  if (!NM) { const W = T.raw.works.split("\n"), base = new Map(), by = new Map(), put = (M, k, i, f) => { if (k.length < 3) return; const x = M.get(k) || M.set(k, { at: new Set(), n: 0 }).get(k); x.at.add(i); if (M === base && Y.of(W[i]).group && k.length >= 6) x.canon = true; x.n = Math.max(x.n, T.know.get(f) || T.know.get(f.replace(/a$/, "")) || 0); };
+    W.forEach((w, i) => { if (!w) return; const o = Y.of(w); if (/dictionary|institute/.test(o.tier)) return; const f = fold(Y.title(w)); put(base, sound(f), i, f); if (o.by) { const g = fold(o.by.replace(/मलधारी|उपा\.|पं\.|उ\.|आ\./g, "").replace(/\s+/g, "")).replace(/a$/, "").replace(TITLES, ""); put(by, sound(g), i, g); } });
+    for (const k in Y.same) { const b = base.get(sound(fold(Y.same[k]))), a = sound(fold(k)); if (b && !base.has(a)) base.set(a, { at: b.at, n: 0, canon: a.length >= 5 }); }
+    NM = { base, by, W }; }
+  const L = tokens(text).map(w => fold(w, SCHOLAR.test(text))), out = new Set(), who = new Set(), label = [], maybe = [];
+  L.forEach((w, i) => { const next = L[i + 1] || "", own = /^sutr/.test(next) || SUTRA.test(next) && next.length < 9 || /^sutra?$/.test(L[i - 1] || "");
+    for (const x of [w, next && !SUTRA.test(next) ? w + next : ""]) { if (!x) continue; const cut = x.replace(SUTRA, ""), c = sound(cut), sure = own || cut !== x, hit = NM.base.get(c) || (cut !== x ? NM.base.get(sound(x)) : null);
+      if (hit && (sure || hit.canon || c.length >= 5 && hit.n < 25)) { hit.at.forEach(k => out.add(k)); label.push(cut); } else if (hit && c.length >= 4) maybe.push([hit, cut]);
+      const t = x.replace(/a$/, "").replace(TITLES, ""), a = t.length >= 6 && NM.by.get(sound(t)); if (a && (t !== x.replace(/a$/, "") || a.n < 25)) { a.at.forEach(k => who.add(k)); label.push(t); } } });
+  if (who.size && !out.size) for (const [h, c] of maybe) if ([...h.at].some(k => who.has(k))) { h.at.forEach(k => out.add(k)); label.push(c); }   /* beside its commentator also a name that is an everyday word */
+  const lay = LAYERS.filter(([, r]) => L.some(w => r.test(w))).map(x => x[0]), both = [...out].filter(k => who.has(k)), works = both.length ? both : [...(out.size ? out : who)];
+  if (!works.length) return null; const inLayer = lay.length ? works.filter(k => Y.of(NM.W[k]).layers.some(l => lay.includes(l))) : []; return { works: new Set(inLayer.length ? inLayer : works), label: [...new Set(label)] };
+}
+/* which work each passage of the Kosh belongs to, and the passages that give another layer of the same place */
+export const workOf = (T = loadText()) => T.wo ||= new Map(T.raw.workOf.split(" ").map((w, i) => [T.ids[i], +w]));
+export const kin = (id, T = loadText()) => T.raw.kin[id] || [];

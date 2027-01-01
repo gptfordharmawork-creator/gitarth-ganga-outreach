@@ -198,6 +198,8 @@ W.ggRefuse = function(q, kind){
   if (kind === 'decline' && W.ggGuard){ var l = chat[chat.length - 1]; if (l && l.role === 'me') chat.pop(); var g = ggGuard.refuse(q, true); g.classList.add('m-refuse'); g.setAttribute('data-kind', kind); return g; }   /* v44.45: one calm sentence, and the question is not carried on in the conversation */
   var box = push('ai', T(kind === 'decline' ? TXT.decline : TXT.refuse));
   box.classList.add('m-refuse'); box.setAttribute('data-kind', kind);
+  if (kind === 'out' && W.ggMind){ var go = D.createElement('button'); go.type = 'button'; go.className = 'btn btn-ghost btn-sm'; go.textContent = T('Search anyway'); go.setAttribute('data-i18n-own', '');   /* v44.49: the refusal is made without asking anybody; the reader may know better */
+    go.onclick = function(){ if (S.run) return; ggMind.anyway(q); D.getElementById('aiIn').value = q; W.askAI(); }; box.querySelector('.m-body').appendChild(D.createElement('br')); box.querySelector('.m-body').appendChild(go); }
   var msgs = D.getElementById('aiMsgs'); if (msgs) msgs.scrollTop = msgs.scrollHeight;
   return box;
 };

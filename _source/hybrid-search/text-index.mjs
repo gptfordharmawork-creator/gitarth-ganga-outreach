@@ -1,12 +1,15 @@
-// THE WORDS OF THE TEXTS THEMSELVES (v44.49):  node text-index.mjs [--check]   ->  api/_text.json + api/_text.bin   (used by api/_text.js)
+// THE WORDS OF THE TEXTS THEMSELVES (v44.49):  node text-index.mjs [--check]   ->  api/_text.json, api/_text.bin, api/_kosh-text.bin   (used by api/_text.js and api/_rank.js)
 // Every word of every passage of the Kosh, of Aagam Kalanidhan and of the other books, in the one spelling of api/_skt.js, with the words inside its compounds.
 // Also built here, from the texts and from nothing else:
 //   pairs  a Sanskrit word and its Prakrit form. The sound laws propose (prakrit() in api/_skt.js); a pair is kept only when the two stand together, in a root verse and the
 //          commentary that explains it, far more often than chance would have it (G2, a log-likelihood ratio). No pair is typed in by hand.
+//   _kosh-text.bin  every passage of the Kosh after its address, as stored, for the second look at the passages found (api/_rank.js). It is read from there, never sent to a page.
+//   works, workOf  the work and layer named in the address of each passage.   kin  passages that give ANOTHER layer of the same place (the root verse beside its commentary),
+//          found by the work, the names of its parts and the numbers in the address.
 //   typed  how a word of the texts is written most often, for a question typed in Latin letters.
-// Rebuild after a change to kosh-data.js, books/, kalanidhan/kal-pieces.json, api/_books.json or api/_skt.js. --check only says whether the files are up to date.
+// Rebuild after a change to kosh-data.js, books/, kalanidhan/kal-pieces.json, api/_books.json, gg-layer.js or api/_skt.js. --check only says whether the files are up to date.
 import fs from 'fs'; import vm from 'vm'; import { createHash } from 'crypto'; import { fileURLToPath } from 'url';
-import { stem, split, tokens, isIndic, deva, prakrit, hiatus } from '../../api/_skt.js';
+import { stem, split, tokens, isIndic, deva, prakrit, hiatus } from '../../api/_skt.js'; import '../../gg-layer.js';
 const R = fileURLToPath(new URL('../../', import.meta.url)), KEY = 'gitarth-ganga-arya-yug-vishay-kosh-2026', A = R + 'api/';
 const un = b => { const x = Buffer.from(b, 'base64'); for (let i = 0; i < x.length; i++) x[i] ^= KEY.charCodeAt(i % KEY.length); return JSON.parse(x.toString('utf8')); };
 const box = f => { const w = {}; w.window = w; vm.createContext(w); for (const x of [].concat(f)) vm.runInContext(fs.readFileSync(R + x, 'utf8'), w); return w; };
@@ -15,10 +18,10 @@ const books = {}, c = { ggBookPassages: (p, no, k, n, b) => { (books[no] = books
 for (const d of fs.readdirSync(R + 'books').filter(x => /^part\d+$/.test(x)).sort()) for (const f of fs.readdirSync(R + 'books/' + d).sort()) vm.runInContext(fs.readFileSync(`${R}books/${d}/${f}`, 'utf8'), c);
 const site = {}; un(fs.readFileSync(R + 'kosh-data.js', 'utf8').match(/KOSH_BLOB\s*=\s*"([^"]+)"/)[1]).k.forEach(t => site[t.no] = t);
 const N = box('books/names.js').KOSH_NAMES.k, kosh = [], par = [];
-for (const e of N) { const g = books[e.no], sc = e.v === 1 ? site[e.no].sc || [] : g ? Object.keys(g).sort((a, b) => a - b).flatMap(k => g[k].sc || []) : []; sc.forEach((s, i) => s.t === 'परिचय' ? par.push(s.s) : kosh.push([e.no + '#' + i, String(s.s || '').replace(/⟦[^⟧]*⟧/g, '').replace(/\[[^\[\]]*\]\s*$/, ''), e.d])); if (g && g[1] && g[1].parichay) par.push(g[1].parichay.parichay_hi || '', g[1].parichay.parichay_gu || ''); }
+for (const e of N) { const g = books[e.no], sc = e.v === 1 ? site[e.no].sc || [] : g ? Object.keys(g).sort((a, b) => a - b).flatMap(k => g[k].sc || []) : []; sc.forEach((s, i) => s.t === 'परिचय' ? par.push(s.s) : kosh.push([e.no + '#' + i, String(s.s || '').replace(/⟦[^⟧]*⟧/g, '').replace(/\[[^\[\]]*\]\s*$/, ''), e.d, (s.g || [])[0] || ''])); if (g && g[1] && g[1].parichay) par.push(g[1].parichay.parichay_hi || '', g[1].parichay.parichay_gu || ''); }
 const kal = JSON.parse(fs.readFileSync(R + 'kalanidhan/kal-pieces.json', 'utf8')).pieces.map((p, i) => [i, p[2] + '\n' + p[4]]), bk = JSON.parse(fs.readFileSync(A + '_books.json', 'utf8')).pieces.map((p, i) => [i, p[2] + '\n' + p[3]]);
 const SETS = { kosh, kal, books: bk };
-const stamp = createHash('sha256').update(JSON.stringify(SETS)).update(fs.readFileSync(A + '_skt.js')).update(fs.readFileSync(fileURLToPath(import.meta.url))).digest('hex').slice(0, 16);
+const stamp = createHash('sha256').update(JSON.stringify(SETS)).update(fs.readFileSync(A + '_skt.js')).update(fs.readFileSync(R + 'gg-layer.js')).update(fs.readFileSync(fileURLToPath(import.meta.url))).digest('hex').slice(0, 16);
 if (process.argv.includes('--check')) { let old = ''; try { old = JSON.parse(fs.readFileSync(A + '_text.json', 'utf8')).stamp; } catch {} console.log(old === stamp ? 'text index up to date' : 'text index is OLD: node text-index.mjs'); process.exit(old === stamp ? 0 : 1); }
 /* ---------- the words that stand by themselves ---------- */
 const ind = t => tokens(t).filter(w => isIndic(w) && !/^[०-९૦-૯]+$/.test(w)), part = (k, n) => n >= 4 && k.length >= 3 && k.length <= 11 && (k.match(/[^aiueoEO]/g) || []).length >= 2;
@@ -58,6 +61,14 @@ for (const t of [...kal.map(x => x[1]), ...bk.map(x => x[1]), ...par]) say(GU, t
 for (const t of [...par.filter(t => /(है|में|के)/.test(t)), ...kosh.filter(x => (x[1].match(HIN) || []).length >= 3).map(x => x[1])]) say(HI, t, /^[\u0900-\u097f]+$/);
 const walk = x => { if (typeof x === 'string') { say(GU, x, /^[\u0a80-\u0aff]+$/); if ((x.match(HIN) || []).length) say(HI, x, /^[\u0900-\u097f]+$/); if (!/[āīūṛṃḥśṣṇṭḍ]/.test(x)) for (const w of x.toLowerCase().match(/[a-z]{2,}/g) || []) EN.add(w); } else if (x && typeof x === 'object') Object.values(x).forEach(walk); }; walk(EV.KOSH_EVERYDAY); walk(EV.KOSH_EN);
 const common = (M, min) => [...M].filter(([w, c]) => c >= min).sort((a, b) => b[1] - a[1]).map(([w, c]) => w + ' ' + c).join('\n');
+/* ---------- the same place in another layer ---------- */
+const LY = globalThis.ggLayer, works = [...new Set(kosh.map(d => LY.of(d[3]).work))], wAt = new Map(works.map((w, i) => [w, i])), PL = new Map(), num = t => t.replace(/[०-९]/g, c => c.charCodeAt(0) - 0x966), bareText = t => t.replace(/[^\u0900-\u0963]/g, '').slice(0, 200), kin = {};
+const place = a => { const i = a.search(/[,>]/), o = LY.of(a); if (i < 0 || /dictionary|institute/.test(o.tier)) return ''; const t = num(a.slice(i + 1).split(';')[0]).replace(/(?:पृष्ठ|पृ\.?|पेज|भाग)\s*[-–]?\s*\d+/g, ''), n = (t.match(/\d+/g) || []).map(Number); return n.length ? LY.title(a) + '|' + (t.match(/[\u0900-\u097f]+/g) || []).join(' ') + '|' + n.join('.') : ''; };
+const lay = d => { const o = LY.of(d[3]); return o.only || (o.layers.length ? 'both' : ''); }; for (const d of kosh) { const k = place(d[3]); if (k) (PL.get(k) || PL.set(k, []).get(k)).push(d); }
+for (const L of PL.values()) for (const d of L) { const me = bareText(d[1]), seen = new Set([me]), out = []; for (const x of L) { const t = bareText(x[1]); if (x === d || lay(x) === lay(d) || !lay(x) || t.length < 20 || seen.has(t) || t.includes(me.slice(0, 80)) || me.includes(t.slice(0, 80))) continue; seen.add(t); out.push(x[0]); } if (out.length) kin[d[0]] = out.slice(0, 3); }
+const body = [], koshAt = [0]; for (const d of kosh) { const b = Buffer.from(d[3] + '\n' + d[1].trim()); body.push(b); koshAt.push(koshAt[koshAt.length - 1] + b.length); }
+fs.writeFileSync(A + '_kosh-text.bin', Buffer.concat(body));
 fs.writeFileSync(A + '_text.bin', Buffer.concat(bufs));
-fs.writeFileSync(A + '_text.json', JSON.stringify({ _about: 'BUILT by _source/hybrid-search/text-index.mjs. Not to be edited by hand.', stamp, total, keys: K.join('\n'), know: [...V].map(([k, n]) => k + ' ' + n).join('\n'), koshIds: kosh.map(d => d[0]).join(' '), sets, pairs, gu: common(GU, 2), hi: common(HI, 2), en: [...EN].sort().join(' ') }));
+fs.writeFileSync(A + '_text.json', JSON.stringify({ _about: 'BUILT by _source/hybrid-search/text-index.mjs. Not to be edited by hand.', stamp, total, keys: K.join('\n'), know: [...V].map(([k, n]) => k + ' ' + n).join('\n'), koshIds: kosh.map(d => d[0]).join(' '), works: works.join('\n'), workOf: kosh.map(d => wAt.get(LY.of(d[3]).work)).join(' '), kin, koshAt: koshAt.map((x, i) => i ? x - koshAt[i - 1] : 0).slice(1).join(' '), sets, pairs, gu: common(GU, 2), hi: common(HI, 2), en: [...EN].sort().join(' ') }));
+console.log(`${works.length} works with their layers; ${Object.keys(kin).length} passages have another layer of the same place`);
 console.log(`${K.length} words, ${V.size} of them can stand inside a compound; ${[...cut.values()].filter(x => x.length).length} compounds read; ${np} Prakrit forms of ${Object.keys(pairs).length} Sanskrit words; Gujarati ${GU.size}, Hindi ${HI.size}, English ${EN.size}; ${Math.round(at / 1e5) / 10} MB + ${Math.round(fs.statSync(A + '_text.json').size / 1e5) / 10} MB`);

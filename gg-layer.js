@@ -18,6 +18,10 @@ var CANON = [
   ['culika', 'नंदीसूत्र नंदीसुत्त अनुयोगद्वार'] ];
 /* works whose name only begins like one of these: the Bhagavati Aradhana is a book of its own, not the Bhagavati Sutra */
 var NOT = /^भगवती आराधना/;
+/* other names of the same scripture: its second Sanskrit name, and the Prakrit name by which it is often called in Gujarati */
+var SAME = { 'व्याख्याप्रज्ञप्ति':'भगवती', 'विवाहपण्णत्ति':'भगवती', 'जीवाभिगम':'जीवाजीवाभिगम', 'पन्नवणा':'प्रज्ञापना', 'पन्नवणासुत्त':'प्रज्ञापना', 'नंदीसुत्त':'नंदी', 'आयारांग':'आचारांग', 'सूयगडांग':'सूत्रकृतांग', 'ठाणांग':'स्थानांग',
+  'नायाधम्मकहा':'ज्ञाताधर्मकथा', 'ज्ञाता':'ज्ञाताधर्मकथा', 'उवासगदसाओ':'उपासकदशांग', 'पण्हावागरण':'प्रश्नव्याकरण', 'उववाइय':'औपपातिक', 'रायपसेणिय':'राजप्रश्नीय', 'रायपसेणी':'राजप्रश्नीय', 'उत्तरज्झयण':'उत्तराध्ययन', 'दसवेयालिय':'दशवैकालिक', 'दशवेकालिक':'दशवैकालिक',
+  'ओघनिज्जुत्ति':'ओघनिर्युक्ति', 'पिंडनिज्जुत्ति':'पिंडनिर्युक्ति', 'अणुओगद्दार':'अनुयोगद्वार', 'बृहत्कप्प':'बृहत्कल्प', 'चउसरण':'चतुःशरण', 'आउरपच्चक्खाण':'आतुरप्रत्याख्यान' };
 var GROUP = { anga:'Anga', upanga:'Upanga', cheda:'Chedasutra', mulasutra:'Mulasutra', prakirnaka:'Prakirnaka', culika:'Chulikasutra' };
 /* the layer, the words that name it in an address, the mark inside a passage */
 var LAYER = [
@@ -68,5 +72,20 @@ function line(address){
   var g = o.group ? 'canon: ' + GROUP[o.group] : 'not one of the 45 Agamas', c = top(o.layers.filter(function(x){ return x !== 'mula' && x !== 'chaya'; }));
   return g + '; ' + (o.only ? (o.only === 'mula' ? 'root text' : NAME[o.only].toLowerCase() + (o.own ? ' by the author of the root text himself' : o.by ? ' by ' + o.by : '')) : c ? 'root text and ' + NAME[c].toLowerCase() + (o.own ? ' by the same author' : o.by ? ' by ' + o.by : '') + ', see the marks' : o.by ? 'by ' + o.by : 'root text');
 }
-G.ggLayer = { of:of, at:at, tell:tell, line:line, top:top, names:NAME, groups:GROUP, canon:HAS, norm:norm };
+/* the name of the work alone: "स्थानांगसूत्र अभयदेवसूरि टीका" -> "स्थानांग" */
+function title(address){ var n = of(address).work, W = n.split(' '); return NOT.test(n) ? W[0] + W[1].replace(/\d+$/, '') : W[0].replace(/(?:प्रकीर्णक)?(?:सूत्र|प्रकरण|चरित्र|चरित)?(?:म्|ं)?$/, '') || W[0]; }
+/* the address in the label of a proof ("3.13 लेश्या · भगवतीसूत्र ...") */
+function addr(label){ return String(label || '').replace(/^.*?(?:^|· )\d{1,2}\.\d{1,3} [^·]*· /, '').split(/;(?![^(]*\))/)[0].trim(); }
+/* of a piece that was sent to the engine (u) and a quotation from it: whose word it is. null = nothing to say */
+function unit(u, quote){
+  if (!u || u.kind === 'parichay' || u.kind === 'record') return null; if (u.kind === 'kal' || u.kind === 'book') return { label:'Modern book', tier:'modern', layer:'', by:'', own:false, group:'', work:'' }; if (u.kind !== 'verse' || !u.label) return null;
+  var whole = u.whole || u.text, p = u.at0 != null ? u.at0 + Math.max(0, u.text.indexOf(quote)) : Math.max(0, whole.indexOf(quote)), t = tell(u.addr || addr(u.label), whole, p); return t.label || t.group ? t : null;
+}
+/* the small line under a quotation: "Commentary · अभयदेवसूरि · Anga" */
+function tag(t){
+  if (!t || !(t.label || t.group) || typeof document === 'undefined') return null; var T = function(s){ return G.ggI18n && ggI18n.t ? ggI18n.t(s) : s; }, e = document.createElement('span'); e.className = 'm-lay m-lay-' + t.tier;
+  function add(x, own){ if (!x) return; if (e.firstChild) e.appendChild(document.createTextNode(' · ')); var s = document.createElement('span'); s.textContent = own ? T(x) : x; s.setAttribute(own ? 'data-i18n-own' : 'data-no-i18n', ''); if (!own) s.className = 'dev'; e.appendChild(s); }
+  add(t.label, true); add(t.own ? 'by the author of the root text' : '', true); add(t.by, false); add(t.group, true); return e;
+}
+G.ggLayer = { title:title, addr:addr, unit:unit, tag:tag,  of:of, at:at, tell:tell, line:line, top:top, names:NAME, groups:GROUP, canon:HAS, same:SAME, norm:norm };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1751,7 +1751,7 @@ function groundCheck(obj, units, refs, prev){
     if (!txt){ dropped.push(n + ': no text'); return; }
     if (LEAK_RE.test(txt)){ dropped.push(n + ': it repeats the instructions'); return; }
     if (!pf.length){ dropped.push(n + ': no proof'); return; }
-    var proofs = [], lost = [];   /* step 4 A (6 Nov 2026): a proof that fails is left out; the point falls only when none of its proofs passes */
+    var proofs = [], lost = [], srcs = [];   /* step 4 A (6 Nov 2026): a proof that fails is left out; the point falls only when none of its proofs passes */
     pf.slice(0, 3).forEach(function(x){   /* v43 cards round: up to 3 proofs */
       var qt = String(x.quote || '').trim().replace(/^["'“”‘’«»]+|["'“”‘’«»]+$/g, '').trim();
       var h = HN(qt);
@@ -1765,7 +1765,7 @@ function groundCheck(obj, units, refs, prev){
       }
       if (ggLabelOnly(qt, CIT)){ lost.push('proof is only a source label: "' + qt.slice(0, 70) + (qt.length > 70 ? '…' : '') + '"'); return; }   /* step C 1 (a) */
       var dict = ggDictUnit(hit.u);   /* step C 1 (b): a dictionary line counts, labelled as a word meaning */
-      proofs.push({ quote:qt, label:(dict ? DICT_LABEL : '') + hit.u.label, kind:hit.u.kind, tolerant:!!tol, dict:dict, no:hit.u.no || '' });
+      proofs.push({ quote:qt, label:(dict ? DICT_LABEL : '') + hit.u.label, kind:hit.u.kind, tolerant:!!tol, dict:dict, no:hit.u.no || '', lay:x.lay || (window.ggLayer ? ggLayer.unit(hit.u, qt) : null) }); srcs.push({ label:hit.u.label, quote:hit.u.text });   /* v44.49: lay = whose word it is: root text, or which commentary, by whom (gg-layer.js) */
     });
     if (!proofs.length){ dropped.push(n + ': ' + (lost[0] || 'no proof')); return; }
     if (lost.length) dropped.push(n + ' kept with ' + proofs.length + ' proof' + (proofs.length === 1 ? '' : 's') + ' (left out: ' + lost.join('; ') + ')');   /* step 4 A: a note, not a drop */
@@ -1773,6 +1773,8 @@ function groundCheck(obj, units, refs, prev){
     txt = ggExactQuotes(txt, U, refs); if (txt === null){ dropped.push(n + ': a quotation in its own text is not exactly in the Kosh'); return; }   /* v44.16 */
     var vq = verifyQuotes(txt, pool);
     if (vq.missing){ dropped.push(n + ': a quotation in its own text is not in the Kosh'); return; }
+    /* v44.49: a scripture, a commentator or a verse number that the sources of this point do not have (gg-guard.js) */
+    var odd = window.ggNamed ? ggNamed.strange(txt, [{ proofs:srcs }], S.askQ || (S.briefCtx && S.briefCtx.q) || '') : ''; if (odd){ dropped.push(n + ': it names "' + odd + '", which its sources do not'); return; }
     /* v43 depth round: filler (only "the texts agree", with no difference named) and repeats are dropped */
     var ht = HN(txt);
     if (FILLER_RE.test(txt) && !DIFF_RE.test(txt)){ dropped.push(n + ': filler (only says the texts agree)'); return; }
@@ -1794,7 +1796,9 @@ function groundCheck(obj, units, refs, prev){
   var bq = (fit === 'analogy' || fit === 'partial' || S.analogy) ? ((S.briefCtx && S.briefCtx.q) || '') : '', bd = ggBacked(direct, kept, bq), bx = ggBacked(kept.length ? differs : '', kept, '');
   direct = bd.text; differs = bx.text;
   var par = kept.filter(function(p){ return p.proofs.some(function(x){ return x.kind === 'parichay'; }); }).length;
-  var clean = window.ggNoNames || function(t){ return t; }; kept.forEach(function(p){ p.text = clean(p.text); if (p.why) p.why = clean(p.why); }); direct = clean(direct); differs = clean(differs); gaps = clean(gaps); example = clean(example);   /* v44.45: no name of a Maharaj Saheb in our own sentences; proofs and labels are untouched */
+  var who = window.ggNamed ? ggNamed.who(kept) : [], clean = function(t, w){ return window.ggNoNames ? ggNoNames(t, w || who) : t; }; kept.forEach(function(p){ var w = window.ggNamed ? ggNamed.who([p]) : []; p.text = clean(p.text, w); if (p.why) p.why = clean(p.why, w); });
+  if (window.ggNamed) direct = direct.split(/(?<=[।॥.?!])\s+/).filter(function(x){ return !ggNamed.strange(x, kept, S.askQ || (S.briefCtx && S.briefCtx.q) || ''); }).join(' ');
+  direct = clean(direct); differs = clean(differs); gaps = clean(gaps); example = clean(example);   /* v44.45: no name of a Maharaj Saheb in our own sentences; proofs and labels are untouched */
   return { covered: obj.covered !== false, points: kept, dropped: dropped, offTopic: c3.offTopic, capped: c3.capped, parPoints: par, fit: fit, direct: direct, differs: differs, gaps: gaps, unbacked: bd.left + bx.left, example: (kept.length ? example : ''), analysis: (S.article && kept.length) ? ggAnalysis(obj.analysis, U, refs) : '', missing: ggMissing(kept),
            parSent: (units || []).some(function(u){ return u.kind === 'parichay'; }) };
 }
@@ -1919,7 +1923,9 @@ function groundCall1(endpoint, headers, id, msgs, maxTokens, limitMs, run, lv){
      A model id is sent only when the test copy forces one engine (the server honours it only where limits.config allows). */
   var body = lv ? { level:lv.level, attempt:lv.attempt, messages:msgs, max_tokens:maxTokens, temperature:0.1 }
                 : { model:id, messages:msgs, max_tokens:maxTokens, temperature:0.1 };
-  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = /^(article|verify|check)$/.test(lv.kind) ? 0.1 : 0.3; if (lv.kind === 'article') body.section = lv.section || 0; if (lv.approved) body.approved = true; }   /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
+  if (lv && lv.kind){ body.kind = lv.kind; body.web = !!lv.web; body.temperature = /^(article|verify|check)$/.test(lv.kind) ? 0.1 : 0.3; if (lv.kind === 'article') body.section = lv.section || 0; if (lv.approved) body.approved = true;
+    if (/^(answer|verify|check)$/.test(lv.kind) && !run.talk){ body.keep = true; if (run.fresh) body.fresh = true; } }   /* v44.49 (api/_cache.js): the same request without a conversation gets the same reply for a day; "Try again" asks afresh */
+    /* round 9: the Beyond-the-Kosh call; round 11: approved sites first */
   return fetch(endpoint, { method:'POST', headers:headers, signal:ctrl.signal, body: JSON.stringify(body) })
     .then(function(res){
       var left = res.headers && res.headers.get && res.headers.get('X-RateLimit-Remaining');
@@ -2390,7 +2396,8 @@ async function askAI(){
   var M = null;
   if (window.ggMind && !S.look && !was){
     var mr = groundStart(); groundWait(mr, 'Reading your question…');
-    try { M = await ggMind.read(q, { talk:ggTalk(9000), from:['kosh'], run:mr }); } finally { mr.done(); }
+    try { M = await ggMind.read(q, { talk:ggTalk(9000), from:['kosh'], run:mr, first:function(f){ return ggMind.firstBox(f, q, mr); } }); } finally { mr.done(); ggMind.firstGone(); }   /* v44.49: the nearest passages bridge the time of the reading; then the स्वरूप passages stand first, as always */
+
     if (mr.stopped) return;
     if (M && M.fatal){ var mf = push('ai', groundError(M.fatal)); brief({ q:q, status:'failed', box:mf, message:mf.querySelector('.m-body').textContent, level:(window.ggLevel ? ggLevel() : 'min'), how:'mind' }); return; }
   }
