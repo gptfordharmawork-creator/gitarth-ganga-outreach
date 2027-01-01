@@ -457,6 +457,23 @@ Where v44.16, v44.41, v44.43 describe the router call, the numbered second try o
 - server.py has no `kind: "mind"`: the local site goes the older way.
 - Why no Lambdas, Step Functions or LangGraph: the steps are few, short, and each needs what the page shows; the loop, the limits and the retries stand in one file, and Vercel runs the calls side by side.
 
+## v44.49 (1 Jan 2027): whose word is it, closed world, one search for every script (two specifications sent by the user)
+Where v44.45 says that no name of a Maharaj Saheb stands in the AI's sentences, this section stands instead: the COMMENTATOR named in the address of a passage that a sentence rests on may be named; every other name still goes out.
+- LAYERS. `gg-layer.js` reads the address and the marks of a passage (मू॰ निर्यु॰ भा॰ चू॰ टी॰ व्या॰ अव॰ छा॰): root text, Niryukti, Bhashya, Churni, commentary, by whom, canonical group. It stands under every quotation, goes to the engine with every passage, and makes the
+  Browse filters "Text layer" and "Commentator". Read by rule from what is stored; no list of passages by hand. The table of the canonical groups waits for the institute's confirmation. After a change of this file rebuild the text index.
+- CLOSED WORLD. `api/_gate.json` (BUILT by `gate.py` from `gate-questions.json`) stops a question about other things before any engine answers; "Search anyway" stays. It never stops a question because of low scores alone: that stopped real questions.
+- NAMES ARE CHECKED LIKE QUOTATIONS. `ggNamed.strange` (gg-guard.js): a scripture, commentator or verse number in a sentence that its own sources do not have takes the sentence out. `groundCheck`, `verifyQuotes` and `ggExactQuotes` are not loosened.
+- ONE SEARCH FOR EVERY SCRIPT. `api/_skt.js` (letters, endings, compounds, sound laws) and `api/_text.*` (BUILT: `text-index.mjs`): Devanagari, Gujarati, IAST, ITRANS, plain Latin; Sanskrit and Prakrit forms joined; compounds split. Pairs are learned from
+  the texts; the list GRAMMAR there holds only irregular words of the grammar. Do not add a word for one question.
+- `api/_rank.js` = the second reading of the first 60 places by a re-ranking engine. It is joined when it comes in time and never waited for. `api/_cache.js` = replies to word-for-word the same request, kept one day, never inside a conversation. No
+  cache by similar meaning, on purpose: "anger" and "anger of a monk" are near each other and have different answers.
+- FIRST PASSAGES after about two seconds (`o.onFirst`, `firstBox`), then the checked ones, then the answer. They are the stored text. The engine's own words are never streamed: they are shown only when they are checked. When the answer is there the स्वरूप stands first, as since 16 Oct 2026;
+  for a sub-subject that was not asked for and only holds the passage, it is folded (`ggAside`).
+- WHOLE VERSES. `verseSpans` (kosh.js) and `verses` (gg-mind.js): nothing may be cut inside a verse. "।।" and "॥" are the same mark.
+- The small numbers in a summary lead to the quotation that carries the sentence (`refs`, `link` in gg-sum.js).
+- After any change: `node _source/hybrid-search/check.mjs` (is every built file up to date), `bench.mjs` (the checklist, measured; `--net` with the gate). `vectors.py ... --reuse` embeds only what is new.
+- server.py has none of this search (no `kind: "mind"`): the local site goes the older way.
+
 ## Folder layout (task T1, 21 Nov 2026)
 - The site is the files of this folder plus `books/`, `api/`, `kalanidhan/` and `_source/`. Not the site: `_backups/` (backup copies), `_notes/` (every `CHANGELOG-vNN.md`, old and new), `_audit-a5/` (audit output). Tests are in `..\tests\`; test output goes to `..\_test-runs\`.
 - A backup of a changed site file now goes to `_backups/<round>/<file>.bak_before_<round>` (for example `_backups/a6/kosh.js.bak_before_a6`), never beside the file.

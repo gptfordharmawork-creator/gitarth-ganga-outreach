@@ -50,9 +50,20 @@ for (const [s, a] of S) {
   if (s.length < 3 || s.length > 13 || a.size < 2) continue; const L = [], seen = new Set([s]);
   for (const x of prakrit(s, 500)) for (const k of H.get(x) || []) { if (seen.has(k)) continue; seen.add(k); const b = P.get(k); let both = 0; for (const u of b) if (a.has(u)) both++; if (!both) continue;
     const O = [both, a.size - both, b.size - both, n - a.size - b.size + both], E = [a.size * b.size / n, a.size * (n - b.size) / n, (n - a.size) * b.size / n, (n - a.size) * (n - b.size) / n]; let g = 0; O.forEach((o, i) => { if (o > 0) g += 2 * o * Math.log(o / E[i]); });
-    if (both > E[0] && g >= (k.length <= 2 ? 60 : k.length === 3 ? 20 : 8)) L.push([k, g]); }
+    if (both > E[0] && g >= (k.length <= 2 ? 60 : k.length === 3 ? (both > 2 ? 12 : 16) : 8)) L.push([k, g]); }
   L.sort((x, y) => y[1] - x[1]); const good = L.filter(x => x[1] >= L[0][1] * .12).slice(0, 4).map(x => x[0]); if (good.length) { pairs[s] = good; np += good.length; }
 }
+/* words that no sound law gives (sthavira: thera, puruṣa: purisa). First what the texts themselves say: the two stand together far more often than chance has it, they differ from a lawful form by one
+   sound only, and each is the other's best match */
+{ const at = new Map(), G = (a, b, both) => { const O = [both, a - both, b - both, n - a - b + both], E = [a * b / n, a * (n - b) / n, (n - a) * b / n, (n - a) * (n - b) / n]; let g = 0; O.forEach((o, i) => { if (o > 0) g += 2 * o * Math.log(o / E[i]); }); return both > E[0] ? g : 0; };
+  const far = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const r = [i]; for (let j = 1; j <= b.length; j++) r[j] = Math.min(p[j] + 1, r[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = r; } return p[b.length]; };
+  for (const [k, b] of P) for (const u of b) (at.get(u) || at.set(u, []).get(u)).push(k); const C = [], bs = {}, bk = {}, back = new Set(Object.values(pairs).flat());
+  for (const [s, a] of S) { if (s.length < 5 || s.length > 13 || a.size < 3) continue; const c = new Map(); for (const u of a) for (const k of at.get(u) || []) c.set(k, (c.get(k) || 0) + 1); let sh = null;
+    for (const [k, both] of c) { if (k === s || both < 3 || Math.abs(k.length - s.length) > 4) continue; const g = G(a.size, P.get(k).size, both); if (g < 36) continue; sh ||= [...prakrit(s, 400)]; const h = hiatus(k); if (!sh.some(x => Math.abs(x.length - h.length) < 2 && far(x, h) < 2)) continue; C.push([s, k, g]); bs[s] = Math.max(bs[s] || 0, g); bk[k] = Math.max(bk[k] || 0, g); } }
+  for (const [s, k, g] of C) if (k.length > 4 && s[0] === k[0] && bs[s] === g && bk[k] === g && !pairs[s] && !back.has(k)) { pairs[s] = [k]; np++; } }
+/* then the irregular words of the grammar (Hemacandra, Siddha-Hema 8.1-8.2; Pischel), where both stand in the texts */
+const GRAMMAR = `पुरुष पुरिस|वृक्ष रुक्ख|पृथ्वी पुढवी|पृथिवी पुढवी|द्वेष दोस|मृषा मुसा|मृषा मोस|गृह घर|गृह गिह|स्त्री इत्थी|भगिनी बहिणी|ऋषि इसि|ऋषि रिसि|ऋण अण|ऋतु उउ|अदत्त अदिण्ण|अदत्त अदिन्न|दत्त दिण्ण|दत्त दिन्न|स्थविर थेर|श्रावक सावग|श्रावक सावय|श्राविका साविया|प्रत्याख्यान पच्चक्खाण|संलेखना संलेहणा|सम्यक्त्व सम्मत्त|सम्यक् सम्म|अर्हत् अरिहंत|अर्हत् अरहंत|पद्म पउम|कृष्ण कण्ह|तीक्ष्ण तिक्ख|सूक्ष्म सुहुम|रत्न रयण|अग्नि अगणि|पूर्व पुव्व|एकादश एक्कारस|द्वादश बारस|त्रयोदश तेरस|पञ्चदश पण्णरस|अष्टादश अट्ठारस|श्मशान सुसाण|आचार्य आयरिय|उपाध्याय उवज्झाय|ब्राह्मण माहण|ब्राह्मण बंभण|ब्रह्मचर्य बंभचेर|आत्मन् अप्प|आत्मन् आया|प्रतिक्रमण पडिक्कमण|कायोत्सर्ग काउस्सग्ग|सामायिक सामाइय|अनुयोग अणुओग|पर्याय पज्जव|पर्याय परियाय|प्रज्ञप्ति पण्णत्ति|मोक्ष मोक्ख|लोभ लोह|निर्ग्रन्थ निग्गंथ|पार्श्व पास|सदृश सरिस|कीदृश केरिस|चैत्य चेइय|वीर्य वीरिय|भार्या भारिया|दुःख दुक्ख|जिह्वा जिब्भा|मनुष्य मणुस्स|मनुष्य मणूस|तिर्यञ्च तिरिक्ख|ईर्या इरिया|एषणा एसणा|भिक्षु भिक्खु|मैथुन मेहुण|पौषध पोसह|क्रिया किरिया`;
+for (const x of GRAMMAR.split('|')) { const [s, k] = x.split(' ').map(st); if (s === k || !keys.has(k)) continue; const L = pairs[s] ||= []; if (!L.includes(k)) { L.push(k); np++; } }
 /* ---------- how a word is written ---------- */
 /* for a question typed in Latin letters: the commonest spelling of each word, in Gujarati from the Gujarati books, in Hindi from what the Kosh says in Hindi */
 const EV = box(['books/everyday.js', 'books/english.js']), GU = new Map(), HI = new Map(), EN = new Set();

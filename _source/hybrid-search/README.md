@@ -18,6 +18,10 @@ Put the unzipped `GG_CARDS` pack (newest version) in `incoming/`, and `train.jso
 A passage is found by its place in its sub-subject, so an index older than the data points to the wrong passage. It can never put
 wrong words on the page (the text always comes from the Kosh data), but the search gets worse.
 
+**Only some texts are new (v44.49).** `python vectors.py work/texts.json work/texts.npy <model folder> --reuse _kosh-vectors` takes the vectors of every text that did not change from the built file (found by the fingerprints in `rows/`) and runs the model only for the others. `pack.py` writes the new fingerprints; then `node check.mjs --record kosh` (or `kal`, `books`).
+
+**Is everything up to date?** `node check.mjs` says `ok` or `STALE` for every built file, and what to run. `node bench.mjs` measures the checklist (scripts, Sanskrit and Prakrit, whole verses, layers, time); `node bench.mjs --net` also the gate.
+
 ## Rules
 - The cards and everyday questions were written by AI for the exhibition team. They only help to FIND a place. Never show or quote them, and never commit their text.
 - Weights come from `train.jsonl` only. Never choose anything by looking at `test.jsonl`, or its numbers stop meaning anything.
@@ -61,3 +65,9 @@ Do all three: the vectors name a piece by its place in `kal-pieces.json`.
 - `node also-names.mjs` -> `kosh-also.js` (v44.47): other names of each sub-subject, as the Kosh records them under विकल्पवाची and पर्यायवाची, for `gg-desk.js`. After a change to `kosh-data.js` or `books/`. `--check` only checks.
 - `node desk_test.cjs`: is a question read in the right way? 190 questions with what must be done with each (`desk_test.txt`). After any change to `gg-desk.js`, `gg-all.js` or the names.
 - `node teacher-names.mjs` -> `teacher-names.js`: names of Maharaj Sahebs from the directories, for `gg-guard.js`. After a change to the directories.
+
+## The words of the texts, the gate and the second reading (v44.49)
+- `node text-index.mjs` (25 seconds) builds `api/_text.json`, `_text.bin`, `_kosh-text.bin`: every word of the Kosh, Aagam Kalanidhan and the other books by its stem, compounds split, Sanskrit and Prakrit forms joined, works and layers, and the passages that speak of the same place of another layer.
+- `python gate.py` builds `api/_gate.json` from `gate-questions.json` (written for this by an AI): does a question belong to these books at all? Measured on questions about subjects it had not seen: none of 508 about the books was stopped, 65 of 100 about other things were. The rest is refused by the reading of the question or by "no passage answers".
+- `api/_rank.js` uses `nvidia/nemotron-3.5-rerank-8b` through OpenRouter. Of six engines measured on the learning questions it was the only one that helped in all the languages of the books.
+- Measured on 48 questions kept apart until the end: the right passage among the first 5 for 60.4 of 100 before and 68.8 after, among the first 10 for 77.1.
