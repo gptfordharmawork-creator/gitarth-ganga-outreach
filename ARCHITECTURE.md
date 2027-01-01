@@ -453,7 +453,7 @@ In this order: are the built files up to date; the measured checklist (scripts, 
 
 So: **test pages, Browse, design and counting with `server.py`; test answers with the real `api/` code.** An answer on `server.py` is not what the live site would say.
 
-`server.py` repeats rules of `api/_util.js`, `api/_search.js`, `api/_words.js` and `api/_all.js`. Change both. Its start-up banner still says "BUILD v17a", and one line of its build check ("six products") is out of date; both are harmless.
+`server.py` repeats rules of `api/_util.js`, `api/_search.js`, `api/_words.js` and `api/_all.js`. Change both. Its start-up banner still says "BUILD v17a", and its build check warns of "OLD FILES" on a correct folder; both are harmless ([HANDOFF.md, fix 3](HANDOFF.md#3-the-false-old-files-detected)).
 
 ## 18 Feature map: where everything lives
 

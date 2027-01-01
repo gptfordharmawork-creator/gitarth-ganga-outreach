@@ -10,7 +10,7 @@ This file holds what the code does not tell you: how work goes here, the traps, 
 4. The comment at the top of the file you are about to change. They are long, and usually say why a thing is as it is.
 
 **Contents:** [The first ten minutes](#the-first-ten-minutes) · [How work goes here](#how-work-goes-here) · [Testing](#testing) · [When answers fail](#when-answers-fail) · [Traps](#traps) ·
-[Known faults, not repaired](#known-faults-not-repaired) · [Open points for the owner](#open-points-for-the-owner) · [Considered and not built](#considered-and-not-built) · [Not in this repository](#not-in-this-repository) · [Words you will meet](#words-you-will-meet)
+[Recommended fixes](#recommended-fixes) · [Open points for the owner](#open-points-for-the-owner) · [Considered and not built](#considered-and-not-built) · [Not in this repository](#not-in-this-repository) · [Words you will meet](#words-you-will-meet)
 
 ## The first ten minutes
 
@@ -161,14 +161,85 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 - No example in a prompt may come from a question that somebody uses to test the site.
 - Do not add a rule or a word for one question. Improve the search, or add the question to `desk_test.txt`.
 
-## Known faults, not repaired
+## Recommended fixes
 
-Found while these documents were written. The task was documents only, so the code was left alone.
+Found while these documents were written and left alone, because that task was documents only. Ordered by harm. Number 2 takes five minutes and may go first.
+Each needs the owner's yes before it goes live. The code below was tried on a copy of v44.49, outside this repository; the steps in Vercel were not.
 
-1. **`levels.config` can be opened on the live site** (`/levels.config`). It holds engine names, no key. Its own comment says that it is not served. To repair: add it to `.vercelignore`, after making sure that `LEVEL_DEFAULTS` in `api/_util.js` says the same.
-2. Reports on answers have no lasting copy while the site is open without accounts: the Firestore rule asks for a signed-in reader, and the log of `/api/feedback` is kept only for a short time.
-3. `server.py` prints an old build name, and its build check expects six products. So it always says "OLD FILES DETECTED". The server works.
-4. Comments that are out of date: the head of `products.js` (three products), the long list of free engines in `kosh.js` (not used), "DRAFT STATUS" in `gg-i18n.js` (still true, but no longer shown on the site).
+| | Fix | Files | Needs from the owner |
+|---|---|---|---|
+| 1 | Reader reports are lost | `api/feedback.js`, new `api/_store.js`, `gg-v44.js`, `gg-tools.js`, translations | a yes to a small paid or free store, and to the privacy text |
+| 2 | `/levels.config` can be opened by anybody | `.vercelignore`, `levels.config` | only the release |
+| 3 | False "OLD FILES DETECTED" | `server.py` | nothing; it is never deployed |
+| 4 | Old comments | see below | nothing |
+
+### 1. Keep the reports of readers
+
+**What is wrong.** A report on an answer (👍 / 👎) goes to `/api/feedback`, which only writes a line to the function's log. Vercel keeps that log for about an hour on the Hobby plan and a day on Pro. The lasting copy in Firestore (`report` in `gg-firebase.js`) needs a signed-in reader, and nobody signs in while `GG_OPEN` is true.
+The reader sees a thank-you all the same. Besides, "Report a wrong answer" in the More menu of the Kosh page (`openReport` in `gg-v44.js`) sends nothing at all: it only keeps a copy in the reader's browser, and says so.
+
+**Steps**
+1. Ask the owner. Suggested: a Redis store from the Vercel Marketplace (Upstash). It needs no new package and no accounts. In Vercel → Storage, connect it to this project; that sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Check the names there. Never copy their values into a file.
+2. New file `api/_store.js` (a name with `_` is never a route):
+
+   ```js
+   // Keeps one report in the Redis store over its REST address. Without the two settings it does nothing.
+   export async function keep(name, rec, url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN) {
+     if (!url || !token) return false;
+     const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+       body: JSON.stringify(["LPUSH", name, JSON.stringify(rec)]), signal: AbortSignal.timeout(4000) });
+     return r.ok;
+   }
+   ```
+
+3. In `api/feedback.js`: put the record that is logged now into a variable, log it as before, then `const kept = await keep("gg:answer-reports", rec).catch(() => false)` (and `"gg:feedback"` for the other kind), and answer `{ ok: true, kept }`. Wait for it before answering, or the function may stop first. Keep `sameSite` and all length caps.
+4. Protect the store: anybody can post to this address. Limit the calls for each visitor as `rateLimit` in `api/_util.js` does, and cut the lists (`LTRIM`) at, say, 10,000 entries.
+5. In `gg-v44.js`, let `saveReport` send the report too (`k: 'answer'`, the same fields as `send` in `gg-answer.js`), and change the sentence "Nothing is sent from this page ...".
+6. **The privacy text must match** (`gg-tools.js`, "When you rate an answer"): it speaks of an account number, which an open site does not have, and must now name the store and how long reports are kept. New sentences need all six translations.
+7. Test: without the two settings everything works as today and `kept` is `false`; with them, send one report and read it in the store's own console.
+8. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
+
+### 2. Lock `/levels.config`
+
+**What is wrong.** https://gitarth-ganga-outreach.vercel.app/levels.config shows the names of the engines. There is no key in it, but visitors are not meant to see engine names. `vercel.json` rewrites the address to `/404`, but Vercel serves an existing file before it looks at a rewrite.
+
+**Steps**
+1. Make sure that `LEVEL_DEFAULTS` in `api/_util.js` says the same as `levels.config`. At v44.49 it does, so nothing changes for the answers.
+2. Add one line to `.vercelignore`, below `/limits.config`:
+
+   ```
+   /levels.config
+   ```
+
+3. Correct the comment in `levels.config`: from now on only `server.py` reads it. On the live site the engines come from `LEVEL_*` in Vercel, else from `LEVEL_DEFAULTS`.
+4. After the release this must say `404`, and a question must still be answered:
+
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" https://gitarth-ganga-outreach.vercel.app/levels.config
+   ```
+
+### 3. The false "OLD FILES DETECTED"
+
+**What is wrong.** `self_check` in `server.py` has two lines that fail on a correct folder, and one failure is enough for the alarm:
+- "six products" counts `id: "` in `products.js` and finds 5. There are 27 products, and most of them are made in a loop further down;
+- "OpenRouter key found" fails when there is no key. That is not an old file, and the key has its own line at the end of the output.
+
+**Steps**
+1. Replace the two lines that begin with `n = pj.count(` and `checks.append(("six products` by:
+
+   ```python
+   want = ["arya-yug-vishay-kosh", "aagam-kalanidhan", "manthan-5", "dharmatirth-4", "13-kosh", "charts", "kal-flow-chart"]
+   checks.append(("v44.31: every book is a product", all('"%s"' % p in pj for p in want)))
+   ```
+
+2. Delete the line `checks.append(("v17: OpenRouter key found ...`.
+3. Change the two old names: "BUILD v17a - 2026-09-08 (local reference copy - 3-product catalogue)" and "All v14 fixes present".
+4. Start the server once, with and without a key. Both times every line must say `OK`.
+5. Take the note about the warning out of `README-LOCAL.md` and section 17 of `ARCHITECTURE.md`.
+
+### 4. Comments that are out of date
+
+The head of `products.js` (three products), the long list of free engines in `kosh.js` (not used), and "DRAFT STATUS" in `gg-i18n.js` (still true, but no longer shown on the site). Change them when you work in these files anyway, with a new stamp.
 
 ## Open points for the owner
 

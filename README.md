@@ -1,5 +1,7 @@
 # Gitarth Ganga outreach site
 
+> **New here? Read [CLAUDE.md](CLAUDE.md) (the rules), then [HANDOFF.md](HANDOFF.md) (how to take over), then [ARCHITECTURE.md](ARCHITECTURE.md) (how it works and where everything is).**
+
 The research website of Gitarth Ganga, Ahmedabad. It lets people read, search and ask:
 
 - the **Arya Yug Vishay Kosh**, an encyclopedia of original passages from Jain scriptures: 7 subjects (Vishays), 507 sub-subjects, 11,042 passages;

@@ -1,9 +1,10 @@
 # Gitarth Ganga outreach site: standing decisions for any Claude session
 
+> **Read next: [HANDOFF.md](HANDOFF.md)** (how to work here, traps, recommended fixes, open points) **and [ARCHITECTURE.md](ARCHITECTURE.md)** (how the code works, which file holds which feature).
+
 Read this before changing anything. It records decisions already made with the site owner (SVB), so that a new session does not undo them.
 It states the rules **in force at v44.49 (1 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
 
-- How the code works, and which file holds what: `ARCHITECTURE.md`. Traps, testing, open points: `HANDOFF.md`.
 - The earlier wording of this file, version by version, with the reasons and the names of the functions of each round: `git show 0f6752b:CLAUDE.md`. Look there before you change something whose reason you cannot see. Where it differs from this file, this file wins.
 - When the owner decides something new, write it here in the same commit, with the date, and move the old rule to the last table.
 
