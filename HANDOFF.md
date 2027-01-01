@@ -178,7 +178,7 @@ The code is on the branch `claude/reports-supabase` (it continues `claude/nice-g
 The table is the one that the branch `auth` uses for its admin page, so nothing has to be moved when accounts come. That branch has its own `api/feedback.js`: when the two are merged, keep `kept` in its reply, because the page thanks the reader only when it is true.
 
 **What is left, in this order**
-1. In Supabase, run `supabase/reports.sql` once (SQL Editor, New query, Run).
+1. Done on 1 January 2027: the Supabase project `gg-outreach` (Mumbai, free plan, organisation Viram Tech, account viramtech01) at `https://ukgesirqbmwclymnmiez.supabase.co`. `schema.sql` of the branch `claude/auth-supabase-limits` and `supabase/reports.sql` have been run there.
 2. In Vercel → Settings → Environment Variables, for Production only, set `SUPABASE_URL` (the project's address) and `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API Keys, the secret key). Never copy the key into a file, a page or a chat.
 3. Only then release: the privacy text names Supabase and one year. Without the store every report says "It could not be sent now".
 4. `/api/health` must say `"reports": true`. Send one report and read it in Supabase → Table Editor → `reviews`. That is also how the institute reads them; "Export to CSV" gives a file for a spreadsheet. It holds questions of readers: never commit it.
