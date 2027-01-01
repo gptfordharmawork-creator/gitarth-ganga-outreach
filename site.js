@@ -1096,6 +1096,7 @@ window.__ensureUnifiedLoginModal = function(){
         '<div class="field"><label for="su-name">Name</label><input id="su-name" type="text" placeholder="Your name" autocomplete="name"></div>' +
         '<div class="field"><label for="su-email">Email</label><input id="su-email" type="email" placeholder="you@institution.edu" autocomplete="email"></div>' +
         '<div class="field"><label for="su-pass">Password <span class="opt">at least six characters</span></label><input id="su-pass" type="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="new-password"></div>' +
+        '<div class="field"><label for="su-pass2">Confirm password</label><input id="su-pass2" type="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="new-password"></div>' +
         '<div class="field"><label for="su-plan">Plan</label><select id="su-plan">' +
           '<option value="free">Free &middot; $0 / &#8377;0 (3 questions/day)</option>' +
           '<option value="basic">Basic &middot; $1 / &#8377;85 (10 questions/day)</option>' +
@@ -1338,12 +1339,13 @@ function authTab(mode){
    Subscribe buttons on the pricing table, so there is only one way in. */
 function createFromLogin(){ ggAuthOn().then(function(fb){ if (fb) createFromLoginFirebase(); else createFromLoginLocal(); }); }   /* v44.1 fb1 */
 function createFromLoginFirebase(){
-  var name = sval('su-name'), email = sval('su-email'), pass = sval('su-pass');
-  var plan = (document.getElementById('su-plan') || {}).value || 'individual';
+  var name = sval('su-name'), email = sval('su-email'), pass = sval('su-pass'), pass2 = sval('su-pass2');
+  var plan = (document.getElementById('su-plan') || {}).value || 'unlimited';
   var err  = document.getElementById('suErr');
   if (!name){ if (err) err.textContent = 'Enter your name.'; return; }
   if (!/^\S+@\S+\.\S+$/.test(email)){ if (err) err.textContent = 'Enter a valid email address.'; return; }
   if (pass.length < 6){ if (err) err.textContent = 'Password needs at least six characters.'; return; }
+  if (document.getElementById('su-pass2') && pass !== pass2){ if (err) err.textContent = 'Passwords do not match.'; return; }
   if (err) err.textContent = '';
   window.ggAuth.signUp(name, email, pass, plan).then(function(r){
     if (!r.ok){
@@ -1352,18 +1354,20 @@ function createFromLoginFirebase(){
       return;
     }
     var sp = document.getElementById('su-pass'); if (sp) sp.value = '';
-    SITE_REG.user = r.session.user; SITE_REG.plan = plan; delete SITE_REG.pass;   /* the password went to Firebase only */
+    var sp2 = document.getElementById('su-pass2'); if (sp2) sp2.value = '';
+    SITE_REG.user = r.session.user; SITE_REG.plan = plan; delete SITE_REG.pass;   /* the password went to Supabase only */
     closeModal('loginModal');
     openPayStep(plan);
   });
 }
 function createFromLoginLocal(){
-  var name = sval('su-name'), email = sval('su-email'), pass = sval('su-pass');
-  var plan = (document.getElementById('su-plan') || {}).value || 'individual';
+  var name = sval('su-name'), email = sval('su-email'), pass = sval('su-pass'), pass2 = sval('su-pass2');
+  var plan = (document.getElementById('su-plan') || {}).value || 'unlimited';
   var err  = document.getElementById('suErr');
   if (!name){ if (err) err.textContent = 'Enter your name.'; return; }
   if (!/^\S+@\S+\.\S+$/.test(email)){ if (err) err.textContent = 'Enter a valid email address.'; return; }
   if (pass.length < 6){ if (err) err.textContent = 'Password needs at least six characters.'; return; }
+  if (document.getElementById('su-pass2') && pass !== pass2){ if (err) err.textContent = 'Passwords do not match.'; return; }
   if (siteAccounts()[email.toLowerCase()]){
     if (err) err.textContent = 'That email already has an account on this device \u2014 sign in instead.';
     setTimeout(function(){ authTab('old'); var e = document.getElementById('li-email'); if (e) e.value = email; }, 900);
@@ -1375,6 +1379,7 @@ function createFromLoginLocal(){
   SITE_REG.pass = pass;
   saveSiteAccount(SITE_REG.user, plan, pass);
   var sp = document.getElementById('su-pass'); if (sp) sp.value = '';
+  var sp2 = document.getElementById('su-pass2'); if (sp2) sp2.value = '';
   closeModal('loginModal');
   openPayStep(plan);
 }
