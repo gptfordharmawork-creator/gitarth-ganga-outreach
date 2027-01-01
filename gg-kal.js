@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.49-2027-01-01', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.50-2027-01-01', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }

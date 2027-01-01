@@ -11,7 +11,7 @@
    3. A VISIBLE LANGUAGE SWITCH on the tab row (the same EN · हि · ગુ control the i18n file paints), for Ask and Browse.
    4. "WORKING…" beside the Ask tab while an answer is being prepared (whenever the Ask button has turned into Stop).
    5. Under every answer, in its More menu: "Save as brief" (to Research notes, Kosh part only unless the tick-box "Include
-      Beyond the Kosh (not checked)" is ticked) and "Report a wrong answer" (kept in this browser, gg.reports; Copy report).
+      Beyond the Kosh (not checked)" is ticked) and "Report a wrong answer" (a copy in this browser, gg.reports; v44.50: Send gives it to the institute).
    Interface text is English here; gg-i18n.js holds the Hindi and Gujarati drafts.
    v44.2 (18 Nov 2026, task A4, display only): the Browse tab line no longer says "No AI is used here"; the group label स्वरूप is
    SHOWN as पाठ (label only, the stored type is unchanged); each reference is ARRANGED by arrange() below (a repeated granth
@@ -645,7 +645,7 @@ function moreItems(box){
 }
 W.ggV44 = { moreItems:moreItems, counts:C, arrange:arrange };
 
-/* ---------- Report a wrong answer: kept in this browser only (gg.reports); no network call ---------- */
+/* ---------- Report a wrong answer: a copy in this browser (gg.reports); v44.50: "Send" gives it to the institute (ggAnswer.post), "Copy report" sends nothing ---------- */
 var MODE_NAME = { kosh:'Kosh only', wider:'Kosh + AI general knowledge', web:'Kosh + web lookup (approved sites first)' };
 function questionOf(box){
   var o = box.__ggBriefO; if (o && o.q) return o.q;
@@ -672,11 +672,11 @@ function mountReport(){
   m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ggRepT">' +
     '<button class="close" aria-label="Close" type="button">&times;</button>' +
     '<h3 id="ggRepT">Report a wrong answer</h3>' +
-    '<p class="sub">Nothing is sent from this page. The report is kept in this browser; copy it and send it to the institute yourself.</p>' +
+    '<p class="sub">When you press Send, your question, the sources shown, the beginning of the answer and what you write go to the institute. A copy is kept in this browser.</p>' +
     '<p class="mini-label">Question</p><p class="gg-rep-q" id="ggRepQ" data-no-i18n></p>' +
     '<div class="field"><label for="ggRepNote">What is wrong in this answer?</label><textarea id="ggRepNote" rows="4"></textarea></div>' +
-    '<div class="gg-rep-acts"><button class="btn btn-solid" type="button" id="ggRepSave">Save report</button> <button class="btn btn-ghost" type="button" id="ggRepCopy">Copy report</button></div>' +
-    '<p class="rs-note" id="ggRepCount"></p></div>';
+    '<div class="gg-rep-acts"><button class="btn btn-solid" type="button" id="ggRepSend">Send</button> <button class="btn btn-ghost" type="button" id="ggRepCopy">Copy report</button></div>' +
+    '<p class="rs-note" id="ggRepSaid" role="status"></p><p class="rs-note" id="ggRepCount"></p></div>';
   D.body.appendChild(m);
   m.querySelector('.close').onclick = function(){ closeModal('ggReport'); };
 }
@@ -690,6 +690,13 @@ function saveReport(){
   $('ggRepCount').textContent = 'Reports kept in this browser: ' + all.length;
   return REP;
 }
+/* the same fields as a thumbs-down under an answer (rate() in gg-answer.js) */
+function reportRecord(r, o){
+  var P = [].concat.apply([], (o.points || []).map(function(p){ return p.proofs || []; })).map(function(x){ return String(x.label || ''); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; });
+  if (r.no) P.unshift('Sub-subject ' + r.no + ' ' + r.dev);
+  return { t:Date.now(), verdict:'down', product:'arya-yug-vishay-kosh', q:r.q.slice(0, 1200), why:[], wrong:[], right:'', note:r.note.slice(0, 1500),
+           direct:String(o.direct || ((o.points || [])[0] || {}).text || r.answer || '').slice(0, 500), shown:P.slice(0, 12).map(function(x){ return x.slice(0, 200); }) };
+}
 function openReport(box){
   mountReport();
   var o = box.__ggBriefO || {}, t = o.t || null;
@@ -698,7 +705,13 @@ function openReport(box){
   $('ggRepQ').textContent = REP.q || '—';
   $('ggRepNote').value = '';
   $('ggRepCount').textContent = 'Reports kept in this browser: ' + reports().length;
-  $('ggRepSave').onclick = function(){ if (saveReport()) toast('Report saved in this browser'); };
+  var sendB = $('ggRepSend'), said = $('ggRepSaid'), mine = REP; sendB.disabled = false; said.textContent = '';
+  sendB.onclick = async function(){
+    if (!saveReport()) return; sendB.disabled = true; said.textContent = '';
+    var ok = !!(W.ggAnswer && ggAnswer.post) && await ggAnswer.post(reportRecord(mine, o)).catch(function(){ return false; });
+    if (REP !== mine) return;   /* another report was opened meanwhile */
+    said.textContent = ok ? 'Thank you. The institute has received it.' : 'It could not be sent now. It is kept in this browser.'; sendB.disabled = ok;
+  };
   $('ggRepCopy').onclick = function(){
     var r = saveReport(); if (!r) return;
     var text = reportText(r), done = function(){ toast('Report copied'); }, fail = function(){

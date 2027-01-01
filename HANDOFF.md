@@ -1,6 +1,6 @@
 # Handoff to the next agent
 
-State: **v44.49, 1 January 2027.** `main` is live at https://gitarth-ganga-outreach.vercel.app and nothing is half done.
+State: **v44.49, 1 January 2027** is live from `main` at https://gitarth-ganga-outreach.vercel.app. **v44.50** (reports of readers are kept) waits on the branch `claude/nice-goldberg-xdt0gn`: see [Recommended fixes](#recommended-fixes), 1.
 
 This file holds what the code does not tell you: how work goes here, the traps, and what is open. Read in this order:
 
@@ -45,7 +45,7 @@ change anything, and say honestly what is measured and what is not. Never promis
 3. If data or a source file of an index changed, run `check.mjs` and do what it says.
 4. Raise the `?v=` stamp everywhere (it also stands inside five scripts):
    ```bash
-   grep -rl --include=*.html --include=*.js "v44.49-2027-01-01" . | xargs sed -i "s/v44.49-2027-01-01/NEW-STAMP/g"
+   grep -rl --include=*.html --include=*.js "v44.50-2027-01-01" . | xargs sed -i "s/v44.50-2027-01-01/NEW-STAMP/g"
    ```
 5. Test in a real browser, on a phone width too, with real answers if the answers are touched.
 6. Write the release note: newest first in `gg-notices.js`.
@@ -164,38 +164,22 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 ## Recommended fixes
 
 Found while these documents were written and left alone, because that task was documents only. Ordered by harm. Two more, `/levels.config` open to everybody and the false "OLD FILES DETECTED" of `server.py`, were repaired on 1 January 2027.
-Each needs the owner's yes before it goes live. The code below was tried on a copy of v44.49, outside this repository; the steps in Vercel were not.
+Each needs the owner's yes before it goes live. The steps in Vercel were not tried.
 
 | | Fix | Files | Needs from the owner |
 |---|---|---|---|
-| 1 | Reader reports are lost | `api/feedback.js`, new `api/_store.js`, `gg-v44.js`, `gg-tools.js`, translations | a yes to a small paid or free store, and to the privacy text |
+| 1 | Reader reports are lost: code ready (v44.50, on a branch) | see below | connect the store in Vercel, a yes to the privacy text and to the release |
 | 2 | Old comments | see below | nothing |
 
-### 1. Keep the reports of readers
+### 1. Keep the reports of readers: written in v44.50, the store is not connected yet
 
-**What is wrong.** A report on an answer (👍 / 👎) goes to `/api/feedback`, which only writes a line to the function's log. Vercel keeps that log for about an hour on the Hobby plan and a day on Pro. The lasting copy in Firestore (`report` in `gg-firebase.js`) needs a signed-in reader, and nobody signs in while `GG_OPEN` is true.
-The reader sees a thank-you all the same. Besides, "Report a wrong answer" in the More menu of the Kosh page (`openReport` in `gg-v44.js`) sends nothing at all: it only keeps a copy in the reader's browser, and says so.
+The code is on the branch `claude/nice-goldberg-xdt0gn`. `api/feedback.js` keeps each report through `api/_store.js` and answers `kept: true` only when the database has confirmed it; the page thanks the reader only then. "Report a wrong answer" on the Kosh page has a Send button. One list a month (`gg:answer-reports:2027-01`, `gg:feedback:2027-01`), at most 10,000 entries each, deleted one year after the month began. Tried with a real Redis behind a stand-in for the REST address, **not with Upstash itself**.
 
-**Steps**
-1. Ask the owner. Suggested: a Redis store from the Vercel Marketplace (Upstash). It needs no new package and no accounts. In Vercel → Storage, connect it to this project; that sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Check the names there. Never copy their values into a file.
-2. New file `api/_store.js` (a name with `_` is never a route):
-
-   ```js
-   // Keeps one report in the Redis store over its REST address. Without the two settings it does nothing.
-   export async function keep(name, rec, url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN) {
-     if (!url || !token) return false;
-     const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-       body: JSON.stringify(["LPUSH", name, JSON.stringify(rec)]), signal: AbortSignal.timeout(4000) });
-     return r.ok;
-   }
-   ```
-
-3. In `api/feedback.js`: put the record that is logged now into a variable, log it as before, then `const kept = await keep("gg:answer-reports", rec).catch(() => false)` (and `"gg:feedback"` for the other kind), and answer `{ ok: true, kept }`. Wait for it before answering, or the function may stop first. Keep `sameSite` and all length caps.
-4. Protect the store: anybody can post to this address. Limit the calls for each visitor as `rateLimit` in `api/_util.js` does, and cut the lists (`LTRIM`) at, say, 10,000 entries.
-5. In `gg-v44.js`, let `saveReport` send the report too (`k: 'answer'`, the same fields as `send` in `gg-answer.js`), and change the sentence "Nothing is sent from this page ...".
-6. **The privacy text must match** (`gg-tools.js`, "When you rate an answer"): it speaks of an account number, which an open site does not have, and must now name the store and how long reports are kept. New sentences need all six translations.
-7. Test: without the two settings everything works as today and `kept` is `false`; with them, send one report and read it in the store's own console.
-8. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
+**What is left, in this order**
+1. In Vercel → Storage, create a Redis database of Upstash and connect it to this project, for Production only. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` work too). Never copy their values into a file.
+2. Only then release: the privacy text names Upstash and one year. Without the store every report says "It could not be sent now".
+3. `/api/health` must say `"reports": true`. Send one report and read it in the store's own data browser, which Vercel → Storage opens. That is also how the institute reads them.
+4. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
 
 ### 2. Comments that are out of date
 

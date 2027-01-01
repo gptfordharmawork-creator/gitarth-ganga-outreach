@@ -34,13 +34,14 @@ function brief(q, v, url){
 /* ---------- 2. reports ---------- */
 var KEY = 'gg.reports';
 function reports(){ try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (e){ return []; } }
-async function send(rec){
-  var L = reports(); L.push(rec); try { localStorage.setItem(KEY, JSON.stringify(L.slice(-100))); } catch (e){}
+async function send(rec){ var L = reports(); L.push(rec); try { localStorage.setItem(KEY, JSON.stringify(L.slice(-100))); } catch (e){} return post(rec); }
+/* v44.50: true only when the report is kept for the institute (api/_store.js), not when it only reached the log of the server */
+async function post(rec){
   var out = await Promise.all([
     W.ggAuth && ggAuth.report ? Promise.resolve(ggAuth.ready).then(function(){ return ggAuth.report(rec); }).then(function(r){ return !!(r && r.ok); }, function(){ return false; }) : false,
-    fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ k:'answer' }, rec)) }).then(function(r){ return r.ok; }, function(){ return false; })
+    fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ k:'answer' }, rec)) }).then(function(r){ return r.ok ? r.json() : null; }).then(function(x){ return !!(x && x.kept); }).catch(function(){ return false; })
   ]);
-  if (!out[0]) console.info('[Kosh] the report is not in Firestore (its rule may not be published yet)');
+  if (!out[0] && !out[1]) console.info('[Kosh] the report was not kept by the server (see "reports" in /api/health)');
   return out[0] || out[1];
 }
 var WHY = ['A reference is wrong', 'It does not answer my question', 'The explanation is wrong or unclear', 'Something is missing'];
@@ -150,7 +151,7 @@ function board(title, node, from){
   BOX.querySelector('#askPanelT').textContent = title; var b = BOX.querySelector('.ask-panel-body'); b.textContent = ''; b.appendChild(node); BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); b.scrollTop = 0; BOX.focus({ preventScroll:true });
 }
 function leaf(b, want){ return book(b).then(function(P){ return P.filter(function(p){ return String(p.book_page) === String(want); })[0] || null; }); }
-W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.49-2027-01-01' };
+W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, post:post, stamp:'?v=v44.50-2027-01-01' };
 
 /* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
 if (!W.GG_IS_ASK && typeof showGrounded === 'function'){

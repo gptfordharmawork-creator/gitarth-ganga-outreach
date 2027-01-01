@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULTS = { RATE_LIMIT_PER_HOUR: 0, RATE_LIMIT_MIN: 0, RATE_LIMIT_MODERATE: 0, RATE_LIMIT_MAX: 0, MAX_TOKENS: 9000, ALLOW_MODEL_PICK: 0,
-  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 0, RATE_LIMIT_KAL: 0, RATE_LIMIT_VERIFY: 0 };   /* v44.32, owner's word of 31 Dec 2026: 0 = no limit. Before: 30, 30, 15, 5, 24, 40, 60. A number set in Vercel under the same name switches that limit on again */   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
+  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 0, RATE_LIMIT_KAL: 0, RATE_LIMIT_VERIFY: 0, RATE_LIMIT_REPORT: 60 };   /* v44.50: REPORT = feedback and reports sent from one address in an hour, so that nobody can fill the store; it has nothing to do with questions */   /* v44.32, owner's word of 31 Dec 2026: 0 = no limit. Before: 30, 30, 15, 5, 24, 40, 60. A number set in Vercel under the same name switches that limit on again */   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
 function fileSettings() {
   const out = {};
   for (const dir of [SITE_DIR, process.cwd()]) {
@@ -132,6 +132,7 @@ export function rateLimit(req, opts) {
   const overall = limitPerHour();
   const checks = [];
   for (const w of who) {
+    if (opts.report) { checks.push([w + "|report", setting("RATE_LIMIT_REPORT"), "report"]); continue; }   /* v44.50: /api/feedback */
     if (opts.search) { checks.push([w + "|search", overall * 3, "hour"]); continue; }   /* v44.16: up to three meaning searches for each question of the hour */
     if (opts.verify) { checks.push([w + "|verify", setting("RATE_LIMIT_VERIFY"), "verify"]); continue; }   /* v44.25: the second check of an answer; when it is used up the answer is shown without it */
     if (opts.kal) { checks.push([w + "|kal", setting("RATE_LIMIT_KAL"), "kal"]); continue; }   /* v44.17: the Aagam Kalanidhan part of an answer */

@@ -1324,9 +1324,10 @@ function accountTab(t){
       '<p><b>Other languages.</b> A question that is not in English, Hindi or Gujarati is first sent the same way to be translated, and the answer is translated back. If the check for distress cannot read a language itself, it is made on the translation.</p>' +
       '<p><b>If you seem to be in distress.</b> Before a question is sent, this page checks it on your own device for signs that someone is in danger or does not want to live. If it finds one, it shows helpline numbers and sends nothing. The result of the check is not stored or reported to anyone.</p>' +
       (W.GG_OPEN ? '<p><b>What is sent to the institute.</b> Feedback and ratings go to the institute when you press the button, without your name or email address. A contribution goes with the author name you type. Feedback on the Kosh also carries the last question you asked.</p>' +
-      '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute, without your name or email address. Nothing is sent unless you press a button under the answer.</p>' :
+      '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute, without your name or email address. Nothing is sent unless you press a button under the answer or in the report window.</p>' :
       '<p><b>What is sent to the institute.</b> Feedback, ratings and contributions are sent with your email address so that someone can read and reply. Feedback on the Kosh also carries the last question you asked.</p>' +
-      '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute with your account number, not your name or email address. Nothing is sent unless you press a button under the answer.</p>') +
+      '<p><b>When you rate an answer.</b> The question, the sources shown, the beginning of the answer and what you write are sent to the institute with your account number, not your name or email address. Nothing is sent unless you press a button under the answer or in the report window.</p>') +
+      '<p><b>How long it is kept.</b> What you send to the institute with these buttons is kept for at most one year in a database at Upstash, a company that stores data for this site, and is then deleted. A copy also stands for a short time in the log of Vercel, this site\u2019s host.</p>' +
       '<p><b>When you send a cite note.</b> The letter goes from your own mail or WhatsApp, only when you send it there. This site does not send or keep it.</p>' +
       '<p><b>Asking by voice.</b> Your browser turns the speech into text. Chrome and some other browsers send the sound to their makers, such as Google, for this. This site does not receive or keep the sound.</p>' +
       '<p><b>Visits.</b> The site is hosted by Vercel and loads its fonts from Google, so both receive your internet address, as any website\u2019s host does. Page views may be counted by Vercel Web Analytics; words you search for are removed before counting.</p>' +
@@ -1385,7 +1386,9 @@ function planCancel(){
     toast('Plan cancelled \u2014 you are now on Free'); setTimeout(function(){ location.reload(); }, 1200);
   });
 }
-function postKind(k, rec){ try { fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ k:k, t:Date.now(), page:location.pathname, user:(session() || {}).user ? session().user.email : '' }, rec)) }).catch(function(){}); } catch(e){} }
+/* true only when the server has kept it (v44.50) */
+function postKind(k, rec){ try { return fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ k:k, t:Date.now(), page:location.pathname, user:(session() || {}).user ? session().user.email : '' }, rec)) }).then(function(r){ return r.ok ? r.json() : null; }).then(function(x){ return !!(x && x.kept); }).catch(function(){ return false; }); } catch(e){ return Promise.resolve(false); } }
+var NOT_SENT = 'It could not be sent now. It is kept in this browser.';
 function contribSend(){
   var err = $('ctErr'), title = $('ctTitle').value.trim(), abs = $('ctAbs').value.trim();
   if (title.length < 3){ err.textContent = 'Give the work a title.'; return; }
@@ -1401,14 +1404,14 @@ function contribSend(){
 }
 function feedbackSend(){
   var m = $('fbMsg').value.trim(); if (m.length < 5){ toast('Write a line or two first'); return; }
-  postKind('feedback', { about:$('fbKind').value, text:m });
+  postKind('feedback', { about:$('fbKind').value, text:m }).then(function(ok){ toast(ok ? 'Thank you \u2014 your feedback has been sent' : NOT_SENT); });
   var all = jget('gg.feedbacklog', []); all.push({ t:Date.now(), about:$('fbKind').value, text:m }); LSset('gg.feedbacklog', JSON.stringify(all.slice(-50)));
-  $('fbMsg').value = ''; toast('Thank you \u2014 your feedback has been sent');
+  $('fbMsg').value = '';
 }
 function rateSend(){
   var n = +($('acStars').getAttribute('data-n') || (jget('gg.rating', {}) || {}).n || 0); if (!n){ toast('Choose from one to five stars'); return; }
-  var rec = { n:n, msg:$('rtMsg').value.trim(), t:Date.now() }; LSset('gg.rating', JSON.stringify(rec)); postKind('rating', rec);
-  toast('Thank you for rating Gitarth Ganga');
+  var rec = { n:n, msg:$('rtMsg').value.trim(), t:Date.now() }; LSset('gg.rating', JSON.stringify(rec));
+  postKind('rating', rec).then(function(ok){ toast(ok ? 'Thank you for rating Gitarth Ganga' : NOT_SENT); });
 }
 function copyText(t){ copy(t); }
 /* clicking your name in the top bar opens My account, not the menu */

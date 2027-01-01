@@ -143,7 +143,7 @@ Every product answers from its own source only. `ask.html` without `?in=` asks a
 **Scripts.** The pages load classic scripts in a fixed order; a later file wraps functions of an earlier one. The order in the HTML *is* the architecture. Three rules:
 - `gg-open.js` is first on every page, before anything reads the session.
 - On the two asking pages the order of the wrappers of `askAI` decides what runs first: the file loaded **last runs first**. `gg-care.js` is always the last wrapper.
-- Every script and style tag has one `?v=` stamp, now `v44.49-2027-01-01`. The same stamp stands inside `gg-answer.js`, `gg-ask.js`, `gg-care.js`, `gg-i18n.js` and `gg-kal.js`, which fetch files themselves.
+- Every script and style tag has one `?v=` stamp, now `v44.50-2027-01-01`. The same stamp stands inside `gg-answer.js`, `gg-ask.js`, `gg-care.js`, `gg-i18n.js` and `gg-kal.js`, which fetch files themselves.
 
 **Headers** (`vercel.json`): nothing is cached without asking the server again; `nosniff`, `SAMEORIGIN`, HSTS, `microphone=(self)` (voice needs it). `/api/_…` redirects to the home page. `robots.txt` and the meta tags keep search engines and AI crawlers out.
 
@@ -154,7 +154,7 @@ Every product answers from its own source only. `ask.html` without `?in=` asks a
 | `GET /api/health` | `api/health.js` | `{ ok, key, testing, cache, wider, web, why, sources, limits }`. `key` says whether the OpenRouter key is set. `v: "43"` is only a marker for the page, not the release |
 | `POST /api/chat` | `api/chat.js` | everything that reaches OpenRouter, and the word count. The only route to it |
 | `GET /api/models` | `api/models.js` | OpenRouter's public model list |
-| `POST /api/feedback` | `api/feedback.js` | writes feedback and answer reports to the function's log |
+| `POST /api/feedback` | `api/feedback.js` | keeps feedback and answer reports in the store (`api/_store.js`, v44.50) and writes them to the function's log. `kept` in the reply says whether the store has it |
 
 **Order of the checks in `api/chat.js`:** POST only (404) → same site (403) → access code, if set (403) → size up to 120 KB (413) → switches for the wider section (403) → rate limit, if set (429) → key present (500).
 
@@ -349,6 +349,8 @@ What does protect the site today: the key is only on the server, the same-site c
 | `BOOKS_CLOSED`, `BOOKS_OPEN` | empty | close or open server books by id (`M1,DT4` or `all`); closed wins |
 | `LEVEL_MIN`, `LEVEL_MODERATE`, `LEVEL_MAX`, `LEVEL_CHECK` | see section 6 | engines, separated by commas, only from `ALLOWED_MODELS` |
 | `RATE_LIMIT_PER_HOUR`, `RATE_LIMIT_MIN`, `RATE_LIMIT_MODERATE`, `RATE_LIMIT_MAX`, `RATE_LIMIT_ARTICLE`, `RATE_LIMIT_KAL`, `RATE_LIMIT_VERIFY` | 0 = no limit | calls per visitor and hour, counted in each function instance |
+| `RATE_LIMIT_REPORT` | 60 | reports and feedback from one address in an hour, so that nobody can fill the store (v44.50). Questions are not touched |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | not set | set by Vercel when the Redis database is connected; secret, never in a file |
 | `MAX_TOKENS` | 9000 | longest reply |
 | `WIDER_KNOWLEDGE`, `WEB_SEARCH`, `SOURCES_FILE_ONLY`, `WHY_LINE` | 0 | features that are switched off |
 | `ALLOW_MODEL_PICK` | 0 | only for a private test copy: the page may name an engine |
@@ -388,12 +390,13 @@ Session storage: `gg.next`, `gg.pendingQ`, `gg.browse.next`, `gg.testing`.
 | OpenRouter, and the AI companies behind it | the question, the stated field, the conversation, the matched text | when a question is asked. Never a name or email address |
 | Vercel | hosting, function logs, page views (`gg-analytics.js`, only on the live site, search words removed) | always |
 | Google Fonts | the visitor's internet address | always |
+| Upstash (v44.50) | reports on answers, feedback, ratings, contributions; for at most one year | only when the reader presses the button |
 | Firebase | account data | only with `GG_OPEN = false` |
 | The browser's speech service | the sound | only when the microphone is used |
 
 The privacy text stands in `gg-tools.js` ("Privacy policy") in all seven languages. **If you change where data goes, change that text in the same commit.**
 
-Reports on answers go to `/api/feedback`, which is only a log that is kept for a short time. A lasting copy in Firestore (`answer_reports`) needs a signed-in reader and the rule in `_source/firestore-answer-reports.rules.txt`, so **with the site open, no lasting copy exists.**
+Reports on answers, feedback and ratings go to `/api/feedback`. Since v44.50 it keeps them in a Redis database at Upstash for at most one year (`api/_store.js`). **Without the two settings of the store nothing lasting is kept**, `/api/health` says `"reports": false`, and the page tells the reader that it could not be sent. A second copy in Firestore (`answer_reports`) needs a signed-in reader and the rule in `_source/firestore-answer-reports.rules.txt`.
 
 ## 16 Built files and how to rebuild them
 
