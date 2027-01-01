@@ -82,7 +82,7 @@ function card(q, v, x){
   var box = el('div', 'mp-card'), im = el('img'); im.alt = '“' + x.quote + '” — ' + src; im.src = c.toDataURL('image/png'); box.appendChild(im); var row = el('div', 'm-acts'); box.appendChild(row);
   function act(t, fn){ var b = el('button', 'm-act', T(t)); b.type = 'button'; b.onclick = fn; row.appendChild(b); }
   act('Save the picture', function(){ var a = el('a'); a.href = im.src; a.download = 'gitarth-ganga.png'; D.body.appendChild(a); a.click(); a.remove(); });
-  c.toBlob(function(b){ var f; try { f = new File([b], 'gitarth-ganga.png', { type:'image/png' }); } catch (e){ return; } if (navigator.canShare && navigator.canShare({ files:[f] })) act('Share the picture', function(){ navigator.share({ files:[f], title:'Gitarth Ganga' }).catch(function(){}); }); });
+  c.toBlob(function(b){ var f; try { f = new File([b], 'gitarth-ganga.png', { type:'image/png' }); } catch (e){ return; } if (navigator.canShare && navigator.canShare({ files:[f] })) act('Share the picture', function(){ if (W.ggTrack) ggTrack.logEvent('share', { question:q, meta:{ action:'share_picture' } }); navigator.share({ files:[f], title:'Gitarth Ganga' }).catch(function(){}); }); });
   return box;
 }
 W.ggMap = { open:open };

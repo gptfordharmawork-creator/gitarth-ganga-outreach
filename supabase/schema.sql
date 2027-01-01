@@ -466,3 +466,54 @@ create policy "usage_daily_select_scoped" on public.usage_daily
     or public.is_super_admin()
     or (public.is_client_admin() and client_id = public.current_client_id())
   );
+
+-- ----------------------------------------------------------------------------
+-- 12. Detailed Parent-Child Activity & Chat Logs
+-- ----------------------------------------------------------------------------
+create table if not exists public.activity_logs (
+  id text primary key,
+  parent_id text references public.activity_logs(id) on delete cascade,
+  kind text not null check (kind in ('chat', 'qa', 'event')),
+  event_type text,
+  uid uuid,
+  user_email text,
+  client_id text not null default 'public',
+  product text,
+  page text,
+  title text,
+  question text,
+  answer_text text,
+  model text,
+  level text,
+  turn_count int not null default 0,
+  event_count int not null default 0,
+  meta jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_activity_logs_parent
+  on public.activity_logs (parent_id, created_at asc);
+
+create index if not exists idx_activity_logs_uid_kind
+  on public.activity_logs (uid, kind, updated_at desc);
+
+create index if not exists idx_activity_logs_client_kind
+  on public.activity_logs (client_id, kind, updated_at desc);
+
+create index if not exists idx_activity_logs_event_type
+  on public.activity_logs (event_type, created_at desc);
+
+alter table public.activity_logs enable row level security;
+
+-- Read scoped: super_admin sees all; client_admin sees own tenant; owner sees own
+drop policy if exists "activity_logs_select_scoped" on public.activity_logs;
+create policy "activity_logs_select_scoped" on public.activity_logs
+  for select using (
+    public.is_super_admin()
+    or (public.is_client_admin() and client_id = public.current_client_id())
+    or (auth.uid() is not null and uid = auth.uid())
+  );
+
+-- Writes are server-only via service_role (no direct browser inserts/updates/deletes)
+

@@ -325,6 +325,59 @@ table.adm-table tbody tr:hover{background:var(--adm-surface-2)}
 }
 .adm-detail-list{padding-left:18px;display:flex;flex-direction:column;gap:4px}
 
+/* ---------- Activity & Parent-Child Audit Tree ---------- */
+.adm-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.adm-pill-btn{
+  font:600 13px system-ui,-apple-system,sans-serif;
+  padding:7px 14px;border-radius:999px;border:1px solid var(--adm-line);
+  background:var(--adm-surface);color:var(--adm-mut);cursor:pointer;
+}
+.adm-pill-btn:hover{color:var(--adm-ink);background:var(--adm-surface-2)}
+.adm-pill-btn.active{background:var(--adm-accent);border-color:var(--adm-accent);color:#fff}
+.adm-stat-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.adm-stat-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  background:var(--adm-surface);border:1px solid var(--adm-line);font-size:12.5px;
+}
+.adm-stat-pill b{color:var(--adm-ink)}
+.adm-row-click{cursor:pointer}
+.adm-row-click:hover{background:var(--adm-info-bg) !important}
+.adm-conv-list{display:flex;flex-direction:column;gap:12px}
+.adm-turn{
+  border:1px solid var(--adm-line);border-radius:10px;padding:12px 14px;
+  background:var(--adm-surface);
+}
+.adm-turn-q{
+  font-weight:600;margin-bottom:8px;padding:8px 10px;border-radius:8px;
+  background:var(--adm-info-bg);border-left:3px solid var(--adm-accent);
+  white-space:pre-wrap;word-break:break-word;
+}
+.adm-turn-a{
+  font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;
+  padding:8px 10px;border-radius:8px;background:var(--adm-surface-2);
+  border:1px solid var(--adm-line);max-height:360px;overflow-y:auto;
+}
+.adm-turn-meta{
+  display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  font-size:11.5px;color:var(--adm-mut);margin-top:8px;
+}
+.adm-event-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:9px 12px;border-radius:8px;border:1px dashed var(--adm-line);
+  background:var(--adm-surface-2);font-size:12.5px;
+}
+.adm-badge-share{background:var(--adm-info-bg);color:var(--adm-accent);border-color:var(--adm-info-line)}
+.adm-badge-cite{background:var(--adm-warn-bg);color:var(--adm-warn-ink);border-color:var(--adm-warn-line)}
+.adm-badge-whatsapp{background:var(--adm-ok-bg);color:var(--green);border-color:var(--adm-ok-line)}
+.adm-chat-card{
+  border:1px solid var(--adm-line);border-radius:9px;padding:11px 13px;
+  background:var(--adm-surface);cursor:pointer;transition:border-color .12s,background .12s;
+}
+.adm-chat-card:hover{border-color:var(--adm-accent);background:var(--adm-surface-2)}
+.adm-chat-card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:4px}
+.adm-chat-card-title{font-weight:600;font-size:13.5px;word-break:break-word}
+.adm-chat-card-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--adm-mut)}
+
 /* ---------- Timeline (Audit) ---------- */
 .adm-empty{
   padding:32px 18px;text-align:center;color:var(--adm-mut);font-size:13.5px;

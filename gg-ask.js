@@ -410,7 +410,7 @@ function saveNow(){ if (S.hist && now && now.id) store(kept().map(function(c){ r
 /* the answer that lies ready is shown under the question as the reader saw it */
 function release(x, m, shown, bubble){
   var msg = { q:shown || x.q, rq:x.rq, t:Date.now(), v:x.v, more:x.more, on:x.on }; if (m) delete m.ready; READY = null; S.askQ = x.rq;
-  if (!bubble) bubble = mine(msg.q); bubble.ggMsg = msg; var box = ggKal.show(msg.v, askThis, askNew); acts(box, msg); paintMore(box, msg.more); prev = { q:x.rq, direct:x.direct }; quotaUse(); keep(msg); see(bubble); ready(msg, box);
+  if (!bubble) bubble = mine(msg.q); bubble.ggMsg = msg; var box = ggKal.show(msg.v, askThis, askNew); acts(box, msg); paintMore(box, msg.more); prev = { q:x.rq, direct:x.direct }; quotaUse(); keep(msg); trackQA(msg, msg.q); see(bubble); ready(msg, box);
 }
 /* the last question of an answer was pressed. false = not the end of this conversation, or nothing could be made ready: then it is asked as before */
 async function pressed(a){
@@ -434,7 +434,7 @@ async function againNow(a, q, shown){
   try {
     run.wait = own(T('Writing the summary…')); run.wait.querySelector('.m-body').classList.add('m-wait'); delete v.more; delete v.only; delete v.hookAsk; v.lean = 1;
     if (a.role || b0) await ggSum.add(v, run, v.wl || 'English', a.role || v.role); if (lang && lang !== v.wl && W.ggLang && !run.stopped){ await ggLang.out(v, run, lang); if (v.tl) v.tl = lang; }
-    if (run.stopped) return true; run.done(); var msg = { q:q, rq:m.rq || m.q, t:Date.now(), v:v, more:[] }, box = ggKal.show(v, askThis, askNew); acts(box, msg); if (bubble) bubble.ggMsg = msg; quotaUse(); keep(msg); ok = true; busy = false; ready(msg, box); return true;
+    if (run.stopped) return true; run.done(); var msg = { q:q, rq:m.rq || m.q, t:Date.now(), v:v, more:[] }, box = ggKal.show(v, askThis, askNew); acts(box, msg); if (bubble) bubble.ggMsg = msg; quotaUse(); keep(msg); trackQA(msg, q); ok = true; busy = false; ready(msg, box); return true;
   } finally { run.done(); busy = shown ? was : false; if (!ok && !shown && !ta.value) ta.value = q; }
 }
 W.ggDeskPage = { who:ALL ? 'All products' : P.latin, again:function(a, q){ return againNow(a, q); }, sources:function(){ var m = now && now.msgs[now.msgs.length - 1], out = []; if (!m || !m.v) return out; m.v.points.forEach(function(p){ p.proofs.forEach(function(x){ if (!out.some(function(y){ return y.t === x.link.t; })) out.push({ t:x.link.t, href:x.link.href || '' }); }); }); return out; } };
@@ -442,6 +442,36 @@ function see(b){ try { b.scrollIntoView({ block:'start' }); } catch (e){} }
 
 /* ---------- 4. conversations, kept in this browser ---------- */
 var KEY = 'gg.asks', HERE = P ? P.id : '', now = null;   /* now = the conversation on the page: { id, in, title, t, msgs:[{ q, rq, t, v: what was shown (ggKal.show) or none: 1, more }] } */
+var TRACK_ID = '';
+function activeChatId(){
+  if (now && now.id) return now.id;
+  if (TRACK_ID) return TRACK_ID;
+  TRACK_ID = (W.ggTrack && typeof ggTrack.resetTabChatId === 'function') ? ggTrack.resetTabChatId() : ('a' + Date.now().toString(36));
+  if (W.ggTrack && typeof ggTrack.setActiveChatId === 'function') ggTrack.setActiveChatId(TRACK_ID);
+  return TRACK_ID;
+}
+function trackQA(msg, qText){
+  try {
+    if (!W.ggTrack || typeof ggTrack.logQA !== 'function' || !msg || !msg.v) return;
+    var cid = activeChatId();
+    var v = msg.v || {};
+    var ans = '';
+    try { ans = W.ggAnswer && typeof ggAnswer.plainText === 'function' ? ggAnswer.plainText(msg.q, v) : String(v.direct || (v.points && v.points[0] && v.points[0].text) || ''); } catch (e){}
+    if (!ans) ans = (v.points || []).map(function(p){ return p.text || ''; }).filter(Boolean).join('\n');
+    var srcs = [];
+    (v.points || []).forEach(function(p){ (p.proofs || []).forEach(function(x){ if (srcs.length < 12) srcs.push({ title: String((x.link && x.link.t) || '').slice(0, 200), href: String((x.link && x.link.href) || '').slice(0, 300) }); }); });
+    ggTrack.logQA({
+      chatId: cid,
+      product: HERE || 'all',
+      page: location.pathname,
+      question: String(qText || msg.q || '').slice(0, 4000),
+      answerText: String(ans || '').slice(0, 16000),
+      model: String(v.model || ''),
+      level: String(v.level || (W.ggLevel ? ggLevel() : '')),
+      meta: { sources: srcs, fit: String(v.fit || ''), sumRole: String(v.role || (W.ggSum && ggSum.role ? ggSum.role() : '')) }
+    });
+  } catch (e){}
+}
 /* a conversation held with a product that is no more ("Other Books") is listed under all products */
 function mineHere(c){ return c.in === HERE || (ALL && !!c.in && !PRODUCTS.some(function(p){ return p.id === c.in; })); }
 function kept(){ try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (e){ return []; } }
@@ -450,13 +480,14 @@ function address(q){ try { history.replaceState(null, '', location.pathname + '?
 function keep(m){
   if (!now) now = { id:'', in:HERE, title:m.q.slice(0, 80), t:Date.now(), msgs:[] };
   now.msgs.push(m); now.msgs = now.msgs.slice(-30);
-  if (S.hist){ if (!now.id) now.id = 'a' + Date.now().toString(36); store(kept().filter(function(c){ return c.id !== now.id; }).concat(now)); }
+  if (S.hist){ if (!now.id) now.id = TRACK_ID || ('a' + Date.now().toString(36)); TRACK_ID = now.id; if (W.ggTrack && ggTrack.setActiveChatId) ggTrack.setActiveChatId(now.id); store(kept().filter(function(c){ return c.id !== now.id; }).concat(now)); }
+  else if (W.ggTrack && ggTrack.setActiveChatId){ ggTrack.setActiveChatId(activeChatId()); }
   address(m.q); paintList();
 }
-function fresh(){ if (S.run || busy) return; if (W.ggAnswer) ggAnswer.close(); stopReady(); EDIT = null; WAS = ''; now = null; prev = null; D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
+function fresh(){ if (S.run || busy) return; if (W.ggAnswer) ggAnswer.close(); stopReady(); EDIT = null; WAS = ''; now = null; prev = null; TRACK_ID = ''; if (W.ggTrack && ggTrack.resetTabChatId) ggTrack.resetTabChatId(); D.getElementById('aiMsgs').textContent = ''; address(''); paintList(); var t = D.getElementById('aiIn'); t.value = ''; t.focus(); }
 function open(id, once){
   if (S.run || busy) return false; var c = once || kept().filter(function(x){ return x.id === id && mineHere(x); })[0]; if (!c) return false;
-  now = c; D.getElementById('aiMsgs').textContent = ''; var b = null;
+  now = c; TRACK_ID = c.id || ''; if (W.ggTrack && ggTrack.setActiveChatId) ggTrack.setActiveChatId(TRACK_ID); D.getElementById('aiMsgs').textContent = ''; var b = null;
   /* kept before v44.30: its hook is made when the book is at hand, and the conversation painted once more */
   if (!once && c.msgs.some(function(m){ return m.v && !m.v.made && m.v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); }); })) ggKal.load().then(function(){ c.msgs.forEach(function(m){ if (m.v && !m.v.made) ggKal.lure(m.v, m.q, []); }); if (now === c && !S.run && !busy) open(id, c); }, function(){});
   stopReady(); EDIT = null; WAS = '';
@@ -555,7 +586,7 @@ askAI = W.askAI = async function(){
     if (C.box){
       S.lastRefs = C.units.filter(function(u){ return u.src === 'kosh' && used(C, u); });   /* gg-care.js: a quiet helpline line under an answer that rests on Vishay 4 */
       var more = further(C, dirs.found, q), msg = { q:said(q), rq:rt.restated, t:Date.now(), v:C.view, more:more }; if (FIND) msg.all = FIND; if (DK) msg.look = DK; if (HOLDS) msg.holds = 1; if (onward(q)) msg.on = { q:MORE.base, n:MORE.remark }; acts(C.box, msg); paintMore(C.box, more); prev = { q:rt.restated || q, direct:C.direct }; done = true;
-      bubble.ggMsg = msg; WAS = ''; keep(msg); mapped(msg); ready(msg, C.box); return;
+      bubble.ggMsg = msg; WAS = ''; keep(msg); trackQA(msg, q); mapped(msg); ready(msg, C.box); return;
     }
     /* a suggested question that led to nothing new: what lies ready under the last answer is shown instead */
     if (onward(q) && !C.fatal && now && now.msgs.length){

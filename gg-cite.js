@@ -59,7 +59,10 @@ function build(){
   BOX.querySelector('.close').onclick = function(){ closeModal('cnModal'); }; BOX.querySelector('form').onsubmit = function(e){ e.preventDefault(); };
   [['title', 'Title of your paper'], ['name', 'Your name'], ['from', 'College or institution, if you wish']].forEach(function(x){ var l = el('label', 'm-report-l'), i = el('input'); l.appendChild(el('span', '', x[1])); i.name = x[0]; i.maxLength = 200; i.setAttribute('autocomplete', 'off'); l.appendChild(i); BOX.querySelector('form').appendChild(l); });
   BOX.addEventListener('input', paint); BOX.addEventListener('change', paint);
-  BOX.querySelector('[data-k=copy]').onclick = function(){ ggTools.copyText(chosen().map(function(r){ return r.cite; }).join('\n')); };
+  BOX.querySelector('[data-k=copy]').onclick = function(){ if (W.ggTrack) ggTrack.logEvent('cite', { meta:{ action:'copy', count:chosen().length } }); ggTools.copyText(chosen().map(function(r){ return r.cite; }).join('\n')); };
+  BOX.querySelector('[data-k=wa]').addEventListener('click', function(){ if (W.ggTrack) ggTrack.logEvent('whatsapp', { meta:{ action:'cite_whatsapp', count:chosen().length } }); });
+  BOX.querySelector('[data-k=mail]').addEventListener('click', function(){ if (W.ggTrack) ggTrack.logEvent('cite', { meta:{ action:'email', count:chosen().length } }); });
+  BOX.querySelector('[data-k=gmail]').addEventListener('click', function(){ if (W.ggTrack) ggTrack.logEvent('cite', { meta:{ action:'gmail', count:chosen().length } }); });
 }
 /* list = [{ cite, quote, url }] ; the first is chosen, the reader may take more */
 function open(list){

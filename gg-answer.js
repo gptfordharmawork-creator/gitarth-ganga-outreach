@@ -167,9 +167,9 @@ function tools(box, q, v, o){
   if (o.save) add('Save to notes', function(){ if (W.ggTools) ggTools.saveToNotes({ k:'answer', text:full(q, v), src:{ product:v.who, kind:'AI reading of the texts (verify against the references)', granth:[].concat.apply([], v.points.map(function(p){ return p.proofs.map(function(x){ return x.link.t; }); })).filter(function(x, i, a){ return a.indexOf(x) === i; }), question:q } }); });
   var P = [].concat.apply([], v.points.map(function(p){ return p.proofs; }));
   if (W.ggMap) var mp = add('See as a picture', function(){ ggMap.open(q, v, { ask:o.ask, askNew:o.askNew, from:mp }); });
-  if (W.ggCite && P.length) add('Cite note', function(){ ggCite.open(P.map(function(x){ return ggCite.ref(x, v.who); })); });
-  add('WhatsApp', function(){ W.open('https://wa.me/?text=' + encodeURIComponent(brief(q, v, abs(o.url))), '_blank', 'noopener'); });
-  if (navigator.share) add('Share…', function(){ navigator.share({ title:'Gitarth Ganga', text:brief(q, v, ''), url:abs(o.url) }).catch(function(){}); });
+  if (W.ggCite && P.length) add('Cite note', function(){ if (W.ggTrack) ggTrack.logEvent('cite', { product:String(o.product || ''), question:q, answerText:brief(q, v, '') }); ggCite.open(P.map(function(x){ return ggCite.ref(x, v.who); })); });
+  add('WhatsApp', function(){ if (W.ggTrack) ggTrack.logEvent('whatsapp', { product:String(o.product || ''), question:q, answerText:brief(q, v, '') }); W.open('https://wa.me/?text=' + encodeURIComponent(brief(q, v, abs(o.url))), '_blank', 'noopener'); });
+  if (navigator.share) add('Share…', function(){ if (W.ggTrack) ggTrack.logEvent('share', { product:String(o.product || ''), question:q, answerText:brief(q, v, '') }); navigator.share({ title:'Gitarth Ganga', text:brief(q, v, ''), url:abs(o.url) }).catch(function(){}); });
   return bar;
 }
 
@@ -191,6 +191,7 @@ function build(){
   BOX.querySelector('[data-cite]').onclick = function(){   /* after Next or Previous: the page now open, without the quotation */
     if (!FROM) return; var x = FROM.x, P = AT && AT.list && AT.list[AT.i];
     if (P && String(P.book_page) !== String(x.kal[1])) x = { kal:[AT.book, P.book_page], quote:'', link:{ t:NAMES[AT.book] + (AT.book === 'FC' ? '' : ', p. ' + P.book_page), href:BOX.querySelector('a').getAttribute('href') } };
+    if (W.ggTrack) ggTrack.logEvent('cite', { meta:{ from:'ask-panel' } });
     ggCite.open([ggCite.ref(Object.assign({}, x, { quote:x.quote || x.text || '' }), x.kal ? 'Aagam Kalanidhan' : FROM.who)]);
   };
   /* on the window, first: the site's own Escape (go back a page, site.js) must not see it */
@@ -228,7 +229,7 @@ function board(title, node, from){
   BOX.querySelector('#askPanelT').textContent = title; var b = BOX.querySelector('.ask-panel-body'); b.textContent = ''; b.appendChild(node); BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); b.scrollTop = 0; BOX.focus({ preventScroll:true });
 }
 function leaf(b, want){ return book(b).then(function(P){ return P.filter(function(p){ return String(p.book_page) === String(want); })[0] || null; }); }
-W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, submitReport:send, stamp:'?v=v44.49-2027-01-01' };
+W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, submitReport:send, plainText:full, stamp:'?v=v44.49-2027-01-01' };
 
 /* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
 if (!W.GG_IS_ASK && typeof showGrounded === 'function'){

@@ -15,7 +15,8 @@ export const TABLE_MAP = {
   notes_papers: "notes_papers",
   bookmarks: "bookmarks",
   read_log: "read_log",
-  usage_daily: "usage_daily"
+  usage_daily: "usage_daily",
+  activity_logs: "activity_logs"
 };
 
 const FIELD_TO_DB = {
@@ -48,7 +49,12 @@ const FIELD_TO_DB = {
   targetType: "target_type",
   targetId: "target_id",
   before: "before_data",
-  after: "after_data"
+  after: "after_data",
+  parentId: "parent_id",
+  eventType: "event_type",
+  answerText: "answer_text",
+  turnCount: "turn_count",
+  eventCount: "event_count"
 };
 
 const FIELD_FROM_DB = Object.fromEntries(
@@ -271,7 +277,8 @@ const OP_MAP = {
   "<=": "lte",
   ">": "gt",
   ">=": "gte",
-  in: "in"
+  in: "in",
+  is: "is"
 };
 
 export async function dbList(collection, opts = {}) {
@@ -293,7 +300,9 @@ export async function dbList(collection, opts = {}) {
         if (f.field === "clientId" || f.field === "actorClientId") col = "actor_client_id";
         else if (f.field === "at") col = "created_at";
       }
-      if (f.op === "in" && Array.isArray(f.value)) {
+      if (f.op === "is" && (f.value === null || f.value === "null")) {
+        params.append(col, "is.null");
+      } else if (f.op === "in" && Array.isArray(f.value)) {
         const vals = f.value.map(v => String(v).replace(/[(),]/g, "")).join(",");
         params.append(col, `in.(${vals})`);
       } else {

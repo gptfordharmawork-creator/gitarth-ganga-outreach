@@ -24,22 +24,22 @@ export default async function handler(req, res) {
   if (!auth || auth.ok === false) return;
 
   if (!dbConfigured()) {
-    return res.status(200).json({ ok: false, code: "db-not-configured", dbConfigured: false, items: [] });
+    return res.status(200).json({ ok: false, code: "db-not-configured", dbConfigured: false, items: [], logs: [] });
   }
 
   const isSuper = auth.accessRole === "super_admin";
   const filters = [];
   if (!isSuper) {
-    filters.push({ field: "clientId", op: "==", value: auth.clientId || "public" });
+    filters.push({ field: "actor_client_id", op: "==", value: auth.clientId || "public" });
   } else {
     const cid = String(queryParam(req, "clientId") || "").trim();
-    if (cid) filters.push({ field: "clientId", op: "==", value: cid });
+    if (cid) filters.push({ field: "actor_client_id", op: "==", value: cid });
   }
 
   const limit = Math.max(1, Math.min(200, Math.floor(+queryParam(req, "limit") || 100)));
-  const out = await dbList("admin_logs", { filters, orderBy: { field: "at", direction: "DESC" }, limit });
+  const out = await dbList("admin_logs", { filters, orderBy: { field: "created_at", direction: "DESC" }, limit });
   if (out && out.ok === false) return res.status(500).json(out);
   const items = Array.isArray(out) ? out : ((out && (out.items || out.data)) || []);
 
-  return res.status(200).json({ ok: true, items, total: items.length, dbConfigured: true });
+  return res.status(200).json({ ok: true, items, logs: items, total: items.length, dbConfigured: true });
 }

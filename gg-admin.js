@@ -50,13 +50,15 @@ var state = {
   users: [],
   reviews: [],
   logs: [],
+  activity: [],
+  activitySummary: null,
   overview: null,
   usage: null,
   health: null,
   plansConfig: null,
   selectedReviews: {},
   reviewFilters: { type:'', status:'', rating:'', clientId:'', q:'' },
-  auditFilters: { action:'', q:'' }
+  auditFilters: { action:'', q:'', subtab:'activity', eventType:'' }
 };
 
 /* ---------- Safe DOM & formatting helpers ---------- */
@@ -195,6 +197,18 @@ function initDemoStore(){
       { id:'log-1', actorEmail:'admin@gitarthganga.org', actorRole:'super_admin', actorClientId:'public', action:'client.create', targetType:'client', targetId:'gandhi-univ', createdAt:new Date(now - 14*day).toISOString() },
       { id:'log-2', actorEmail:'admin@gitarthganga.org', actorRole:'super_admin', actorClientId:'public', action:'review.status_change', targetType:'review', targetId:'rev-2', createdAt:new Date(now - 2*hr).toISOString() },
       { id:'log-3', actorEmail:'rohit.jain@swadhyay.org', actorRole:'member', actorClientId:'sangh-mumbai', action:'plan.activate', targetType:'subscription', targetId:'u-4', createdAt:new Date(now - 5*hr).toISOString() }
+    ],
+    activity: [
+      { id:'chat-demo-1', parent_id:null, kind:'chat', event_type:null, uid:'u-2', user_email:'prof.mehta@jainstudies.edu', client_id:'gandhi-univ', product:'achaurya', page:'/achaurya.html', title:'What is the definition of adattadana in the Kosh?', turn_count:2, event_count:2, created_at:new Date(now - 5*hr).toISOString(), updated_at:new Date(now - 3*hr).toISOString() },
+      { id:'act-d1', parent_id:'chat-demo-1', kind:'qa', event_type:null, uid:'u-2', user_email:'prof.mehta@jainstudies.edu', client_id:'gandhi-univ', product:'achaurya', page:'/achaurya.html', question:'What is the definition of adattadana in the Kosh?', answer_text:'In the Arya Yug Vishay Kosh, adattadana (अदत्तादान) refers to taking what is not given. Quoted from Tattvartha Sutra 7.10: “अदत्तादानं स्तेयम्” (taking that which has not been given is stealing).', model:'anthropic/claude-sonnet-5.6', level:'moderate', created_at:new Date(now - 5*hr).toISOString() },
+      { id:'act-d2', parent_id:'chat-demo-1', kind:'event', event_type:'cite', uid:'u-2', user_email:'prof.mehta@jainstudies.edu', client_id:'gandhi-univ', product:'achaurya', page:'/achaurya.html', question:'What is the definition of adattadana in the Kosh?', created_at:new Date(now - 4.5*hr).toISOString() },
+      { id:'act-d3', parent_id:'chat-demo-1', kind:'qa', event_type:null, uid:'u-2', user_email:'prof.mehta@jainstudies.edu', client_id:'gandhi-univ', product:'achaurya', page:'/achaurya.html', question:'Are there subcategories of adattadana mentioned?', answer_text:'Yes, the Kosh records classical divisions including taking by force, stealth, and deceitful weight/measure, as detailed under sub-subject 2.3.', model:'anthropic/claude-sonnet-5.6', level:'moderate', created_at:new Date(now - 4*hr).toISOString() },
+      { id:'act-d4', parent_id:'chat-demo-1', kind:'event', event_type:'whatsapp', uid:'u-2', user_email:'prof.mehta@jainstudies.edu', client_id:'gandhi-univ', product:'achaurya', page:'/achaurya.html', question:'Are there subcategories of adattadana mentioned?', created_at:new Date(now - 3*hr).toISOString() },
+      { id:'chat-demo-2', parent_id:null, kind:'chat', event_type:null, uid:'u-3', user_email:'ananya.shah@jainstudies.edu', client_id:'gandhi-univ', product:'aagam-kalanidhan', page:'/ask.html?in=aagam-kalanidhan', title:'How does Uttaradhyayana discuss forgiveness (kshama)?', turn_count:1, event_count:1, created_at:new Date(now - 2*day).toISOString(), updated_at:new Date(now - 1.5*day).toISOString() },
+      { id:'act-d5', parent_id:'chat-demo-2', kind:'qa', event_type:null, uid:'u-3', user_email:'ananya.shah@jainstudies.edu', client_id:'gandhi-univ', product:'aagam-kalanidhan', page:'/ask.html?in=aagam-kalanidhan', question:'How does Uttaradhyayana discuss forgiveness (kshama)?', answer_text:'Uttaradhyayana Sutra treats kshama (क्षमा) as the foremost restraint against anger, advising equanimity toward all beings.', model:'anthropic/claude-haiku-5.5', level:'min', created_at:new Date(now - 2*day).toISOString() },
+      { id:'act-d6', parent_id:'chat-demo-2', kind:'event', event_type:'share', uid:'u-3', user_email:'ananya.shah@jainstudies.edu', client_id:'gandhi-univ', product:'aagam-kalanidhan', page:'/ask.html?in=aagam-kalanidhan', question:'How does Uttaradhyayana discuss forgiveness (kshama)?', created_at:new Date(now - 1.5*day).toISOString() },
+      { id:'chat-demo-3', parent_id:null, kind:'chat', event_type:null, uid:'u-4', user_email:'rohit.jain@swadhyay.org', client_id:'sangh-mumbai', product:'all', page:'/ask.html', title:'Compare samayika and pratikramana', turn_count:1, event_count:0, created_at:new Date(now - 1*day).toISOString(), updated_at:new Date(now - 1*day).toISOString() },
+      { id:'act-d7', parent_id:'chat-demo-3', kind:'qa', event_type:null, uid:'u-4', user_email:'rohit.jain@swadhyay.org', client_id:'sangh-mumbai', product:'all', page:'/ask.html', question:'Compare samayika and pratikramana', answer_text:'Samayika establishes equanimity for a fixed period, whereas pratikramana is reflective review and repentance of transgressions.', model:'anthropic/claude-haiku-5.5', level:'min', created_at:new Date(now - 1*day).toISOString() }
     ]
   };
 }
@@ -277,7 +291,40 @@ function demoApi(path, opts){
     return { status:200, ok:true, data:{ ok:true, dbConfigured:true, totalToday:IS_SUPER_CONSOLE?27:16, totalMonth:IS_SUPER_CONSOLE?418:240, byClient:IS_SUPER_CONSOLE?[{ clientId:'gandhi-univ', count:16 }, { clientId:'public', count:7 }, { clientId:'sangh-mumbai', count:4 }]:[{ clientId:'gandhi-univ', count:16 }] } };
   }
   if (p === '/api/admin/logs'){
-    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, logs:visibleLogs } };
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, items:visibleLogs, logs:visibleLogs } };
+  }
+  if (p === '/api/admin/activity'){
+    var params = {};
+    try { new URLSearchParams(path.split('?')[1] || '').forEach(function(v, k){ params[k] = v; }); } catch (e){}
+    var allAct = (demoStore.activity || []).filter(function(a){ return !scopedClient || a.client_id === scopedClient; });
+    if (params.parentId){
+      var parent = allAct.find(function(a){ return a.id === params.parentId; }) || null;
+      var children = allAct.filter(function(a){ return a.parent_id === params.parentId; }).sort(function(a, b){ return Date.parse(a.created_at) - Date.parse(b.created_at); });
+      return { status:200, ok:true, data:{ ok:true, dbConfigured:true, parent:parent, children:children, items:children } };
+    }
+    var filtered = allAct;
+    if (params.uid) filtered = filtered.filter(function(a){ return a.uid === params.uid; });
+    if (params.eventType){
+      filtered = filtered.filter(function(a){ return a.event_type === params.eventType; });
+    } else if (params.kind === 'chat'){
+      filtered = filtered.filter(function(a){ return a.kind === 'chat'; });
+    } else if (params.kind === 'event'){
+      filtered = filtered.filter(function(a){ return a.kind === 'event'; });
+    } else {
+      filtered = filtered.filter(function(a){ return !a.parent_id; });
+    }
+    if (params.q){
+      var ql = params.q.toLowerCase();
+      filtered = filtered.filter(function(a){ return JSON.stringify([a.title, a.question, a.user_email, a.product, a.event_type]).toLowerCase().indexOf(ql) >= 0; });
+    }
+    var sum = {
+      totalChats: allAct.filter(function(a){ return a.kind === 'chat'; }).length,
+      totalTurns: allAct.filter(function(a){ return a.kind === 'qa'; }).length,
+      shareCount: allAct.filter(function(a){ return a.event_type === 'share'; }).length,
+      citeCount: allAct.filter(function(a){ return a.event_type === 'cite'; }).length,
+      whatsappCount: allAct.filter(function(a){ return a.event_type === 'whatsapp'; }).length
+    };
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, items:filtered, summary:sum } };
   }
   if (p === '/api/health'){
     if (!IS_SUPER_CONSOLE) return { status:403, ok:false, data:{ ok:false, code:'forbidden' } };
@@ -734,9 +781,18 @@ async function renderUsers(el){
         '<td>' + esc(persona) + '</td>' +
         '<td>' + statusBadge(u.status || 'active') + '</td>' +
         '<td>' + esc(fmtShort(u.lastActiveAt || u.updatedAt || u.createdAt)) + '</td>' +
-        '<td><button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" data-edit-usr="' + esc(id) + '">Edit</button></td>' +
+        '<td><div class="adm-row">' +
+          '<button type="button" class="adm-btn adm-btn-sm adm-btn-primary" data-view-usr="' + esc(id) + '">View chats</button>' +
+          '<button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" data-edit-usr="' + esc(id) + '">Edit</button>' +
+        '</div></td>' +
       '</tr>';
     }).join('');
+    tb.querySelectorAll('[data-view-usr]').forEach(function(b){
+      b.onclick = function(){
+        var u = state.users.find(function(x){ return (x.uid || x.id) === b.getAttribute('data-view-usr'); });
+        if (u) openUserProfileDrawer(u);
+      };
+    });
     tb.querySelectorAll('[data-edit-usr]').forEach(function(b){
       b.onclick = function(){
         var u = state.users.find(function(x){ return (x.uid || x.id) === b.getAttribute('data-edit-usr'); });
@@ -754,6 +810,115 @@ async function renderUsers(el){
         return [u.uid || u.id, u.email, u.displayName || u.name, u.accessRole || 'member', u.clientId || 'public', u.readerRole || '', u.status || 'active', fmtDate(u.lastActiveAt || u.updatedAt)];
       }));
   };
+}
+
+function eventBadge(ev){
+  ev = String(ev || '').toLowerCase();
+  if (ev === 'share') return '<span class="adm-badge adm-badge-share">share</span>';
+  if (ev === 'cite') return '<span class="adm-badge adm-badge-cite">cite</span>';
+  if (ev === 'whatsapp') return '<span class="adm-badge adm-badge-whatsapp">whatsapp</span>';
+  return '<span class="adm-badge adm-badge-outline">' + esc(ev || 'event') + '</span>';
+}
+
+function renderConversationTimeline(parent, children){
+  var h = '';
+  if (parent){
+    h += '<div class="adm-kv-box">' +
+      '<div><span>Chat ID</span><code>' + esc(parent.id || '') + '</code></div>' +
+      '<div><span>User</span><span>' + esc(parent.user_email || parent.userEmail || 'guest') + '</span></div>' +
+      '<div><span>Product / Page</span><span>' + esc((parent.product || '—') + (parent.page ? ' · ' + parent.page : '')) + '</span></div>' +
+      '<div><span>Workspace</span><code>' + esc(parent.client_id || parent.clientId || 'public') + '</code></div>' +
+      '<div><span>Totals</span><span><b>' + esc(parent.turn_count || 0) + '</b> Q&amp;A · <b>' + esc(parent.event_count || 0) + '</b> actions</span></div>' +
+      '<div><span>Last updated</span><span>' + esc(fmtDate(parent.updated_at || parent.updatedAt || parent.created_at || parent.createdAt)) + '</span></div>' +
+    '</div>';
+  }
+  if (!children || !children.length){
+    return h + '<div class="adm-empty">No Q&amp;A turns or events recorded inside this chat yet.</div>';
+  }
+  h += '<div class="adm-conv-list">';
+  children.forEach(function(c){
+    if (c.kind === 'event' || c.event_type){
+      var et = c.event_type || c.eventType || 'event';
+      h += '<div class="adm-event-row">' +
+        '<div>' + eventBadge(et) + ' <b>' + esc(et.charAt(0).toUpperCase() + et.slice(1)) + ' clicked</b>' +
+          (c.question ? ' <span class="adm-mut">— ' + esc(String(c.question).slice(0, 110)) + '</span>' : '') +
+        '</div>' +
+        '<span class="adm-mut">' + esc(fmtDate(c.created_at || c.createdAt)) + '</span>' +
+      '</div>';
+    } else {
+      h += '<div class="adm-turn">' +
+        '<div class="adm-turn-q">' + esc(c.question || c.title || '—') + '</div>' +
+        '<div class="adm-turn-a">' + esc(c.answer_text || c.answerText || '(No answer text recorded)') + '</div>' +
+        '<div class="adm-turn-meta">' +
+          (c.product ? '<span><code>' + esc(c.product) + '</code></span>' : '') +
+          (c.model ? '<span>Model: <code>' + esc(c.model) + '</code></span>' : '') +
+          (c.level ? '<span>Level: <code>' + esc(c.level) + '</code></span>' : '') +
+          '<span>' + esc(fmtDate(c.created_at || c.createdAt)) + '</span>' +
+        '</div>' +
+      '</div>';
+    }
+  });
+  h += '</div>';
+  return h;
+}
+
+async function openChatDrawer(chatId, backFn){
+  openDrawer('Conversation Details', '<p class="adm-mut">Loading full conversation…</p>');
+  var r = await api('/api/admin/activity?parentId=' + encodeURIComponent(chatId));
+  var parent = (r.data && r.data.parent) || null;
+  var children = listOf(r.data, ['children', 'items']);
+  var backHtml = backFn ? '<div style="margin-bottom:8px"><button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" id="chatBackBtn">← Back to user</button></div>' : '';
+  var errHtml = (!r.ok && r.data.code !== 'db-not-configured')
+    ? '<div class="adm-banner adm-banner-warn" style="margin:0 0 12px">' + esc((r.data.error && r.data.error.message) || r.data.message || 'Could not load conversation.') + '</div>' : '';
+  openDrawer((parent && (parent.title || parent.product)) ? ('Chat: ' + String(parent.title || parent.product).slice(0, 48)) : 'Conversation Details',
+    backHtml + errHtml + renderConversationTimeline(parent, children),
+    function(body){
+      var bb = body.querySelector('#chatBackBtn');
+      if (bb && backFn) bb.onclick = backFn;
+    });
+}
+
+async function openUserProfileDrawer(u){
+  var uid = u.uid || u.id;
+  var name = u.displayName || u.name || u.email || uid;
+  openDrawer('User Profile: ' + name,
+    '<div class="adm-kv-box">' +
+      '<div><span>Name</span><b>' + esc(u.displayName || u.name || '—') + '</b></div>' +
+      '<div><span>Email</span><span>' + esc(u.email || '—') + '</span></div>' +
+      '<div><span>Role</span>' + statusBadge(u.accessRole || 'member') + '</div>' +
+      '<div><span>Workspace</span><code>' + esc(u.clientId || 'public') + '</code></div>' +
+      '<div><span>Plan</span><span>' + esc(u.planId || u.plan || 'free') + '</span></div>' +
+      '<div><span>Status</span>' + statusBadge(u.status || 'active') + '</div>' +
+    '</div>' +
+    '<div id="usrChatsHost"><p class="adm-mut">Loading user chats…</p></div>');
+
+  var r = await api('/api/admin/activity?uid=' + encodeURIComponent(uid));
+  var host = $('usrChatsHost');
+  if (!host) return;
+  var chats = listOf(r.data, ['items', 'chats']);
+  if (!r.ok && r.data.code !== 'db-not-configured'){
+    host.innerHTML = '<div class="adm-banner adm-banner-warn" style="margin:0">' + esc((r.data.error && r.data.error.message) || r.data.message || 'Could not load chats.') + '</div>';
+    return;
+  }
+  if (!chats.length){
+    host.innerHTML = '<div class="adm-detail-block"><h4>All Chats (0)</h4><p class="adm-mut">No recorded conversations or events for this user yet.</p></div>';
+    return;
+  }
+  host.innerHTML = '<div class="adm-detail-block"><h4>All Chats &amp; Activity (' + chats.length + ')</h4><div class="adm-conv-list" style="margin-top:8px">' +
+    chats.map(function(c){
+      if (c.kind === 'event' && !c.parent_id){
+        return '<div class="adm-event-row"><div>' + eventBadge(c.event_type) + ' ' + esc(c.question || c.product || 'Standalone event') + '</div><span class="adm-mut">' + esc(fmtShort(c.created_at || c.createdAt)) + '</span></div>';
+      }
+      return '<div class="adm-chat-card" data-open-chat="' + esc(c.id) + '">' +
+        '<div class="adm-chat-card-head"><div class="adm-chat-card-title">' + esc(c.title || c.question || 'Untitled chat') + '</div><span class="adm-mut" style="font-size:11.5px;white-space:nowrap">' + esc(fmtShort(c.updated_at || c.created_at)) + '</span></div>' +
+        '<div class="adm-chat-card-meta"><code>' + esc(c.product || 'all') + '</code><span>' + esc(c.turn_count || 0) + ' Q&amp;A</span><span>' + esc(c.event_count || 0) + ' actions</span></div>' +
+      '</div>';
+    }).join('') + '</div></div>';
+  host.querySelectorAll('[data-open-chat]').forEach(function(card){
+    card.onclick = function(){
+      openChatDrawer(card.getAttribute('data-open-chat'), function(){ openUserProfileDrawer(u); });
+    };
+  });
 }
 
 function openUserModal(u){
@@ -1152,19 +1317,119 @@ async function renderHealth(el){
 }
 
 /* ============================================================
-   TAB 7: AUDIT LOG
+   TAB 7: AUDIT LOG (Activity & Chat Logs + System Admin Logs)
    ============================================================ */
 async function renderAudit(el){
+  var sub = state.auditFilters.subtab || 'activity';
+  var h = '<div class="adm-subtabs" role="tablist">' +
+    '<button type="button" class="adm-pill-btn' + (sub === 'activity' ? ' active' : '') + '" data-aud-sub="activity">Activity &amp; Chat Logs</button>' +
+    '<button type="button" class="adm-pill-btn' + (sub === 'system' ? ' active' : '') + '" data-aud-sub="system">System Admin Logs</button>' +
+  '</div><div id="audSubHost"><p class="adm-mut">Loading…</p></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('[data-aud-sub]').forEach(function(b){
+    b.onclick = function(){
+      state.auditFilters.subtab = b.getAttribute('data-aud-sub');
+      renderAudit(el);
+    };
+  });
+  var host = $('audSubHost');
+  if (sub === 'system') return renderSystemAuditLogs(host);
+  return renderActivityLogs(host);
+}
+
+async function renderActivityLogs(el){
+  var ev = state.auditFilters.eventType || '';
+  var qVal = state.auditFilters.q || '';
+  var params = new URLSearchParams();
+  if (ev === 'chat') params.set('kind', 'chat');
+  else if (ev === 'share' || ev === 'cite' || ev === 'whatsapp') params.set('eventType', ev);
+  if (qVal) params.set('q', qVal);
+  if (!isSuper()) params.set('clientId', state.clientId);
+
+  var r = await api('/api/admin/activity' + (params.toString() ? '?' + params.toString() : ''));
+  state.activity = listOf(r.data, ['items', 'activity', 'chats']);
+  state.activitySummary = (r.data && r.data.summary) || { totalChats:0, totalTurns:0, shareCount:0, citeCount:0, whatsappCount:0 };
+  var s = state.activitySummary;
+
+  var h = '';
+  if (!r.ok && r.data.code !== 'db-not-configured'){
+    h += '<div class="adm-banner adm-banner-warn" style="margin:0 0 12px">' + esc((r.data.error && r.data.error.message) || r.data.message || 'Could not load activity logs (HTTP ' + r.status + ').') + '</div>';
+  }
+  h += '<div class="adm-stat-strip">' +
+    '<span class="adm-stat-pill">Chats <b>' + esc(s.totalChats || 0) + '</b></span>' +
+    '<span class="adm-stat-pill">Q&amp;A Turns <b>' + esc(s.totalTurns || 0) + '</b></span>' +
+    '<span class="adm-stat-pill">Share <b>' + esc(s.shareCount || 0) + '</b></span>' +
+    '<span class="adm-stat-pill">Cite <b>' + esc(s.citeCount || 0) + '</b></span>' +
+    '<span class="adm-stat-pill">WhatsApp <b>' + esc(s.whatsappCount || 0) + '</b></span>' +
+  '</div>' +
+  '<div class="adm-toolbar">' +
+    '<input type="search" id="actSearch" placeholder="Search question, email, product…" value="' + esc(qVal) + '">' +
+    '<select id="actFilter">' +
+      '<option value=""' + (ev === '' ? ' selected' : '') + '>All (Chats &amp; Standalone)</option>' +
+      '<option value="chat"' + (ev === 'chat' ? ' selected' : '') + '>Chats only</option>' +
+      '<option value="share"' + (ev === 'share' ? ' selected' : '') + '>Share events</option>' +
+      '<option value="cite"' + (ev === 'cite' ? ' selected' : '') + '>Cite events</option>' +
+      '<option value="whatsapp"' + (ev === 'whatsapp' ? ' selected' : '') + '>WhatsApp events</option>' +
+    '</select>' +
+    '<div class="adm-toolbar-spacer"></div>' +
+    '<button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="actExportBtn">Export CSV</button>' +
+  '</div>' +
+  '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
+    '<th>Type</th><th>User</th><th>Product</th><th>Question / Event</th><th>Turns</th><th>Actions</th><th>Updated</th>' +
+  '</tr></thead><tbody id="actTbody"></tbody></table></div>';
+  el.innerHTML = h;
+
+  var tb = $('actTbody');
+  if (!state.activity.length){
+    tb.innerHTML = '<tr><td colspan="7" class="adm-empty">No activity or chat logs found.</td></tr>';
+  } else {
+    tb.innerHTML = state.activity.map(function(a){
+      var isChat = a.kind === 'chat';
+      var typeBadge = isChat ? '<span class="adm-badge">chat</span>' : eventBadge(a.event_type || a.kind);
+      var text = a.title || a.question || a.event_type || '—';
+      var rowAttr = isChat ? (' class="adm-row-click" data-act-chat="' + esc(a.id) + '"') : (a.parent_id ? (' class="adm-row-click" data-act-chat="' + esc(a.parent_id) + '"') : '');
+      return '<tr' + rowAttr + '>' +
+        '<td>' + typeBadge + '</td>' +
+        '<td><div class="adm-cell-main">' + esc(a.user_email || a.userEmail || 'guest') + '</div><div class="adm-cell-sub"><code>' + esc(a.client_id || a.clientId || 'public') + '</code></div></td>' +
+        '<td><code>' + esc(a.product || 'all') + '</code></td>' +
+        '<td class="adm-clip" title="' + esc(text) + '">' + esc(text) + '</td>' +
+        '<td>' + (isChat ? esc((a.turn_count || 0) + ' Q&A') : '—') + '</td>' +
+        '<td>' + (isChat ? esc((a.event_count || 0) + ' actions') : '—') + '</td>' +
+        '<td>' + esc(fmtDate(a.updated_at || a.updatedAt || a.created_at || a.createdAt)) + '</td>' +
+      '</tr>';
+    }).join('');
+    tb.querySelectorAll('[data-act-chat]').forEach(function(tr){
+      tr.onclick = function(){ openChatDrawer(tr.getAttribute('data-act-chat')); };
+    });
+  }
+
+  $('actFilter').onchange = function(){ state.auditFilters.eventType = this.value; renderActivityLogs(el); };
+  var searchTimer = null;
+  $('actSearch').oninput = function(){
+    state.auditFilters.q = this.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function(){ renderActivityLogs(el); }, 250);
+  };
+  $('actExportBtn').onclick = function(){
+    exportCSV('activity-logs-' + fmtShort(Date.now()) + '.csv',
+      ['id', 'parent_id', 'kind', 'event_type', 'user_email', 'client_id', 'product', 'title', 'turn_count', 'event_count', 'updated_at'],
+      state.activity.map(function(a){
+        return [a.id, a.parent_id || '', a.kind || '', a.event_type || '', a.user_email || 'guest', a.client_id || 'public', a.product || '', a.title || a.question || '', a.turn_count || 0, a.event_count || 0, fmtDate(a.updated_at || a.created_at)];
+      }));
+  };
+}
+
+async function renderSystemAuditLogs(el){
   var qs = isSuper() ? '' : ('?clientId=' + encodeURIComponent(state.clientId));
   var r = await api('/api/admin/logs' + qs);
-  state.logs = listOf(r.data, ['logs', 'items']);
+  state.logs = listOf(r.data, ['items', 'logs']);
 
   var actions = [];
   state.logs.forEach(function(x){ if (x.action && actions.indexOf(x.action) < 0) actions.push(x.action); });
 
   var h = '';
   if (!r.ok && r.data.code !== 'db-not-configured'){
-    h += '<div class="adm-banner adm-banner-warn">' + esc(r.data.message || 'Could not load audit logs (HTTP ' + r.status + ').') + '</div>';
+    h += '<div class="adm-banner adm-banner-warn" style="margin:0 0 12px">' + esc((r.data.error && r.data.error.message) || r.data.message || 'Could not load audit logs (HTTP ' + r.status + ').') + '</div>';
   }
   h += '<div class="adm-toolbar">' +
     '<input type="search" id="audSearch" placeholder="Search actor, target, action…" value="' + esc(state.auditFilters.q) + '">' +
@@ -1173,16 +1438,29 @@ async function renderAudit(el){
     '<button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="audExportBtn">Export CSV</button>' +
   '</div>' +
   '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
-    '<th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Client</th><th>Details</th>' +
+    '<th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Workspace</th><th>Details</th>' +
   '</tr></thead><tbody id="audTbody"></tbody></table></div>';
   el.innerHTML = h;
 
+  function normLog(l){
+    return {
+      at: l.created_at || l.at || l.createdAt || l.t,
+      actorEmail: l.actor_email || l.actorEmail || l.actor_uid || l.actorUid || '—',
+      actorRole: l.actor_role || l.actorRole || '',
+      clientId: l.actor_client_id || l.actorClientId || l.client_id || l.clientId || 'public',
+      action: l.action || '—',
+      targetType: l.target_type || l.targetType || '',
+      targetId: l.target_id || l.targetId || '',
+      before: l.before,
+      after: l.after
+    };
+  }
   function filtered(){
     var q = String(state.auditFilters.q || '').toLowerCase();
     var act = state.auditFilters.action;
-    return state.logs.filter(function(l){
+    return state.logs.map(normLog).filter(function(l){
       if (act && l.action !== act) return false;
-      if (q && JSON.stringify([l.actorEmail, l.actorUid, l.action, l.targetType, l.targetId, l.clientId]).toLowerCase().indexOf(q) < 0) return false;
+      if (q && JSON.stringify([l.actorEmail, l.action, l.targetType, l.targetId, l.clientId]).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
   }
@@ -1190,16 +1468,16 @@ async function renderAudit(el){
     var list = filtered();
     var tb = $('audTbody');
     if (!list.length){
-      tb.innerHTML = '<tr><td colspan="6" class="adm-empty">No audit events found.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="6" class="adm-empty">No system admin events found.</td></tr>';
       return;
     }
     tb.innerHTML = list.map(function(l, i){
       return '<tr>' +
-        '<td>' + esc(fmtDate(l.at || l.createdAt || l.t)) + '</td>' +
-        '<td><div class="adm-cell-main">' + esc(l.actorEmail || l.actorUid || '—') + '</div><div class="adm-cell-sub">' + esc(l.actorRole || '') + '</div></td>' +
-        '<td><code>' + esc(l.action || '—') + '</code></td>' +
-        '<td>' + esc((l.targetType || '') + (l.targetId ? ' · ' + l.targetId : '')) + '</td>' +
-        '<td><code>' + esc(l.clientId || 'public') + '</code></td>' +
+        '<td>' + esc(fmtDate(l.at)) + '</td>' +
+        '<td><div class="adm-cell-main">' + esc(l.actorEmail) + '</div><div class="adm-cell-sub">' + esc(l.actorRole) + '</div></td>' +
+        '<td><code>' + esc(l.action) + '</code></td>' +
+        '<td>' + esc(l.targetType + (l.targetId ? ' · ' + l.targetId : '')) + '</td>' +
+        '<td><code>' + esc(l.clientId) + '</code></td>' +
         '<td><button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" data-aud-idx="' + i + '">View</button></td>' +
       '</tr>';
     }).join('');
@@ -1207,11 +1485,11 @@ async function renderAudit(el){
       b.onclick = function(){
         var l = list[parseInt(b.getAttribute('data-aud-idx'), 10)];
         if (!l) return;
-        openModal('Audit event: ' + (l.action || ''),
+        openModal('Audit event: ' + l.action,
           '<div class="adm-kv-box">' +
-            '<div><span>When</span><span>' + esc(fmtDate(l.at || l.createdAt || l.t)) + '</span></div>' +
-            '<div><span>Actor</span><span>' + esc(l.actorEmail || l.actorUid || '—') + ' (' + esc(l.actorRole || '—') + ')</span></div>' +
-            '<div><span>Target</span><code>' + esc((l.targetType || '') + ' / ' + (l.targetId || '')) + '</code></div>' +
+            '<div><span>When</span><span>' + esc(fmtDate(l.at)) + '</span></div>' +
+            '<div><span>Actor</span><span>' + esc(l.actorEmail) + ' (' + esc(l.actorRole || '—') + ')</span></div>' +
+            '<div><span>Target</span><code>' + esc(l.targetType + ' / ' + l.targetId) + '</code></div>' +
           '</div>' +
           '<div class="adm-detail-block"><h4>Before</h4><pre class="adm-pre-json">' + esc(JSON.stringify(l.before || null, null, 2)) + '</pre></div>' +
           '<div class="adm-detail-block"><h4>After</h4><pre class="adm-pre-json">' + esc(JSON.stringify(l.after || null, null, 2)) + '</pre></div>');
@@ -1221,10 +1499,10 @@ async function renderAudit(el){
   $('audSearch').oninput = function(){ state.auditFilters.q = this.value; paint(); };
   $('audAction').onchange = function(){ state.auditFilters.action = this.value; paint(); };
   $('audExportBtn').onclick = function(){
-    exportCSV('audit-log-' + fmtShort(Date.now()) + '.csv',
-      ['at', 'actorEmail', 'actorRole', 'clientId', 'action', 'targetType', 'targetId'],
+    exportCSV('system-audit-log-' + fmtShort(Date.now()) + '.csv',
+      ['created_at', 'actor_email', 'actor_role', 'actor_client_id', 'action', 'target_type', 'target_id'],
       filtered().map(function(l){
-        return [fmtDate(l.at || l.createdAt || l.t), l.actorEmail || l.actorUid, l.actorRole || '', l.clientId || 'public', l.action || '', l.targetType || '', l.targetId || ''];
+        return [fmtDate(l.at), l.actorEmail, l.actorRole, l.clientId, l.action, l.targetType, l.targetId];
       }));
   };
   paint();

@@ -9,6 +9,7 @@ import reviews from './_admin/reviews.js';
 import settings from './_admin/settings.js';
 import usage from './_admin/usage.js';
 import logs from './_admin/logs.js';
+import activity from './_admin/activity.js';
 
 const ROUTES = {
   overview,
@@ -17,7 +18,8 @@ const ROUTES = {
   reviews,
   settings,
   usage,
-  logs
+  logs,
+  activity
 };
 
 export default async function handler(req, res) {
