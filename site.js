@@ -1450,14 +1450,17 @@ function signInLocal(){
 
 function signOut(){
   function doSignOut(){
-    if (window.ggAuth && (window.ggAuth.mode === 'supabase' || window.ggAuth.mode === 'firebase')) window.ggAuth.signOut();   /* out of Supabase / legacy Firebase too */
-    try { localStorage.removeItem('gg.session'); } catch(e){}
-    SITE_REG = { plan:'individual' };
+    if (window.ggAuth && typeof window.ggAuth.signOut === 'function') window.ggAuth.signOut();   /* clears Supabase + local session immediately */
+    try { localStorage.removeItem('gg.session'); localStorage.removeItem('gg.sb.session'); localStorage.removeItem('gg.authsrc'); } catch(e){}
+    SITE_REG = { plan:'free' };
+    try { document.querySelectorAll('.modal-backdrop.open').forEach(function(el){ el.classList.remove('open'); }); } catch(e){}
+    if (typeof closeMenu === 'function') closeMenu();
+    document.body.style.overflow = '';
     paintSiteAuth();
     var m = document.getElementById('menu');
-    if (m && m.parentNode) m.parentNode.removeChild(m);
+    if (m && m.parentNode && !document.getElementById('mAccount')) m.parentNode.removeChild(m);
     if (typeof window.__buildSiteMenu === 'function') window.__buildSiteMenu();
-    if (typeof closeMenu === 'function') closeMenu();
+    try { window.dispatchEvent(new CustomEvent('gg-session', { detail:{ session:null } })); } catch(e){}
   }
   if (window.ggTools && typeof window.ggTools.dialog === 'function'){
     window.ggTools.dialog({ title:'Log out?', body:'You will need to sign in again to access your plan and research notes.', ok:'Log out', cancel:'Stay signed in', danger:true })

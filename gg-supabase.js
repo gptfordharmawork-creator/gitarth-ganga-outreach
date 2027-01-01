@@ -323,15 +323,14 @@ var ggAuth = W.ggAuth = {
     }, function(e){ return fail(e, 'network'); });
   },
   signOut: function(){
-    return getIdToken(false).then(function(tok){
-      var req = tok ? sbFetch('/auth/v1/logout', { method:'POST', headers:{ Authorization:'Bearer ' + tok } }).catch(function(){}) : Promise.resolve();
-      return req.then(function(){
-        writeSb(null);
-        if (fromSupabase()){ writeSes(null); setSrc(null); }
-        notify(null);
-        return { ok:true, session:null };
-      });
-    });
+    var sb = readSb(), tok = sb && sb.access_token;
+    /* Clear local session immediately so UI updates at once without waiting on network or manual reload */
+    writeSb(null);
+    writeSes(null);
+    setSrc(null);
+    notify(null);
+    var req = tok ? sbFetch('/auth/v1/logout', { method:'POST', headers:{ Authorization:'Bearer ' + tok } }).catch(function(){}) : Promise.resolve();
+    return req.then(function(){ return { ok:true, session:null }; });
   },
   reset: function(email){
     return ggAuth.resetPassword(email);
