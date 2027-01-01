@@ -2676,6 +2676,8 @@ html.testing nav .nav-views a[data-v="plans"],html.testing #pricing,html.testing
 .sw-head{margin:0 0 .4em;font-size:.95rem}
 .sw-head .sh-type{margin-right:.35em}
 .sw-head .dev{font-size:1.15em}
+.sw-aside>summary{cursor:pointer;color:var(--muted,#5b6470);font-size:.88rem;padding:.3em 0}
+.sw-aside[open]>summary{margin-bottom:.5em}
 .sw-no{opacity:.75;font-size:.85em}
 .sh-q,.gg-fold-text{white-space:pre-line}
 .gg-fold-btn{display:inline-flex;align-items:center;min-height:36px;margin:.45em 0 .1em;padding:.35em .9em;border:1px solid var(--line, #c9c9c9);

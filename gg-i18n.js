@@ -677,6 +677,7 @@ var T = {
   "Passage":["पाठ", "પાઠ"],
   "A question asked again.":["दोबारा पूछा गया प्रश्न।", "ફરી પુછાયેલો પ્રશ્ન."],
   "So that the same question can be answered at once, this site’s server keeps the replies of the AI for at most one day. They are kept under a code made from the question, without your name, address or account. Questions asked inside a conversation are not kept there.":["वही प्रश्न फिर आने पर तुरंत उत्तर मिल सके, इसलिए इस साइट का सर्वर AI के उत्तरों को अधिक से अधिक एक दिन रखता है। वे प्रश्न से बने एक कूट के नीचे रखे जाते हैं, आपके नाम, पते या खाते के बिना। बातचीत के भीतर पूछे गए प्रश्न वहाँ नहीं रखे जाते।", "એ જ પ્રશ્ન ફરી આવે ત્યારે તરત ઉત્તર મળે તે માટે આ સાઇટનું સર્વર AIના ઉત્તરો વધુમાં વધુ એક દિવસ રાખે છે. તે પ્રશ્નમાંથી બનેલા એક કોડ હેઠળ રખાય છે, તમારા નામ, સરનામા કે ખાતા વિના. વાતચીતની અંદર પુછાયેલા પ્રશ્નો ત્યાં રખાતા નથી."],
+  "The passages for your question stand under this sub-subject. Show what it is itself":["आपके प्रश्न के पाठ इस उपविषय में हैं। यह स्वयं क्या है, देखें", "તમારા પ્રશ્નના પાઠ આ પેટા-વિષયમાં છે. તે પોતે શું છે તે જુઓ"],
   "Counting in the whole text…":["पूरे पाठ में गिन रहे हैं…", "આખા પાઠમાં ગણીએ છીએ…"],
   "Places found:":["मिले हुए स्थान:", "મળેલાં સ્થાન:"],
   "Words counted:":["गिने गए शब्द:", "ગણેલા શબ્દો:"],

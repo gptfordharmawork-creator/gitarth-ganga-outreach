@@ -101,7 +101,7 @@ async function settle(x, run, units){
   for (var k = 0; k < 2; k++){
     var s = x.sum, at = [], T = []; s.paras.forEach(function(t, i){ t.split(CUT).filter(Boolean).forEach(function(z){ at.push(i); T.push(z); }); });
     var n = T.length, l = s.lead ? T.push(s.lead) - 1 : -1, d = x.direct ? T.push(x.direct) - 1 : -1, side = ['gaps', 'differs'].map(function(f){ return x[f] ? [f, T.push(x[f]) - 1] : null; }).filter(Boolean), p0 = T.length; x.points.forEach(function(p){ T.push(p.text); });
-    var w = await W.ggWeigh({ q:x.q, texts:T, points:x.points, units:units, run:run, fit:x.fit }); if (!w || !w.length || run && run.stopped) return;
+    var w = await W.ggWeigh({ q:x.q, texts:T, points:x.points, units:units, run:run, fit:x.fit, cut:p0 }); if (!w || !w.length || run && run.stopped) return;
     var by = {}, out = 0; w.forEach(function(y){ by[y.n] = y; }); W.ggWeighed(x, w, p0, d); side.forEach(function(y){ if (by[y[1]]) x[y[0]] = by[y[1]].say; });
     var P1 = s.paras.map(function(t, i){ var gone = false; return T.slice(0, n).map(function(z, m){ if (at[m] !== i) return ''; if (!by[m]){ if (gone && LOOSE.test(z)){ out++; return ''; } gone = false; return z; } if (!by[m].say) out++; gone = !by[m].say; return by[m].say; }).filter(Boolean).join(' '); }).filter(Boolean);
     if (l > -1 && by[l]){ s.lead = ''; s.ask = s.ask.charAt(0).toUpperCase() + s.ask.slice(1); } s.paras = P1;

@@ -682,6 +682,7 @@
 "Passage":"Textstelle",
 "A question asked again.":"Eine erneut gestellte Frage.",
 "So that the same question can be answered at once, this site’s server keeps the replies of the AI for at most one day. They are kept under a code made from the question, without your name, address or account. Questions asked inside a conversation are not kept there.":"Damit dieselbe Frage sofort beantwortet werden kann, bewahrt der Server dieser Website die Antworten der KI höchstens einen Tag lang auf. Sie liegen unter einem aus der Frage gebildeten Code, ohne Ihren Namen, Ihre Adresse oder Ihr Konto. Fragen innerhalb eines Gesprächs werden dort nicht aufbewahrt.",
+"The passages for your question stand under this sub-subject. Show what it is itself":"Die Textstellen zu Ihrer Frage stehen unter diesem Unterthema. Zeigen, was es selbst ist",
 "Counting in the whole text…":"Im gesamten Text wird gezählt…",
 "Places found:":"Gefundene Stellen:",
 "Words counted:":"Gezählte Wörter:",

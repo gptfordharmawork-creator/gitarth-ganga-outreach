@@ -692,6 +692,7 @@
 "Passage":"Отрывок",
 "A question asked again.":"Повторно заданный вопрос.",
 "So that the same question can be answered at once, this site’s server keeps the replies of the AI for at most one day. They are kept under a code made from the question, without your name, address or account. Questions asked inside a conversation are not kept there.":"Чтобы на тот же вопрос можно было ответить сразу, сервер этого сайта хранит ответы ИИ не дольше одного дня. Они хранятся под кодом, полученным из вопроса, без вашего имени, адреса или учётной записи. Вопросы, заданные внутри беседы, там не хранятся.",
+"The passages for your question stand under this sub-subject. Show what it is itself":"Отрывки к вашему вопросу находятся в этой подтеме. Показать, что она собой представляет",
 "Counting in the whole text…":"Подсчёт по всему тексту…",
 "Places found:":"Найдено мест:",
 "Words counted:":"Подсчитанные слова:",

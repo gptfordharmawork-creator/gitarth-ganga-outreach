@@ -48,7 +48,13 @@ function fair(t, was, src, U, points){
   if (!t || LEAK_RE.test(t) || t.length > was.length * 1.6 + 60) return ''; t = ggExactQuotes(t, U, []); if (!t) return '';
   var N = nums(src + ' ' + was); return nums(t).every(function(d){ return N.indexOf(d) > -1; }) ? (W.ggNamed && ggNamed.strange(t, points, src) ? '' : W.ggNoNames ? ggNoNames(t, W.ggNamed ? ggNamed.who(points) : []) : t) : '';
 }
+/* v44.49: a long list is read by two calls at the same time, the summary by one and the points by the other (o.cut = where the points begin): the time a list takes grows with its length */
 W.ggWeigh = async function(o){
+  var n = (o.texts || []).length, c = o.cut > 1 && o.cut < n - 1 ? o.cut : Math.ceil(n / 2); if (n < 8) return weigh(o);
+  var R = await Promise.all([[0, c], [c, n]].map(function(p){ return weigh(Object.assign({}, o, { texts:o.texts.slice(p[0], p[1]) })).then(function(w){ return w && w.map(function(x){ x.n += p[0]; return x; }); }); }));
+  return R[0] || R[1] ? (R[0] || []).concat(R[1] || []) : null;
+};
+async function weigh(o){
   var run = o.run || {}, L = o.texts || []; if (!L.length || !o.points.length || run.stopped) return null;
   var room = 30000, had = {}, t0 = Date.now(), thin = true, U = [], h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
   var rows = [].concat.apply([], o.points.map(function(p){ return p.proofs; })).map(function(x){
@@ -75,7 +81,7 @@ W.ggWeigh = async function(o){
     }
   } catch (e2){}
   if (!run.stopped) console.info('[Kosh] the text could not be checked against the passages this time'); return null;
-};
+}
 /* the points themselves (and the short answer above them), after ggWeigh: T = the places of their texts in its list, d = the place of the short answer or -1 */
 W.ggWeighed = function(g, w, at, d){
   var off = []; w.forEach(function(x){ if (x.n === d){ g.direct = x.say; return; } var p = g.points[x.n - at]; if (x.n < at || !p) return; if (x.say) p.text = x.say; else off.push(p); });

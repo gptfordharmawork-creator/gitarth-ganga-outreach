@@ -692,6 +692,7 @@
 "Passage":"المقطع",
 "A question asked again.":"سؤال يُطرح من جديد.",
 "So that the same question can be answered at once, this site’s server keeps the replies of the AI for at most one day. They are kept under a code made from the question, without your name, address or account. Questions asked inside a conversation are not kept there.":"لكي يُجاب عن السؤال نفسه فورًا، يحتفظ خادم هذا الموقع بردود الذكاء الاصطناعي مدة يوم واحد على الأكثر. وهي محفوظة تحت رمز مستخرج من السؤال، من دون اسمك أو عنوانك أو حسابك. ولا تُحفظ هناك الأسئلة المطروحة داخل محادثة.",
+"The passages for your question stand under this sub-subject. Show what it is itself":"المقاطع الخاصة بسؤالك موجودة تحت هذا الموضوع الفرعي. اعرض ما هو في ذاته",
 "Counting in the whole text…":"جارٍ العدّ في النص كاملاً…",
 "Places found:":"المواضع التي وُجدت:",
 "Words counted:":"الكلمات المعدودة:",

@@ -2136,16 +2136,23 @@ function subjectWithoutRefs(q){
    The heading (name and number) and every card are built from the same record t, so a heading can never belong to
    another sub-subject. Each card: its type, the text in quote marks (once), folded with real buttons when long, the
    granth label, and the v42 tools (previous / next, Source, Nearby, Save). */
-function showLeadCards(t){
+/* v44.49: aside = the question is not about this sub-subject; a passage for it only stands there (leshya in a passage recorded under पंडितमरण). Its स्वरूप keeps
+   its place (rule of 16 Oct 2026), but folded, with a line that says why it is there */
+function ggAside(t, p){   /* by the reading of the question: its sub-subjects and its words in the letters of the Kosh; no list by hand */
+  if (!p || !p.terms || !p.terms.length || (p.subs || []).slice(0, 4).indexOf(t.no) > -1) return false;
+  var n = HN(t.dev); return !p.terms.some(function(w){ w = HN(w); return w.length > 2 && (n.indexOf(w) > -1 || w.indexOf(n) > -1); });
+}
+function showLeadCards(t, aside){
   var L = leadPassages(t); if (!L.length) return null;
   var box = push('ai', ''), body = box.querySelector('.m-body');
   box.classList.add('m-cards'); box.setAttribute('data-no', t.no);
   var h = document.createElement('p'); h.className = 'sw-head';
   h.innerHTML = '<span class="sh-type">' + esc(window.ggTypeShow ? ggTypeShow(L[0].t) : L[0].t) + '</span> <span class="dev">' + esc(t.dev) + '</span> <span class="sw-no">' + esc(t.no) + '</span>';
-  body.appendChild(h);
+  body.appendChild(h); var into = body;
+  if (aside){ into = document.createElement('details'); into.className = 'sw-aside'; var sm = document.createElement('summary'); sm.setAttribute('data-i18n-own', ''); sm.textContent = window.ggI18n ? ggI18n.t('The passages for your question stand under this sub-subject. Show what it is itself') : 'The passages for your question stand under this sub-subject. Show what it is itself'; into.appendChild(sm); body.appendChild(into); }
   L.forEach(function(s){
     var i = t.sc.indexOf(s);
-    body.appendChild(window.koshResearch && koshResearch.shlokaBox ? koshResearch.shlokaBox({ t:t, s:s, i:i }) : plainLeadCard(t, s));
+    into.appendChild(window.koshResearch && koshResearch.shlokaBox ? koshResearch.shlokaBox({ t:t, s:s, i:i }) : plainLeadCard(t, s));
   });
   return box;
 }
@@ -2478,9 +2485,9 @@ async function askAI(){
   S.briefCtx = { q:q, t:primary[0] || null, level:(window.ggLevel ? ggLevel() : 'min') };
   try { if (window.ggEnsurePassages) await ggEnsurePassages(refs); } catch (e0) {}
   if (run.stopped) return;
-  var hadCards = !!(primary[0] && quotable(primary[0]).length), leadBox = null;
+  var hadCards = !!(primary[0] && quotable(primary[0]).length), leadBox = null, apart = function(t){ return !!M && primary.length === 1 && !S.quoted && !(mr2 && mr2.named) && ggAside(t, mp); };
   if (S.look) hadCards = true;   /* the look-up stands above already */
-  else if (hadCards || many > 1) primary.forEach(function(t){ if (quotable(t).length){ hadCards = true; leadBox = showLeadCards(t); if (leadBox) chat.pop(); } });   /* the passages, verbatim; not part of the conversation sent back */
+  else if (hadCards || many > 1) primary.forEach(function(t){ if (quotable(t).length){ hadCards = true; leadBox = showLeadCards(t, apart(t)); if (leadBox) chat.pop(); } });   /* the passages, verbatim; not part of the conversation sent back */
   if (S.quoted && leadPassages(primary[0]).indexOf(S.quoted.s) < 0) ggQuotedCard(S.quoted);   /* v44.16: then the passage the reader quoted, unless it is one of them */
   groundWait(run);
   S.moreMode = null;
@@ -2496,7 +2503,7 @@ async function askAI(){
   /* the answer rests on another sub-subject than the one that was thought of first: its स्वरूप stands above it, not the other's */
   if (mine && out.home && primary[0] && out.home.no !== primary[0].no){
     seeAlso = [primary[0]].concat(seeAlso).filter(function(t){ return t.no !== out.home.no; }); primary = [out.home]; S.multi = primary; cites = [out.home.no]; S.seeAlso = seeAlso; S.briefCtx.t = out.home;
-    if (leadBox && leadPassages(out.home).length){ var nb = showLeadCards(out.home); if (nb){ chat.pop(); leadBox.parentNode.replaceChild(nb, leadBox); } } else if (leadBox) leadBox.remove();
+    if (leadBox && leadPassages(out.home).length){ var nb = showLeadCards(out.home, apart(out.home)); if (nb){ chat.pop(); leadBox.parentNode.replaceChild(nb, leadBox); } } else if (leadBox) leadBox.remove();
   }
   /* step 5d 1 (7 Nov 2026): FALL THROUGH FROM THE ENGLISH / NAME MATCH. The direct match (no router call) picked a sub-subject
      and the engine said it does not answer the question (fit: none, nothing shown): run ONCE the same path as a question with

@@ -687,6 +687,7 @@
 "Passage":"Petikan",
 "A question asked again.":"Soalan yang ditanya semula.",
 "So that the same question can be answered at once, this site’s server keeps the replies of the AI for at most one day. They are kept under a code made from the question, without your name, address or account. Questions asked inside a conversation are not kept there.":"Supaya soalan yang sama dapat dijawab serta-merta, pelayan laman ini menyimpan jawapan AI paling lama satu hari. Ia disimpan di bawah kod yang dibuat daripada soalan itu, tanpa nama, alamat atau akaun anda. Soalan yang ditanya dalam perbualan tidak disimpan di situ.",
+"The passages for your question stand under this sub-subject. Show what it is itself":"Petikan untuk soalan anda terdapat di bawah subtopik ini. Tunjukkan maksud subtopik itu sendiri",
 "Counting in the whole text…":"Mengira dalam keseluruhan teks…",
 "Places found:":"Tempat ditemui:",
 "Words counted:":"Perkataan yang dikira:",
