@@ -10,7 +10,7 @@ How the Gitarth Ganga research site works, written from the code of **v44.49 (1 
 [5 Pages and routing](#5-pages-and-routing) · [6 Server API](#6-server-api) · [7 How a question is answered](#7-how-a-question-is-answered) · [8 The search](#8-the-search) ·
 [9 The checks](#9-the-checks-what-may-be-shown) · [10 Parts of the site without AI](#10-parts-of-the-site-without-ai) · [11 Languages](#11-languages) · [12 Access and accounts](#12-access-and-accounts) ·
 [13 Switches and settings](#13-switches-and-settings) · [14 Browser storage](#14-browser-storage) · [15 Outside services and privacy](#15-outside-services-and-privacy) ·
-[16 Built files and how to rebuild them](#16-built-files-and-how-to-rebuild-them) · [17 Local and production](#17-local-and-production) · [18 Feature map](#18-feature-map-where-everything-lives) · [19 Measurements and limits](#19-measurements-and-known-limits)
+[16 Built files and how to rebuild them](#16-built-files-and-how-to-rebuild-them) · [17 Local and production](#17-local-and-production) · [18 Feature map](#18-feature-map-where-everything-lives) · [19 Measurements and limits](#19-measurements-and-known-limits) · [20 Auth, plans, sync, reviews, and admin](#20-auth-plans-cloud-sync-reviews-and-admin-panel)
 
 ---
 
@@ -521,3 +521,30 @@ Measured in the last days of December 2026 and on 1 January 2027, on questions k
 - The function with its index files is about 145 MB. Vercel's limit is 250 MB unpacked: watch it when a large book is added.
 - A conversation of the Kosh page opens again as text, without its small numbers; on `ask.html` it opens as it was.
 - The reading of text layers follows rules: 99.9 of 100 passages have a work or a layer, 92.6 of 100 commentaries a known author.
+
+## 20 Auth, plans, cloud sync, reviews, and admin panel
+
+Phase 0–4 infrastructure on branch `feat/auth-paywall-admin`, migrated to **Supabase** (Auth + Postgres/PostgREST). It coexists safely with `GG_OPEN = true`, `MOCK_PLAN_ACTIVATION = true`, and `BILLING_ENABLED = false` until the owner configures Supabase and chooses to enforce access. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) for setup steps.
+
+### Auth & tenant segregation (Supabase)
+
+- **`api/_auth.js`**: Verifies Supabase access tokens (`HS256` locally via Node `crypto` when `SUPABASE_JWT_SECRET` is set; otherwise `GET ${SUPABASE_URL}/auth/v1/user`, cached in memory ~60 s for asymmetric ES256/RS256 keys). Enriches `{ uid, email, accessRole, clientId, plan }` from `profiles` via `api/_db.js` (never trusts client bodies or `user_metadata`). Exports `verifyIdToken`, `getAuthContext(req)`, and `requireAuth(req, res, { roles, allowGuest })`.
+- **`accessRole` vs reading persona (`role`)**: Authorization uses `accessRole` (`super_admin` | `client_admin` | `member` | `guest`). The scholarly reading persona (`user.role`: `student`/`teacher`/`researcher`) is stored separately in `profiles.reader_role`.
+- **`api/_db.js`**: Lightweight Supabase PostgREST client using `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. Maps logical collection names (`users` -> `profiles`, etc.) and normalizes camelCase <-> snake_case. Exports `dbConfigured`, `dbGet`, `dbSet`, `dbAdd`, `dbUpdate`, `dbDelete`, `dbList`, and `auditLog`. Returns `{ ok: false, code: 'db-not-configured' }` safely when unconfigured.
+- **`supabase/schema.sql`**: Complete Postgres schema with `clients`, `profiles`, `subscriptions`, `reviews`, `admin_logs`, `settings`, and Phase 4 sync tables (`conversations`, `notes_papers`, `bookmarks`, `read_log`, `usage_daily`), `handle_new_user()` trigger, `'public'` seed row, and strict **RLS** on every table. Replaces the deprecated `firestore.rules`.
+- **`supabase-config.js`, `gg-supabase.js`, `gg-open.js`**: `supabase-config.js` holds the public `{ url, anonKey }` placeholder (never `service_role`). `gg-supabase.js` is a zero-CDN REST client for Supabase Auth storing session in `localStorage['gg.sb.session']` and exposing the `window.ggAuth` API (with graceful local/guest fallback). `gg-firebase.js` remains only as a thin deprecated shim. `gg-open.js` keeps `W.GG_OPEN = true`, `W.GG_PAYWALL_MODE = 'preview'`, `W.GG_BILLING_ENABLED = false`, and guest `accessRole: 'guest'`, `clientId: 'public'`.
+- **Server guards & security headers**: `api/me.js` serves/updates safe profile fields; `api/models.js` requires `GET` + `sameSite` + `super_admin`; `api/chat.js` checks optional auth context and `usage_daily` when enforced. `vercel.json` adds `Content-Security-Policy-Report-Only` and `X-Robots-Tag: noindex, nofollow` on `/admin.html` and `/api/admin/(.*)`.
+
+### 3-plan model, instant mock activation & billing seam
+
+- **`plans-config.js` & `api/_plans.js`**: Canonical 3-tier catalog: `free` ($0, 3 questions/day), `basic` ($1, 10 questions/day), and `unlimited` ($8, unlimited questions/day). Exposes `window.ggPaywall` in the browser.
+- **`api/_entitlements.js`**: `checkEntitlement(ctx, feature, usage)` evaluates tier/quota limits (`PAYWALL_MODE = 'preview'` soft-allows; `'enforced'` returns HTTP `402`).
+- **`api/_billing.js`**: Non-functioning billing seam (`BILLING_ENABLED = false`) exporting `createCheckoutSession`, `handleWebhook`, `cancelSubscription`, and `syncEntitlement` for future Stripe/Razorpay integration.
+- **`api/plan.js`**: `GET` returns plan catalog and current entitlements; `POST` performs instant mock activation (`free`/`basic`/`unlimited`, `activated: true`, `billingEnabled: false`) and persists to `subscriptions` + `profiles` when Supabase is configured.
+
+### Cloud sync, profile, unified reviews & admin panel
+
+- **`api/sync.js` & `profile.html` / `gg-profile.js`**: Authenticated Phase 4 cloud sync (`GET`/`POST /api/sync`) for `conversations`, `notes_papers`, `bookmarks`, `read_log`, and read-only `usage_daily` (size-capped, never accepts client writes to `usage_daily`, `accessRole`, `clientId`, or `plan`). `profile.html` hosts account details, plan activation ($0/$1/$8), daily quota status, **Sync to Cloud**, and **Pull from Cloud**.
+- **`api/reviews.js` & `api/feedback.js`**: Unified review intake (`answer_report`, `rating`, `feedback`, `contribution`, `plan_event`) with tenant-scoped `GET` and admin `PATCH` (`new` -> `reviewed` -> `resolved` -> `archived`) + `auditLog`. Client submissions route via `ggAnswer.submitReport()` (`gg-answer.js` / `gg-v44.js`) and `postKind()` (`gg-tools.js`), falling back to `/api/feedback` on local `server.py`.
+- **`api/admin/*`**: Seven serverless routes (`overview.js`, `clients.js`, `users.js`, `reviews.js`, `settings.js`, `usage.js`, `logs.js`), guarded by `sameSite` + `requireAuth` (`super_admin` or `client_admin`), tenant-scoped for `client_admin`, with `auditLog` on every mutation.
+- **`admin.html`, `gg-admin.js`, `gg-admin.css`**: Standalone English-first (`data-no-i18n`, `noindex, nofollow`) console with 7 hash-routed tabs: `#overview`, `#clients`, `#users`, `#reviews` (with CSV/JSON and `gg-tests.js` test-question CSV export), `#plans`, `#health`, and `#audit`.

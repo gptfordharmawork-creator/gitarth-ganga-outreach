@@ -1,6 +1,20 @@
 /* v44.31 GITARTH GANGA in Arabic: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).ar = { t:{
+"Profile":"الملف الشخصي",
+"Plan activated!":"تم تفعيل الخطة!",
+"Basic":"أساسي",
+"Unlimited":"غير محدود",
+"3 questions/day":"3 أسئلة/يوم",
+"10 questions/day":"10 أسئلة/يوم",
+"Unlimited questions/day":"أسئلة غير محدودة/يوم",
+"Research & Chat History":"سجل البحث والمحادثات",
+"Saved Notes":"الملاحظات المحفوظة",
+"Reading History":"سجل القراءة",
+"My Reviews":"مراجعاتي",
+"Sync to Cloud":"المزامنة مع السحابة",
+"Sign in required":"يلزم تسجيل الدخول",
+"Preview only":"معاينة فقط",
 "Summary":"الخلاصة",
 "Read more":"اقرأ المزيد",
 "Writing the summary…":"تُكتب الخلاصة…",

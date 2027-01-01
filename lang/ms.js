@@ -1,6 +1,20 @@
 /* v44.31 GITARTH GANGA in Malay: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).ms = { t:{
+"Profile":"Profil",
+"Plan activated!":"Pelan diaktifkan!",
+"Basic":"Asas",
+"Unlimited":"Tanpa had",
+"3 questions/day":"3 soalan/hari",
+"10 questions/day":"10 soalan/hari",
+"Unlimited questions/day":"Soalan tanpa had/hari",
+"Research & Chat History":"Sejarah Penyelidikan & Sembang",
+"Saved Notes":"Nota Disimpan",
+"Reading History":"Sejarah Bacaan",
+"My Reviews":"Ulasan Saya",
+"Sync to Cloud":"Segerak ke Awan",
+"Sign in required":"Log masuk diperlukan",
+"Preview only":"Pratonton sahaja",
 "Summary":"Ringkasan",
 "Read more":"Baca lagi",
 "Writing the summary…":"Ringkasan sedang ditulis…",

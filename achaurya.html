@@ -256,11 +256,13 @@ window.addEventListener('error', function(e){
 
     <div class="m-sec m-links">
       <a href="index.html">Home</a>
+      <a href="profile.html" class="m-profile-link">Profile</a>
       <a href="index.html#fields">Guide · choose your field</a>
       <a href="index.html#products">Products</a>
       <a href="index.html#pricing">Access plans</a>
       <a href="index.html#note">About</a>
       <a href="help.html">Help</a>
+      <a href="admin.html" id="mAdminLink" hidden>Admin panel</a>
     </div>
 
     <div class="m-sec">
@@ -314,11 +316,9 @@ window.addEventListener('error', function(e){
     <div class="field">
       <label for="rPlan">Plan</label>
       <select id="rPlan">
-        <option value="free">Free — three questions a day</option>
-        <option value="tiny">Tiny — ₹85 / $1, 1 product, small AI models</option>
-        <option value="individual" selected>Individual — ₹699 / $8, all products, all models</option>
-        <option value="institutional">Institutional — ₹8,499 / $100, 25 users, all models</option>
-        <option value="partner">Partner — custom, collaboration access</option>
+        <option value="free">Free — $0 / ₹0 (3 questions/day)</option>
+        <option value="basic">Basic — $1 / ₹85 (10 questions/day)</option>
+        <option value="unlimited" selected>Unlimited — $8 / ₹699 (Unlimited questions/day)</option>
       </select>
     </div>
     <p class="err" id="regErr"></p>
@@ -331,31 +331,22 @@ window.addEventListener('error', function(e){
 <div class="modal-backdrop" id="koshPayModal" onclick="if(event.target===this)closeModal('koshPayModal')">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kpTitle">
     <button class="close" aria-label="Close" onclick="closeModal('koshPayModal')">×</button>
-    <h3 id="kpTitle">Subscribe</h3>
-    <p class="sub">Secure checkout · Gitarth Ganga</p>
+    <h3 id="kpTitle">Activate Plan</h3>
+    <p class="sub">Instant plan activation &middot; Gitarth Ganga</p>
     <div class="pay-cur" role="group" aria-label="Currency">
       <button class="cur sel" id="kpINR" onclick="kpCur('inr')">₹ INR</button>
       <button class="cur" id="kpUSD" onclick="kpCur('usd')">$ USD</button>
     </div>
-    <div class="pay-row"><span class="l" id="kpPlan">Individual</span><span class="r" id="kpAmount">₹699 / month</span></div>
+    <div class="pay-row"><span class="l" id="kpPlan">Basic</span><span class="r" id="kpAmount">$1 / month</span></div>
     <div class="field"><label for="kpEmail">Email for receipt</label><input id="kpEmail" type="email"></div>
-    <label class="mini-label">Pay with</label>
-    <div class="pay-methods" id="kpMethods" role="group" aria-label="Payment method"></div>
-    <div class="field" id="kpCardWrap">
-      <label for="kpCard">Card number</label>
-      <input id="kpCard" type="text" inputmode="numeric" placeholder="4242 4242 4242 4242">
-      <div class="two-up">
-        <div><label for="kpExp">Expiry</label><input id="kpExp" type="text" placeholder="MM / YY"></div>
-        <div><label for="kpCvv">CVV</label><input id="kpCvv" type="text" inputmode="numeric" placeholder="•••"></div>
-      </div>
-    </div>
-    <div class="field" id="kpUpiWrap" hidden><label for="kpUpi">UPI ID</label><input id="kpUpi" type="text" placeholder="name@bank"></div>
+    <div class="field" id="kpCardWrap" hidden></div>
+    <div class="field" id="kpUpiWrap" hidden></div>
     <div class="jj">
-      <p>Nothing is charged in this trial flow. Write <strong>Jai Jinendra</strong> to complete.</p>
+      <p><strong>Instant activation &mdash; no payment is collected.</strong> Choose your plan and activate it immediately for your account.</p>
       <input id="kpJJ" type="text" placeholder="Jai Jinendra" autocomplete="off">
     </div>
     <p class="err" id="kpErr"></p>
-    <button class="btn btn-solid btn-full" onclick="completePay()">Complete</button>
+    <button class="btn btn-solid btn-full" onclick="completePay()">Activate Plan</button>
   </div>
 </div>
 
@@ -379,7 +370,9 @@ window.addEventListener('error', function(e){
 <script src="kosh-also.js?v=v44.49-2027-01-01"></script>
 <script src="books/everyday.js?v=v44.49-2027-01-01"></script>
 <script src="kosh-books.js?v=v44.49-2027-01-01"></script>
-<script src="gg-firebase.js?v=v44.49-2027-01-01"></script>
+<script src="plans-config.js?v=v44.49-2027-01-01"></script>
+<script src="supabase-config.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
 <script src="site.js?v=v44.49-2027-01-01"></script>
 <script src="gg-match.js?v=v44.49-2027-01-01"></script>
 <script src="gg-notices.js?v=v44.49-2027-01-01"></script>

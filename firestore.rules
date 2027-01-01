@@ -1,0 +1,195 @@
+// ============================================================================
+// DEPRECATED — REPLACED BY supabase/schema.sql (Supabase Postgres + RLS)
+// Kept for historical reference only. Do NOT deploy new auth changes here.
+// ============================================================================
+
+rules_version = '2';
+
+// Multi-tenant Cloud Firestore Security Rules for Gitarth Ganga (project: gg-research-355ac)
+//
+// Custom claims on Firebase Auth ID tokens (set server-side only, never from the browser):
+//   - accessRole: 'super_admin' | 'client_admin' | 'member'  (separate from scholarly reading persona `role`)
+//   - clientId:   tenant/organization id string (default individual self-signup tenant is 'public')
+//
+// All privileged writes (roles, clients, subscriptions, admin_logs, settings, usage_daily)
+// are denied to client SDKs and performed exclusively by Vercel serverless functions via
+// api/_db.js (service account, which bypasses rules).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helper functions ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function accessRole() {
+      return isSignedIn() && ('accessRole' in request.auth.token)
+        ? request.auth.token.accessRole
+        : 'member';
+    }
+
+    function userClient() {
+      return isSignedIn() && ('clientId' in request.auth.token)
+        ? request.auth.token.clientId
+        : 'public';
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && accessRole() == 'super_admin';
+    }
+
+    function isClientAdmin() {
+      return isSignedIn() && accessRole() == 'client_admin';
+    }
+
+    function sameClient(cid) {
+      return isSignedIn() && cid is string && userClient() == cid;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function clientIdMatchesOrAbsent(data) {
+      return !('clientId' in data) || data.clientId == userClient();
+    }
+
+    // ---------- Users & profiles ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid)
+        || isSuperAdmin()
+        || (isClientAdmin() && sameClient(resource.data.clientId));
+
+      // Owners may update ONLY safe profile fields.
+      // accessRole, clientId, and status are strictly server-controlled.
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'inst', 'field', 'lang', 'readerRole', 'updatedAt']);
+
+      allow create, delete: if false;
+
+      // ---------- Owner-scoped history, notes, bookmarks, reading log ----------
+      match /conversations/{id} {
+        allow read: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+        allow create: if isOwner(uid) && clientIdMatchesOrAbsent(request.resource.data);
+        allow update: if isOwner(uid)
+          && clientIdMatchesOrAbsent(resource.data)
+          && clientIdMatchesOrAbsent(request.resource.data);
+        allow delete: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+      }
+
+      match /notes_papers/{id} {
+        allow read: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+        allow create: if isOwner(uid) && clientIdMatchesOrAbsent(request.resource.data);
+        allow update: if isOwner(uid)
+          && clientIdMatchesOrAbsent(resource.data)
+          && clientIdMatchesOrAbsent(request.resource.data);
+        allow delete: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+      }
+
+      match /bookmarks/{id} {
+        allow read: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+        allow create: if isOwner(uid) && clientIdMatchesOrAbsent(request.resource.data);
+        allow update: if isOwner(uid)
+          && clientIdMatchesOrAbsent(resource.data)
+          && clientIdMatchesOrAbsent(request.resource.data);
+        allow delete: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+      }
+
+      match /read_log/{id} {
+        allow read: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+        allow create: if isOwner(uid) && clientIdMatchesOrAbsent(request.resource.data);
+        allow update: if isOwner(uid)
+          && clientIdMatchesOrAbsent(resource.data)
+          && clientIdMatchesOrAbsent(request.resource.data);
+        allow delete: if isOwner(uid) && clientIdMatchesOrAbsent(resource.data);
+      }
+
+      // ---------- Server-written daily usage counters ----------
+      match /usage_daily/{date} {
+        allow read: if isOwner(uid)
+          || isSuperAdmin()
+          || (isClientAdmin() && sameClient(resource.data.clientId));
+        allow write: if false;
+      }
+    }
+
+    // ---------- Clients / tenants ----------
+    match /clients/{clientId} {
+      allow read: if isSuperAdmin() || sameClient(clientId);
+      // All client mutations go through server-side /api/admin/clients (service account).
+      allow write: if false;
+    }
+
+    // ---------- Subscriptions / static paywall plans ----------
+    match /subscriptions/{scopeId} {
+      allow read: if isSuperAdmin()
+        || isOwner(scopeId)
+        || (isClientAdmin() && sameClient(resource.data.clientId));
+      // Strictly server-write-only. Browser never grants or changes plans.
+      allow write: if false;
+    }
+
+    // ---------- Unified reviews & feedback ----------
+    match /reviews/{reviewId} {
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.clientId == userClient()
+        && request.resource.data.status == 'new';
+
+      allow read: if isSuperAdmin()
+        || (isClientAdmin() && sameClient(resource.data.clientId))
+        || isOwner(resource.data.uid);
+
+      allow update, delete: if isSuperAdmin()
+        || (isClientAdmin() && sameClient(resource.data.clientId));
+    }
+
+    // ---------- Legacy answer_reports collection ----------
+    match /answer_reports/{id} {
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && clientIdMatchesOrAbsent(request.resource.data)
+        && request.resource.data.at == request.time
+        && request.resource.data.verdict in ['up', 'down']
+        && request.resource.data.keys().hasOnly([
+          'uid', 'clientId', 'at', 't', 'verdict', 'product',
+          'q', 'why', 'wrong', 'right', 'note', 'direct', 'shown'
+        ])
+        && request.resource.data.q is string && request.resource.data.q.size() <= 1200
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1500
+        && request.resource.data.right is string && request.resource.data.right.size() <= 300
+        && request.resource.data.direct is string && request.resource.data.direct.size() <= 500
+        && request.resource.data.product is string && request.resource.data.product.size() <= 60
+        && request.resource.data.why is list && request.resource.data.why.size() <= 6
+        && request.resource.data.wrong is list && request.resource.data.wrong.size() <= 8
+        && request.resource.data.shown is list && request.resource.data.shown.size() <= 12;
+
+      allow read: if isSuperAdmin()
+        || (isClientAdmin() && sameClient(resource.data.clientId))
+        || isOwner(resource.data.uid);
+
+      allow update, delete: if isSuperAdmin()
+        || (isClientAdmin() && sameClient(resource.data.clientId));
+    }
+
+    // ---------- Append-only admin audit logs ----------
+    match /admin_logs/{logId} {
+      allow read: if isSuperAdmin()
+        || (isClientAdmin() && sameClient(resource.data.actorClientId));
+      allow write: if false;
+    }
+
+    // ---------- Non-secret global settings / static plan config ----------
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ---------- Default deny ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

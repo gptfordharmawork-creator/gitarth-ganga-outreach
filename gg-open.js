@@ -9,14 +9,17 @@
 'use strict';
 var W = window, D = document;
 W.GG_OPEN = true;
+W.GG_PAYWALL_MODE = 'preview';
+W.GG_BILLING_ENABLED = false;
 function get(){ try { return JSON.parse(localStorage.getItem('gg.session')); } catch(e){ return null; } }
 var s = get();
 if (!W.GG_OPEN){ try { if (s && s.guest) localStorage.removeItem('gg.session'); } catch(e){} return; }
 
 /* the name, institution and field that a reader typed on this device stay (they are used in exports); no email, no account */
-var u = (s && s.user) || {}, keep = { name:s && s.guest ? u.name || '' : '', email:'', inst:u.inst || '', field:u.field || '' };
-if (u.role) keep.role = u.role;
-W.GG_GUEST = { user:keep, plan:'institutional', ai:true, guest:true };
+var u = (s && s.user) || {}, keep = { name:s && s.guest ? u.name || '' : '', email:'', inst:u.inst || '', field:u.field || '', accessRole:'guest', clientId:'public' };
+if (u.role) keep.role = u.role;   /* scholarly reading persona (student/teacher/researcher) stays separate from accessRole */
+/* While GG_OPEN=true, guest preview bypasses limits with 'unlimited'; new signed-in accounts start on 'free' (3 q/day). */
+W.GG_GUEST = { user:keep, plan:'unlimited', ai:true, guest:true, accessRole:'guest', clientId:'public' };
 try { localStorage.setItem('gg.session', JSON.stringify(W.GG_GUEST)); localStorage.removeItem('gg.authsrc'); sessionStorage.removeItem('gg.next'); } catch(e){}
 D.documentElement.classList.add('gg-open');   /* style.css hides plans, payment, sign-in and log-out; .when-open and .when-plans choose between two texts */
 

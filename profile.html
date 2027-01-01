@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>My Profile · Gitarth Ganga</title>
+<link rel="icon" type="image/png" href="logo-circle.png">
+<link rel="stylesheet" href="gg-profile.css">
+</head>
+<body>
+<div class="pf-prism"></div>
+
+<header class="pf-top">
+  <div class="pf-top-inner">
+    <a href="index.html" class="pf-brand">
+      <img src="logo-circle.png" alt="Gitarth Ganga" width="32" height="32">
+      <div>
+        <span class="pf-brand-dev">गीतार्थ गंगा</span>
+        <span class="pf-brand-lat">My Profile</span>
+      </div>
+    </a>
+    <nav class="pf-top-links" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="ask.html">Ask</a>
+      <a href="achaurya.html">Kosh</a>
+      <a href="admin.html" id="pfAdminLink" hidden>Admin</a>
+      <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" id="pfThemeBtn">Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="pf-wrap">
+  <!-- Account & Active Plan Card -->
+  <section class="pf-hero-card" aria-label="Account and plan">
+    <div class="pf-acct">
+      <div class="pf-avatar" id="pfAvatar" aria-hidden="true">G</div>
+      <div>
+        <h1 id="pfName">Guest Researcher</h1>
+        <p class="pf-mut" id="pfEmail">Not signed in · local browser profile</p>
+        <div class="pf-badges" id="pfBadges"></div>
+        <div class="pf-sync-row" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="pf-btn pf-btn-sm pf-btn-primary" id="pfSyncPush">Sync to Cloud</button>
+          <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" id="pfSyncPull">Pull from Cloud</button>
+          <span class="pf-mut" id="pfSyncMsg" role="status" aria-live="polite" style="font-size:12.5px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="pf-plan-box">
+      <div class="pf-plan-top">
+        <div>
+          <span class="pf-lbl">Active Plan</span>
+          <div class="pf-plan-title" id="pfPlanTitle">Free</div>
+        </div>
+        <div class="pf-usage">
+          <span class="pf-lbl">Today's Questions</span>
+          <div class="pf-usage-val" id="pfUsageVal">0 / 3</div>
+        </div>
+      </div>
+      <div class="pf-bar" aria-hidden="true"><i id="pfBarFill" style="width:0%"></i></div>
+      <div class="pf-plan-switch" id="pfPlanSwitch" role="group" aria-label="Switch plan"></div>
+      <div class="pf-plan-msg" id="pfPlanMsg" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- Tabs -->
+  <div class="pf-tabs" role="tablist" aria-label="Profile sections">
+    <button type="button" class="pf-tab active" role="tab" data-tab="history" aria-selected="true">Research &amp; Chats <span class="pf-count" id="pfCntHistory">0</span></button>
+    <button type="button" class="pf-tab" role="tab" data-tab="notes" aria-selected="false">Notes &amp; Papers <span class="pf-count" id="pfCntNotes">0</span></button>
+    <button type="button" class="pf-tab" role="tab" data-tab="reading" aria-selected="false">Reading History <span class="pf-count" id="pfCntReading">0</span></button>
+    <button type="button" class="pf-tab" role="tab" data-tab="reviews" aria-selected="false">My Reviews <span class="pf-count" id="pfCntReviews">0</span></button>
+  </div>
+
+  <!-- Tab Panels -->
+  <section class="pf-panel" id="panel-history" data-panel="history"></section>
+  <section class="pf-panel" id="panel-notes" data-panel="notes" hidden></section>
+  <section class="pf-panel" id="panel-reading" data-panel="reading" hidden></section>
+  <section class="pf-panel" id="panel-reviews" data-panel="reviews" hidden></section>
+</main>
+
+<div class="pf-toast" id="pfToast" role="status" aria-live="polite" hidden></div>
+
+<script src="gg-open.js?v=v44.49-2027-01-01"></script>
+<script src="supabase-config.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
+<script src="plans-config.js?v=v44.49-2027-01-01"></script>
+<script src="site.js?v=v44.49-2027-01-01"></script>
+<script src="gg-profile.js?v=v44.49-2027-01-01"></script>
+</body>
+</html>

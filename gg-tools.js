@@ -88,12 +88,27 @@ function copy(text){ try { navigator.clipboard.writeText(text).then(function(){ 
    Individual and above: everything.
    ============================================================ */
 var FEATURE = {
-  save:    { min:'tiny',       label:'Saving to research notes' },
-  cite:    { min:'tiny',       label:'Citations' }
+  save:    { min:'basic', label:'Saving to research notes' },
+  cite:    { min:'basic', label:'Citations' }
 };
-var PLAN_RANK = { free:0, tiny:1, individual:2, institutional:3, partner:4 };
+var PLAN_RANK = { free:0, basic:1, unlimited:2, tiny:1, individual:2, institutional:2, partner:2 };
 function planId(){ var s = session(); return (s && s.plan) || 'free'; }
-function can(f){ if (W.GG_OPEN || W.GG_NEEDS_ACCESS) return true; /* v41 (N5): testing mode - one level for every tester */ var need = FEATURE[f]; return !need || (PLAN_RANK[planId()] || 0) >= PLAN_RANK[need.min]; }
+function dailyLimit(pid){
+  var p = String(pid || planId()).toLowerCase();
+  if (W.ggPaywall && typeof W.ggPaywall.dailyLimitFor === 'function') return W.ggPaywall.dailyLimitFor(p);
+  if (p === 'unlimited' || p === 'individual' || p === 'institutional' || p === 'partner') return Infinity;
+  if (p === 'basic' || p === 'tiny') return 10;
+  return 3;
+}
+function quotaLeft(){
+  var lim = dailyLimit();
+  if (!isFinite(lim)) return Infinity;
+  var today = new Date().toISOString().slice(0, 10);
+  var q = jget('gg.quota', {});
+  var used = (q && q.day === today) ? (+q.n || 0) : 0;
+  return Math.max(0, lim - used);
+}
+function can(f){ if (W.GG_OPEN || W.GG_NEEDS_ACCESS) return true; /* v41 (N5): testing mode - one level for every tester */ var need = FEATURE[f]; return !need || (PLAN_RANK[planId()] || 0) >= (PLAN_RANK[need.min] || 0); }
 /* v41 (N5): every page learns whether this copy is in testing mode (an access code is set on the server) */
 (function(){ try { var s = sessionStorage.getItem('gg.testing'); if (s === '1'){ W.GG_NEEDS_ACCESS = true; D.documentElement.classList.add('testing'); }
   fetch('/api/health', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(j){ if (j && j.testing){ W.GG_NEEDS_ACCESS = true; D.documentElement.classList.add('testing'); sessionStorage.setItem('gg.testing', '1'); } else sessionStorage.setItem('gg.testing', '0'); }).catch(function(){}); } catch(e){} })();
@@ -1187,12 +1202,10 @@ if (typeof W.paintMenu === 'function'){
 /* ============================================================
    §8  MY ACCOUNT
    ============================================================ */
-var PLAN_INFO = {
-  free:          { label:'Free',          price:'\u20b90',            line:'Three questions a day to the Kosh, in one product. Saving notes and citations are not included.' },
-  tiny:          { label:'Tiny',          price:'\u20b985 a month',   line:'One product, with the AI assistant, research notes and citations.' },
-  individual:    { label:'Individual',    price:'\u20b9699 a month',  line:'Every product and every feature \u2014 for one person, on one account.' },
-  institutional: { label:'Institutional', price:'\u20b98,499 a month', line:'Every feature, for up to twenty-five accounts in a department or library.' },
-  partner:       { label:'Partner',       price:'By agreement',       line:'Full access, arranged with the institute.' }
+var PLAN_INFO = (W.ggPaywall && W.ggPaywall.plans) ? W.ggPaywall.plans : {
+  free:      { label:'Free',      price:'$0 / \u20b90',            limitLabel:'3 questions/day',         line:'Three questions a day at no cost.' },
+  basic:     { label:'Basic',     price:'$1 / \u20b985 a month',   limitLabel:'10 questions/day',        line:'Ten questions a day, with research notes and citations.' },
+  unlimited: { label:'Unlimited', price:'$8 / \u20b9699 a month',  limitLabel:'Unlimited questions/day', line:'Unlimited questions every day across all products and features.' }
 };
 var ACCT_TABS = [
   ['overview', 'Overview'], ['settings', 'Settings'], ['subscription', 'My subscription'], ['activity', 'Activity'],
@@ -1205,7 +1218,11 @@ function setSession(ses){
   try { var all = jget('gg.accounts', {}), key = String(ses.user && ses.user.email || '').toLowerCase();
     if (key){ all[key] = Object.assign({}, all[key] || {}, { user:ses.user, plan:ses.plan }); LSset('gg.accounts', JSON.stringify(all)); } } catch(e){}
 }
-function planOf(ses){ return PLAN_INFO[(ses && ses.plan) || 'free'] || PLAN_INFO.free; }
+function planOf(ses){
+  var raw = (ses && ses.plan) || 'free';
+  if (W.ggPaywall && typeof W.ggPaywall.getTierInfo === 'function') return W.ggPaywall.getTierInfo(raw);
+  return PLAN_INFO[raw] || PLAN_INFO.free;
+}
 function accountOpen(tab){
   var ses = session();
   if (!ses || !ses.user){ if (typeof W.openAuth === 'function') W.openAuth('new'); else if (typeof W.openModal === 'function' && $('regModal')) W.openModal('regModal'); return; }
@@ -1235,9 +1252,9 @@ function accountTab(t){
     h = '<h4>My subscription</h4>' +
       '<div class="ac-plan big"><p>You are on the <b>' + esc(pl.label) + '</b> plan' + (free ? '' : ' \u2014 ' + esc(pl.price)) + '.</p><p>' + esc(pl.line) + '</p>' +
         (since ? '<p class="rs-note">Active since ' + esc(since) + '.</p>' : '') + '</div>' +
-      '<div class="dc-actions"><a class="btn btn-solid btn-sm" href="index.html#pricing">' + (free ? 'Upgrade' : 'Change plan') + '</a>' +
+      '<div class="dc-actions"><a class="btn btn-solid btn-sm" href="index.html#pricing">' + (free ? 'Preview plans' : 'Change plan (preview)') + '</a>' +
         (free ? '' : '<button class="btn btn-ghost btn-sm ac-danger" onclick="ggTools.planCancel()">Cancel plan</button>') + '</div>' +
-      '<p class="rs-note">Payments are not yet live: plans are completed with \u201cJai Jinendra\u201d and nothing is charged. When billing starts, cancelling will stop the next renewal and keep access until the end of the paid month.</p>';
+      '<p class="rs-note"><strong>Preview only \u2014 online payments are not enabled yet.</strong> No card or payment is collected. When billing starts, upgrading and cancelling will be handled through the payment gateway.</p>';
   } else if (t === 'activity'){
     var ev = [];
     jget('gg.chats', []).forEach(function(c){ ev.push({ t:c.u || c.t || c.updated || 0, k:'Asked the Kosh', d:c.title || c.q || 'Conversation' }); });
@@ -1313,10 +1330,10 @@ function accountTab(t){
       '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a>' +
       '<a class="btn btn-ghost btn-sm" href="mailto:?subject=' + encodeURIComponent('Gitarth Ganga') + '&body=' + encodeURIComponent(msg) + '">Email</a></div>';
   } else if (t === 'privacy'){
-    /* v44.14: rewritten to what the site does today (accounts are held by Google Firebase). v44.23: the draft line is gone by the owner's word of 31 Dec 2026. */
+    /* Privacy policy updated for Supabase Auth & database (Phase 4). */
     h = '<h4>Privacy policy</h4><p class="rs-note">January 2027</p><div class="ac-policy">' +
-      (W.GG_OPEN ? '<p><b>No account.</b> This site can be used without an account at present. It does not ask for an email address or a password. If you made an account earlier, it is still held by Google Firebase, but this site does not use it now.</p>' :
-      '<p><b>Your account.</b> When you register, your name, email address and password go to Google Firebase, the sign-in service this site uses. The institute never sees your password. Your plan, its currency, the date it began and any receipt email you give are stored there too.</p>') +
+      (W.GG_OPEN ? '<p><b>No account.</b> This site can be used without an account at present. It does not ask for an email address or a password. If you made an account earlier, it is held by Supabase, the sign-in service this site uses, but this site does not require it now.</p>' :
+      '<p><b>Your account.</b> When you register, your name, email address and password go to Supabase, the sign-in and database service this site uses. The institute never sees your password. Your plan, its currency, the date it began and any receipt email you give are stored there too.</p>') +
       '<p><b>What stays in your browser.</b> Your institution and field, conversations, research notes, search history and settings are stored in this browser. Clearing this site\u2019s data in your browser removes them. It does not close your account.</p>' +
       '<p><b>What is sent when you ask.</b> Your question, your stated field, the messages of that conversation and the text it matched in the products asked go through this site\u2019s server to OpenRouter, which passes them to the AI companies that search by meaning and write the answer. Your name and email address are not added. Please do not put private details in a question.</p>' +
       '<p><b>The summary.</b> Whether you read as a student, a teacher or a researcher is sent too, so that the summary under a quotation suits you.</p>' +
@@ -1371,21 +1388,53 @@ function wipeStores(){
     try { var s = W[w]; Object.keys(s).forEach(function(k){ if (/^gg\./.test(k) && k !== 'gg.quota') s.removeItem(k); }); } catch(e){}
   });
 }
-/* accounts are held by Firebase (v44.1): without this the reader stayed signed in there */
+/* accounts may be held by Supabase (or legacy Firebase): without this the reader stayed signed in there */
 function wipeSignOut(){
-  return Promise.resolve(W.ggAuth && W.ggAuth.ready).then(function(){ if (W.ggAuth && W.ggAuth.mode === 'firebase') return W.ggAuth.signOut(); }).catch(function(){});
+  return Promise.resolve(W.ggAuth && W.ggAuth.ready).then(function(){ if (W.ggAuth && (W.ggAuth.mode === 'supabase' || W.ggAuth.mode === 'firebase')) return W.ggAuth.signOut(); }).catch(function(){});
 }
 function planCancel(){
   var ses = session(); if (!ses) return; var pl = planOf(ses);
-  dialog({ title:'Cancel the ' + pl.label + ' plan?', body:'You will move to the Free plan: three questions a day in one product. Your research notes and conversations stay.', ok:'Cancel plan', cancel:'Keep my plan', danger:true }).then(function(y){
+  dialog({ title:'Cancel the ' + pl.label + ' plan?', body:'You will move to the Free plan: three questions a day in one product. Your research notes and conversations stay. (Preview only \u2014 no billing is active.)', ok:'Cancel plan', cancel:'Keep my plan', danger:true }).then(function(y){
     if (!y) return;
     var from = ses.plan; ses.plan = 'free'; ses.since = Date.now(); setSession(ses);
     var log = jget('gg.planlog', []); log.push({ t:Date.now(), from:from, to:'free' }); LSset('gg.planlog', JSON.stringify(log));
-    try { fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ k:'plan-cancel', from:from, user:ses.user && ses.user.email, t:Date.now() }) }).catch(function(){}); } catch(e){}
+    postKind('plan_event', { action:'plan-cancel', from:from, to:'free', note:'Cancelled from subscription tab (preview)' });
     toast('Plan cancelled \u2014 you are now on Free'); setTimeout(function(){ location.reload(); }, 1200);
   });
 }
-function postKind(k, rec){ try { fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ k:k, t:Date.now(), page:location.pathname, user:(session() || {}).user ? session().user.email : '' }, rec)) }).catch(function(){}); } catch(e){} }
+function ggAuthHdrsAsync(){
+  try {
+    if (W.ggAuth && typeof W.ggAuth.authHeaders === 'function'){
+      var r = W.ggAuth.authHeaders();
+      if (r && typeof r.then === 'function'){
+        return r.then(function(x){ return Object.assign({ 'Content-Type':'application/json' }, x || {}); }).catch(function(){ return { 'Content-Type':'application/json' }; });
+      }
+      return Promise.resolve(Object.assign({ 'Content-Type':'application/json' }, r || {}));
+    }
+  } catch(e){}
+  return Promise.resolve({ 'Content-Type':'application/json' });
+}
+function postKind(k, rec){
+  var ses = session() || {};
+  var payload = Object.assign({
+    type: k,
+    k: k,
+    t: Date.now(),
+    page: location.pathname,
+    user: ses.user ? ses.user.email : ''
+  }, rec || {});
+  try {
+    ggAuthHdrsAsync().then(function(headers){
+      return fetch('/api/reviews', { method:'POST', headers:headers, body:JSON.stringify(payload) })
+        .then(function(res){
+          if (res.status === 404){
+            return fetch('/api/feedback', { method:'POST', headers:headers, body:JSON.stringify(payload) });
+          }
+          return res;
+        });
+    }).catch(function(){});
+  } catch(e){}
+}
 function contribSend(){
   var err = $('ctErr'), title = $('ctTitle').value.trim(), abs = $('ctAbs').value.trim();
   if (title.length < 3){ err.textContent = 'Give the work a title.'; return; }

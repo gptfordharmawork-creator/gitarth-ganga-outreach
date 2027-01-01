@@ -2,6 +2,8 @@
 
 State: **v44.49, 1 January 2027.** `main` is live at https://gitarth-ganga-outreach.vercel.app and nothing is half done.
 
+> **Branch `feat/auth-paywall-admin` (Phase 0–4, Supabase migration):** Auth, 3-tier plans (`free` $0 / `basic` $1 / `unlimited` $8 with instant mock activation), cloud sync (`api/sync.js`), unified reviews (`api/reviews.js`), `profile.html`, and `admin.html` are migrated from Firebase to **Supabase** (`supabase/schema.sql`, `supabase-config.js`, `gg-supabase.js`, `api/_auth.js`, `api/_db.js`). Default flags keep `W.GG_OPEN = true`, `PAYWALL_MODE = 'preview'`, and `BILLING_ENABLED = false`. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
+
 This file holds what the code does not tell you: how work goes here, the traps, and what is open. Read in this order:
 
 1. [CLAUDE.md](CLAUDE.md): the owner's decisions. They overrule everything else, also this file.

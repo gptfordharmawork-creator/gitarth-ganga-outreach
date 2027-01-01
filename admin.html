@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Panel · Gitarth Ganga</title>
+<link rel="icon" type="image/png" href="logo-circle.png">
+<link rel="stylesheet" href="gg-admin.css">
+</head>
+<body data-no-i18n>
+<div class="adm-root" id="admRoot" data-no-i18n>
+  <div class="adm-prism"></div>
+
+  <!-- Loading Gate -->
+  <div class="adm-gate" id="admLoading">
+    <div class="adm-gate-card">
+      <div class="adm-brand-row">
+        <img src="logo-circle.png" alt="Gitarth Ganga" width="36" height="36">
+        <div>
+          <span class="adm-brand-dev">गीतार्थ गंगा</span>
+          <span class="adm-brand-lat">Admin Console</span>
+        </div>
+      </div>
+      <p class="adm-mut">Checking session and permissions…</p>
+    </div>
+  </div>
+
+  <!-- Sign-in Gate -->
+  <div class="adm-gate" id="admSignin" hidden>
+    <div class="adm-gate-card">
+      <div class="adm-brand-row">
+        <img src="logo-circle.png" alt="Gitarth Ganga" width="38" height="38">
+        <div>
+          <span class="adm-brand-dev">गीतार्थ गंगा</span>
+          <span class="adm-brand-lat">Admin Console</span>
+        </div>
+      </div>
+      <h1>Sign in</h1>
+      <p class="adm-mut">Restricted to authorized Gitarth Ganga administrators (<code>super_admin</code> or <code>client_admin</code>).</p>
+      <div class="adm-banner adm-banner-warn" id="admOpenNotice" hidden>
+        <b>Open-access mode is active (<code>GG_OPEN = true</code>).</b> Supabase Auth is currently bypassed on public pages. Set <code>GG_OPEN = false</code> in <code>gg-open.js</code> (or see <code>SETUP-AUTH-ADMIN.md</code>) to sign in with your Supabase admin account.
+      </div>
+      <form id="admLoginForm" class="adm-form" autocomplete="on">
+        <label>Email
+          <input type="email" id="admEmail" required autocomplete="username" placeholder="admin@example.org">
+        </label>
+        <label>Password
+          <input type="password" id="admPassword" required autocomplete="current-password" placeholder="Enter your password">
+        </label>
+        <div class="adm-err" id="admLoginErr" role="alert"></div>
+        <button type="submit" class="adm-btn adm-btn-primary adm-btn-full" id="admLoginBtn">Sign in</button>
+      </form>
+      <div class="adm-gate-foot">
+        <a href="index.html">← Back to Gitarth Ganga</a>
+        <button type="button" class="adm-link-btn" id="admThemeBtnGate">Dark mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forbidden Gate -->
+  <div class="adm-gate" id="admForbidden" hidden>
+    <div class="adm-gate-card">
+      <div class="adm-brand-row">
+        <img src="logo-circle.png" alt="Gitarth Ganga" width="38" height="38">
+        <div>
+          <span class="adm-brand-dev">गीतार्थ गंगा</span>
+          <span class="adm-brand-lat">Admin Console</span>
+        </div>
+      </div>
+      <h1>Admin access required</h1>
+      <p class="adm-mut">This account does not have administrator permissions to view the console.</p>
+      <div class="adm-kv-box" id="admForbiddenInfo"></div>
+      <div class="adm-row">
+        <button type="button" class="adm-btn adm-btn-primary" id="admForbiddenOut">Sign out</button>
+        <a href="index.html" class="adm-btn adm-btn-ghost">Return to site</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Admin Shell -->
+  <div class="adm-shell" id="admShell" hidden>
+    <aside class="adm-side" id="admSide">
+      <div class="adm-side-head">
+        <a href="#overview" class="adm-brand-row adm-brand-link">
+          <img src="logo-circle.png" alt="Gitarth Ganga" width="32" height="32">
+          <div>
+            <span class="adm-brand-dev">गीतार्थ गंगा</span>
+            <span class="adm-brand-lat">Admin Panel</span>
+          </div>
+        </a>
+        <button type="button" class="adm-icon-btn adm-side-close" id="admSideClose" aria-label="Close menu">&times;</button>
+      </div>
+
+      <nav class="adm-nav" aria-label="Admin navigation">
+        <a href="#overview" data-tab="overview">Overview</a>
+        <a href="#clients" data-tab="clients" data-super="1">Clients</a>
+        <a href="#users" data-tab="users">Users &amp; Roles</a>
+        <a href="#reviews" data-tab="reviews">Reviews <span class="adm-pill-count" id="admNavReviewCount" hidden>0</span></a>
+        <a href="#plans" data-tab="plans" data-super="1">Plans (Preview)</a>
+        <a href="#health" data-tab="health" data-super="1">System Health</a>
+        <a href="#audit" data-tab="audit">Audit Log</a>
+      </nav>
+
+      <div class="adm-side-foot">
+        <div class="adm-me" id="admMe"></div>
+        <div class="adm-side-actions">
+          <button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" id="admThemeBtn">Dark</button>
+          <button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" id="admSignOut">Sign out</button>
+        </div>
+        <a href="index.html" class="adm-back-site">← Public site</a>
+      </div>
+    </aside>
+
+    <div class="adm-backdrop" id="admBackdrop" hidden></div>
+
+    <div class="adm-content">
+      <header class="adm-top">
+        <div class="adm-top-left">
+          <button type="button" class="adm-icon-btn adm-menu-btn" id="admMenuBtn" aria-label="Open menu">☰</button>
+          <div>
+            <h1 id="admPageTitle">Overview</h1>
+            <p class="adm-top-sub" id="admPageSub">System metrics and recent activity</p>
+          </div>
+        </div>
+        <div class="adm-top-right">
+          <span class="adm-badge" id="admRoleBadge">admin</span>
+          <span class="adm-badge adm-badge-outline" id="admClientBadge">public</span>
+          <button type="button" class="adm-btn adm-btn-sm adm-btn-ghost" id="admRefreshBtn">Refresh</button>
+        </div>
+      </header>
+
+      <div class="adm-banner adm-banner-warn" id="admDbBanner" hidden>
+        <b>Database not configured (<code>db-not-configured</code>).</b>
+        Set <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> in Vercel environment variables (and run <code>supabase/schema.sql</code> in Supabase SQL Editor) to enable live Supabase persistence for users, clients, reviews, plans, and audit logs. See <code>SETUP-AUTH-ADMIN.md</code>.
+      </div>
+      <div class="adm-banner adm-banner-info" id="admPreviewBanner" hidden>
+        <b>Preview configuration only</b> — no live payment processor connected. Plan tiers, quotas, and toggles shown here do not collect card or payment details.
+      </div>
+
+      <main class="adm-main" id="admMain">
+        <section class="adm-panel" id="tab-overview" data-panel="overview"></section>
+        <section class="adm-panel" id="tab-clients" data-panel="clients" hidden></section>
+        <section class="adm-panel" id="tab-users" data-panel="users" hidden></section>
+        <section class="adm-panel" id="tab-reviews" data-panel="reviews" hidden></section>
+        <section class="adm-panel" id="tab-plans" data-panel="plans" hidden></section>
+        <section class="adm-panel" id="tab-health" data-panel="health" hidden></section>
+        <section class="adm-panel" id="tab-audit" data-panel="audit" hidden></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div class="adm-modal-back" id="admModalBack" hidden>
+    <div class="adm-modal" role="dialog" aria-modal="true" aria-labelledby="admModalTitle">
+      <div class="adm-modal-head">
+        <h2 id="admModalTitle">Edit</h2>
+        <button type="button" class="adm-icon-btn" id="admModalClose" aria-label="Close">&times;</button>
+      </div>
+      <div class="adm-modal-body" id="admModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Reusable Detail Drawer -->
+  <div class="adm-drawer-back" id="admDrawerBack" hidden>
+    <aside class="adm-drawer" role="dialog" aria-modal="true" aria-labelledby="admDrawerTitle">
+      <div class="adm-drawer-head">
+        <h2 id="admDrawerTitle">Details</h2>
+        <button type="button" class="adm-icon-btn" id="admDrawerClose" aria-label="Close">&times;</button>
+      </div>
+      <div class="adm-drawer-body" id="admDrawerBody"></div>
+    </aside>
+  </div>
+
+  <!-- Toast -->
+  <div class="adm-toast" id="admToast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<script src="gg-open.js?v=v44.49-2027-01-01"></script>
+<script src="supabase-config.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
+<script src="plans-config.js?v=v44.49-2027-01-01"></script>
+<script src="gg-admin.js?v=v44.49-2027-01-01"></script>
+</body>
+</html>

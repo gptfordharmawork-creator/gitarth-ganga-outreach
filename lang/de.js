@@ -1,6 +1,20 @@
 /* v44.31 GITARTH GANGA in German: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).de = { t:{
+"Profile":"Profil",
+"Plan activated!":"Tarif aktiviert!",
+"Basic":"Basis",
+"Unlimited":"Unbegrenzt",
+"3 questions/day":"3 Fragen/Tag",
+"10 questions/day":"10 Fragen/Tag",
+"Unlimited questions/day":"Unbegrenzte Fragen/Tag",
+"Research & Chat History":"Forschungs- & Chatverlauf",
+"Saved Notes":"Gespeicherte Notizen",
+"Reading History":"Leseverlauf",
+"My Reviews":"Meine Bewertungen",
+"Sync to Cloud":"Mit Cloud synchronisieren",
+"Sign in required":"Anmeldung erforderlich",
+"Preview only":"Nur Vorschau",
 "Summary":"Zusammenfassung",
 "Read more":"Weiterlesen",
 "Writing the summary…":"Die Zusammenfassung wird geschrieben…",

@@ -18,6 +18,38 @@ W.GG_FROM = FROM.filter(function(x){ return x === 'kal' || x === 'KFC' || /^[A-Z
 var ROOM = ALL ? { kosh:12000, kal:8000, books:9000, dirs:4500 } : { kosh:0, kal:14000, books:14000, dirs:9000 };
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+async function chatHeaders(extra){
+  var h = Object.assign({ 'Content-Type':'application/json' }, extra || {});
+  if (AI.proxy){
+    h['X-GG-Visitor'] = visitorId();
+    if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS;
+    try {
+      if (W.ggAuth && typeof ggAuth.authHeaders === 'function'){
+        var ah = await ggAuth.authHeaders();
+        if (ah && typeof ah === 'object') Object.assign(h, ah);
+      }
+    } catch (e){}
+  } else if (AI.key){
+    h['Authorization'] = 'Bearer ' + AI.key;
+  }
+  return h;
+}
+function isPaywallErr(e){
+  if (!e) return false;
+  var m = String(e.message || '');
+  return m === 'paywall' || e.status === 402 || e.code === 'paywall';
+}
+function handlePaywall(e){
+  if (!isPaywallErr(e)) return false;
+  var feature = (e && e.feature) || 'This feature';
+  var tier = (e && e.requiredTier) || 'individual';
+  var reason = (e && e.reason) || 'This feature is preview-locked. Online payments are not enabled yet.';
+  if (W.ggPaywall && typeof ggPaywall.showLocked === 'function'){
+    ggPaywall.showLocked(feature, tier, reason);
+  }
+  own(T(reason));
+  return true;
+}
 function product(src){ return P || PRODUCTS.filter(function(p){ return p.ask && p.ask.from.indexOf(src) > -1; })[0]; }
 function own(text){ var b = push('ai', text); chat.pop(); b.querySelector('.m-who').textContent = T(ALL ? 'All products' : P.latin); return ggOwnWords(b); }
 
@@ -47,8 +79,8 @@ async function read(q){
     var M = W.ggMind ? await ggMind.read(q, { talk:talk(100) ? talk(9000) : '', from:FROM, run:run, first:function(f){ return ggMind.firstBox(f, q, run, firstBooks); } }) : null;
     if (M && M.fatal) out.fatal = M.fatal; else if (M){ out = fromMind(M, q); }
     if (M || run.stopped){ out.stopped = run.stopped; return out; }
-    var h = { 'Content-Type':'application/json' }, end = AI.proxy || AI.url, models = null;
-    if (AI.proxy){ h['X-GG-Visitor'] = visitorId(); if (W.GG_ACCESS) h['X-GG-Access'] = W.GG_ACCESS; } else { h['Authorization'] = 'Bearer ' + AI.key; models = await candidateModels(); }
+    var h = await chatHeaders(), end = AI.proxy || AI.url, models = null;
+    if (!AI.proxy) models = await candidateModels();
     var r = await groundCall(end, h, AI.proxy ? 'min' : models[0], [{ role:'system', content:sys }, { role:'user', content:q }], 700, 30000, run, AI.proxy ? { level:'min', attempt:0, kind:'route' } : null);
     var o = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1));
     ['concepts', 'terms', 'works', 'persons'].forEach(function(k){ if (Array.isArray(o[k])) out[k] = o[k].map(String).filter(function(x){ return x.trim(); }).slice(0, 8); });
@@ -58,7 +90,7 @@ async function read(q){
     out.asks = Array.isArray(o.asks) ? o.asks.map(function(x){ return String(x).trim(); }).filter(function(x){ return x.length > 5; }).slice(0, 4) : []; if (out.kind === 'differ' && Array.isArray(o.parts)) out.parts = o.parts.map(function(x){ return String(x).trim().slice(0, 60); }).filter(Boolean).slice(0, 4);
     if (!out.parts || out.parts.length < 2){ out.parts = null; if (out.kind === 'differ') out.kind = 'what'; }
   } catch (e){
-    if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(e && e.message)) out.fatal = e;   /* anything else: the search goes on with the question as typed */
+    if (/^(badkey|ratelimited|levellimit|paywall|forbidden|access|nocredit)$/.test(e && e.message) || isPaywallErr(e)) out.fatal = e;   /* anything else: the search goes on with the question as typed */
   } finally { run.done(); }
   out.stopped = run.stopped; return out;
 }
@@ -490,7 +522,7 @@ askAI = W.askAI = async function(){
     }
     if (!rt){
       rt = await read(q); if (rt.stopped) return;   /* ggStop has said so */
-      if (rt.fatal){ own(groundError(rt.fatal)); return; }
+      if (rt.fatal){ if (!handlePaywall(rt.fatal)) own(groundError(rt.fatal)); return; }
       var last = now && now.msgs[now.msgs.length - 1], many = !onward(q) && !S.inQueue && said(q) === q ? rt.asks || [] : [];
       if (rt.kind === 'talk' || rt.kind === 'unclear'){ done = true; W.ggDesk && ggDesk.talkCard(rt.kind, own(''), askThis); return; }
       if (rt.kind === 'again' && last && last.v && await againNow({ role:rt.to ? '' : 'student', lang:rt.to }, q, true)){ done = true; return; }
@@ -531,6 +563,7 @@ askAI = W.askAI = async function(){
       try { x0 = r0 && await r0.p; } finally { w0.remove(); }
       if (x0 && READY === r0){ bubble.remove(); done = true; busy = false; release(x0, m0, m0.v.hookAsk); return; }
     }
+    if (C.fatal && handlePaywall(C.fatal)) return;
     var out = C.none && rt.outside && !FIND && !DK && !HOLDS, b = own(C.fatal ? groundError(C.fatal) : out ? T(OUTSIDE) : (C.none && (FIND || DK || HOLDS) ? DK && ggDesk.card.lost ? T('The passages could not be loaded. Please try again.') : noneText(FIND || DK || HOLDS) : T(C.none ? NONE : onward(q) ? 'Nothing new was found to add to what you have just read.' : 'The AI did not give a usable answer this time. Please ask again.')) + (!C.none && !C.fatal && C.why && C.why.length ? ' (' + C.why.join(', ') + ')' : '')), more2 = further(C, dirs.found, q);
     if (!C.none && !C.fatal){ var pl = ggKal.places(units, P ? P.latin : ''); if (pl) b.appendChild(pl); var ag = el('button', 'btn btn-ghost btn-sm', T('Try again')); ag.type = 'button'; ag.onclick = function(){ S.fresh = q; askThis(q); }; b.appendChild(ag); }
     if (out){ var aw = el('button', 'btn btn-ghost btn-sm', T('Search anyway')); aw.type = 'button'; aw.setAttribute('data-i18n-own', ''); aw.onclick = function(){ ggMind.anyway(q); askThis(q); }; b.appendChild(aw); }

@@ -659,11 +659,30 @@ function answerOf(box){
   return out;
 }
 function reportText(r){
-  return ['Report of a wrong answer - Arya Yug Vishay Kosh', 'Date: ' + new Date(r.at).toLocaleString('en-GB'), 'Page: ' + r.page,
+  return ['Report of a wrong answer - Arya Yug Vishay Kosh', 'Date: ' + new Date(r.at || r.t).toLocaleString('en-GB'), 'Page: ' + r.page,
           r.no ? 'Sub-subject: ' + r.no + ' ' + r.dev : '', 'Answer level: ' + (r.level || ''), 'Knowledge mode: ' + (MODE_NAME[r.mode] || r.mode || ''),
-          '', 'Question:', r.q, '', 'Answer:', r.answer, '', 'What is wrong:', r.note || '(no note)'].filter(function(x){ return x !== null; }).join('\n').replace(/\n{3,}/g, '\n\n');
+          '', 'Question:', r.q, '', 'Answer:', r.answer || r.direct || '', '', 'What is wrong:', r.note || '(no note)'].filter(function(x){ return x !== null; }).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 function reports(){ try { var a = JSON.parse(LSget('gg.reports') || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+async function submitUnified(rec){
+  if (W.ggAnswer && typeof ggAnswer.submitReport === 'function') return ggAnswer.submitReport(rec);
+  var all = reports().filter(function(x){ return !(rec.id && x && x.id === rec.id); });
+  all.push(rec); while (all.length > 100) all.shift();
+  LSset('gg.reports', JSON.stringify(all));
+  var hdrs = { 'Content-Type':'application/json' };
+  try {
+    if (W.ggAuth && typeof ggAuth.authHeaders === 'function'){
+      var ah = await ggAuth.authHeaders();
+      if (ah && typeof ah === 'object') Object.assign(hdrs, ah);
+    }
+  } catch (e){}
+  var payload = JSON.stringify(Object.assign({ k:'answer' }, rec));
+  try {
+    var r = await fetch('/api/reviews', { method:'POST', headers:hdrs, body:payload });
+    if (r.status === 404) r = await fetch('/api/feedback', { method:'POST', headers:hdrs, body:payload });
+    return r.ok;
+  } catch (e){ return false; }
+}
 function mountReport(){
   if ($('ggReport')) return;
   var m = el('div', 'modal-backdrop', '');
@@ -672,7 +691,7 @@ function mountReport(){
   m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ggRepT">' +
     '<button class="close" aria-label="Close" type="button">&times;</button>' +
     '<h3 id="ggRepT">Report a wrong answer</h3>' +
-    '<p class="sub">Nothing is sent from this page. The report is kept in this browser; copy it and send it to the institute yourself.</p>' +
+    '<p class="sub">Your report is sent to the institute and also kept in this browser as a copy.</p>' +
     '<p class="mini-label">Question</p><p class="gg-rep-q" id="ggRepQ" data-no-i18n></p>' +
     '<div class="field"><label for="ggRepNote">What is wrong in this answer?</label><textarea id="ggRepNote" rows="4"></textarea></div>' +
     '<div class="gg-rep-acts"><button class="btn btn-solid" type="button" id="ggRepSave">Save report</button> <button class="btn btn-ghost" type="button" id="ggRepCopy">Copy report</button></div>' +
@@ -681,27 +700,68 @@ function mountReport(){
   m.querySelector('.close').onclick = function(){ closeModal('ggReport'); };
 }
 var REP = null;
-function saveReport(){
+function buildReport(){
   if (!REP) return null;
   REP.note = $('ggRepNote').value.trim();
-  var all = reports().filter(function(x){ return x.id !== REP.id; });
-  all.push(REP); while (all.length > 200) all.shift();
-  LSset('gg.reports', JSON.stringify(all));
-  $('ggRepCount').textContent = 'Reports kept in this browser: ' + all.length;
-  return REP;
+  return Object.assign({}, REP);
+}
+async function saveReport(){
+  var rec = buildReport(); if (!rec) return null;
+  var sent = await submitUnified(rec);
+  $('ggRepCount').textContent = (sent ? 'Report sent to the institute. ' : 'Saved in this browser. ') + 'Reports kept in this browser: ' + reports().length;
+  return { rec:rec, sent:sent };
+}
+function sourcesOf(box){
+  var out = [];
+  [].slice.call(box.querySelectorAll('.m-proofs blockquote, .m-proofs .sc-card')).slice(0, 12).forEach(function(el){
+    var a = el.querySelector('a[href]'), c = el.querySelector('cite');
+    out.push({
+      href: a ? String(a.getAttribute('href') || '').slice(0, 300) : '',
+      title: c ? c.textContent.trim().slice(0, 200) : '',
+      snippet: el.textContent.replace(/\s+/g, ' ').trim().slice(0, 300)
+    });
+  });
+  return out;
 }
 function openReport(box){
   mountReport();
-  var o = box.__ggBriefO || {}, t = o.t || null;
-  REP = { id:'r' + Date.now().toString(36), at:new Date().toISOString(), page:location.pathname + location.search, q:questionOf(box), answer:answerOf(box),
-          no:t ? t.no : '', dev:t ? t.dev : '', level:o.level || (W.ggLevel ? ggLevel() : ''), mode:o.know || (W.ggKnow ? ggKnow.get() : 'kosh'), note:'' };
+  var o = box.__ggBriefO || {}, t = o.t || null, ans = answerOf(box), sources = sourcesOf(box), nowT = Date.now();
+  REP = {
+    id: 'r' + nowT.toString(36),
+    type: 'answer_report',
+    t: nowT,
+    at: new Date(nowT).toISOString(),
+    verdict: 'down',
+    product: 'achaurya',
+    page: location.pathname,
+    q: questionOf(box).slice(0, 1200),
+    direct: ans.slice(0, 500),
+    answer: ans,
+    why: ['Reported from Arya Yug Vishay Kosh'],
+    wrong: [],
+    right: '',
+    shown: sources.map(function(s){ return s.title; }).filter(Boolean).slice(0, 12),
+    sources: sources,
+    no: t ? t.no : '',
+    dev: t ? t.dev : '',
+    level: o.level || (W.ggLevel ? ggLevel() : ''),
+    fit: o.fit || '',
+    sumRole: (W.ggSum && ggSum.role ? ggSum.role() : ''),
+    lang: (W.ggI18n && ggI18n.lang ? ggI18n.lang() : ''),
+    model: o.model || '',
+    mode: o.know || (W.ggKnow ? ggKnow.get() : 'kosh'),
+    note: ''
+  };
   $('ggRepQ').textContent = REP.q || '—';
   $('ggRepNote').value = '';
   $('ggRepCount').textContent = 'Reports kept in this browser: ' + reports().length;
-  $('ggRepSave').onclick = function(){ if (saveReport()) toast('Report saved in this browser'); };
-  $('ggRepCopy').onclick = function(){
-    var r = saveReport(); if (!r) return;
-    var text = reportText(r), done = function(){ toast('Report copied'); }, fail = function(){
+  $('ggRepSave').onclick = async function(){
+    var res = await saveReport();
+    if (res) toast(res.sent ? 'Report sent to the institute' : 'Report saved in this browser');
+  };
+  $('ggRepCopy').onclick = async function(){
+    var res = await saveReport(); if (!res) return;
+    var text = reportText(res.rec), done = function(){ toast('Report copied'); }, fail = function(){
       try { var ta = el('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; D.body.appendChild(ta); ta.select(); var ok = D.execCommand('copy'); ta.remove(); if (ok){ done(); return; } } catch(e){}
       toast('Select the text and copy');
     };

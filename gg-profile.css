@@ -1,0 +1,203 @@
+/* ===========================================================
+   GITARTH GANGA — USER PROFILE STYLES  (gg-profile.css)
+   Matches style.css Brand Guidelines v1.0 tokens + dark mode
+   =========================================================== */
+:root{
+  --indigo:#10334F;
+  --ganga:#276598;
+  --cyan:#0DB6E7;
+  --jal:#A8DCF5;
+  --shankh:#FAF7F2;
+  --shila:#59636E;
+  --ok:#2e7d4f;
+  --warn:#b57a1c;
+  --bad:#b5382f;
+
+  --pf-bg:var(--shankh);
+  --pf-surface:#ffffff;
+  --pf-surface-2:#f4f7fa;
+  --pf-ink:var(--indigo);
+  --pf-mut:var(--shila);
+  --pf-line:rgba(16,51,79,.13);
+  --pf-accent:var(--ganga);
+  --pf-ok-bg:#edf7f1;
+  --pf-ok-line:#b6dec6;
+  --pf-shadow:0 6px 24px rgba(16,51,79,.07);
+}
+
+html.pf-dark{
+  --pf-bg:#0c1824;
+  --pf-surface:#132537;
+  --pf-surface-2:#193046;
+  --pf-ink:#eaf2f8;
+  --pf-mut:#9eb2c4;
+  --pf-line:#264058;
+  --pf-accent:#4597d1;
+  --pf-ok-bg:#143022;
+  --pf-ok-line:#276947;
+  --pf-shadow:0 10px 30px rgba(0,0,0,.38);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  background:var(--pf-bg);color:var(--pf-ink);
+  font-size:15px;line-height:1.55;min-height:100vh;
+}
+a{color:var(--pf-accent);text-decoration:none}
+a:hover{text-decoration:underline}
+[hidden]{display:none !important}
+code{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:12.5px;padding:1px 5px;border-radius:4px;
+  background:var(--pf-surface-2);border:1px solid var(--pf-line);
+}
+
+.pf-prism{
+  position:fixed;top:0;left:0;right:0;height:3px;z-index:100;
+  background:linear-gradient(90deg,#91CF5C,#0A57BE,#0DB6E7,#DB6C72,#F68F48);
+}
+
+/* Header */
+.pf-top{
+  position:sticky;top:3px;z-index:40;
+  background:var(--pf-surface);border-bottom:1px solid var(--pf-line);
+}
+.pf-top-inner{
+  max-width:1080px;margin:0 auto;padding:12px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.pf-brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none !important}
+.pf-brand-dev{display:block;font-size:17px;font-weight:700;line-height:1.1}
+.pf-brand-lat{
+  display:block;font-size:10.5px;font-weight:700;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--pf-mut);margin-top:2px;
+}
+.pf-top-links{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.pf-top-links a{color:var(--pf-ink)}
+.pf-top-links a:hover{color:var(--pf-accent)}
+
+/* Layout */
+.pf-wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+
+/* Hero Account & Plan Card */
+.pf-hero-card{
+  display:grid;grid-template-columns:minmax(250px,1fr) minmax(320px,1.25fr);
+  gap:24px;background:var(--pf-surface);border:1px solid var(--pf-line);
+  border-radius:14px;padding:24px;box-shadow:var(--pf-shadow);margin-bottom:22px;
+}
+.pf-acct{display:flex;align-items:flex-start;gap:14px}
+.pf-avatar{
+  width:52px;height:52px;border-radius:50%;flex:0 0 52px;
+  background:var(--indigo);color:#fff;font-size:22px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.pf-acct h1{font-size:22px;line-height:1.2;margin-bottom:3px}
+.pf-mut{color:var(--pf-mut);font-size:13.5px}
+.pf-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pf-badge{
+  display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;
+  padding:2px 9px;border-radius:999px;background:var(--pf-surface-2);
+  border:1px solid var(--pf-line);color:var(--pf-ink);
+}
+.pf-badge-ok{background:var(--pf-ok-bg);border-color:var(--pf-ok-line);color:var(--ok)}
+.pf-badge-accent{background:rgba(39,101,152,.12);border-color:rgba(39,101,152,.35);color:var(--pf-accent)}
+
+.pf-plan-box{
+  background:var(--pf-surface-2);border:1px solid var(--pf-line);
+  border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;
+}
+.pf-plan-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.pf-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--pf-mut);display:block}
+.pf-plan-title{font-size:20px;font-weight:700}
+.pf-usage{text-align:right}
+.pf-usage-val{font-size:16px;font-weight:700}
+.pf-bar{height:8px;border-radius:999px;background:var(--pf-line);overflow:hidden}
+.pf-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ganga),var(--cyan));border-radius:999px;transition:width .25s ease}
+.pf-plan-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px}
+.pf-plan-btn{
+  border:1px solid var(--pf-line);background:var(--pf-surface);color:var(--pf-ink);
+  border-radius:9px;padding:9px 10px;cursor:pointer;text-align:left;
+  transition:border-color .15s,background .15s,transform .1s;font-family:inherit;
+}
+.pf-plan-btn:hover{border-color:var(--pf-accent);transform:translateY(-1px)}
+.pf-plan-btn.active{
+  border-color:var(--pf-accent);background:var(--pf-ok-bg);
+  box-shadow:inset 0 0 0 1px var(--pf-accent);
+}
+.pf-plan-btn strong{display:block;font-size:13.5px}
+.pf-plan-btn span{display:block;font-size:11.5px;color:var(--pf-mut);margin-top:1px}
+.pf-plan-msg{font-size:13px;font-weight:600;color:var(--ok);min-height:18px}
+
+/* Buttons */
+.pf-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font:600 13.5px system-ui,-apple-system,sans-serif;
+  padding:7px 14px;border-radius:8px;border:1px solid var(--pf-line);
+  background:var(--pf-surface);color:var(--pf-ink);cursor:pointer;
+}
+.pf-btn:hover{background:var(--pf-surface-2)}
+.pf-btn-primary{background:var(--ganga);border-color:var(--ganga);color:#fff}
+.pf-btn-primary:hover{background:var(--indigo);border-color:var(--indigo)}
+.pf-btn-ghost{background:transparent}
+.pf-btn-sm{padding:5px 10px;font-size:12.5px;border-radius:6px}
+
+/* Tabs */
+.pf-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;
+  border-bottom:1px solid var(--pf-line);margin-bottom:16px;
+}
+.pf-tab{
+  font:600 14px system-ui,-apple-system,sans-serif;
+  padding:10px 14px;border:0;background:transparent;color:var(--pf-mut);
+  cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.pf-tab:hover{color:var(--pf-ink)}
+.pf-tab.active{color:var(--pf-accent);border-bottom-color:var(--pf-accent)}
+.pf-count{
+  font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;
+  background:var(--pf-surface-2);border:1px solid var(--pf-line);color:var(--pf-mut);
+}
+
+/* Toolbar & Cards */
+.pf-toolbar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;
+}
+.pf-search{
+  flex:1;min-width:200px;max-width:360px;
+  font:400 14px system-ui,-apple-system,sans-serif;
+  padding:8px 12px;border-radius:8px;border:1px solid var(--pf-line);
+  background:var(--pf-surface);color:var(--pf-ink);
+}
+.pf-list{display:flex;flex-direction:column;gap:10px}
+.pf-item{
+  background:var(--pf-surface);border:1px solid var(--pf-line);
+  border-radius:10px;padding:14px 16px;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;
+}
+.pf-item-body{flex:1;min-width:220px}
+.pf-item-title{font-size:15px;font-weight:700;margin-bottom:3px;word-break:break-word}
+.pf-item-meta{font-size:12.5px;color:var(--pf-mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pf-item-text{font-size:13.5px;margin-top:6px;color:var(--pf-ink);white-space:pre-wrap;word-break:break-word}
+.pf-empty{
+  background:var(--pf-surface);border:1px dashed var(--pf-line);
+  border-radius:12px;padding:34px 20px;text-align:center;color:var(--pf-mut);
+}
+.pf-tag{
+  display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;
+  background:var(--pf-surface-2);border:1px solid var(--pf-line);color:var(--pf-mut);
+}
+
+/* Toast */
+.pf-toast{
+  position:fixed;bottom:22px;right:22px;z-index:120;
+  background:var(--indigo);color:#fff;padding:10px 16px;border-radius:8px;
+  font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25);
+}
+html.pf-dark .pf-toast{background:var(--ganga)}
+
+@media (max-width:780px){
+  .pf-hero-card{grid-template-columns:1fr}
+  .pf-plan-switch{grid-template-columns:1fr}
+}

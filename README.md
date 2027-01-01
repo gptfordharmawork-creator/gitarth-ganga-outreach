@@ -23,6 +23,7 @@ Answers are written by AI, but only from these texts, and every quotation is tak
 | [README-LOCAL.md](README-LOCAL.md) | running the site on your computer |
 | [README-DEPLOY.md](README-DEPLOY.md) | putting a version live, going back, settings in Vercel |
 | [SETUP-openrouter-key.md](SETUP-openrouter-key.md) | the key for the AI, and what to do when answers fail |
+| [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) | Supabase Auth, 3-tier plans, cloud sync, `profile.html` & `admin.html` setup |
 | [HOW-TO-ADD-OR-CHANGE-A-PART.md](HOW-TO-ADD-OR-CHANGE-A-PART.md) | new or corrected texts |
 | [_source/hybrid-search/README.md](_source/hybrid-search/README.md) | rebuilding the search indexes |
 

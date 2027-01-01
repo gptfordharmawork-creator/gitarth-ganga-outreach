@@ -946,6 +946,17 @@ function selChip(el){
 window.__buildSiteMenu = function(){
     if (document.getElementById('menu')) return;
     var ses = siteSession();
+    var u = (ses && ses.user) || {};
+    var aRole = (ses && ses.accessRole) || u.accessRole || 'member';
+    var cid = (ses && ses.clientId) || u.clientId || 'public';
+    var isAdmin = (aRole === 'super_admin' || aRole === 'client_admin');
+    var roleBadge = '';
+    if (isAdmin || (cid && cid !== 'public')){
+      var parts = [];
+      if (cid && cid !== 'public') parts.push(esc(cid));
+      if (isAdmin) parts.push(aRole === 'super_admin' ? 'Super Admin' : 'Client Admin');
+      roleBadge = '<div class="m-meta" style="margin-top:4px;font-weight:600;color:var(--ganga)">' + parts.join(' \u00b7 ') + '</div>';
+    }
     var d = document.createElement('div');
     d.className = 'menu-backdrop'; d.id = 'menu';
     d.onclick = function(e){ if (e.target === d) closeMenu(); };
@@ -953,10 +964,11 @@ window.__buildSiteMenu = function(){
       '<aside class="menu" role="dialog" aria-modal="true" aria-label="Menu">' +
         '<button class="close" aria-label="Close" onclick="closeMenu()">×</button>' +
         '<div class="m-sec">' + (ses && ses.user
-          ? '<div class="m-name">' + String(ses.user.name).replace(/</g,'&lt;') + '</div><div class="m-meta">' + String(ses.user.email).replace(/</g,'&lt;') + '</div>'
+          ? '<div class="m-name">' + String(ses.user.name).replace(/</g,'&lt;') + '</div><div class="m-meta">' + String(ses.user.email).replace(/</g,'&lt;') + '</div>' + roleBadge
           : '<a class="btn btn-solid btn-sm" href="#" onclick="closeMenu();openAuth(\'new\');return false;">Sign in / Register</a>') + '</div>' +
-        '<div class="m-sec m-links"><a href="index.html">Home</a><a href="index.html#fields">Guide \u00b7 choose your field</a><a href="index.html#products">Products</a><a href="index.html#pricing">Access plans</a>' +
-        '<a href="index.html#note">About</a><a href="help.html">Help</a></div>' +
+        '<div class="m-sec m-links"><a href="index.html">Home</a><a href="profile.html" class="m-profile-link">Profile</a><a href="index.html#fields">Guide \u00b7 choose your field</a><a href="index.html#products">Products</a><a href="index.html#pricing">Access plans</a>' +
+        '<a href="index.html#note">About</a><a href="help.html">Help</a>' +
+        (isAdmin ? '<a href="admin.html" class="m-admin-link">Admin panel</a>' : '') + '</div>' +
         (ses && ses.user ? '<div class="m-sec"><button class="btn btn-ghost btn-full" onclick="signOut()">Log out</button></div>' : '') +
       '</aside>';
     document.body.appendChild(d);
@@ -980,10 +992,13 @@ function toggleTheme(){ applyTheme(document.documentElement.classList.contains('
 
 /* ---------- 9. Account flow on the home page (mirrors kosh.js; shares gg.session) ---------- */
 var PLANS_SITE = {
-  free:          { label:'Free',          inr:'₹0',     usd:'$0'   },
-  tiny:          { label:'Tiny',          inr:'₹85',    usd:'$1'   },
-  individual:    { label:'Individual',    inr:'₹699',   usd:'$8'   },
-  institutional: { label:'Institutional', inr:'₹8,499', usd:'$100' }
+  free:          { label:'Free',          inr:'₹0',   usd:'$0', dailyQuestions:3 },
+  basic:         { label:'Basic',         inr:'₹85',  usd:'$1', dailyQuestions:10 },
+  unlimited:     { label:'Unlimited',     inr:'₹699', usd:'$8', dailyQuestions:null },
+  /* Legacy aliases so older saved sessions remain readable */
+  tiny:          { label:'Basic',         inr:'₹85',  usd:'$1', dailyQuestions:10 },
+  individual:    { label:'Unlimited',     inr:'₹699', usd:'$8', dailyQuestions:null },
+  institutional: { label:'Unlimited',     inr:'₹699', usd:'$8', dailyQuestions:null }
 };
 function siteSession(){ try { return JSON.parse(localStorage.getItem('gg.session')) || window.GG_GUEST || null; } catch(e){ return window.GG_GUEST || null; } }
 
@@ -1019,9 +1034,34 @@ function siteFirstName(full){
   return p[0] || 'Researcher';
 }
 function paintSiteAuth(){
-  var s = siteSession(), el = document.getElementById('navAuth'); if (!el) return;
+  var s = siteSession(), el = document.getElementById('navAuth');
+  var u = (s && s.user) || {};
+  var aRole = (s && s.accessRole) || u.accessRole || 'member';
+  var cid = (s && s.clientId) || u.clientId || 'public';
+  var isAdmin = !!(s && s.user && (aRole === 'super_admin' || aRole === 'client_admin'));
+  /* Role-gated Admin link in achaurya.html drawer */
+  var mAdm = document.getElementById('mAdminLink');
+  if (mAdm) mAdm.hidden = !isAdmin;
+  /* Subtle org/role badge in achaurya.html drawer account section if present */
+  var oldBadge = document.getElementById('mRoleBadge');
+  if (oldBadge && oldBadge.parentNode) oldBadge.parentNode.removeChild(oldBadge);
+  var mAcct = document.getElementById('mAccount');
+  if (mAcct && s && s.user && (isAdmin || (cid && cid !== 'public'))){
+    var bparts = [];
+    if (cid && cid !== 'public') bparts.push(esc(cid));
+    if (isAdmin) bparts.push(aRole === 'super_admin' ? 'Super Admin' : 'Client Admin');
+    var bd = document.createElement('div');
+    bd.id = 'mRoleBadge'; bd.className = 'm-meta';
+    bd.style.cssText = 'margin-top:4px;font-weight:600;color:var(--ganga)';
+    bd.textContent = bparts.join(' \u00b7 ');
+    mAcct.appendChild(bd);
+  }
+  if (!el) return;
   if (s && s.user){
-    el.textContent = window.GG_OPEN ? 'My research' : siteFirstName(s.user.name); el.classList.add('acct');
+    var label = window.GG_OPEN ? 'My research' : siteFirstName(s.user.name);
+    if (isAdmin) label += (aRole === 'super_admin' ? ' · Admin' : ' · Org Admin');
+    else if (cid && cid !== 'public' && !window.GG_OPEN) label += ' · ' + cid;
+    el.textContent = label; el.classList.add('acct');
     el.onclick = function(){ if (typeof openMenu === 'function') openMenu(); return false; };
     var b = document.getElementById('navBegin'); if (b) b.setAttribute('href', '#products');
   } else {
@@ -1030,6 +1070,53 @@ function paintSiteAuth(){
   }
 }
 paintSiteAuth();
+
+/* ---------- Unified 2-tab #loginModal (Create / Sign-in) ----------
+   Pages like kosh.html, ask.html and product.html previously carried
+   single-tab or stub login modals. Ensure one consistent 2-tab modal. */
+window.__ensureUnifiedLoginModal = function(){
+  var existing = document.getElementById('loginModal');
+  if (existing && existing.querySelector('#authPaneNew') && existing.querySelector('#authPaneOld')) return existing;
+  var m = existing || document.createElement('div');
+  m.className = 'modal-backdrop';
+  m.id = 'loginModal';
+  m.onclick = function(e){ if (e.target === m) closeModal('loginModal'); };
+  m.innerHTML =
+    '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">' +
+      '<button class="close" aria-label="Close" onclick="closeModal(\'loginModal\')">&times;</button>' +
+      '<h3 id="loginTitle">Your account</h3>' +
+      '<p class="sub">One account, all products of your plan.</p>' +
+      '<div class="auth-tabs" role="tablist">' +
+        '<button class="auth-tab" id="authTabNew" role="tab" aria-selected="true" onclick="authTab(\'new\')">Create account</button>' +
+        '<button class="auth-tab" id="authTabOld" role="tab" aria-selected="false" onclick="authTab(\'old\')">I have an account</button>' +
+      '</div>' +
+      '<div class="auth-pane" id="authPaneNew">' +
+        '<div class="field"><label for="su-name">Name</label><input id="su-name" type="text" placeholder="Your name" autocomplete="name"></div>' +
+        '<div class="field"><label for="su-email">Email</label><input id="su-email" type="email" placeholder="you@institution.edu" autocomplete="email"></div>' +
+        '<div class="field"><label for="su-pass">Password <span class="opt">at least six characters</span></label><input id="su-pass" type="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="new-password"></div>' +
+        '<div class="field"><label for="su-plan">Plan</label><select id="su-plan">' +
+          '<option value="free">Free &middot; $0 / &#8377;0 (3 questions/day)</option>' +
+          '<option value="basic">Basic &middot; $1 / &#8377;85 (10 questions/day)</option>' +
+          '<option value="unlimited" selected>Unlimited &middot; $8 / &#8377;699 (Unlimited questions/day)</option>' +
+        '</select></div>' +
+        '<p class="err" id="suErr"></p>' +
+        '<button class="btn btn-solid btn-full" data-primary onclick="createFromLogin()">Create account &amp; continue</button>' +
+        '<p class="alt">Already registered? <a href="#" onclick="authTab(\'old\');return false;">Sign in instead</a></p>' +
+      '</div>' +
+      '<div class="auth-pane" id="authPaneOld" hidden>' +
+        '<div class="field"><label for="li-email">Email</label><input id="li-email" type="email" placeholder="you@institution.edu" autocomplete="email"></div>' +
+        '<div class="field"><label for="li-pass">Password</label><input id="li-pass" type="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="current-password"></div>' +
+        '<p class="err" id="liErr"></p>' +
+        '<button class="btn btn-solid btn-full" onclick="signIn()">Continue</button>' +
+        '<p class="alt"><a href="#" onclick="forgotPassword(\'li-email\',\'liErr\');return false;">Forgot password?</a></p>' +
+        '<p class="alt">New to Gitarth Ganga? <a href="#" onclick="authTab(\'new\');return false;">Create an account</a></p>' +
+      '</div>' +
+      '<p class="auth-foot">Accounts are held on this device until the online account system is enabled.</p>' +
+    '</div>';
+  if (!existing) document.body.appendChild(m);
+  return m;
+};
+window.__ensureUnifiedLoginModal();
 
 /* ---------- v44.1 fb1 (15 Nov 2026): real accounts through Firebase Auth (gg-firebase.js) ----------
    When Firebase loads, sign-up, sign-in, sign-out and the "Jai Jinendra" trial go through window.ggAuth, and no
@@ -1290,9 +1377,14 @@ function createFromLoginLocal(){
   openPayStep(plan);
 }
 
-/* The payment step, opened from every path that reaches it. */
+/* The payment step, opened from every path that reaches it.
+   With instant mock activation (no card inputs), activate immediately. */
 function openPayStep(plan){
-  var pp = PLANS_SITE[plan] || PLANS_SITE.individual;
+  if (window.ggPaywall && typeof window.ggPaywall.activatePlan === 'function'){
+    window.ggPaywall.activatePlan(plan, { note: 'Activated from sign-up / plan selector' });
+    return;
+  }
+  var pp = PLANS_SITE[plan] || PLANS_SITE.unlimited;
   PAY.plan = pp.label; PAY.inr = pp.inr; PAY.usd = pp.usd;
   var pl = document.getElementById('payPlan'); if (pl) pl.textContent = pp.label;
   if (typeof setPayCurrency === 'function') setPayCurrency(PAY.cur);
@@ -1356,7 +1448,7 @@ function signInLocal(){
 
 function signOut(){
   function doSignOut(){
-    if (window.ggAuth && window.ggAuth.mode === 'firebase') window.ggAuth.signOut();   /* v44.1 fb1: out of Firebase too */
+    if (window.ggAuth && (window.ggAuth.mode === 'supabase' || window.ggAuth.mode === 'firebase')) window.ggAuth.signOut();   /* out of Supabase / legacy Firebase too */
     try { localStorage.removeItem('gg.session'); } catch(e){}
     SITE_REG = { plan:'individual' };
     paintSiteAuth();

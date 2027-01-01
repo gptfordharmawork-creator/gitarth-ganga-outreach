@@ -1,6 +1,20 @@
 /* v44.31 GITARTH GANGA in Russian: the interface only. Loaded by gg-i18n.js when a reader uses this language; what is missing here stands in English.
    Written by the AI on 31 Dec 2026, not yet read by a native speaker. t = a text, exactly as the page has it in English; p = a pattern of gg-i18n.js (its expression). */
 (window.GG_LANG = window.GG_LANG || {}).ru = { t:{
+"Profile":"Профиль",
+"Plan activated!":"Тариф активирован!",
+"Basic":"Базовый",
+"Unlimited":"Безлимитный",
+"3 questions/day":"3 вопроса/день",
+"10 questions/day":"10 вопросов/день",
+"Unlimited questions/day":"Безлимитные вопросы/день",
+"Research & Chat History":"История исследований и чатов",
+"Saved Notes":"Сохранённые заметки",
+"Reading History":"История чтения",
+"My Reviews":"Мои отзывы",
+"Sync to Cloud":"Синхронизировать с облаком",
+"Sign in required":"Требуется вход",
+"Preview only":"Только предпросмотр",
 "Summary":"Краткое изложение",
 "Read more":"Читать дальше",
 "Writing the summary…":"Составляется краткое изложение…",

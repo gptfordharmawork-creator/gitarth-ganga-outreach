@@ -34,11 +34,64 @@ function brief(q, v, url){
 /* ---------- 2. reports ---------- */
 var KEY = 'gg.reports';
 function reports(){ try { var L = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(L) ? L : []; } catch (e){ return []; } }
+function hashStr(s){
+  var h = 2166136261; s = String(s || '');
+  for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+async function authHeaders(extra){
+  var h = Object.assign({ 'Content-Type':'application/json' }, extra || {});
+  try {
+    if (W.ggAuth && typeof ggAuth.authHeaders === 'function'){
+      var ah = await ggAuth.authHeaders();
+      if (ah && typeof ah === 'object') Object.assign(h, ah);
+    }
+  } catch (e){}
+  return h;
+}
+function normalizeReport(rec){
+  rec = rec || {};
+  var t = typeof rec.t === 'number' ? rec.t : Date.now();
+  var q = String(rec.q || '').slice(0, 1200);
+  var direct = String(rec.direct || '').slice(0, 500);
+  var sources = Array.isArray(rec.sources) ? rec.sources.slice(0, 12).map(function(s){
+    return {
+      href: String((s && s.href) || '').slice(0, 300),
+      title: String((s && s.title) || '').slice(0, 200),
+      snippet: String((s && s.snippet) || '').slice(0, 300)
+    };
+  }) : [];
+  return Object.assign({}, rec, {
+    type: String(rec.type || 'answer_report').slice(0, 40),
+    t: t,
+    answerId: String(rec.answerId || ('a' + t.toString(36) + '-' + hashStr(q + '|' + direct))).slice(0, 80),
+    q: q,
+    direct: direct,
+    model: String(rec.model || '').slice(0, 80),
+    level: String(rec.level || (W.ggLevel ? ggLevel() : '')).slice(0, 40),
+    fit: String(rec.fit || '').slice(0, 40),
+    sources: sources,
+    sumRole: String(rec.sumRole || (W.ggSum && ggSum.role ? ggSum.role() : '')).slice(0, 40),
+    lang: String(rec.lang || (W.ggI18n && ggI18n.lang ? ggI18n.lang() : '')).slice(0, 30),
+    page: String(rec.page || location.pathname).slice(0, 200)
+  });
+}
+async function postReview(payload, hdrs){
+  try {
+    var r = await fetch('/api/reviews', { method:'POST', headers:hdrs, body:payload });
+    if (r.status === 404) r = await fetch('/api/feedback', { method:'POST', headers:hdrs, body:payload });
+    return r.ok;
+  } catch (e){ return false; }
+}
 async function send(rec){
-  var L = reports(); L.push(rec); try { localStorage.setItem(KEY, JSON.stringify(L.slice(-100))); } catch (e){}
+  rec = normalizeReport(rec);
+  var L = reports().filter(function(x){ return !(rec.id && x && x.id === rec.id); });
+  L.push(rec); try { localStorage.setItem(KEY, JSON.stringify(L.slice(-100))); } catch (e){}
+  var hdrs = await authHeaders();
+  var payload = JSON.stringify(Object.assign({ k:'answer' }, rec));
   var out = await Promise.all([
     W.ggAuth && ggAuth.report ? Promise.resolve(ggAuth.ready).then(function(){ return ggAuth.report(rec); }).then(function(r){ return !!(r && r.ok); }, function(){ return false; }) : false,
-    fetch('/api/feedback', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(Object.assign({ k:'answer' }, rec)) }).then(function(r){ return r.ok; }, function(){ return false; })
+    postReview(payload, hdrs)
   ]);
   if (!out[0]) console.info('[Kosh] the report is not in Firestore (its rule may not be published yet)');
   return out[0] || out[1];
@@ -54,8 +107,33 @@ function rate(box, bar, q, v, o){
   var P = [].concat.apply([], v.points.map(function(p){ return p.proofs; }));
   async function done(verdict, x){
     up.disabled = down.disabled = true; if (F){ F.remove(); F = null; }
-    var ok = await send({ t:Date.now(), verdict:verdict, product:String(o.product || '').slice(0, 60), q:q.slice(0, 1200), why:x.why || [], wrong:(x.wrong || []).slice(0, 8), right:String(x.right || '').slice(0, 300), note:String(x.note || '').slice(0, 1500),
-      direct:String(v.direct || (v.points[0] || {}).text || '').slice(0, 500), shown:P.map(function(y){ return y.link.t.slice(0, 200); }).slice(0, 12) });
+    var sources = P.slice(0, 12).map(function(y){
+      return {
+        href: String((y.link && y.link.href) || '').slice(0, 300),
+        title: String((y.link && y.link.t) || '').slice(0, 200),
+        snippet: String(y.quote || '').slice(0, 300)
+      };
+    });
+    var ok = await send({
+      type: 'answer_report',
+      t: Date.now(),
+      verdict: verdict,
+      product: String(o.product || '').slice(0, 60),
+      q: q.slice(0, 1200),
+      why: x.why || [],
+      wrong: (x.wrong || []).slice(0, 8),
+      right: String(x.right || '').slice(0, 300),
+      note: String(x.note || '').slice(0, 1500),
+      direct: String(v.direct || (v.points[0] || {}).text || '').slice(0, 500),
+      shown: P.map(function(y){ return y.link.t.slice(0, 200); }).slice(0, 12),
+      sources: sources,
+      model: String(v.model || ''),
+      level: String(v.level || (W.ggLevel ? ggLevel() : '')),
+      fit: String(v.fit || ''),
+      sumRole: String(v.role || (W.ggSum && ggSum.role ? ggSum.role() : '')),
+      lang: String(v.tl || v.wl || (W.ggI18n && ggI18n.lang ? ggI18n.lang() : '')),
+      page: location.pathname
+    });
     up.disabled = down.disabled = false; v.rated = verdict; mark(verdict); if (o.changed) o.changed();
     said.textContent = T(ok ? 'Thank you. The institute has received it.' : 'It could not be sent now. It is kept in this browser.');
   }
@@ -150,7 +228,7 @@ function board(title, node, from){
   BOX.querySelector('#askPanelT').textContent = title; var b = BOX.querySelector('.ask-panel-body'); b.textContent = ''; b.appendChild(node); BOX.hidden = false; D.documentElement.classList.add('ask-panel-on'); b.scrollTop = 0; BOX.focus({ preventScroll:true });
 }
 function leaf(b, want){ return book(b).then(function(P){ return P.filter(function(p){ return String(p.book_page) === String(want); })[0] || null; }); }
-W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, stamp:'?v=v44.49-2027-01-01' };
+W.ggAnswer = { leaf:leaf, markRow:markRow, board:board, tools:tools, panel:panel, close:close, reports:reports, submitReport:send, stamp:'?v=v44.49-2027-01-01' };
 
 /* ---------- the Kosh's own page: its answers have copy, save and follow-ups already ---------- */
 if (!W.GG_IS_ASK && typeof showGrounded === 'function'){

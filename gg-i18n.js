@@ -1137,6 +1137,22 @@ var T = {
   "English":["अंग्रेज़ी", "અંગ્રેજી"],
   "The fields above come from the institute's printed catalogue. Anything produced here is an explanation of those fields, marked as such.":["ऊपर की जानकारी संस्थान की मुद्रित सूची से है। यहाँ जो कुछ लिखा जाता है वह उसी की व्याख्या है, और उस पर ऐसा अंकित रहता है।", "ઉપરની માહિતી સંસ્થાની મુદ્રિત સૂચિમાંથી છે. અહીં જે લખાય છે તે તેની સમજૂતી છે, અને તેના પર તેમ દર્શાવેલું રહે છે."],
   "Note — this kriti is incomplete":["सूचना — यह कृति अपूर्ण है", "નોંધ — આ કૃતિ અપૂર્ણ છે"],
+
+  /* Phase 0–4: Profile, plans, history, reviews & access — DRAFTS pending the institute's review */
+  "Profile":["प्रोफ़ाइल", "પ્રોફાઇલ"],
+  "Plan activated!":["योजना सक्रिय हो गई!", "યોજના સક્રિય થઈ ગઈ!"],
+  "Basic":["बेसिक", "બેઝિક"],
+  "Unlimited":["असीमित", "અમર્યાદિત"],
+  "3 questions/day":["प्रतिदिन 3 प्रश्न", "દરરોજ 3 પ્રશ્નો"],
+  "10 questions/day":["प्रतिदिन 10 प्रश्न", "દરરોજ 10 પ્રશ્નો"],
+  "Unlimited questions/day":["प्रतिदिन असीमित प्रश्न", "દરરોજ અમર્યાદિત પ્રશ્નો"],
+  "Research & Chat History":["शोध और वार्तालाप इतिहास", "સંશોધન અને વાર્તાલાપ ઇતિહાસ"],
+  "Saved Notes":["सहेजी टिप्पणियाँ", "સાચવેલી નોંધો"],
+  "Reading History":["पठन इतिहास", "વાંચન ઇતિહાસ"],
+  "My Reviews":["मेरी समीक्षाएँ", "મારી સમીક્ષાઓ"],
+  "Sync to Cloud":["क्लाउड से सिंक करें", "ક્લાઉડ સાથે સિંક કરો"],
+  "Sign in required":["साइन इन आवश्यक है", "સાઇન ઇન જરૂરી છે"],
+  "Preview only":["केवल पूर्वावलोकन", "ફક્ત પૂર્વાવલોકન"],
 };
 
 /* ---------- patterns for text that carries numbers ---------- */

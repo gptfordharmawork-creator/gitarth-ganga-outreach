@@ -12,8 +12,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const SITE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
-const DEFAULTS = { RATE_LIMIT_PER_HOUR: 0, RATE_LIMIT_MIN: 0, RATE_LIMIT_MODERATE: 0, RATE_LIMIT_MAX: 0, MAX_TOKENS: 9000, ALLOW_MODEL_PICK: 0,
-  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 0, RATE_LIMIT_KAL: 0, RATE_LIMIT_VERIFY: 0 };   /* v44.32, owner's word of 31 Dec 2026: 0 = no limit. Before: 30, 30, 15, 5, 24, 40, 60. A number set in Vercel under the same name switches that limit on again */   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
+const DEFAULTS = { RATE_LIMIT_PER_HOUR: 120, RATE_LIMIT_MIN: 0, RATE_LIMIT_MODERATE: 0, RATE_LIMIT_MAX: 0, MAX_TOKENS: 9000, ALLOW_MODEL_PICK: 0,
+  WIDER_KNOWLEDGE: 0, WEB_SEARCH: 0, WHY_LINE: 0, SOURCES_FILE_ONLY: 0, RATE_LIMIT_ARTICLE: 0, RATE_LIMIT_KAL: 0, RATE_LIMIT_VERIFY: 0 };   /* Safe default 120/hr (env RATE_LIMIT_PER_HOUR=0 disables locally). */   /* v44.16: calls an hour for the sections of articles (one article = 4 to 7 sections, each at most 2 calls) */   /* v43 round 11: the why line (live default off); approved sites only */   /* v43 round 9: the Beyond-the-Kosh section (and its web-search form) exist only where these are 1 - live default: Kosh only */   /* v43 levels: 30 / 15 / 5 an hour */
 function fileSettings() {
   const out = {};
   for (const dir of [SITE_DIR, process.cwd()]) {
@@ -194,6 +194,10 @@ export function shape(body, kind) {
   }
   return body;
 }
+export function apiError(res, status, code, message, extra = {}) {
+  res.status(status).json({ ok: false, error: { code, message, ...extra } });
+}
+
 export function levelModels(level) {
   if (!LEVELS.includes(level) && level !== "check") level = "min";
   const name = "LEVEL_" + level.toUpperCase();

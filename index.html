@@ -334,71 +334,44 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
       </div>
     </div>
 
-    <div class="price-grid">
+    <div class="price-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <div class="price-card">
         <span class="plan">Free</span>
         <div class="amount"><span class="usd">$0</span><span class="inr">₹0</span></div>
-        <div class="per">always</div>
+        <div class="per">always · 3 questions/day</div>
         <ul>
-          <li>Three questions a day</li>
-          <li>Open-weight models</li>
-          <li>One product</li>
+          <li>3 questions per day</li>
+          <li>All products to browse</li>
+          <li>Open-weight AI models</li>
         </ul>
-        <button class="btn btn-ghost" onclick="openReg('free')">Start free</button>
+        <button class="btn btn-ghost" onclick="ggPaywall.activatePlan('free')">Activate Free</button>
       </div>
 
       <div class="price-card">
-        <span class="plan">Tiny</span>
+        <span class="plan">Basic</span>
         <div class="amount"><span class="usd">$1</span><span class="inr">₹85</span></div>
-        <div class="per">per month · 1 product</div>
+        <div class="per">per month · 10 questions/day</div>
         <ul>
-          <li>One product of your choice</li>
-          <li>AI with open-weight models</li>
-          <li>Scriptural references</li>
-          <li>Single researcher licence</li>
+          <li>10 questions per day</li>
+          <li>Research notes &amp; citations</li>
+          <li>All products &amp; sources</li>
         </ul>
-        <button class="btn btn-ghost" onclick="openReg('tiny')">Subscribe</button>
+        <button class="btn btn-solid" onclick="ggPaywall.activatePlan('basic')">Pay / Activate $1</button>
       </div>
 
       <div class="price-card featured">
-        <span class="plan">Individual</span>
+        <span class="plan">Unlimited</span>
         <div class="amount"><span class="usd">$8</span><span class="inr">₹699</span></div>
-        <div class="per">per month · per user</div>
+        <div class="per">per month · unlimited questions</div>
         <ul>
-          <li>All products, full Kosh access</li>
-          <li>AI with all models</li>
-          <li>11,042 scriptural references across 507 sub-subjects</li>
-          <li>Single researcher licence</li>
+          <li>Unlimited questions per day</li>
+          <li>All AI models &amp; deep references</li>
+          <li>Research notes, citations &amp; exports</li>
         </ul>
-        <button class="btn btn-light" onclick="openReg('individual')">Subscribe</button>
-      </div>
-
-      <div class="price-card">
-        <span class="plan">Institutional</span>
-        <div class="amount"><span class="usd">$100</span><span class="inr">₹8,499</span></div>
-        <div class="per">per month · 25 users</div>
-        <ul>
-          <li>All products, all models</li>
-          <li>Departmental and library access</li>
-          <li>AI-assisted research at scale</li>
-          <li>Suited to universities and institutes</li>
-        </ul>
-        <button class="btn btn-solid" onclick="openReg('institutional')">Subscribe</button>
-      </div>
-
-      <div class="price-card">
-        <span class="plan">Partner</span>
-        <div class="amount amount-sm">By arrangement</div>
-        <div class="per">for collaborating institutions</div>
-        <ul>
-          <li>Custom access and API integration</li>
-          <li>Joint research programmes</li>
-          <li>Corpus-level collaboration</li>
-        </ul>
-        <a class="btn btn-ghost btn-center" href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a>
+        <button class="btn btn-light" onclick="ggPaywall.activatePlan('unlimited')">Pay / Activate $8</button>
       </div>
     </div>
-    <p class="price-note">Indian cards, UPI and netbanking are billed in rupees; international cards in US dollars. Prices shown per month, exclusive of applicable taxes.</p>
+    <p class="price-note">Click any plan to activate it immediately — no card or online payment is required yet. Indian rupee figures are shown alongside US dollars for reference.</p>
   </div>
 </section>
 
@@ -607,10 +580,9 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
       <div class="field">
         <label for="su-plan">Plan</label>
         <select id="su-plan">
-          <option value="free">Free &middot; three questions a day</option>
-          <option value="tiny">Tiny &middot; &#8377;85 / $1 a month</option>
-          <option value="individual" selected>Individual &middot; &#8377;699 / $8 a month</option>
-          <option value="institutional">Institutional &middot; &#8377;8,499 / $100 a month</option>
+          <option value="free">Free &middot; $0 / &#8377;0 (3 questions/day)</option>
+          <option value="basic">Basic &middot; $1 / &#8377;85 (10 questions/day)</option>
+          <option value="unlimited" selected>Unlimited &middot; $8 / &#8377;699 (Unlimited questions/day)</option>
         </select>
       </div>
       <p class="err" id="suErr"></p>
@@ -661,7 +633,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
     <label class="mini-label">Pay with</label>
     <div class="pay-methods" id="payMethods" role="group" aria-label="Payment method"></div>
     <div class="jj">
-      <p>Nothing is charged in this trial flow. Write <strong>Jai Jinendra</strong> to complete.</p>
+      <p><strong>Preview only &mdash; online payments are not enabled yet.</strong> No card or payment is collected. Write <strong>Jai Jinendra</strong> to complete this preview.</p>
       <input id="payJJ" type="text" placeholder="Jai Jinendra" autocomplete="off">
     </div>
     <p class="err" id="payErr"></p>
@@ -691,10 +663,9 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
     <div class="field">
       <label for="rPlan">Plan</label>
       <select id="rPlan">
-        <option value="free">Free — three questions a day</option>
-        <option value="tiny">Tiny — ₹85 / $1, one product</option>
-        <option value="individual" selected>Individual — ₹699 / $8, all products, all models</option>
-        <option value="institutional">Institutional — ₹8,499 / $100, 25 users</option>
+        <option value="free">Free — $0 / ₹0 (3 questions/day)</option>
+        <option value="basic">Basic — $1 / ₹85 (10 questions/day)</option>
+        <option value="unlimited" selected>Unlimited — $8 / ₹699 (Unlimited questions/day)</option>
       </select>
     </div>
     <p class="err" id="regErr"></p>
@@ -714,7 +685,9 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 </div>
 
 <script src="products.js?v=v44.49-2027-01-01"></script>
-<script src="gg-firebase.js?v=v44.49-2027-01-01"></script>
+<script src="plans-config.js?v=v44.49-2027-01-01"></script>
+<script src="supabase-config.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
 <script src="site.js?v=v44.49-2027-01-01"></script>
 <script src="gg-match.js?v=v44.49-2027-01-01"></script>
 <script src="gg-notices.js?v=v44.49-2027-01-01"></script>
