@@ -308,13 +308,14 @@ async function renderOverview(el){
   }
   var d = r.data || {};
   var k = d.kpis || d;
-  var usersN = k.users != null ? k.users : (k.totalUsers != null ? k.totalUsers : '—');
-  var clientsN = k.clients != null ? k.clients : (k.totalClients != null ? k.totalClients : '—');
-  var activeN = k.activeSessions != null ? k.activeSessions : (k.activeUsers != null ? k.activeUsers : '—');
+  var usersN = k.usersTotal != null ? k.usersTotal : (k.users != null ? k.users : '—');
+  var usersAct = k.usersActive != null ? k.usersActive : null;
+  var clientsN = k.clientsTotal != null ? k.clientsTotal : (k.clients != null ? k.clients : '—');
+  var activeN = usersAct != null ? usersAct : (k.activeSessions != null ? k.activeSessions : '—');
   var qToday = k.questionsToday != null ? k.questionsToday : (k.questions != null ? k.questions : '—');
-  var revNew = (k.reviews && k.reviews.new != null) ? k.reviews.new : (k.newReviews != null ? k.newReviews : '—');
-  var revTotal = (k.reviews && k.reviews.total != null) ? k.reviews.total : (k.totalReviews != null ? k.totalReviews : '—');
-  var avgRating = (k.reviews && k.reviews.avgRating != null) ? Number(k.reviews.avgRating).toFixed(1) + ' ★' : (k.avgRating != null ? Number(k.avgRating).toFixed(1) + ' ★' : '—');
+  var revNew = k.reviewsNew != null ? k.reviewsNew : ((k.reviews && k.reviews.new != null) ? k.reviews.new : '—');
+  var revTotal = k.reviewsTotal != null ? k.reviewsTotal : ((k.reviews && k.reviews.total != null) ? k.reviews.total : '—');
+  var avgRating = k.avgRating != null ? Number(k.avgRating).toFixed(1) + ' ★' : ((k.reviews && k.reviews.avgRating != null) ? Number(k.reviews.avgRating).toFixed(1) + ' ★' : '—');
   var upPct = (k.reviews && k.reviews.thumbsUpPct != null) ? Math.round(k.reviews.thumbsUpPct) + '%' : '—';
 
   if (typeof revNew === 'number' && revNew > 0){
@@ -344,7 +345,7 @@ async function renderOverview(el){
       '<a class="adm-btn adm-btn-ghost adm-btn-sm" href="#audit">View audit log</a>' +
     '</div></div>' +
     '<div class="adm-card"><div class="adm-card-head"><h3>Reviews by status</h3></div>' +
-      renderStatusBreakdown(k.reviews || k.reviewsByStatus || {}) +
+      renderStatusBreakdown(k.reviewsByStatus || k.reviews || {}) +
     '</div>' +
   '</div>';
 
@@ -408,12 +409,14 @@ async function renderClients(el){
     }
     tb.innerHTML = list.map(function(c){
       var id = c.id || c.slug;
-      var doms = Array.isArray(c.domains) ? c.domains.join(', ') : (c.domains || '—');
+      var doms = c.domain || (Array.isArray(c.domains) ? c.domains.join(', ') : (c.domains || '—'));
+      var planId = c.planId || c.planTier || 'free';
+      var maxU = c.maxUsers != null ? c.maxUsers : (c.seatLimit != null ? c.seatLimit : '∞');
       return '<tr>' +
         '<td><div class="adm-cell-main">' + esc(c.name || id) + '</div><div class="adm-cell-sub"><code>' + esc(id) + '</code></div></td>' +
         '<td>' + statusBadge(c.status || 'active') + '</td>' +
-        '<td>' + esc(c.planTier || 'free') + '</td>' +
-        '<td>' + esc((c.seatCount != null ? c.seatCount + ' / ' : '') + (c.seatLimit != null ? c.seatLimit : '∞')) + '</td>' +
+        '<td>' + esc(PLAN_LABELS[planId] || planId) + '</td>' +
+        '<td>' + esc((c.seatCount != null ? c.seatCount + ' / ' : '') + maxU) + '</td>' +
         '<td class="adm-clip" title="' + esc(doms) + '">' + esc(doms) + '</td>' +
         '<td>' + esc(fmtShort(c.createdAt)) + '</td>' +
         '<td><div class="adm-row">' +
@@ -454,8 +457,10 @@ async function renderClients(el){
 
 function openClientModal(existing){
   var isNew = !existing;
-  var c = existing || { id:'', name:'', slug:'', status:'active', planTier:'basic', seatLimit:20, domains:[] };
-  var domStr = Array.isArray(c.domains) ? c.domains.join(', ') : (c.domains || '');
+  var c = existing || { id:'', name:'', slug:'', status:'active', planId:'basic', maxUsers:50, domain:'' };
+  var curPlan = c.planId || c.planTier || 'free';
+  var curMax = c.maxUsers != null ? c.maxUsers : (c.seatLimit != null ? c.seatLimit : 50);
+  var domStr = c.domain || (Array.isArray(c.domains) ? c.domains.join(', ') : (c.domains || ''));
   openModal(isNew ? 'Create client organization' : 'Edit client: ' + (c.name || c.id),
     '<form id="cliForm" class="adm-form">' +
       '<div class="adm-form-grid">' +
@@ -468,12 +473,12 @@ function openClientModal(existing){
           '<option value="suspended"' + (c.status === 'suspended' ? ' selected' : '') + '>suspended</option>' +
         '</select></label>' +
         '<label>Static plan tier (preview)<select id="cfPlan">' +
-          PLAN_TIERS.map(function(p){ return '<option value="' + esc(p) + '"' + (c.planTier === p ? ' selected' : '') + '>' + esc(PLAN_LABELS[p] || p) + '</option>'; }).join('') +
+          PLAN_TIERS.map(function(p){ return '<option value="' + esc(p) + '"' + (curPlan === p ? ' selected' : '') + '>' + esc(PLAN_LABELS[p] || p) + '</option>'; }).join('') +
         '</select></label>' +
       '</div>' +
       '<div class="adm-form-grid">' +
-        '<label>Seat limit<input type="number" min="0" id="cfSeats" value="' + esc(c.seatLimit != null ? c.seatLimit : 20) + '"></label>' +
-        '<label>Allowed domains (comma-separated)<input id="cfDomains" value="' + esc(domStr) + '" placeholder="example.edu, org.in"></label>' +
+        '<label>Max users<input type="number" min="1" id="cfSeats" value="' + esc(curMax) + '"></label>' +
+        '<label>Domain<input id="cfDomains" value="' + esc(domStr) + '" placeholder="example.edu"></label>' +
       '</div>' +
       '<div class="adm-err" id="cfErr"></div>' +
       '<div class="adm-row" style="justify-content:flex-end">' +
@@ -490,11 +495,11 @@ function openClientModal(existing){
         if (!slug || !name){ body.querySelector('#cfErr').textContent = 'Name and slug are required.'; return; }
         var domains = body.querySelector('#cfDomains').value.split(',').map(function(x){ return x.trim().toLowerCase(); }).filter(Boolean);
         var payload = {
-          id: slug, slug: slug, name: name,
+          id: slug, name: name,
           status: body.querySelector('#cfStatus').value,
-          planTier: body.querySelector('#cfPlan').value,
-          seatLimit: parseInt(body.querySelector('#cfSeats').value || '0', 10) || 0,
-          domains: domains
+          planId: body.querySelector('#cfPlan').value,
+          maxUsers: Math.max(1, parseInt(body.querySelector('#cfSeats').value || '50', 10) || 50),
+          domain: body.querySelector('#cfDomains').value.trim().toLowerCase()
         };
         var res = await api('/api/admin/clients', { method: isNew ? 'POST' : 'PATCH', body: payload });
         if (!res.ok){ body.querySelector('#cfErr').textContent = res.data.message || 'Save failed (HTTP ' + res.status + ').'; return; }
@@ -744,12 +749,9 @@ async function renderReviews(el){
     var ids = Object.keys(state.selectedReviews);
     if (!ids.length){ toast('Select at least one review'); return; }
     var nextStatus = $('revBulkStatus').value;
-    var okCount = 0;
-    for (var i = 0; i < ids.length; i++){
-      var res = await api('/api/admin/reviews', { method:'PATCH', body:{ id: ids[i], status: nextStatus } });
-      if (res.ok) okCount++;
-    }
-    toast('Updated ' + okCount + ' of ' + ids.length + ' review(s) to ' + nextStatus);
+    var res = await api('/api/admin/reviews', { method:'PATCH', body:{ ids: ids, status: nextStatus } });
+    if (res.ok) toast('Updated ' + (res.data.count != null ? res.data.count : ids.length) + ' review(s) to ' + nextStatus);
+    else toast((res.data.error && res.data.error.message) || res.data.message || 'Bulk update failed');
     renderReviews(el);
   };
   $('revExportCSV').onclick = function(){
@@ -857,8 +859,11 @@ function defaultPlansFromBrowser(){
 
 async function renderPlans(el){
   var r = await api('/api/admin/settings');
-  var cfg = (r.ok && r.data && (r.data.plans || (r.data.settings && r.data.settings.plans))) || defaultPlansFromBrowser();
-  var mode = (r.ok && r.data && r.data.paywallMode) || (W.ggPaywall && W.ggPaywall.mode) || 'preview';
+  var ov = (r.ok && r.data && r.data.overrides) || {};
+  var ed = (r.ok && r.data && r.data.envDefaults) || {};
+  var basePlans = (r.ok && r.data && r.data.plans) || defaultPlansFromBrowser();
+  var cfg = Object.assign({}, basePlans, ov.planOverrides || {});
+  var mode = ov.paywallMode || ed.paywallMode || (W.ggPaywall && W.ggPaywall.mode) || 'preview';
   state.plansConfig = cfg;
 
   var h = '<div class="adm-card">' +
@@ -920,7 +925,7 @@ async function renderPlans(el){
     });
     var res = await api('/api/admin/settings', {
       method: 'PATCH',
-      body: { paywallMode: $('plMode').value, billingEnabled: false, plans: nextPlans }
+      body: { paywallMode: $('plMode').value, planOverrides: nextPlans }
     });
     if (!res.ok){ toast(res.data.message || 'Could not save settings (HTTP ' + res.status + ')'); return; }
     toast('Saved static preview plan config (no billing enabled)');

@@ -145,7 +145,7 @@ export default async function handler(req, res) {
         dbGet(`usage_daily/${uid}_${today}`)
       ]);
 
-      const usage = usageOut && usageOut.ok && usageOut.data ? usageOut.data : { date: today, questions: 0 };
+      const usage = usageOut && usageOut.ok && usageOut.data ? usageOut.data : { date: today, count: 0 };
 
       return res.status(200).json({
         ok: true,

@@ -21,6 +21,24 @@ function dailyMemBump(key, dateKey) {
   const k = `${key}|${dateKey}`;
   DAILY_MEM.set(k, (DAILY_MEM.get(k) || 0) + 1);
 }
+async function bumpUsageDaily(authCtx) {
+  if (!dbConfigured() || !authCtx || !authCtx.ok || authCtx.guest || !authCtx.uid) return;
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const id = `${authCtx.uid}_${today}`;
+    const uRes = await dbGet(`usage_daily/${id}`);
+    const uDoc = uRes && uRes.ok ? uRes.data : null;
+    const prev = uDoc && Number.isFinite(+(uDoc.count ?? uDoc.questions)) ? Math.max(0, Math.floor(+(uDoc.count ?? uDoc.questions))) : 0;
+    await dbSet(`usage_daily/${id}`, {
+      id,
+      uid: authCtx.uid,
+      clientId: authCtx.clientId || "public",
+      date: today,
+      count: prev + 1,
+      updatedAt: new Date().toISOString()
+    }, true);
+  } catch (e) { /* non-blocking usage tracking */ }
+}
 
 export const config = { api: { bodyParser: false } };
 
@@ -91,7 +109,8 @@ export default async function handler(req, res) {
         try {
           const uRes = await dbGet(`usage_daily/${authCtx.uid}_${today}`);
           const uDoc = uRes && uRes.ok ? uRes.data : null;
-          if (uDoc && Number.isFinite(+uDoc.questions)) usedToday = Math.max(usedToday, Math.floor(+uDoc.questions));
+          const dbCount = uDoc ? (uDoc.count ?? uDoc.questions) : null;
+          if (dbCount != null && Number.isFinite(+dbCount)) usedToday = Math.max(usedToday, Math.floor(+dbCount));
         } catch (e) { /* fall back to memory counter */ }
       }
       const askEnt = checkEntitlement(baseCtx, "ask", { used: usedToday });
@@ -100,16 +119,6 @@ export default async function handler(req, res) {
         return;
       }
       dailyMemBump(usageKey, today);
-      if (dbConfigured() && isSignedIn) {
-        dbSet(`usage_daily/${authCtx.uid}_${today}`, {
-          id: `${authCtx.uid}_${today}`,
-          uid: authCtx.uid,
-          clientId: authCtx.clientId || "public",
-          date: today,
-          questions: usedToday + 1,
-          updatedAt: new Date().toISOString()
-        }, true).catch(() => {});
-      }
     }
     const entFeature = beyond ? "beyond" : (level === "max" ? "level:max" : null);
     if (entFeature) {
@@ -190,6 +199,9 @@ export default async function handler(req, res) {
     }
     if (!upstream.ok) { let why = ""; try { why = String(JSON.parse(data).error.message || "").replace(/sk-[\w-]+/g, "(key)").slice(0, 200); } catch (e) {} console.error("[Kosh] OpenRouter " + upstream.status + " | " + model + " | " + level + " " + (payload.kind || "") + " | " + why); }   /* v44.42: seen in Vercel > Logs; never a question, never a key */
     if (ck && upstream.ok && whole(data, payload.kind)) await keep(ck, data);
+    if (upstream.ok && !beyond && !route && payload.kind !== "verify" && payload.kind !== "check" && attempt === 0) {
+      bumpUsageDaily(authCtx).catch(() => {});
+    }
     res.status(upstream.status);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.send(data);

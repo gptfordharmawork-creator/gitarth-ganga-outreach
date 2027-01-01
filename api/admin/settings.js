@@ -53,8 +53,10 @@ export default async function handler(req, res) {
       ok: true,
       dbConfigured: hasDb,
       canEdit: isSuper,
+      paywallMode: (overrides && overrides.paywallMode) || envDefaults.paywallMode,
+      billingEnabled: BILLING_ENABLED,
       envDefaults,
-      plans: PLANS,
+      plans: (overrides && overrides.plans) || PLANS,
       planOrder: PLAN_ORDER,
       overrides: overrides || null
     });
@@ -87,6 +89,7 @@ export default async function handler(req, res) {
       patch.rateLimitPerHour = Math.max(0, Math.floor(+body.rateLimitPerHour));
     }
     if (body.featureFlags && typeof body.featureFlags === "object") patch.featureFlags = body.featureFlags;
+    if (body.plans && typeof body.plans === "object") patch.plans = body.plans;
     if (body.planOverrides && typeof body.planOverrides === "object") patch.planOverrides = body.planOverrides;
     if (typeof body.noticeText === "string") patch.noticeText = body.noticeText.trim().slice(0, 500);
 

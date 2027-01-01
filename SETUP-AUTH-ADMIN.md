@@ -35,6 +35,8 @@ Go to **Vercel → Project → Settings → Environment Variables** and add thes
 | `PAYWALL_MODE` | Optional | `preview` | `'preview'` soft-allows requests with locked-preview metadata. Set `'enforced'` only when ready to hard-block disallowed features/daily limits with HTTP `402`. |
 | `ALLOW_GUEST_ASK` | Optional | `1` (allowed) | Set `'0'` to require a verified Supabase access token on `POST /api/chat`. |
 | `RATE_LIMIT_PER_HOUR` | Optional | `120` | Hourly per-visitor API call limit (`0` disables locally). |
+| `KV_REST_API_URL` | Optional | *(empty)* | Upstash Redis REST URL for distributed cross-instance hourly rate limiting (`api/_rate.js`). When unset, falls back automatically to in-memory buckets. |
+| `KV_REST_API_TOKEN` | Optional | *(empty)* | Upstash Redis REST token paired with `KV_REST_API_URL`. **Server-side only — never commit or expose to the browser.** |
 
 > Until `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set, `/api/admin/*` and `/api/sync` safely return `{ ok: false, code: 'db-not-configured' }` and the Admin Panel displays an amber setup banner.
 

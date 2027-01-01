@@ -430,6 +430,70 @@ function setSyncMsg(msg){
   var el = $('pfSyncMsg');
   if (el) el.textContent = String(msg || '');
 }
+function localToSyncPayload(){
+  var asks = jget('gg.asks', []);
+  var chats = jget('gg.chats', []);
+  var conversations = [];
+  if (Array.isArray(asks)) asks.forEach(function(c, i){
+    if (!c || typeof c !== 'object') return;
+    conversations.push({
+      id: String(c.id || ('ask-' + i)),
+      title: String(c.title || ''),
+      product: String(c.in || 'all'),
+      messages: Array.isArray(c.msgs) ? c.msgs.slice(-40).map(function(m){
+        return { role: (m && m.role === 'ai') ? 'assistant' : ((m && m.role) || 'user'), content: String((m && (m.text || m.content || m.q)) || ''), at: (m && m.t) ? new Date(m.t).toISOString() : undefined };
+      }) : [],
+      updatedAt: lastMsgTime(c) ? new Date(lastMsgTime(c)).toISOString() : undefined
+    });
+  });
+  if (Array.isArray(chats)) chats.forEach(function(c, i){
+    if (!c || typeof c !== 'object') return;
+    conversations.push({
+      id: String(c.id || ('kosh-' + i)),
+      title: String(c.title || ''),
+      product: 'kosh',
+      messages: Array.isArray(c.msgs) ? c.msgs.slice(-40).map(function(m){
+        return { role: (m && m.role === 'ai') ? 'assistant' : ((m && m.role) || 'user'), content: String((m && (m.text || m.content || m.q)) || ''), at: (m && m.t) ? new Date(m.t).toISOString() : undefined };
+      }) : [],
+      updatedAt: lastMsgTime(c) ? new Date(lastMsgTime(c)).toISOString() : undefined
+    });
+  });
+
+  var rn = jget('gg.rnotes', { papers: [] });
+  var papers = (rn && Array.isArray(rn.papers)) ? rn.papers : [];
+  var notes_papers = papers.map(function(p, i){
+    var items = Array.isArray(p.items) ? p.items : [];
+    var tags = {};
+    items.forEach(function(it){ (it.tags || []).forEach(function(tg){ tags[tg] = true; }); });
+    var bodyText = items.map(function(it){ return String(it.text || ''); }).filter(Boolean).join('\n\n');
+    return {
+      id: String(p.id || ('paper-' + i)),
+      title: String(p.title || 'Untitled paper'),
+      body: bodyText.slice(0, 10000),
+      tags: Object.keys(tags).slice(0, 20),
+      updatedAt: p.u || p.t || undefined
+    };
+  });
+
+  var readObj = jget('gg.read', {});
+  var read_log = Object.keys(readObj || {}).slice(0, 50).map(function(no){
+    var ms = Number(readObj[no]) || 0;
+    return {
+      id: 'read-' + String(no).replace(/[^A-Za-z0-9._:-]+/g, '-'),
+      title: 'Sub-subject ' + no,
+      ref: String(no),
+      product: 'kosh',
+      href: 'achaurya.html?no=' + encodeURIComponent(no),
+      at: ms ? new Date(ms).toISOString() : new Date().toISOString()
+    };
+  });
+
+  return {
+    conversations: conversations.slice(0, 50),
+    notes_papers: notes_papers.slice(0, 50),
+    read_log: read_log
+  };
+}
 async function pushCloudSync(){
   var btn = $('pfSyncPush');
   if (btn) btn.disabled = true;
@@ -442,12 +506,7 @@ async function pushCloudSync(){
       return;
     }
     headers['Content-Type'] = 'application/json';
-    var payload = {
-      asks: jget('gg.asks', []),
-      chats: jget('gg.chats', []),
-      rnotes: jget('gg.rnotes', { papers: [] }),
-      read: jget('gg.read', {})
-    };
+    var payload = localToSyncPayload();
     var res = await fetch('/api/sync', { method:'POST', headers:headers, body:JSON.stringify(payload) });
     var data = await res.json().catch(function(){ return {}; });
     if (data && data.code === 'db-not-configured'){
@@ -459,7 +518,7 @@ async function pushCloudSync(){
       return;
     }
     if (!res.ok || data.ok === false){
-      setSyncMsg(data.message || ('Sync failed (HTTP ' + res.status + ').'));
+      setSyncMsg((data.error && data.error.message) || data.message || ('Sync failed (HTTP ' + res.status + ').'));
       return;
     }
     setSyncMsg('Synced to cloud.');
@@ -492,16 +551,54 @@ async function pullCloudSync(){
       return;
     }
     if (!res.ok || data.ok === false){
-      setSyncMsg(data.message || ('Pull failed (HTTP ' + res.status + ').'));
+      setSyncMsg((data.error && data.error.message) || data.message || ('Pull failed (HTTP ' + res.status + ').'));
       return;
     }
-    var src = data.data || data;
+    var src = data.data || {};
     try {
-      if (Array.isArray(src.asks)) localStorage.setItem('gg.asks', JSON.stringify(src.asks));
-      if (Array.isArray(src.chats)) localStorage.setItem('gg.chats', JSON.stringify(src.chats));
-      if (src.rnotes && typeof src.rnotes === 'object') localStorage.setItem('gg.rnotes', JSON.stringify(src.rnotes));
-      if (src.read && typeof src.read === 'object') localStorage.setItem('gg.read', JSON.stringify(src.read));
+      if (Array.isArray(src.conversations) && src.conversations.length){
+        var asks = [], chats = [];
+        src.conversations.forEach(function(c){
+          var local = {
+            id: c.id,
+            title: c.title || '',
+            in: c.product && c.product !== 'kosh' && c.product !== 'all' ? c.product : '',
+            u: c.updatedAt || c.createdAt || new Date().toISOString(),
+            msgs: Array.isArray(c.messages) ? c.messages.map(function(m){
+              return { role: m.role === 'assistant' ? 'ai' : 'user', text: m.content || '', t: m.at ? Date.parse(m.at) || Date.now() : Date.now() };
+            }) : []
+          };
+          if (c.product === 'kosh') chats.push(local);
+          else asks.push(local);
+        });
+        if (asks.length) localStorage.setItem('gg.asks', JSON.stringify(asks));
+        if (chats.length) localStorage.setItem('gg.chats', JSON.stringify(chats));
+      }
+      if (Array.isArray(src.notes_papers) && src.notes_papers.length){
+        var papers = src.notes_papers.map(function(p){
+          return {
+            id: p.id,
+            title: p.title || 'Untitled paper',
+            u: p.updatedAt || p.createdAt || new Date().toISOString(),
+            items: p.body ? [{ id: 'it-' + p.id, k: 'text', text: p.body, tags: Array.isArray(p.tags) ? p.tags : [] }] : []
+          };
+        });
+        localStorage.setItem('gg.rnotes', JSON.stringify({ papers: papers }));
+      }
+      if (Array.isArray(src.read_log) && src.read_log.length){
+        var rmap = jget('gg.read', {});
+        src.read_log.forEach(function(r){
+          var no = r.ref || '';
+          var t = Date.parse(r.at || r.updatedAt || '') || 0;
+          if (no && (!rmap[no] || t > rmap[no])) rmap[no] = t;
+        });
+        localStorage.setItem('gg.read', JSON.stringify(rmap));
+      }
+      if (src.usage_daily && src.usage_daily.date && Number.isFinite(Number(src.usage_daily.count || src.usage_daily.questions))){
+        localStorage.setItem('gg.quota', JSON.stringify({ day: src.usage_daily.date, used: Number(src.usage_daily.count || src.usage_daily.questions) }));
+      }
     } catch (e){}
+    paintPlan();
     loadLocalChats();
     loadReading();
     await loadNotes();
