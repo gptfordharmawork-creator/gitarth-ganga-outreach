@@ -1,11 +1,28 @@
-# The search of the Ask page (v44.18)
+# The search: building and measuring its files (v44.49)
 
-**What is built:** `api/_kosh-vectors.*` (meaning), `api/_kosh-words.*` (words), `api/_rag.json` (how much each list counts). They hold numbers, never text.
-**What decides:** `sources.json` names every source, what it may be used for and until when. No other file lists sources.
+How the search works on the site is described in [ARCHITECTURE.md, section 8](../../ARCHITECTURE.md#8-the-search). This page is about building its files.
+Begin with `node _source/hybrid-search/check.mjs`. The commands below are run inside this folder.
 
-## Rebuild
+| File | Holds | Built by |
+|---|---|---|
+| `api/_kosh-vectors.*`, `api/_kal-vectors.*`, `api/_book-vectors.*` | vectors (meaning), numbers only | `vectors.py`, `pack.py` |
+| `api/_kosh-words.*`, `api/_book-words.*` | words as hashes, numbers only | `words.mjs` |
+| `api/_rag.json` | the learned weights and the measured results | `learn.py`, `learn_books.mjs` |
+| `api/_gate.json` | "is this about the books at all?" | `gate.py` |
+| `api/_text.json`, `api/_text.bin`, `api/_kosh-text.bin` | **text**: words of all sources, and the passages for the second look | `text-index.mjs` |
+| `api/_all-words.json`, `api/_contents.json` | **text**: words with their places; names and chapters | `all-words.mjs`, `contents.mjs` |
+| `api/_books.json` | **text** of the nine other books | `books.py` |
+| `kalanidhan/kal-pieces.json`, `care/gate.json`, `kosh-also.js`, `teacher-names.js` | public files | `kal.py`, `care.py`, `also-names.mjs`, `teacher-names.mjs` |
+
+The files in `api/` are packed with the function and are never served by address. Keep them there: some hold text that is not public.
+
+## The list of sources
+
+`sources.json` names every source, what it may be used for, from which day, and who approved it. No other file lists sources.
+
+## The vectors and words of the Kosh
 After a change to `kosh-data.js`, `books/`, `sources.json`, or new files in `incoming/`. `incoming/` and `work/` are git-ignored.
-Put the unzipped `GG_CARDS` pack (newest version) in `incoming/`, and `train.jsonl`, `test.jsonl` in `work/q/`.
+Put the unzipped `GG_CARDS` pack (newest version) in `incoming/`, and `train.jsonl`, `test.jsonl` in `work/q/`. These come from the exhibition team and are **not in this repository**; neither is the model (`baai/bge-m3`).
 
 1. `node texts.mjs work/kosh.json`
 2. `python collect.py work/kosh.json incoming work`   (stops if a held source was opened too early or without a name)
@@ -25,10 +42,11 @@ wrong words on the page (the text always comes from the Kosh data), but the sear
 ## Rules
 - The cards and everyday questions were written by AI for the exhibition team. They only help to FIND a place. Never show or quote them, and never commit their text.
 - Weights come from `train.jsonl` only. Never choose anything by looking at `test.jsonl`, or its numbers stop meaning anything.
-- Books marked `held` stay out of the site and of this repository until their date AND a named yes (`approvedBy`).
+- A new book stays closed until its date in `opens` AND a named yes (`approvedBy`). All nine present books are open.
+- Never edit a built file by hand, and never choose a weight by feeling.
 
 ## Why there is no database
-Everything is about 50,000 vectors. Comparing a question with all of them takes a fraction of a second inside the Vercel function, and it is exact.
+Everything is about 60,000 vectors. Comparing a question with all of them takes a fraction of a second inside the Vercel function, and it is exact.
 SurrealDB (or any vector database) would search the same vectors with the same model, so it would find the same places; it would add a server
 to host, pay for and protect, because a database on somebody's own computer cannot be reached by the live site. Think again when the corpus passes
 about a million vectors, or when texts must be edited live by several people.
