@@ -168,7 +168,7 @@ Each needs the owner's yes before it goes live. The steps in Vercel were not tri
 
 | | Fix | Files | Needs from the owner |
 |---|---|---|---|
-| 1 | Reader reports are lost: code ready (v44.50, on a branch) | see below | connect the store in Vercel, a yes to the privacy text and to the release |
+| 1 | Reader reports are lost: code ready (v44.50, on a branch) | see below | connect the store in Vercel, then a yes to the release (one year at Upstash: agreed on 1 January 2027) |
 | 2 | Old comments | see below | nothing |
 
 ### 1. Keep the reports of readers: written in v44.50, the store is not connected yet

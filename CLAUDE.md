@@ -147,7 +147,7 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 - Never translated, by the owner's rule: Kosh content, dictionary entries, quotations. Keep them in `[data-no-i18n]` or in `SKIP`. The page's own words inside an answer carry `data-i18n-own`.
 - No letter-spacing in Hindi and Gujarati; it breaks Devanagari apart. Arabic runs right to left, the books' words keep their own direction.
 - None of these texts has been read by the institute or a native speaker. They are not labelled as drafts on the site, but do not tell anybody that they are approved. The same holds for the 13 "Common misconceptions".
-- The privacy text in `gg-tools.js` must match the code. A change in where data goes changes that text, in all languages. A report on an answer carries no name and no email address. Reports are kept for at most one year (v44.50, `api/_store.js`), and the page says that the institute has one only when the store has confirmed it.
+- The privacy text in `gg-tools.js` must match the code. A change in where data goes changes that text, in all languages. A report on an answer carries no name and no email address. Reports are kept at Upstash for at most one year (owner's yes of 1 Jan 2027; v44.50, `api/_store.js`), and the page says that the institute has one only when the store has confirmed it.
 
 ## Browser storage
 Every name begins with `gg.`, so that "Delete my data from this device" finds it (v44.15). A new IndexedDB store must be added to `rnWipe`. `gg.quota` stays on purpose.
