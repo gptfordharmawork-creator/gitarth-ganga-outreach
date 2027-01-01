@@ -109,6 +109,15 @@
       ]
     },
     {
+      "source": "/super-admin.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/profile.html",
       "headers": [
         {

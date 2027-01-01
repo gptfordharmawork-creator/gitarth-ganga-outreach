@@ -11,15 +11,28 @@
 'use strict';
 
 var W = window, D = document;
-var TABS = {
-  overview: { title:'Overview',        sub:'System KPIs and tenant summary', superOnly:false },
+var CONSOLE = (D.body && D.body.getAttribute('data-console')) || 'admin';
+var IS_SUPER_CONSOLE = CONSOLE === 'super_admin';
+var TABS = IS_SUPER_CONSOLE ? {
+  overview: { title:'Overview',        sub:'Platform KPIs and tenant summary', superOnly:true },
   clients:  { title:'Clients',         sub:'Tenant organizations and static plan tiers', superOnly:true },
-  users:    { title:'Users & Roles',   sub:'Manage accessRole, tenant assignment, and status', superOnly:false },
-  reviews:  { title:'Reviews & Inbox', sub:'Unified feedback, answer reports, ratings, and contributions', superOnly:false },
+  users:    { title:'Users & Roles',   sub:'Manage roles, tenant assignment, and status', superOnly:true },
+  reviews:  { title:'Reviews & Inbox', sub:'Unified feedback, answer reports, ratings, and contributions', superOnly:true },
   plans:    { title:'Plans (Preview)', sub:'Static non-billing tier definitions and feature toggles', superOnly:true },
   health:   { title:'System Health',   sub:'Live server diagnostics and retrieval tests', superOnly:true },
-  audit:    { title:'Audit Log',       sub:'Read-only timeline of administrative changes', superOnly:false }
+  audit:    { title:'Audit Log',       sub:'Read-only timeline of administrative changes', superOnly:true }
+} : {
+  overview: { title:'Overview',        sub:'Workspace KPIs and recent activity', superOnly:false },
+  users:    { title:'Users',           sub:'Manage workspace members and status', superOnly:false },
+  reviews:  { title:'Reviews & Inbox', sub:'Feedback, answer reports, and ratings', superOnly:false },
+  audit:    { title:'Audit Log',       sub:'Read-only timeline of changes', superOnly:false }
 };
+
+function roleLabel(r){
+  if (r === 'super_admin') return 'Super Admin';
+  if (r === 'client_admin' || r === 'admin') return 'Admin';
+  return 'Member';
+}
 
 var REVIEW_TYPES = ['answer_report', 'rating', 'feedback', 'contribution', 'plan_event'];
 var REVIEW_STATUSES = ['new', 'reviewed', 'resolved', 'archived'];
@@ -28,6 +41,7 @@ var PLAN_LABELS = { free:'Free ($0 · 3/day)', basic:'Basic ($1 · 10/day)', unl
 
 var state = {
   ses: null,
+  demoMode: false,
   accessRole: '',
   clientId: 'public',
   tab: 'overview',
@@ -55,8 +69,8 @@ function esc(v){
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-function isSuper(){ return state.accessRole === 'super_admin'; }
-function isAdmin(){ return state.accessRole === 'super_admin' || state.accessRole === 'client_admin'; }
+function isSuper(){ return IS_SUPER_CONSOLE && state.accessRole === 'super_admin'; }
+function isAdmin(){ return IS_SUPER_CONSOLE ? (state.accessRole === 'super_admin') : (state.accessRole === 'client_admin' || state.accessRole === 'admin' || state.accessRole === 'super_admin'); }
 function fmtDate(v){
   if (!v) return '—';
   var d = (typeof v === 'object' && v.seconds) ? new Date(v.seconds * 1000) : new Date(v);
@@ -142,7 +156,167 @@ async function authHeaders(){
   } catch (e){}
   return {};
 }
+/* ---------- Localhost-only Demo Mode ---------- */
+function isLocalHost(){
+  var h = location.hostname || '';
+  return h === 'localhost' || h === '127.0.0.1';
+}
+var demoStore = null;
+function initDemoStore(){
+  var now = Date.now(), hr = 3600 * 1000, day = 24 * hr;
+  demoStore = {
+    clients: [
+      { id:'public', name:'Public', slug:'public', status:'active', planId:'free', planTier:'free', domain:'', domains:[], maxUsers:0, seatLimit:0, userCount:18, createdAt:new Date(now - 30*day).toISOString() },
+      { id:'gandhi-univ', name:'Ahmedabad Jain Studies Dept', slug:'gandhi-univ', status:'active', planId:'unlimited', planTier:'unlimited', domain:'jainstudies.edu', domains:['jainstudies.edu'], maxUsers:25, seatLimit:25, userCount:12, createdAt:new Date(now - 14*day).toISOString() },
+      { id:'sangh-mumbai', name:'Mumbai Swadhyay Sangh', slug:'sangh-mumbai', status:'active', planId:'basic', planTier:'basic', domain:'swadhyay.org', domains:['swadhyay.org'], maxUsers:10, seatLimit:10, userCount:6, createdAt:new Date(now - 7*day).toISOString() }
+    ],
+    users: [
+      { id:'u-1', uid:'u-1', email:'admin@gitarthganga.org', displayName:'Demo Admin', name:'Demo Admin', accessRole:'super_admin', clientId:'public', planTier:'unlimited', status:'active', lastSeenAt:new Date(now - 10*60*1000).toISOString(), createdAt:new Date(now - 30*day).toISOString() },
+      { id:'u-2', uid:'u-2', email:'prof.mehta@jainstudies.edu', displayName:'Dr. Mehta', name:'Dr. Mehta', accessRole:'client_admin', clientId:'gandhi-univ', planTier:'unlimited', status:'active', lastSeenAt:new Date(now - 2*hr).toISOString(), createdAt:new Date(now - 12*day).toISOString() },
+      { id:'u-3', uid:'u-3', email:'ananya.shah@example.com', displayName:'Ananya Shah', name:'Ananya Shah', accessRole:'member', clientId:'public', planTier:'basic', status:'active', lastSeenAt:new Date(now - 4*hr).toISOString(), createdAt:new Date(now - 9*day).toISOString() },
+      { id:'u-4', uid:'u-4', email:'rohit.jain@swadhyay.org', displayName:'Rohit Jain', name:'Rohit Jain', accessRole:'member', clientId:'sangh-mumbai', planTier:'free', status:'active', lastSeenAt:new Date(now - day).toISOString(), createdAt:new Date(now - 5*day).toISOString() }
+    ],
+    reviews: [
+      { id:'rev-1', type:'answer_report', status:'new', verdict:'down', rating:2, clientId:'gandhi-univ', userEmail:'prof.mehta@jainstudies.edu', product:'achaurya', page:'/achaurya.html', question:'What are the 5 types of Achaurya?', answerSnippet:'The answer listed 4 categories and skipped one sub-point.', citedSources:[{ title:'Arya Yug Vishay Kosh · 1.4', href:'/browse/1/1.4' }], why:['incomplete'], wrongRefs:['1.4'], suggestedRef:'1.4.3', note:'Please include the fifth sub-point from the commentary.', adminNotes:[], createdAt:new Date(now - 3*hr).toISOString() },
+      { id:'rev-2', type:'rating', status:'reviewed', verdict:'up', rating:5, clientId:'public', userEmail:'ananya.shah@example.com', product:'ask', page:'/ask.html', question:'Explain syadvada simply for students', answerSnippet:'Clear verbatim quotations with plain summary.', citedSources:[], why:[], wrongRefs:[], note:'Very clear explanation and fast response!', adminNotes:[{ by:'admin@gitarthganga.org', text:'Great positive feedback.', at:new Date(now - 2*hr).toISOString() }], createdAt:new Date(now - day).toISOString() },
+      { id:'rev-3', type:'plan_event', status:'new', verdict:null, rating:null, clientId:'sangh-mumbai', userEmail:'rohit.jain@swadhyay.org', product:'plans', page:'/profile.html', question:'', answerSnippet:'Activated plan: basic ($1 · 10/day)', citedSources:[], why:[], wrongRefs:[], note:'Mock instant activation to basic', adminNotes:[], createdAt:new Date(now - 5*hr).toISOString() },
+      { id:'rev-4', type:'feedback', status:'resolved', verdict:'up', rating:4, clientId:'public', userEmail:null, product:'kosh', page:'/kosh.html', question:'', answerSnippet:'', citedSources:[], why:[], wrongRefs:[], note:'Love the dark mode and Hindi interface.', adminNotes:[], createdAt:new Date(now - 2*day).toISOString() }
+    ],
+    settings: {
+      paywallMode: 'preview',
+      billingEnabled: false,
+      plans: {
+        free: { label:'Free', displayName:'Free', priceLabel:'$0', dailyQuestions:3 },
+        basic: { label:'Basic', displayName:'Basic', priceLabel:'$1', dailyQuestions:10 },
+        unlimited: { label:'Unlimited', displayName:'Unlimited', priceLabel:'$8', dailyQuestions:null }
+      }
+    },
+    logs: [
+      { id:'log-1', actorEmail:'admin@gitarthganga.org', actorRole:'super_admin', actorClientId:'public', action:'client.create', targetType:'client', targetId:'gandhi-univ', createdAt:new Date(now - 14*day).toISOString() },
+      { id:'log-2', actorEmail:'admin@gitarthganga.org', actorRole:'super_admin', actorClientId:'public', action:'review.status_change', targetType:'review', targetId:'rev-2', createdAt:new Date(now - 2*hr).toISOString() },
+      { id:'log-3', actorEmail:'rohit.jain@swadhyay.org', actorRole:'member', actorClientId:'sangh-mumbai', action:'plan.activate', targetType:'subscription', targetId:'u-4', createdAt:new Date(now - 5*hr).toISOString() }
+    ]
+  };
+}
+function demoApi(path, opts){
+  opts = opts || {};
+  var method = (opts.method || 'GET').toUpperCase();
+  var body = opts.body ? (typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body) : null;
+  var p = path.split('?')[0];
+  var scopedClient = IS_SUPER_CONSOLE ? null : 'gandhi-univ';
+  var visibleUsers = scopedClient ? demoStore.users.filter(function(u){ return u.clientId === scopedClient; }) : demoStore.users;
+  var visibleReviews = scopedClient ? demoStore.reviews.filter(function(r){ return r.clientId === scopedClient; }) : demoStore.reviews;
+  var visibleLogs = scopedClient ? demoStore.logs.filter(function(l){ return l.actorClientId === scopedClient || l.targetId === scopedClient; }) : demoStore.logs;
+  if (p === '/api/me'){
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, user: IS_SUPER_CONSOLE
+      ? { uid:'u-1', email:'super@gitarthganga.org', displayName:'Super Admin', accessRole:'super_admin', clientId:'public', plan:'unlimited' }
+      : { uid:'u-2', email:'prof.mehta@jainstudies.edu', displayName:'Dr. Mehta', accessRole:'client_admin', clientId:'gandhi-univ', plan:'unlimited' } } };
+  }
+  if (p === '/api/admin/overview'){
+    var revCounts = { new:0, reviewed:0, resolved:0, archived:0 };
+    var rated = [], upCount = 0;
+    visibleReviews.forEach(function(r){
+      revCounts[r.status] = (revCounts[r.status] || 0) + 1;
+      if (typeof r.rating === 'number') rated.push(r.rating);
+      if (r.verdict === 'up') upCount++;
+    });
+    var avgRating = rated.length ? (rated.reduce(function(a,b){return a+b;},0)/rated.length).toFixed(1) : '—';
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, kpis:{
+      users:visibleUsers.length,
+      clients:IS_SUPER_CONSOLE ? demoStore.clients.length : 1,
+      activeClients:IS_SUPER_CONSOLE ? demoStore.clients.filter(function(c){return c.status==='active';}).length : 1,
+      activePlans:visibleUsers.length,
+      reviewsTotal:visibleReviews.length,
+      reviewsNew:revCounts.new,
+      reviewsOpen:revCounts.new,
+      avgRating:avgRating,
+      upCount:upCount,
+      reviewsByStatus:revCounts,
+      questionsToday:IS_SUPER_CONSOLE ? 27 : 16,
+      questionsMonth:IS_SUPER_CONSOLE ? 418 : 240
+    } } };
+  }
+  if (p === '/api/admin/clients'){
+    if (!IS_SUPER_CONSOLE) return { status:403, ok:false, data:{ ok:false, code:'forbidden' } };
+    if (method === 'POST' && body){
+      var nc = Object.assign({ id:body.slug || ('c-'+Date.now()), slug:body.slug || ('c-'+Date.now()), status:'active', planId:body.planTier||'free', planTier:body.planTier||'free', userCount:0, createdAt:new Date().toISOString() }, body);
+      demoStore.clients.unshift(nc);
+      demoStore.logs.unshift({ id:'log-'+Date.now(), actorEmail:'super@gitarthganga.org', actorRole:'super_admin', actorClientId:'public', action:'client.create', targetType:'client', targetId:nc.id, createdAt:new Date().toISOString() });
+      return { status:200, ok:true, data:{ ok:true, client:nc } };
+    }
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, clients:demoStore.clients } };
+  }
+  if (p === '/api/admin/users'){
+    if (method === 'PATCH' && body && body.uid){
+      var u = visibleUsers.find(function(x){ return x.uid === body.uid; });
+      if (u) Object.assign(u, body);
+      return { status:200, ok:true, data:{ ok:true, user:u } };
+    }
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, users:visibleUsers } };
+  }
+  if (p === '/api/admin/reviews'){
+    if (method === 'PATCH' && body){
+      var ids = Array.isArray(body.ids) ? body.ids : (body.id ? [body.id] : []);
+      ids.forEach(function(id){
+        var r = visibleReviews.find(function(x){ return x.id === id; });
+        if (r){
+          if (body.status) r.status = body.status;
+          if (body.note) r.adminNotes.push({ by:IS_SUPER_CONSOLE?'super@gitarthganga.org':'prof.mehta@jainstudies.edu', text:body.note, at:new Date().toISOString() });
+        }
+      });
+      return { status:200, ok:true, data:{ ok:true } };
+    }
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, reviews:visibleReviews } };
+  }
+  if (p === '/api/admin/settings'){
+    if (!IS_SUPER_CONSOLE) return { status:403, ok:false, data:{ ok:false, code:'forbidden' } };
+    if (method === 'PATCH' && body){ Object.assign(demoStore.settings, body); }
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, settings:demoStore.settings } };
+  }
+  if (p === '/api/admin/usage'){
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, totalToday:IS_SUPER_CONSOLE?27:16, totalMonth:IS_SUPER_CONSOLE?418:240, byClient:IS_SUPER_CONSOLE?[{ clientId:'gandhi-univ', count:16 }, { clientId:'public', count:7 }, { clientId:'sangh-mumbai', count:4 }]:[{ clientId:'gandhi-univ', count:16 }] } };
+  }
+  if (p === '/api/admin/logs'){
+    return { status:200, ok:true, data:{ ok:true, dbConfigured:true, logs:visibleLogs } };
+  }
+  if (p === '/api/health'){
+    if (!IS_SUPER_CONSOLE) return { status:403, ok:false, data:{ ok:false, code:'forbidden' } };
+    return { status:200, ok:true, data:{ ok:true, v:'demo-local', key:true, cache:'memory', testing:true, sources:{ only:false, n:12 }, limits:{ RATE_LIMIT_PER_HOUR:120, MAX_TOKENS:9000 } } };
+  }
+  return { status:200, ok:true, data:{ ok:true, dbConfigured:true } };
+}
+function enterDemoMode(){
+  if (!isLocalHost()) return;
+  initDemoStore();
+  state.demoMode = true;
+  if (IS_SUPER_CONSOLE){
+    state.ses = { user:{ name:'Super Admin', email:'super@gitarthganga.org', accessRole:'super_admin', clientId:'public' }, plan:'unlimited' };
+    state.accessRole = 'super_admin';
+    state.clientId = 'public';
+    $('admMe').innerHTML = '<strong>Super Admin</strong><span>super@gitarthganga.org</span>';
+    $('admRoleBadge').textContent = 'Super Admin';
+    $('admRoleBadge').className = 'adm-badge adm-badge-ok';
+    $('admClientBadge').textContent = 'all';
+  } else {
+    state.ses = { user:{ name:'Dr. Mehta', email:'prof.mehta@jainstudies.edu', accessRole:'client_admin', clientId:'gandhi-univ' }, plan:'unlimited' };
+    state.accessRole = 'client_admin';
+    state.clientId = 'gandhi-univ';
+    $('admMe').innerHTML = '<strong>Dr. Mehta</strong><span>prof.mehta@jainstudies.edu</span>';
+    $('admRoleBadge').textContent = 'Admin';
+    $('admRoleBadge').className = 'adm-badge';
+    $('admClientBadge').textContent = 'gandhi-univ';
+  }
+  state.dbConfigured = true;
+  $('admDbBanner').innerHTML = '<b>DEMO PREVIEW MODE (localhost only)</b> &mdash; Showing interactive sample data. No Supabase connection or changes are saved to a real database.';
+  $('admDbBanner').hidden = false;
+  showGate('shell');
+  routeFromHash();
+}
+
 async function api(path, opts){
+  if (state.demoMode && isLocalHost()){
+    return demoApi(path, opts);
+  }
   opts = opts || {};
   var headers = await authHeaders();
   if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
@@ -219,18 +393,18 @@ async function bootstrapAuth(){
   if (!isAdmin()){
     $('admForbiddenInfo').innerHTML =
       '<div><span>Email</span><b>' + esc(ses.user.email) + '</b></div>' +
-      '<div><span>accessRole</span><b>' + esc(state.accessRole || 'member') + '</b></div>' +
-      '<div><span>clientId</span><b>' + esc(state.clientId) + '</b></div>';
+      '<div><span>Role</span><b>' + esc(roleLabel(state.accessRole || 'member')) + '</b></div>' +
+      '<div><span>Workspace</span><b>' + esc(state.clientId) + '</b></div>';
     showGate('forbidden');
     return;
   }
 
   /* Show admin shell */
   $('admMe').innerHTML = '<strong>' + esc(ses.user.name || ses.user.email) + '</strong><span>' + esc(ses.user.email) + '</span>';
-  $('admRoleBadge').textContent = state.accessRole;
-  $('admRoleBadge').className = 'adm-badge ' + (isSuper() ? 'adm-badge-ok' : '');
-  $('admClientBadge').textContent = state.clientId;
-  D.querySelectorAll('.adm-nav a[data-super="1"]').forEach(function(a){ a.hidden = !isSuper(); });
+  $('admRoleBadge').textContent = IS_SUPER_CONSOLE ? 'Super Admin' : 'Admin';
+  $('admRoleBadge').className = 'adm-badge ' + (IS_SUPER_CONSOLE ? 'adm-badge-ok' : '');
+  $('admClientBadge').textContent = IS_SUPER_CONSOLE ? 'all' : state.clientId;
+  D.querySelectorAll('.adm-nav a[data-super="1"]').forEach(function(a){ a.hidden = !IS_SUPER_CONSOLE; });
 
   showGate('shell');
   routeFromHash();
@@ -1073,7 +1247,17 @@ function bindGlobal(){
   });
   W.addEventListener('hashchange', function(){ if (!$('admShell').hidden) routeFromHash(); });
 
+  if (isLocalHost() && $('admDemoWrap')){
+    $('admDemoWrap').hidden = false;
+    $('admDemoBtn').onclick = enterDemoMode;
+  }
   var doOut = async function(){
+    if (state.demoMode){
+      state.demoMode = false;
+      $('admDbBanner').hidden = true;
+      showGate('signin');
+      return;
+    }
     if (W.ggAuth && typeof W.ggAuth.signOut === 'function'){
       try { await W.ggAuth.signOut(); } catch (e){}
     }

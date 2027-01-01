@@ -954,7 +954,7 @@ window.__buildSiteMenu = function(){
     if (isAdmin || (cid && cid !== 'public')){
       var parts = [];
       if (cid && cid !== 'public') parts.push(esc(cid));
-      if (isAdmin) parts.push(aRole === 'super_admin' ? 'Super Admin' : 'Client Admin');
+      if (isAdmin) parts.push(aRole === 'super_admin' ? 'Super Admin' : 'Admin');
       roleBadge = '<div class="m-meta" style="margin-top:4px;font-weight:600;color:var(--ganga)">' + parts.join(' \u00b7 ') + '</div>';
     }
     var d = document.createElement('div');
@@ -968,7 +968,9 @@ window.__buildSiteMenu = function(){
           : '<a class="btn btn-solid btn-sm" href="#" onclick="closeMenu();openAuth(\'new\');return false;">Sign in / Register</a>') + '</div>' +
         '<div class="m-sec m-links"><a href="index.html">Home</a><a href="profile.html" class="m-profile-link">Profile</a><a href="index.html#fields">Guide \u00b7 choose your field</a><a href="index.html#products">Products</a><a href="index.html#pricing">Access plans</a>' +
         '<a href="index.html#note">About</a><a href="help.html">Help</a>' +
-        (isAdmin ? '<a href="admin.html" class="m-admin-link">Admin panel</a>' : '') + '</div>' +
+        (isAdmin ? (aRole === 'super_admin'
+          ? '<a href="super-admin.html" class="m-admin-link">Super Admin</a>'
+          : '<a href="admin.html" class="m-admin-link">Admin</a>') : '') + '</div>' +
         (ses && ses.user ? '<div class="m-sec"><button class="btn btn-ghost btn-full" onclick="signOut()">Log out</button></div>' : '') +
       '</aside>';
     document.body.appendChild(d);

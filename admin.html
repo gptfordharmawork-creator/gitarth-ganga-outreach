@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="logo-circle.png">
 <link rel="stylesheet" href="gg-admin.css">
 </head>
-<body data-no-i18n>
+<body data-no-i18n data-console="admin">
 <div class="adm-root" id="admRoot" data-no-i18n>
   <div class="adm-prism"></div>
 
@@ -37,7 +37,7 @@
         </div>
       </div>
       <h1>Sign in</h1>
-      <p class="adm-mut">Restricted to authorized Gitarth Ganga administrators (<code>super_admin</code> or <code>client_admin</code>).</p>
+      <p class="adm-mut">Restricted to authorized Gitarth Ganga admins.</p>
       <div class="adm-banner adm-banner-warn" id="admOpenNotice" hidden>
         <b>Open-access mode is active (<code>GG_OPEN = true</code>).</b> Supabase Auth is currently bypassed on public pages. Set <code>GG_OPEN = false</code> in <code>gg-open.js</code> (or see <code>SETUP-AUTH-ADMIN.md</code>) to sign in with your Supabase admin account.
       </div>
@@ -51,6 +51,10 @@
         <div class="adm-err" id="admLoginErr" role="alert"></div>
         <button type="submit" class="adm-btn adm-btn-primary adm-btn-full" id="admLoginBtn">Sign in</button>
       </form>
+      <div id="admDemoWrap" hidden style="margin-top:12px;">
+        <button type="button" class="adm-btn adm-btn-ghost adm-btn-full" id="admDemoBtn">Launch Local Demo (sample data)</button>
+        <p class="adm-mut" style="font-size:11px;margin:6px 0 0;text-align:center;">Localhost only — never shown on live sites.</p>
+      </div>
       <div class="adm-gate-foot">
         <a href="index.html">← Back to Gitarth Ganga</a>
         <button type="button" class="adm-link-btn" id="admThemeBtnGate">Dark mode</button>
@@ -94,11 +98,8 @@
 
       <nav class="adm-nav" aria-label="Admin navigation">
         <a href="#overview" data-tab="overview">Overview</a>
-        <a href="#clients" data-tab="clients" data-super="1">Clients</a>
-        <a href="#users" data-tab="users">Users &amp; Roles</a>
+        <a href="#users" data-tab="users">Users</a>
         <a href="#reviews" data-tab="reviews">Reviews <span class="adm-pill-count" id="admNavReviewCount" hidden>0</span></a>
-        <a href="#plans" data-tab="plans" data-super="1">Plans (Preview)</a>
-        <a href="#health" data-tab="health" data-super="1">System Health</a>
         <a href="#audit" data-tab="audit">Audit Log</a>
       </nav>
 
@@ -140,11 +141,8 @@
 
       <main class="adm-main" id="admMain">
         <section class="adm-panel" id="tab-overview" data-panel="overview"></section>
-        <section class="adm-panel" id="tab-clients" data-panel="clients" hidden></section>
         <section class="adm-panel" id="tab-users" data-panel="users" hidden></section>
         <section class="adm-panel" id="tab-reviews" data-panel="reviews" hidden></section>
-        <section class="adm-panel" id="tab-plans" data-panel="plans" hidden></section>
-        <section class="adm-panel" id="tab-health" data-panel="health" hidden></section>
         <section class="adm-panel" id="tab-audit" data-panel="audit" hidden></section>
       </main>
     </div>

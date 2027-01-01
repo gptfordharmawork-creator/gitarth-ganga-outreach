@@ -8,7 +8,7 @@
 (function(){
 'use strict';
 var W = window, D = document;
-W.GG_OPEN = true;
+W.GG_OPEN = false;
 W.GG_PAYWALL_MODE = 'preview';
 W.GG_BILLING_ENABLED = false;
 function get(){ try { return JSON.parse(localStorage.getItem('gg.session')); } catch(e){ return null; } }

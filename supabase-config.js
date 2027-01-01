@@ -6,6 +6,6 @@
    When left empty, the site runs cleanly in local/open mode.
    ============================================================ */
 window.GG_SUPABASE = {
-  url: '',     // e.g. 'https://xxxxxxxxxxxx.supabase.co'
-  anonKey: ''  // public anon/publishable key (never service_role!)
+  url: 'https://ukgesirqbmwclymnmiez.supabase.co',
+  anonKey: 'sb_publishable_Fa-52I9y0O_A4pA2jIRdIg_cAoygsaU'
 };
