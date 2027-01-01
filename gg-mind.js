@@ -47,12 +47,18 @@ var NEAR = .6;
 async function firstBox(f, q, run, more){
   if (!(f.near >= NEAR)) return; var A = await Promise.all([f.hits ? units(f.hits, q, 6000) : [], more ? more(f) : []]), L = [], i; if (run.stopped || S.run !== run || !run.wait || !run.wait.parentNode) return;
   for (i = 0; L.length < 3 && (A[0][i] || A[1][i]); i++) [A[0][i], A[1][i]].forEach(function(u){ if (u && L.length < 3 && !L.some(function(y){ return HN(y.text).slice(0, 60) === HN(u.text).slice(0, 60); })) L.push(u); }); if (!L.length) return;
-  var b = push('ai', ''); chat.pop(); b.classList.add('m-first'); if (W.GG_ASK_PAGE) b.querySelector('.m-who').textContent = run.wait.querySelector('.m-who').textContent; var m = b.querySelector('.m-body'); m.textContent = '';
-  var h = D.createElement('p'); h.className = 'm-first-h'; h.setAttribute('data-i18n-own', ''); h.textContent = T('Nearest passages found so far. The answer is being prepared.'); m.appendChild(h);
-  L.forEach(function(u){ var k = bestParts(passageParts(u.text, 320), q, 1)[0] || 0, t = passageParts(u.text, 320)[k], z = D.createElement('blockquote'), c = D.createElement('cite'); z.className = 'dev m-first-q'; z.setAttribute('data-no-i18n', ''); z.textContent = (k ? '… ' : '') + t.trim() + (t.length < u.text.length ? ' …' : ''); c.textContent = u.label; z.appendChild(c); m.appendChild(z); });
-  firstGone(); run.wait.after(b); FIRST = b; return b;
+  return put(run, 'Nearest passages found so far. The answer is being prepared.', L.map(function(u){ var P = passageParts(u.text, 320), k = bestParts(P, q, 1)[0] || 0; return { text:(k ? '… ' : '') + P[k].trim() + (P[k].length < u.text.length ? ' …' : ''), label:u.label, lay:W.ggLayer ? ggLayer.unit(u, P[k].trim()) : null }; }));
 }
-var FIRST = null; function firstGone(){ if (FIRST){ FIRST.remove(); FIRST = null; } }
+/* passages under the line that says what is being done, until the answer takes their place. L = [{ text, label, lay }] */
+function put(run, head, L){
+  if (!run.wait || !run.wait.parentNode) return null;
+  var b = push('ai', ''); chat.pop(); b.classList.add('m-first'); if (W.GG_ASK_PAGE) b.querySelector('.m-who').textContent = run.wait.querySelector('.m-who').textContent; var m = b.querySelector('.m-body'); m.textContent = '';
+  var h = D.createElement('p'); h.className = 'm-first-h'; h.setAttribute('data-i18n-own', ''); h.textContent = T(head); m.appendChild(h);
+  L.forEach(function(x){ var z = D.createElement('blockquote'), c = D.createElement('cite'), g = x.lay ? ggLayer.tag(x.lay) : null; z.className = 'dev m-first-q'; z.setAttribute('data-no-i18n', ''); z.textContent = x.text; c.textContent = x.label; z.appendChild(c); if (g) z.appendChild(g); m.appendChild(z); });
+  firstGone(); run.wait.after(b); FIRST = b; var ms = D.getElementById('aiMsgs'), qn = run.wait.previousElementSibling; if (ms && qn && ms.scrollHeight > ms.clientHeight + 4) ms.scrollTop += qn.getBoundingClientRect().top - ms.getBoundingClientRect().top - 8;   /* the question stands at the top, the passages under it */
+  return b;
+}
+var SOFAR = 'Checked passages so far. One more search is looking for what is missing…', FIRST = null; function firstGone(){ if (FIRST){ FIRST.remove(); FIRST = null; } }
 
 /* ---------- 2. sentences with numbers ---------- */
 var END = /(?:[?!।॥]|(?<!\b(?:no|nos|p|pp|vol|ch|dr|st|cf|etc|e\.g|i\.e))\.)["”’)\]]*(?=\s|$)/gi, LONG = 300;
@@ -66,14 +72,21 @@ function sentences(t){
     if (letters(t.slice(x, a + line.length)) >= 15) part(x, a + line.length); else if (out.length && out[out.length - 1][1] === x && line.slice(x - a).trim()) out[out.length - 1][1] = a + line.length;
     a += line.length + 1;
   });
-  return out;
+  return verses(t, out);
+}
+/* v44.49: A VERSE IS NEVER CUT IN HALF (verseSpans, kosh.js): the sentences between which a cut would fall inside one are one sentence, so a quotation holds the whole verse or nothing of it */
+function verses(t, L){
+  var V = verseSpans(t), out = [], k = 0; L.forEach(function(s){
+    var p = out[out.length - 1]; while (p && k < V.length && V[k][1] <= p[1]) k++;
+    if (p && k < V.length && V[k][0] + 8 < p[1] && V[k][1] > p[1] && s[1] - p[0] < 700){ p[1] = Math.max(s[1], p[1]); return; } out.push(s.slice());
+  }); return out;
 }
 /* { text: what is sent, map: number -> { u, a, b } }. max = letters of all passages together */
 function number(units, max){
   var map = {}, out = [], size = 0;
   units.forEach(function(u){
     var L = sentences(u.text); if (!L.length || size + u.text.length > max) return; size += u.text.length; var i = out.length + 1;
-    out.push('[' + i + '] ' + (u.from ? u.from + ': ' : '') + u.label + (u.head ? ' · ' + u.head : '') + (u.type && !/^(?:text|table|footnote)$/.test(u.type) ? ' (' + u.type + ')' : '') + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + (u.addr && W.ggLayer ? ' {' + ggLayer.line(u.addr) + '}' : '') + '\n' +
+    out.push('[' + i + '] ' + (u.from ? u.from + ': ' : '') + u.label + (u.head ? ' · ' + u.head : '') + (u.type && !/^(?:text|table|footnote)$/.test(u.type) ? ' (' + u.type + ')' : '') + (u.type === 'table' ? ' TABLE' : u.type === 'footnote' ? ' FOOTNOTE' : '') + (W.ggLayer ? u.addr ? ' {' + ggLayer.line(u.addr) + '}' : /^(?:kal|book)$/.test(u.kind) ? ' {a book of the institute}' : '' : '') + '\n' +
       L.map(function(s, j){ map[i + '.' + (j + 1)] = { u:u, a:s[0], b:s[1] }; return '#' + i + '.' + (j + 1) + ' ' + u.text.slice(s[0], s[1]).trim(); }).join('\n') + (u.points ? '\nPOINTERS: ' + u.points : ''));
     map[i] = { u:u };
   });
@@ -111,7 +124,7 @@ async function units(hits, words, letters1){
   L.forEach(function(x, r){
     if (size > letters1) return; var t = T[x.no] && T[x.no].sc ? T[x.no] : byNo(x.no), s = t && t.sc && t.sc[x.i]; if (!s || typeof s.s !== 'string' || s.t === 'परिचय') return;
     var P = s.s.length > WHOLE ? passageParts(s.s, PART) : [s.s]; if (P.length > 1) P = bestParts(P, words, r < 12 ? 2 : 1).map(function(i){ return P[i]; });
-    P.forEach(function(p){ if (size && size + p.length > letters1) return; size += p.length; out.push({ kind:'verse', src:'kosh', no:x.no, i:x.i, addr:(s.g || [])[0] || '', whole:s.s, at0:Math.max(0, s.s.indexOf(p)), v:+x.no.split('.')[0], dev:t.dev, label:x.no + ' ' + t.dev + ((s.g && s.g.length) ? ' · ' + s.g.join('; ') : ''), type:s.t, text:p }); });
+    P.forEach(function(p){ if (size && size + p.length > letters1) return; size += p.length; out.push({ kind:'verse', src:'kosh', no:x.no, i:x.i, addr:(s.g || []).join('; '), whole:s.s, at0:Math.max(0, s.s.indexOf(p)), v:+x.no.split('.')[0], dev:t.dev, label:x.no + ' ' + t.dev + ((s.g && s.g.length) ? ' · ' + s.g.join('; ') : ''), type:s.t, text:p }); });
   });
   return out;
 }
@@ -203,7 +216,7 @@ async function answer(o){
       if (/^(badkey|ratelimited|levellimit|forbidden|access|nocredit)$/.test(m)){ if (!best) out.fatal = e; break; } if (best) break;
       var k = e && e.name === 'AbortError' ? 'time' : /^http \d+( site)?$/.test(m) ? m.slice(5) : 'network'; bad(k, k === 'time' ? 'it took too long: at most 3 points, short texts' : ''); console.warn('[Kosh] answer, try ' + asked + ' failed: ' + m); continue;
     }
-    var miss = may && obj.fit !== 'full' && (obj.fit !== 'partial' || Date.now() - t0 < PARTLY) ? String(obj.missing || '').trim().slice(0, 600) : '';
+    var miss = may && obj.fit !== 'full' && (obj.fit !== 'partial' || Date.now() - t0 < PARTLY) ? String(obj.missing || '').trim().slice(0, 600) : '', enough = false;
     if (obj.fit !== 'none' && obj.points.length){
       obj.points = obj.points.filter(function(p){ return p && (!p.role || /^answer/i.test(p.role)); }); fill(obj, N.map); obj.numbered = true; delete obj.covered;
       var keep = { analogy:S.analogy, multi:S.multi, article:S.article }; if (o.clean){ S.analogy = false; S.multi = null; S.article = null; }
@@ -217,8 +230,10 @@ async function answer(o){
       else if (c.many){ var gone = parts.filter(function(x, i){ return !c.points.some(function(p){ return p.part === i + 1; }); }); c.gone = gone.length; if (gone.length && asked === 1){ best = better(c, best); why = 'no point with a proof says what this is: ' + gone.join(', ') + '. Give one for each, with its "part"'; continue; } }
     } else { att.outcome = 'none of the passages answers it'; att.said = 'no'; console.info('[Kosh] answer: ' + att.outcome + ', ' + att.secs + ' s'); }
     /* THE SECOND SEARCH, once: the engine has said in the words of the scriptures which passage is lacking */
-    if (miss && (!c || c.fit !== 'full')){
-      looked = true; best = better(c, best); var U = null; try { U = await o.more(miss, out.units, best); } catch (e2){} if (run.stopped) break;
+    enough = !!c && c.fit === 'partial' && c.points.length >= 3;   /* v44.49: three checked points on the part that is answered: the reader does not wait for a second search */
+    if (miss && !enough && (!c || c.fit !== 'full')){
+      looked = true; best = better(c, best); if (o.early && o.shape && best && best.points.length) try { o.early(o.shape(best, out.units), true); } catch (e3){}   /* v44.49: what is found and checked already can be read meanwhile */
+      var U = null; try { U = await o.more(miss, out.units, best); } catch (e2){} if (run.stopped) break;
       if (U){ console.info('[Kosh] looked once more for: ' + miss.slice(0, 160)); out.units = U; why = ''; continue; }
     }
     if (!c && !best){ if (obj.fit === 'none' || !obj.points.length){ out.none = true; break; } bad('quotation', o.seen ? 'it gave again what the reader has already read, or named no sentence: give what the first passages say beyond it' : 'its points named no sentence that was sent'); continue; }
@@ -297,11 +312,13 @@ async function kosh(o){
     p:{ from:'the Arya Yug Vishay Kosh, the institute\'s encyclopedia of Jain scripture', lang:o.lang, role:role, q:o.q, asked:p.asked, kind:p.kind === 'article' ? '' : p.kind, parts:parts, extra:x, frame:frame,
       example:st.example || o.audience ? 'ONE everyday example or analogy of your own, in ' + o.lang + ', two or three sentences' + (o.audience ? ', from that reader\'s own field or life' : '') + '. The page marks it "Example, not from the Kosh". Never put an example into "direct" or a point.' : '' },
     more:o.only || !o.M ? null : async function(missing, L, best){ var N = await read(p.asked || o.q, { missing:missing, from:['kosh'], run:run }); return N && !N.fatal && N.hits ? joinUnits(L, await units(N.hits.slice(0, 30), missing + ' ' + w, 12000), best) : null; },
-    early:function(){ run.say = 'The passages are found. The summary is being written and checked…'; },
+    early:function(x, on){
+      run.say = on ? SOFAR : 'The passages are found. The summary is being written and checked…'; var L = []; x.points.forEach(function(y){ y.proofs.forEach(function(z){ if (L.length < 6 && !L.some(function(w){ return w.text === '“' + z.quote + '”'; })) L.push({ text:'“' + z.quote + '”', label:z.label, lay:z.lay }); }); });
+      if (!o.only) put(run, 'Checked passages for this answer', L); },
     sum:!many, shape:function(g, R0){ var H = o.fixed ? o.primary[0] : home(g, o.primary[0]); g.q = o.q; g.cand = many ? [] : onward(g, R0).concat((W.ggRelatedList ? ggRelatedList(H, S.seeAlso) : []).slice(0, 4).map(function(e){ return { q:'What does the Kosh record under ' + e.d + ' (' + e.no + ')?', no:e.no, dev:e.d }; })).slice(0, 5); return Object.assign({}, g, { points:g.points.slice() }); } });
   var out = { result:R.x || null, used:'', fatal:R.fatal, noFit:!!R.none && !R.unproved && !R.x }; if (out.result){ delete out.result.obj; out.home = o.fixed ? o.primary[0] : home(out.result, o.primary[0]); }
   if (R.x){ var last = R.log[R.log.length - 1]; if (last) last.used = true; out.used = last ? last.model : ''; if (W.ggLang && !run.stopped) await ggLang.out(out.result, run); }
   S.lastLog = run.log; S.askLang = o.lang; return out;
 }
-W.ggMind = { firstBox:firstBox, firstGone:firstGone, anyway:function(q){ ANY = q; }, past:past, route:route, kosh:kosh, answer:answer, units:units, words:words, joinUnits:joinUnits, read:read, sentences:sentences, number:number, fill:fill, prompt:prompt, messages:messages };
+W.ggMind = { SOFAR:SOFAR, firstBox:firstBox, firstGone:firstGone, anyway:function(q){ ANY = q; }, past:past, route:route, kosh:kosh, answer:answer, units:units, words:words, joinUnits:joinUnits, read:read, sentences:sentences, number:number, fill:fill, prompt:prompt, messages:messages };
 })();

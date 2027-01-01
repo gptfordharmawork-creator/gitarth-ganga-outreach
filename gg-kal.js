@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.48-2026-12-31', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.49-2027-01-01', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -131,9 +131,9 @@ async function checked(q, C){
     /* v44.48 (gg-mind.js): by the numbers of the sentences; one more search when the engine says what is lacking; the second reading and the summary side by side */
     R = await ggMind.answer({ run:run, q:q, units:C.units, before:C.before, refs:virt, clean:true, seen:C.seen || null, more:C.more || null, p:Object.assign({ lang:lang, role:C.role || (W.ggSum && ggSum.role ? ggSum.role() : 'researcher'), q:q }, C.p),
       full:function(g){ return (C.run && askedOk(g.obj.asked)) || C.full || q; },
-      early:C.run || C.lean ? null : function(v){
+      early:C.run || C.lean ? null : function(v, on){
         if (!run.wait || !run.wait.parentNode) return; if (eb) eb.remove(); if (W.ggMind) ggMind.firstGone(); eb = show(Object.assign({}, v, { early:1, sum:null, cand:[], points:JSON.parse(JSON.stringify(v.points)) }), null, null);
-        run.wait.after(eb); C.early = 1; wb.textContent = T('The passages are found. The summary is being written and checked…'); },
+        run.wait.after(eb); C.early = 1; wb.textContent = T(on ? ggMind.SOFAR : 'The passages are found. The summary is being written and checked…'); },
       shape:function(g, units){
         C.units = units;
         g.points.forEach(function(p){ p.proofs.forEach(function(x){ var h = HN(x.quote), u = units.filter(function(y){ return y.label === x.label && HN(y.text).indexOf(h) > -1; })[0]; if (u) x.quote = toEnd(x.quote, u.text); }); });
@@ -155,7 +155,7 @@ function quotesTop(b){ var h = b.querySelector('.m-quotes'); return h ? h.getBou
 function askedOk(t){ t = String(t || '').trim(); return t.length > 9 && t.length < 221 && /[?？؟]$/.test(t) && !LEAK_RE.test(t) && !/remarks?\s*(?:no|\d|section)|\bp(?:age)?\.?\s*\d/i.test(digits(t)) ? t : ''; }
 /* questions a reader could ask next: each must name a piece that was sent and that this answer did not use, so that there is something to answer it from */
 /* v44.38: the piece that answers a suggested question is kept with it, so that a press reads on THERE (gg-ask.js) */
-function keepUnit(u){ if (u.kind === 'kal') return { ix:DATA.pieces.indexOf(u.piece), h:HN(u.text).slice(0, 40) }; var o = {}; Object.keys(u).forEach(function(k){ if (/^(string|number|boolean)$/.test(typeof u[k])) o[k] = typeof u[k] === 'string' ? u[k].slice(0, 4000) : u[k]; }); return { unit:o }; }
+function keepUnit(u){ if (u.kind === 'kal') return { ix:DATA.pieces.indexOf(u.piece), h:HN(u.text).slice(0, 40) }; var o = {}; Object.keys(u).forEach(function(k){ if (k !== 'whole' && /^(string|number|boolean)$/.test(typeof u[k])) o[k] = typeof u[k] === 'string' ? u[k].slice(0, 4000) : u[k]; }); return { unit:o }; }
 function nextOnes(L, units, points, q){
   var out = [], AT = nextOnes.at = [];
   (Array.isArray(L) ? L : []).forEach(function(x){
@@ -328,8 +328,8 @@ function span(x, role){   /* [the passage, where it begins, where it ends, where
 function blocks(L, role){
   var out = []; L.forEach(function(p){ p.proofs.forEach(function(x){
     var s = span(x, role), o = s && out.filter(function(y){ return y.s && y.s[0] === s[0] && s[1] <= y.s[2] && y.s[1] <= s[2]; })[0];
-    if (o){ o.s[1] = Math.min(o.s[1], s[1]); o.s[2] = Math.max(o.s[2], s[2]); o.at.push([s[3], s[3] + x.quote.length]); o.notes = o.notes.concat(x.notes || []); }
-    else out.push({ x:x, s:s, at:s ? [[s[3], s[3] + x.quote.length]] : [], notes:x.notes || [] });
+    if (o){ o.s[1] = Math.min(o.s[1], s[1]); o.s[2] = Math.max(o.s[2], s[2]); o.at.push([s[3], s[3] + x.quote.length]); o.qs.push(x.quote); o.notes = o.notes.concat(x.notes || []); }
+    else out.push({ x:x, qs:[x.quote], s:s, at:s ? [[s[3], s[3] + x.quote.length]] : [], notes:x.notes || [] });
   }); }); return out;
 }
 function show(v, ask, askNew){
@@ -354,7 +354,7 @@ function show(v, ask, askNew){
       o.at.sort(function(a, z){ return a[0] - z[0]; }).forEach(function(r){ if (r[1] <= i) return; put(qt, i, r[0]); var k = el('span', 'm-kal-k'); put(k, Math.max(i, r[0]), r[1]); qt.appendChild(k); i = r[1]; });
       put(qt, i, o.s[2]); qt.appendChild(D.createTextNode((o.s[2] < t.length ? ' …' : '') + '”')); }
     bq.appendChild(qt); c.appendChild(source(x, v.who));
-    if (x.table) c.appendChild(D.createTextNode(' · ' + T('table row, written out by the page'))); bq.appendChild(c); host.appendChild(bq);
+    if (x.table) c.appendChild(D.createTextNode(' · ' + T('table row, written out by the page'))); bq.appendChild(c); var lay = x.lay && W.ggLayer ? ggLayer.tag(x.lay) : null; if (lay) bq.appendChild(lay); if (W.ggSum) bq.ggQ = o.qs.map(ggSum.keyOf); host.appendChild(bq);
     o.notes.filter(function(y){ return y.kind === 'M' && others.indexOf(y.text) < 0; }).forEach(function(y){ others.push(y.text); host.appendChild(other(y, v.who)); });
   }); }
   function paintQuotes(){
@@ -367,7 +367,8 @@ function show(v, ask, askNew){
       M.forEach(function(p){ if (p.text && !same(p.text, p.proofs.map(function(x){ return x.quote; }))) host.appendChild(el('p', 'm-para', p.text)); }); quotes(M, role);
     });
   }
-  paintQuotes(); if (!DATA && v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); })) load().then(paintQuotes, function(){});   /* a kept conversation: the passage is read from the book again */
+  function repaint(){ paintQuotes(); if (W.ggSum) ggSum.link(box); }
+  paintQuotes(); if (!DATA && v.points.some(function(p){ return p.proofs.some(function(x){ return x.kal; }); })) load().then(repaint, function(){});   /* a kept conversation: the passage is read from the book again */
   if (v.early) return box;   /* v44.48: only the passages, until the summary is ready */
   if (W.ggSum) b.appendChild(ggSum.block(v, ask || askNew ? function(c, t){ on(c, t, true); } : null, paintQuotes));
   else para(v.direct || (v.points[0] || {}).text, 'm-direct');
@@ -383,6 +384,7 @@ function show(v, ask, askNew){
     var nx = el('div', 'm-next'), nh = el('span', 'm-act-l', T('Keep exploring')); nh.setAttribute('data-i18n-own', ''); nx.appendChild(nh);
     go.forEach(function(x){ var z = el('button', 'm-cite', x[0]); z.type = 'button'; z.setAttribute('data-no-i18n', ''); z.onclick = x[1]; nx.appendChild(z); }); box.appendChild(nx);
   }
+  if (W.ggSum) ggSum.link(box);   /* v44.49: the numbers of the passages */
   return box;
 }
 

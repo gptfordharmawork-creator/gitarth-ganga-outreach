@@ -1846,7 +1846,7 @@ function showGrounded(points, cites, closing, extra){
         if (first && nos.length) first.insertBefore(ggEl('span', 'm-sub', nos.map(function(n){ var t = byNo(n); return '<span class="dev">' + esc(t ? t.dev : '') + '</span> ' + esc(n); }).join(' · ')), first.firstChild); }); }
     /* round 11: the "why this answers your question" line under its point (the paragraphs of the direct answer and of each point are counted) */
     var paras = bodyEl.querySelectorAll('.m-para'), at = extra.direct ? String(extra.direct).split(/\n\s*\n/).filter(function(p){ return p.trim(); }).length : 0, whyLab = (window.GG_R11_TEXT ? GG_R11_TEXT.why : 'Why this answers your question:'), tr = (window.ggI18n && ggI18n.t) ? ggI18n.t(whyLab) : whyLab;
-    points.forEach(function(p){ var n = String(p.text).split(/\n\s*\n/).filter(function(x){ return x.trim(); }).length, last = paras[at + n - 1]; at += n; if (!p.why || !last) return; var w = ggEl('p', 'm-why', '<b>' + esc(tr) + '</b> ' + esc(p.why)); last.parentNode.insertBefore(w, last.nextSibling); });
+    points.forEach(function(p){ var n = String(p.text).split(/\n\s*\n/).filter(function(x){ return x.trim(); }).length, last = paras[at + n - 1]; at += n; if (last && window.ggSum) ggSum.mark(last, p.proofs.map(function(x){ return ggSum.keyOf(x.quote); })); if (!p.why || !last) return; var w = ggEl('p', 'm-why', '<b>' + esc(tr) + '</b> ' + esc(p.why)); last.parentNode.insertBefore(w, last.nextSibling); });
   }
   var all = [];
   points.forEach(function(p){ p.proofs.forEach(function(x){ if (!all.some(function(y){ return HN(y.quote) === HN(x.quote); })) all.push(x); }); });
@@ -1857,7 +1857,7 @@ function showGrounded(points, cites, closing, extra){
     var b = document.createElement('blockquote'); b.className = 'dev'; b.textContent = '“' + ggDispText(x.quote) + '”';
     var c = document.createElement('cite');
     c.textContent = ggProofLabel(x, x.kind === 'parichay' ? 'परिचय — the institute’s description of this sub-subject' : x.label);
-    b.appendChild(c); d.appendChild(b);
+    b.appendChild(c); var lay = x.lay && window.ggLayer ? ggLayer.tag(x.lay) : null; if (lay) b.appendChild(lay); if (window.ggSum) b.ggQ = [ggSum.keyOf(x.quote)]; d.appendChild(b);   /* v44.49: root text, or whose commentary; its number (gg-sum.js) */
   });
   var body = box.querySelector('.m-body');
   if (body && body.parentNode) body.parentNode.insertBefore(d, body.nextSibling); else box.appendChild(d);
@@ -1877,6 +1877,7 @@ function showGrounded(points, cites, closing, extra){
     else if (extra.fit === 'partial'){ g.appendChild(ggEl('p', 'm-gaps-p', esc('The Kosh text answers only part of this question.'))); tail += '\n\nThe Kosh text answers only part of this question.'; }
     d.parentNode.insertBefore(g, d.nextSibling);
   }
+  if (window.ggSum && !extra.sum) ggSum.link(box);
   return { box:box, text:text + tail };
 }
 function addGroundNote(box, ov){
@@ -2217,12 +2218,16 @@ function quotable(t){ return ((t && t.sc) || []).filter(function(s){ return s.t 
 /* v43: a long passage, for the AI only, as consecutive parts of at most `lim` letters, broken after a danda, a full stop
    or a space where possible. The parts joined give back the passage exactly, so every part is part of the same
    passage and keeps its label. */
+/* v44.49: the places [from, to) of the verses of a text: "half । half ।।12।।", the number included (the double danda is mostly typed as two single ones), and every double danda with its number.
+   No part of a passage and no quotation begins or ends inside one. A short pair of prose sentences that ends a paragraph looks the same and is kept together too; that does no harm */
+var VERSE = /(?:[^।॥|\n]{15,130}।(?!।)[ \t]*\n?[^।॥|\n]{8,130})?(?:॥|।।|\|\|)(?:\s*[\d०-९૦-૯][\d०-९૦-૯\s,.\-–/]{0,12}(?:॥|।।|\|\|))?/g;
+function verseSpans(t){ var out = [], m; VERSE.lastIndex = 0; while ((m = VERSE.exec(t))) out.push([m.index, m.index + m[0].length]); return out; }
 function passageParts(text, lim){
   var out = [], s = String(text || '');
   while (s.length > lim){
     var cut = -1, win = s.slice(0, lim);
     ['॥', '।', '. ', ' '].some(function(m){ var i = win.lastIndexOf(m); if (i > lim * 0.6){ cut = i + m.length; return true; } return false; });
-    if (cut < 0) cut = lim;
+    if (cut < 0) cut = lim; var V = verseSpans(s.slice(Math.max(0, cut - 300), cut + 300)).filter(function(v){ var k = Math.min(300, cut); return k > v[0] && k < v[1]; })[0]; if (V) cut += V[1] - Math.min(300, cut);
     out.push(s.slice(0, cut)); s = s.slice(cut);
   }
   if (s) out.push(s);
@@ -2484,6 +2489,7 @@ async function askAI(){
   /* v44.48: the passages found go to the engine with their sentences numbered (gg-mind.js); without the mind the older way */
   var mine = (M || S.look) && window.ggMind && !was, out = was ? { result:was.result, used:'kept' } : mine ? await ggMind.kosh({ run:run, q:q, M:M, primary:primary, fixed:!!(S.look || S.quoted || (mr2 && mr2.named) || primary.length > 1), hits:S.verseHits, only:!!S.look, style:S.style, audience:S.audience,
     facts:[S.look ? ggDesk.facts(S.look) : '', S.find ? ggAll.facts(S.find, 3000) : ''].filter(Boolean), talk:ggTalk(9000), lang:(S.style && S.style.lang) || answerLang(q, primary[0]) || 'English' }) : await groundAttempts(run, ov, primary, hist, null);
+  if (window.ggMind) ggMind.firstGone();   /* v44.49: the answer takes the place of the passages shown meanwhile */
   if (run.stopped) return;           /* Stop has already said so and re-enabled Ask */
   /* the answer rests on another sub-subject than the one that was thought of first: its स्वरूप stands above it, not the other's */
   if (mine && out.home && primary[0] && out.home.no !== primary[0].no){
@@ -2612,7 +2618,7 @@ function groundStart(){
 function groundWait(run, say){
   say = say || 'Reading the Kosh…'; var wait = run.wait = push('ai', say); chat.pop();
   var wb = wait.querySelector('.m-body'); wb.classList.add('m-wait');
-  run.tick = setInterval(function(){ wb.textContent = (run.say || say) + ' ' + Math.round((Date.now() - run.t0) / 1000) + ' s'; }, 1000);
+  run.tick = setInterval(function(){ wb.textContent = (run.say && window.ggI18n ? ggI18n.t(run.say) : run.say || say) + ' ' + Math.round((Date.now() - run.t0) / 1000) + ' s'; }, 1000);
 }
 async function groundAttempts(run, ov, primary, hist, prev){
   var result = null, fatal = null, used = '', best = null, bestId = '', noFit = false;

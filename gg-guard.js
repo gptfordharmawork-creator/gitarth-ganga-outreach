@@ -83,16 +83,16 @@ function core(w){ var d = toDev(w); return /[\u0900-\u097f]/.test(d) ? d.replace
 function like(a, b){ var x = cons(a), y = cons(b), z = cons(core(a)), v = cons(core(b)); return x.length > 2 && (x === y || x === v) || z.length > 2 && (z === v || z === y); }
 function allowed(w){ return !!ALLOW && ALLOW.some(function(n){ return n.split(' ').some(function(p){ return p.length > 2 && like(w, p); }); }); }
 /* WHAT MAY BE NAMED: the scriptures and commentators of the passages that a sentence rests on. Their names stand in the addresses, and only there */
-function addr(x){ return String((x && (x.label || (x.link && x.link.t))) || '').replace(/^.*?(?:^|· )\d{1,2}\.\d{1,3} [^·]*· /, ''); }
+function addr(x){ return ggLayer.addr(x && (x.label || (x.link && x.link.t))); }
 function who(points){ var out = []; if (W.ggLayer) (points || []).forEach(function(p){ (p.proofs || []).forEach(function(x){ addr(x).split(';').forEach(function(a){ var o = ggLayer.of(a.trim()); if (o.by && out.indexOf(o.by) < 0) out.push(o.by); }); }); }); return out; }
-var BOOKS = null;
-function books(){ if (BOOKS) return BOOKS; BOOKS = []; ggLayer.canon.forEach(function(g){ g[1].forEach(function(n){ BOOKS.push([cons(n.replace(/सूत्र$/, '')), n]); }); }); Object.keys(ggLayer.same).forEach(function(n){ BOOKS.push([cons(n), ggLayer.same[n]]); }); BOOKS = BOOKS.filter(function(b){ return b[0].length > 3; }); return BOOKS; }
+var BOOKS = null, DAILY = {}; 'आवश्यक व्यवहार कल्प विपाक संस्तारक पुष्पिका निशीथ पंचकल्प आतुर मूल औपपातिक नंदी'.split(' ').forEach(function(w){ DAILY[cons(w)] = 1; });   /* names of scriptures that are everyday words too: only beside "sutra" */
+function books(){ if (BOOKS) return BOOKS; BOOKS = []; ggLayer.canon.forEach(function(g){ g[1].forEach(function(n){ BOOKS.push([cons(n.replace(/सूत्र$/, '')), n]); }); }); Object.keys(ggLayer.same).forEach(function(n){ BOOKS.push([cons(n), ggLayer.same[n]]); }); BOOKS = BOOKS.filter(function(b){ return b[0].length > 2; }); return BOOKS; }
 /* '' = good; otherwise the scripture, the commentator or the number that the sources of this sentence do not have. q = the question: what the reader named may be named back */
 function strange(t, points, q){
-  if (!W.ggLayer) return ''; t = String(t || ''); var src = (q || '') + ' ' + (points || []).map(function(p){ return (p.proofs || []).map(function(x){ return addr(x) + ' ' + (x.quote || ''); }).join(' '); }).join(' '), key = ' ' + src.split(/[^\p{L}\p{M}]+/u).map(cons).join(' ') + ' ', all = key.replace(/ /g, '');
+  if (!W.ggLayer) return ''; t = String(t || ''); var src = (q || '') + ' ' + (points || []).map(function(p){ return (p.proofs || []).map(function(x){ return addr(x) + ' ' + (x.quote || ''); }).join(' '); }).join(' '), key = ' ' + src.split(/[^\p{L}\p{M}]+/u).map(function(w){ return cons(w.replace(/सूत्र.*$|સૂત્ર.*$|s[uū]tra.*$/i, '') || w); }).join(' ') + ' ', all = key.replace(/ /g, '');
   var w = t.match(/\p{Lu}[\p{L}\u0300-\u036f]{4,}|[\u0900-\u0963\u0a80-\u0ae3]{4,}/gu) || [], bad = '';
   w.forEach(function(x, i){ if (bad) return; var k = cons(x.replace(/[’']s$/, '').replace(/s[uū]tra$|सूत्र$|સૂત્ર$/i, '')), after = t.slice(t.indexOf(x) + x.length, t.indexOf(x) + x.length + 9), sutra = /^\s*-?\s*(?:s[uū]tra|सूत्र|સૂત્ર)/i.test(after) || /s[uū]tra$|सूत्र$|સૂત્ર$/i.test(x);
-    var b = books().filter(function(y){ return y[0] === k && (sutra || k.length > 5); })[0]; if (b && all.indexOf(k) < 0 && all.indexOf(cons(b[1])) < 0) bad = x; });
+    var b = books().filter(function(y){ return y[0] === k && (sutra || k.length > 3 && !DAILY[k]); })[0]; if (b && all.indexOf(k) < 0 && all.indexOf(cons(b[1])) < 0) bad = x; });
   if (!bad){ var nums = (toDigits(src).match(/\d+/g) || []), m, re = /\b(?:verses?|g[aā]th[aā]s?|s[uū]tras?|[sś]h?lokas?|chapters?|[sś]h?ataka?s?|udde[sś]h?aka?s?|adhyayana?s?|pages?)\s*(?:no\.?\s*)?(\d+)/gi; while ((m = re.exec(toDigits(t)))) if (nums.indexOf(m[1]) < 0 && nums.indexOf('0' + m[1]) < 0){ bad = m[0]; break; } }
   return bad;
 }

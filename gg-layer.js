@@ -43,7 +43,8 @@ function of(address){
   LAYER.forEach(function(L){ if (L[1].test(L[0] === 'curni' ? rest.replace(/अवचूर्ण\S*/g, '') : L[0] === 'tika' ? rest.replace(/अवचूर्णिका/g, '') : rest)) o.layers.push(L[0]); });
   /* a work that is itself a niryukti or a bhashya: ओघनिर्युक्ति, विशेषावश्यकभाष्य */
   o.base = /निर्युक्ति/.test(first) ? 'niryukti' : /भाष्य/.test(first) ? 'bhasya' : 'mula';
-  o.own = /स्वोपज्ञ/.test(rest); var m = WHO.exec(rest) || MADE.exec(n); if (m && !/^(?:प्राचीन|पूर्वाचार्य|अज्ञात|स्वोपज्ञ)/.test(m[1])) o.by = m[1].replace(/\s*[-–]\s*मलधारि?ी?$/, ' मलधारी').trim(); else if (m) o.old = true;   /* "an old teacher": the address names nobody */
+  /* "his own" belongs to the layer it stands before: "मूल तथा स्वोपज्ञ भाष्य तथा सिद्धसेनगणि टीका" = the author's own Bhashya, the commentary of Siddhasena */
+  o.mine = []; rest.replace(/स्वोपज्ञ\s+([\u0900-\u0963]+)/g, function(x, w){ var f = LAYER.filter(function(L){ return L[1].test(w); })[0]; o.mine.push(f ? f[0] : 'tika'); }); o.own = o.mine.length > 0; var m = WHO.exec(rest) || MADE.exec(n); if (m && !/^(?:प्राचीन|पूर्वाचार्य|अज्ञात|स्वोपज्ञ)/.test(m[1])) o.by = m[1].replace(/\s*[-–]\s*मलधारि?ी?$/, ' मलधारी').trim(); else if (m) o.old = true;   /* "an old teacher": the address names nobody */
   var com = o.layers.filter(function(x){ return x !== 'mula'; }), root = o.layers.indexOf('mula') > -1 || !o.layers.length;
   /* "मूल-निर्युक्ति-भाष्य ... टीका": the commentary on these three; "मूल तथा ... टीका": both stand in the passage */
   o.only = com.length && !root ? top(o.layers) : !com.length && o.layers.length ? o.base : ''; o.tier = o.only && o.only !== 'mula' ? 'commentary' : com.length ? 'both' : o.group ? 'canon' : 'work'; if (!com.length && o.base !== 'mula') o.tier = 'commentary';
@@ -63,23 +64,26 @@ function at(address, text, where){
 }
 /* in words, for the page and for the engine: { layer, label: "Commentary", by, group: "Anga", tier } */
 function tell(address, text, where){
-  var o = of(address), l = at(address, text, where), c = l && l !== 'mula' && l !== 'chaya' && l !== o.base;
-  return { layer:l === 'intro' ? 'tika' : l, label:o.tier === 'dictionary' ? 'Dictionary' : o.tier === 'institute' ? 'Word analysis of the institute' : l ? NAME[l] : '', by:c && !o.own ? o.by : '', own:!!(c && o.own), group:GROUP[o.group] || '', work:o.work, tier:o.tier === 'dictionary' || o.tier === 'institute' ? o.tier : l && l !== 'mula' && l !== 'chaya' ? 'commentary' : o.group ? 'canon' : 'work' };
+  var o = of(address), l = at(address, text, where), both = !l && o.tier === 'both', his = o.mine && o.mine.indexOf(l === 'intro' ? 'tika' : l || top(o.layers)) > -1, c = l && l !== 'mula' && l !== 'chaya' && l !== o.base;
+  return { layer:l === 'intro' ? 'tika' : l, label:o.tier === 'dictionary' ? 'Dictionary' : o.tier === 'institute' ? 'Word analysis of the institute' : l ? NAME[l] : o.tier === 'both' ? 'Root text with commentary' : '', by:(c || both) && !his ? o.by : '', own:!!((c || both) && his), group:GROUP[o.group] || '', work:o.work, tier:o.tier === 'dictionary' || o.tier === 'institute' ? o.tier : both ? 'commentary' : l && l !== 'mula' && l !== 'chaya' ? 'commentary' : o.group ? 'canon' : 'work' };
 }
 /* the line for the engine: "commentary (tika) by अभयदेवसूरि on the Sthananga, an Anga of the canon" in short */
 function line(address){
-  var o = of(address); if (!o.work) return ''; if (o.tier === 'dictionary') return 'a dictionary'; if (o.tier === 'institute') return 'the institute\'s own analysis of the word';
+  var A = each(address); if (A.length > 1) return A.map(line).filter(function(x, i, L){ return x && L.indexOf(x) === i; }).join(' / '); var o = of(A[0] || address); if (!o.work) return ''; if (o.tier === 'dictionary') return 'a dictionary'; if (o.tier === 'institute') return 'the institute\'s own analysis of the word';
   var g = o.group ? 'canon: ' + GROUP[o.group] : 'not one of the 45 Agamas', c = top(o.layers.filter(function(x){ return x !== 'mula' && x !== 'chaya'; }));
-  return g + '; ' + (o.only ? (o.only === 'mula' ? 'root text' : NAME[o.only].toLowerCase() + (o.own ? ' by the author of the root text himself' : o.by ? ' by ' + o.by : '')) : c ? 'root text and ' + NAME[c].toLowerCase() + (o.own ? ' by the same author' : o.by ? ' by ' + o.by : '') + ', see the marks' : o.by ? 'by ' + o.by : 'root text');
+  return g + '; ' + (o.only ? (o.only === 'mula' ? 'root text' : NAME[o.only].toLowerCase() + (o.mine.indexOf(o.only) > -1 ? ' by the author of the root text himself' : o.by ? ' by ' + o.by : '')) : c ? 'root text and ' + NAME[c].toLowerCase() + (o.mine.indexOf(c) > -1 ? ' by the same author' : o.by ? ' by ' + o.by : '') + ', see the marks' : o.by ? 'by ' + o.by : 'root text');
 }
 /* the name of the work alone: "स्थानांगसूत्र अभयदेवसूरि टीका" -> "स्थानांग" */
 function title(address){ var n = of(address).work, W = n.split(' '); return NOT.test(n) ? W[0] + W[1].replace(/\d+$/, '') : W[0].replace(/(?:प्रकीर्णक)?(?:सूत्र|प्रकरण|चरित्र|चरित)?(?:म्|ं)?$/, '') || W[0]; }
 /* the address in the label of a proof ("3.13 लेश्या · भगवतीसूत्र ...") */
-function addr(label){ return String(label || '').replace(/^.*?(?:^|· )\d{1,2}\.\d{1,3} [^·]*· /, '').split(/;(?![^(]*\))/)[0].trim(); }
+function addr(label){ return String(label || '').replace(/^.*?(?:^|· )\d{1,2}\.\d{1,3} [^·]*· /, '').trim(); }
+/* a passage that stands in several works has several addresses, divided by ";". Some are only a broken rest of a name. What is said of it must hold for all that can be read */
+function each(a){ return String(a || '').split(/;(?![^(]*\))/).map(function(x){ return x.trim(); }).filter(function(x){ return x.length > 7; }); }
 /* of a piece that was sent to the engine (u) and a quotation from it: whose word it is. null = nothing to say */
 function unit(u, quote){
-  if (!u || u.kind === 'parichay' || u.kind === 'record') return null; if (u.kind === 'kal' || u.kind === 'book') return { label:'Modern book', tier:'modern', layer:'', by:'', own:false, group:'', work:'' }; if (u.kind !== 'verse' || !u.label) return null;
-  var whole = u.whole || u.text, p = u.at0 != null ? u.at0 + Math.max(0, u.text.indexOf(quote)) : Math.max(0, whole.indexOf(quote)), t = tell(u.addr || addr(u.label), whole, p); return t.label || t.group ? t : null;
+  if (!u || u.kind === 'parichay' || u.kind === 'record') return null; if (u.kind === 'kal' || u.kind === 'book') return { label:'Book of the institute', tier:'modern', layer:'', by:'', own:false, group:'', work:'' }; if (u.kind !== 'verse' || !u.label) return null;
+  var whole = u.whole || u.text, p = u.at0 != null ? u.at0 + Math.max(0, u.text.indexOf(quote)) : Math.max(0, whole.indexOf(quote)), L = each(addr(u.label)).map(function(a){ return tell(a, whole, p); }), t = L.length ? Object.assign({}, L[0]) : tell(u.addr || '', whole, p);
+  L.slice(1).forEach(function(y){ ['label', 'by', 'group', 'own'].forEach(function(k){ if (y[k] !== t[k]) t[k] = k === 'own' ? false : ''; }); if (y.tier !== t.tier) t.tier = 'work'; }); return t.label || t.group ? t : null;
 }
 /* the small line under a quotation: "Commentary · अभयदेवसूरि · Anga" */
 function tag(t){
@@ -87,5 +91,5 @@ function tag(t){
   function add(x, own){ if (!x) return; if (e.firstChild) e.appendChild(document.createTextNode(' · ')); var s = document.createElement('span'); s.textContent = own ? T(x) : x; s.setAttribute(own ? 'data-i18n-own' : 'data-no-i18n', ''); if (!own) s.className = 'dev'; e.appendChild(s); }
   add(t.label, true); add(t.own ? 'by the author of the root text' : '', true); add(t.by, false); add(t.group, true); return e;
 }
-G.ggLayer = { title:title, addr:addr, unit:unit, tag:tag,  of:of, at:at, tell:tell, line:line, top:top, names:NAME, groups:GROUP, canon:HAS, same:SAME, norm:norm };
+G.ggLayer = { title:title, addr:addr, each:each, unit:unit, tag:tag,  of:of, at:at, tell:tell, line:line, top:top, names:NAME, groups:GROUP, canon:HAS, same:SAME, norm:norm };
 })(typeof window !== 'undefined' ? window : globalThis);

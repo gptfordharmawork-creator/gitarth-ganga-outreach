@@ -79,6 +79,15 @@ export function named(text, T = loadText()) {
   const lay = LAYERS.filter(([, r]) => L.some(w => r.test(w))).map(x => x[0]), both = [...out].filter(k => who.has(k)), works = both.length ? both : [...(out.size ? out : who)];
   if (!works.length) return null; const inLayer = lay.length ? works.filter(k => Y.of(NM.W[k]).layers.some(l => lay.includes(l))) : []; return { works: new Set(inLayer.length ? inLayer : works), label: [...new Set(label)] };
 }
+/* the passages of OTHER works in which the name of a scripture that was named stands: they quote it or send the reader to it */
+export function cites(N, T = loadText()) {
+  const W = T.raw.works.split("\n"), of = workOf(T), names = new Set([...N.works].map(i => globalThis.ggLayer.title(W[i])).filter(x => x.length > 3)), out = new Set(); if (names.size > 4) return { ids: out, cited: () => false };
+  for (const [n, c] of Object.entries(globalThis.ggLayer.same)) if (names.has(c)) names.add(n);
+  for (const n of names) for (const [d] of wordsIn("kosh", n, { n: 3000, T })) { const id = T.ids[d]; if (!N.works.has(of.get(id))) out.add(id); }
+  /* "bhagavati" is also an everyday word: it is the scripture only in the forms in which a book is cited: in the locative, with "sutra", or shortened with a ring or a full stop */
+  const stem = [...names].map(n => globalThis.ggLayer.norm(n).replace(/[\u093e-\u094c]$/, "")).join("|"), R = new RegExp("(?:" + stem + ")(?:्यां|्याम्|[ाी]?(?:सूत्र|वृत्त|टीका|०|॰|\\.\\s?\\(?[\\d०-९])|े(?![\\u0900-\\u0963])|ेषु|ादौ|ादिषु)");
+  return { ids: out, cited: text => R.test(globalThis.ggLayer.norm(text)) };
+}
 /* which work each passage of the Kosh belongs to, and the passages that give another layer of the same place */
 export const workOf = (T = loadText()) => T.wo ||= new Map(T.raw.workOf.split(" ").map((w, i) => [T.ids[i], +w]));
 export const kin = (id, T = loadText()) => T.raw.kin[id] || [];

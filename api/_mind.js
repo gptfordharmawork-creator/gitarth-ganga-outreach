@@ -14,8 +14,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { search, scoreBooks, nearestPieces, loadIndex, loadBooks, openBooks, settings, EMBED_MODEL } from "./_search.js";
-import { loadText, wordsIn, inOwnLetters, named, workOf, kin } from "./_text.js";
-import { gate, closest, second, joined, look, wanted } from "./_rank.js";
+import { loadText, wordsIn, inOwnLetters, named, workOf, kin, cites } from "./_text.js";
+import { gate, closest, second, joined, look, wanted, passage } from "./_rank.js";
 
 const OR = "https://openrouter.ai/api/v1/", DIR = dirname(fileURLToPath(import.meta.url)), KAL = /^K(\d{3}|FC)$/, VOL = /^(?!K13$)K/;
 const THINK_MS = 14000, EMBED_MS = 7000, CHECK_MIN = 0.97, NEAR = 5;   /* NEAR = the constant of the rank fusion, measured on the blind questions */
@@ -108,15 +108,19 @@ export function fuse(lists, k = NEAR) { const m = new Map(); for (const [list, w
 const cut = x => Math.round(x * 1e4) / 1e4;
 /* everything that is looked for, for one set of wordings: [{ text, vec (or null), w, h: weight for the passages }]; first = lists of numbers chosen from the contents.
    o.find  = texts whose very words are looked for in the passages, in every script and form, also inside compounds (api/_text.js)
-   o.named = the works of a scripture or commentator that the question names: its passages come forward
+   o.named = the works of a scripture or commentator that the question names: its passages come forward; o.near: only those that are near to the question by themselves (the first passages)
    o.more  = [ids, weight]: the list that was read a second time (api/_rank.js) */
+const NEARN = 60;
+const CITES = .6;
 const FIND = .5, FIND_B = .3;   /* how much a list of words counts beside a list by meaning: measured on the learning questions */
 export function gather(W, first, from, n = {}, o = {}) {
   const out = {}, find = (o.find || []).filter(Boolean), T = find.length || o.named ? loadText() : null;
   if (from.includes("kosh")) {
     const R = W.map(x => search(x.text, x.vec, 40, o.named ? 12000 : 160)), L = R.map((r, i) => [r.hits.slice(0, 160).map(h => h[0]), W[i].h ?? 1]);
     for (const t of find) L.push([wordsIn("kosh", t, { n: 120 }).map(x => T.ids[x[0]]), FIND]);
-    if (o.named) { const of = workOf(T), its = l => l.filter(id => o.named.works.has(of.get(id))).slice(0, 15); R.forEach((r, i) => { if (r.hits.length) L.push([its(r.hits.map(h => h[0])), W[i].h ?? 1]); }); for (const t of find) L.push([its(wordsIn("kosh", t, { n: 4000 }).map(x => T.ids[x[0]])), FIND]); }
+    /* the scripture that was named speaks also where another work quotes it ("भगवत्यां यदुत ...", "[भगवती० 13/1/29]"): such passages come forward too, when they are about the question */
+    if (o.named && CITES) { const C = cites(o.named, T), L8 = l => { const out = []; for (const id of l.slice(0, 1200)) if (C.ids.has(id) && C.cited(passage(id).split("\n").slice(1).join("\n")) && out.push(id) === 8) break; return out; }; R.forEach((r, i) => { if (r.hits.length) L.push([L8(r.hits.map(h => h[0])), (W[i].h ?? 1) * CITES]); }); }
+    if (o.named) { const of = workOf(T), its = l => (o.near ? l.slice(0, NEARN) : l).filter(id => o.named.works.has(of.get(id))).slice(0, 15); R.forEach((r, i) => { if (r.hits.length) L.push([its(r.hits.map(h => h[0])), W[i].h ?? 1]); }); for (const t of find) L.push([its(wordsIn("kosh", t, { n: 4000 }).map(x => T.ids[x[0]])), FIND]); }
     if (o.more) L.push(o.more);
     out.subs = fuse([...first.map(l => [l, 1]), ...R.map((r, i) => [r.subs.map(s => s[0]), W[i].w])]).slice(0, n.subs || 24).map(([k, s]) => [k, cut(s)]);
     out.hits = fuse(L).slice(0, n.hits || 60).map(([k, s]) => [k, cut(s)]);
@@ -175,7 +179,9 @@ export async function mind({ q, talk = "", from = ["kosh"], missing = "", key, m
   let g = { outside: false }, quick = null, again = null;
   if (v0 && !talk && !anyway) { try { g = gate(v0, closest(v0)); } catch (e) { console.warn("[Kosh] gate: " + (e && e.message)); } if (g.outside) { clearInterval(halt.t); off.abort(); mark("all"); return { ok: true, plan: { asked: q, subs: [], lines: [], terms: [], lang: "", outside: true }, gate: g.score, ms: T }; } }
   const Q = own ? [{ text: own, vec: v1 || null, w: 1 }, { text: q, vec: v0 || null, w: .5, h: .5 }] : [{ text: q, vec: v0 || null, w: 1 }];
-  try { quick = gather(Q, [[]], from, { subs: 6, kal: 6, letters: 5000, send: 5 }, { find: [own || q], named: about }); mark("first"); } catch (e) { console.warn("[Kosh] mind, first: " + (e && e.message)); }
+  try { quick = gather(Q, [[]], from, { subs: 6, kal: 6, letters: 5000, send: 5 }, { find: [own || q], named: about, near: true }); mark("first"); } catch (e) { console.warn("[Kosh] mind, first: " + (e && e.message)); }
+  /* a passage of the scripture that was named, in which no other word of the question stands, does not go first */
+  if (quick && quick.hits && about) try { const T2 = loadText(), rest = String(own || q).split(/[\s?!।,.]+/).filter(w => w && !named(w + " sutra")).join(" "), R2 = wordsIn("kosh", rest, { n: 3000 }), has = new Set(R2.filter(x => x[1] > R2[0][1] * .4).map(x => T2.ids[x[0]])); quick.hits.sort((a, b) => has.has(b[0]) - has.has(a[0])); } catch (e) { /* as it was */ }
   if (quick && quick.hits) { const ids = quick.hits.map(h => h[0]), want = wanted(own || q); again = second(own && talk ? own : q, ids.map(id => [id, look(id, want)]), key, { ms: 9000, fetcher: go }).then(S => S && (mark("second"), { ids: joined(ids, S), top: Math.max(...S.values()) })).catch(() => null); }
   if (onFirst && quick && !talk) Promise.race([again || null, wait(Math.max(0, FIRST_MS - (Date.now() - t0 - T.question)))]).then(r => { const f = { ...quick }; if (f.hits) f.hits = (r ? r.ids : f.hits.map(h => h[0])).slice(0, 6).map(id => [id, 0]); return onFirst({ ...f, near: v0 ? closest(v0) : 0, second: r ? cut(r.top) : undefined }); }).catch(() => {});
   await Promise.race([A, late]); clearInterval(halt.t); mark("think");

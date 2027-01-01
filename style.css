@@ -3732,3 +3732,21 @@ html.dark .m.me .ask-edit{color:#a8dcf5}
 .m-look-g{margin:8px 0;padding-inline-start:20px;max-height:380px;overflow:auto;line-height:1.7;overflow-wrap:anywhere}
 :is(.m-look,.m-talk) .m-cite{letter-spacing:0;text-transform:none;font-family:inherit;font-size:.88rem;line-height:1.4;text-align:start;white-space:normal;text-decoration:none}
 .m-lean .m-quotes,.m-lean .m-proofs{margin-top:6px}
+
+/* v44.49 (1 Jan 2027): whose word a quotation is, the number that leads from a sentence to its passage, and the nearest passages while the answer is made */
+.m-lay{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:6px;background:rgba(39,101,152,.09);color:var(--ganga,#276598);font-family:'Montserrat',sans-serif;font-size:.78rem;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.m-lay .dev{font-weight:600;font-size:1.02em}
+.m-lay-canon{background:rgba(214,166,64,.2);color:#6B4A07}
+html.dark .m-lay{background:rgba(156,199,234,.16);color:#9CC7EA}html.dark .m-lay-canon{background:rgba(214,166,64,.2);color:#F0CF86}
+.m-qn{float:inline-start;min-width:24px;height:24px;margin-inline-end:8px;border-radius:6px;background:var(--ganga,#276598);color:#fff;font:600 .8rem/24px 'Montserrat',sans-serif;text-align:center}
+html.dark .m-qn{background:#a8dcf5;color:#10334F}
+.m-refs{white-space:nowrap}
+.m-ref{appearance:none;position:relative;border:0;border-radius:5px;margin-inline-start:4px;padding:0 6px;min-width:22px;height:20px;background:rgba(39,101,152,.12);color:var(--ganga,#276598);font:600 .74rem/20px 'Montserrat',sans-serif;vertical-align:.2em;cursor:pointer}
+.m-ref::after{content:"";position:absolute;inset:-9px -4px}
+.m-ref:hover,.m-ref:focus-visible{background:var(--ganga,#276598);color:#fff}
+html.dark .m-ref{background:rgba(156,199,234,.18);color:#9CC7EA}html.dark .m-ref:hover,html.dark .m-ref:focus-visible{background:#a8dcf5;color:#10334F}
+.m-hit{animation:m-hit 1.6s ease-out}@keyframes m-hit{0%,45%{background:rgba(214,166,64,.34)}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.m-hit{animation:none;outline:2px solid #D6A640;outline-offset:3px}}
+.m.m-first .m-first-h{margin:0 0 8px;font-weight:600}
+.m-first .m-first-q{margin:0 0 12px;opacity:.92}
+.m-first .m-first-q cite{display:block;font-style:normal;font-family:'Montserrat',sans-serif;font-size:.78rem;opacity:.85;margin-top:.2em;overflow-wrap:anywhere}

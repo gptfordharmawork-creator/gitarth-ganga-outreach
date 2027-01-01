@@ -92,7 +92,7 @@ async function make(x, role, run){
   return r;
 }
 /* after the checks and before the translation (gg-lang.js), which finds the texts under x.sum. units = the passages that were sent */
-async function add(x, run, lang, role, units){ x.wl = lang || 'English'; x.role = role || roleNow(); x.sum = await make(x, x.role, run); if (!(run && run.stopped)) await settle(x, run, units); x.sums = {}; x.sums[x.role] = x.sum; }
+async function add(x, run, lang, role, units){ x.wl = lang || 'English'; x.role = role || roleNow(); x.sum = await make(x, x.role, run); if (!(run && run.stopped)) await settle(x, run, units); refs(x.sum, x); x.sums = {}; x.sums[x.role] = x.sum; }
 /* v44.48: every sentence of the summary, the lead, the short answer and the points are held against the passages by an engine that reads them well (ggWeigh in gg-verify.js), and what
    it finds wrong is corrected or left out. When little of the summary is left, it is written once more from the corrected points and looked at again */
 async function settle(x, run, units){
@@ -115,8 +115,36 @@ async function recheck(x, was, run, lang, units, P0){
   if (x.direct) x.direct = was.direct; var key = function(p){ return p.proofs.map(function(y){ return HN(y.quote); }).join('|'); }, L = x.points.filter(function(p){ var m = (P0 || []).filter(function(y){ return key(y) === key(p); })[0]; if (m && m !== p) p.text = m.text; return !m || was.points.indexOf(m) > -1; }); if (L.length) x.points = L;
   x.cand = was.cand; if (was.hook !== undefined) x.hook = was.hook; x.wl = lang || 'English'; x.role = was.role || roleNow();
   var s0 = was.sum, r = s0 && !s0.fall && s0.paras.length ? check({ summary:s0.paras, lead:s0.lead, ask:s0.ask, n:s0.n }, x) : null; if (!r || r.bare && !s0.bare) return add(x, run, lang, '', units);
-  if (W.ggNoNames){ var wh = W.ggNamed ? ggNamed.who(x.points) : []; r.paras = r.paras.map(function(t){ return W.ggNoNames(t, wh); }); r.lead = W.ggNoNames(r.lead, wh); r.ask = W.ggNoNames(r.ask); } x.sum = r; x.sums = {}; x.sums[x.role] = r;
+  if (W.ggNoNames){ var wh = W.ggNamed ? ggNamed.who(x.points) : []; r.paras = r.paras.map(function(t){ return W.ggNoNames(t, wh); }); r.lead = W.ggNoNames(r.lead, wh); r.ask = W.ggNoNames(r.ask); } refs(r, x); x.sum = r; x.sums = {}; x.sums[x.role] = r;
 }
+/* v44.49 EVERY SENTENCE LEADS TO ITS PASSAGE: the small number after it is the number of the quotation that carries it. Which one that is, is counted by rule: the point that has most of the words
+   of the sentence, a word that few points have counting for more. Kept with the summary (refs: paragraph -> sentence -> the beginnings of the quotations), because a translation has other words */
+function keyOf(q){ return HN(q).slice(0, 48); }
+function refs(s, x){
+  var L = x.points.filter(function(p){ return p.proofs.length; }).map(function(p){ var o = {}; ggStems(p.text + ' ' + p.proofs.map(function(y){ return y.quote; }).join(' ')).forEach(function(k){ o[k] = 1; }); return { w:o, q:p.proofs.map(function(y){ return keyOf(y.quote); }) }; }), df = {};
+  L.forEach(function(p){ Object.keys(p.w).forEach(function(k){ df[k] = (df[k] || 0) + 1; }); });
+  s.refs = s.paras.map(function(t){ return t.split(CUT).filter(Boolean).map(function(z){
+    var w = ggStems(z).filter(function(k, i, A){ return A.indexOf(k) === i; }), R = L.map(function(p){ var n = 0, one = 0, hit = 0; w.forEach(function(k){ if (!p.w[k]) return; hit++; n += 1 / df[k]; if (df[k] === 1) one++; }); return { p:p, n:n, one:one, hit:hit }; }).sort(function(a, b){ return b.n - a.n; });
+    if (!R.length || !R[0].hit || R[0].hit / w.length < 0.25) return []; return R.filter(function(r, i){ return !i || (i < 3 && r.one > 1 && r.n >= R[0].n * 0.5); }).reduce(function(a, r){ return a.concat(r.p.q); }, []); }); });
+}
+/* the numbers: quotations (e.ggQ) in the order of the page, then every reference to them. host = one answer */
+function link(host){
+  if (!host) return; var Q = [].filter.call(host.querySelectorAll('blockquote'), function(e){ return e.ggQ; }), many = Q.length > 1;
+  Q.forEach(function(e, i){ var n = e.querySelector(':scope > .m-qn'); if (!many){ if (n) n.remove(); return; } if (!n){ n = el('span', 'm-qn'); n.setAttribute('data-no-i18n', ''); e.insertBefore(n, e.firstChild); } n.textContent = i + 1; });
+  [].forEach.call(host.querySelectorAll('.m-refs'), function(e){
+    e.textContent = ''; if (!many) return; var had = {}; e.ggR.forEach(function(k){ Q.forEach(function(b, i){ if (!had[i] && b.ggQ.indexOf(k) > -1) had[i] = b; }); });
+    Object.keys(had).slice(0, 3).forEach(function(i){ var b = el('button', 'm-ref', String(+i + 1)); b.type = 'button'; b.setAttribute('aria-label', T('Passage') + ' ' + (+i + 1)); b.onclick = function(){ show(had[i]); }; e.appendChild(b); });
+  });
+}
+function show(b){ var d = b.closest('details'); if (d) d.open = true; b.scrollIntoView({ block:'center', behavior:W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); b.classList.remove('m-hit'); void b.offsetWidth; b.classList.add('m-hit'); }
+function mark(p, R){ if (!R.length) return; var e = el('span', 'm-refs'); e.ggR = R; e.setAttribute('data-no-i18n', ''); p.appendChild(e); }
+/* one paragraph with its references; sentences after each other with the same passage carry its number once, at the last of them */
+function para(t, R){
+  var p = el('p', 'm-para'), L = t.split(CUT).filter(Boolean); if (!R) { p.textContent = t; return p; }
+  if (L.length !== R.length){ p.textContent = t; mark(p, [].concat.apply([], R).filter(function(k, i, A){ return A.indexOf(k) === i; })); return p; }
+  L.forEach(function(z, i){ p.appendChild(D.createTextNode((i ? ' ' : '') + z)); if (!R[i + 1] || R[i + 1].join() !== R[i].join()) mark(p, R[i]); }); return p;
+}
+function host(e){ return e.closest('.m') || e.parentNode; }
 function text(x){ var s = x.sum || plain(x); return s.paras.join('\n\n') + (s.ask ? '\n\n' + (s.lead ? s.lead + ' ' : '') + s.ask : ''); }
 /* the summary on the page. go(entry of the list, the question as shown) */
 function block(x, go, onRole){
@@ -128,7 +156,7 @@ function block(x, go, onRole){
     var head = own(el('div', 'm-sum-h')); head.appendChild(el('span', 'm-sum-l', T('Summary')));
     ROLES.forEach(function(r){ var b = el('button', 'm-sum-r' + (x.role === r && x.sum ? ' on' : ''), T(r.charAt(0).toUpperCase() + r.slice(1))); b.type = 'button'; b.setAttribute('aria-pressed', String(x.role === r)); b.onclick = function(){ pick(r); }; head.appendChild(b); });
     if (s.paras.length) box.appendChild(head);
-    s.paras.forEach(function(t){ t.split(/\n\s*\n/).forEach(function(z){ box.appendChild(el('p', 'm-para', z)); }); });
+    if (!s.refs && !x.tl) refs(s, x); s.paras.forEach(function(t, i){ var Z = t.split(/\n\s*\n/), R = s.refs && s.refs[i]; Z.forEach(function(z, j){ box.appendChild(para(z, Z.length < 2 ? R : j < Z.length - 1 || !R ? null : [[].concat.apply([], R)])); }); });
     var c = (x.cand || [])[s.n - 1]; if (!s.ask || !c || !go) return;
     var p = el('p', 'm-para m-sum-n'), a = el('span', 'm-sum-q', s.ask); a.setAttribute('role', 'link'); a.tabIndex = 0;   /* not a <button>: that never flows inside a sentence */
     if (s.lead) p.appendChild(D.createTextNode(s.lead + ' '));
@@ -139,10 +167,10 @@ function block(x, go, onRole){
     x.sums = x.sums || {}; if (x.sum && x.role) x.sums[x.role] = x.sum;
     if (!x.sums[r] || x.sums[r].fall){
       busy = true; box.classList.add('m-sum-wait'); box.querySelector('.m-sum-l').textContent = T('Writing the summary…'); var run = groundStart(), n = null;
-      try { var z = Object.assign({}, x, x.base || {}, { role:r, base:null, direct:(x.base || x).direct || '', points:(x.base || x).points.map(function(p){ return Object.assign({}, p); }) }); z.sum = n = await make(x, r, run); if (!run.stopped){ await settle(z, run); n = z.sum; } if (x.tl && W.ggLang && !run.stopped){ var y = { sum:n }; await ggLang.out(y, run, x.tl); n = y.sum; } } finally { run.done(); busy = false; box.classList.remove('m-sum-wait'); }
-      if (run.stopped){ paint(); return; } x.sums[r] = n;
+      try { var z = Object.assign({}, x, x.base || {}, { role:r, base:null, direct:(x.base || x).direct || '', points:(x.base || x).points.map(function(p){ return Object.assign({}, p); }) }); z.sum = n = await make(x, r, run); if (!run.stopped){ await settle(z, run); n = z.sum; refs(n, z); } if (x.tl && W.ggLang && !run.stopped){ var y = { sum:n }; await ggLang.out(y, run, x.tl); n = y.sum; } } finally { run.done(); busy = false; box.classList.remove('m-sum-wait'); }
+      if (run.stopped){ paint(); link(host(box)); return; } x.sums[r] = n;
     }
-    x.role = r; x.sum = x.sums[r]; paint(); if (onRole) onRole();
+    x.role = r; x.sum = x.sums[r]; paint(); if (onRole) onRole(); link(host(box));
   }
   paint(); box.ggPaint = paint; return box;
 }
@@ -153,7 +181,7 @@ function fix(x){
 /* the page of the Kosh: quotations first, then the summary (kosh.js, after showGrounded). ask(question) */
 function place(box, x, ask){
   var body = box && box.querySelector('.m-body'), pr = box && box.querySelector('.m-proofs'); if (!body || !x.sum) return;
-  body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no && t.indexOf(c.no) < 0 ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body);
+  body.textContent = ''; body.appendChild(block(x, function(c, t){ ask(t + (c.no && t.indexOf(c.no) < 0 ? ' — ' + c.dev + ' (' + c.no + ')' : '')); })); if (pr) box.insertBefore(pr, body); link(box);
 }
-W.ggSum = { role:roleNow, fix:fix, add:add, recheck:recheck, block:block, place:place, text:text, plain:plain, check:check };
+W.ggSum = { link:link, mark:mark, keyOf:keyOf, role:roleNow, fix:fix, add:add, recheck:recheck, block:block, place:place, text:text, plain:plain, check:check };
 })();
