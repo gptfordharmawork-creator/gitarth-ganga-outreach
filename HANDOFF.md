@@ -10,7 +10,7 @@ This file holds what the code does not tell you: how work goes here, the traps, 
 4. The comment at the top of the file you are about to change. They are long, and usually say why a thing is as it is.
 
 **Contents:** [The first ten minutes](#the-first-ten-minutes) · [How work goes here](#how-work-goes-here) · [Testing](#testing) · [When answers fail](#when-answers-fail) · [Traps](#traps) ·
-[Documents that are still old](#documents-that-are-still-old) · [Known faults, not repaired](#known-faults-not-repaired) · [Open points for the owner](#open-points-for-the-owner) · [Considered and not built](#considered-and-not-built) · [Not in this repository](#not-in-this-repository) · [Words you will meet](#words-you-will-meet)
+[Known faults, not repaired](#known-faults-not-repaired) · [Open points for the owner](#open-points-for-the-owner) · [Considered and not built](#considered-and-not-built) · [Not in this repository](#not-in-this-repository) · [Words you will meet](#words-you-will-meet)
 
 ## The first ten minutes
 
@@ -160,37 +160,6 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 **Language**
 - No example in a prompt may come from a question that somebody uses to test the site.
 - Do not add a rule or a word for one question. Improve the search, or add the question to `desk_test.txt`.
-
-## Documents that are still old
-
-`ARCHITECTURE.md`, this file and `_source/hybrid-search/README.md` were written or brought up to date on 1 January 2027. The others were not. Until they are, believe ARCHITECTURE.md:
-
-| Document | What is no longer true |
-|---|---|
-| `README.md` | "v44.23", the product "Other Books", "Hindi and Gujarati drafts", two languages instead of six for new text. Starting the site and the rules about keys are right |
-| `README-DEPLOY.md` | written for v14: the zip for GitHub, the example file for variables, the chain of engines, free engines as a reserve. The key in Vercel and `/api/health` are right |
-| `README-LOCAL.md` | written for v16: "references in preparation" (all seven Vishays are complete), products "not on the site". The part about the directories is right |
-| `SETUP-openrouter-key.md` | "no key is present" (there is one) and the free engines. The steps are right |
-| `HOW-TO-ADD-OR-CHANGE-A-PART.md` | the steps are right but end too early: after a change of texts **every index must be built again**, see [section 16](ARCHITECTURE.md#16-built-files-and-how-to-rebuild-them) |
-| `CLAUDE.md` | in force, but written round by round. Where two sections differ, **the later one holds** |
-
-**Rules in CLAUDE.md that a later section of the same file has replaced.** Do not bring the old ones back:
-
-| Older rule | Replaced by |
-|---|---|
-| Draft notices on Hindi, Gujarati, misconceptions, Volume 1 (v39, v44.6) | no draft labels (v44.23). In fact nobody has checked these texts yet, so do not say that they are approved |
-| The AI gets one sub-subject (v41) | up to 4 when they are named or compared (v44.16); the whole Kosh is searched (v44.48) |
-| Aagam Kalanidhan is not searched, or has its own box on the Kosh page (v44.6, v44.17) | it answers on `ask.html` only; the Kosh page uses the Kosh alone (v44.23) |
-| Manthan belongs to Aagam Kalanidhan; "Other Books" (v44.23) | every book is its own product (v44.31) |
-| The other books are held back (v44.18) | all nine are open (v44.20) |
-| Sign-in, plans, limits for each hour; only one page without an account | open to everyone (v44.32) |
-| Model lists in three places; `diagnose.html` on the live site | seven places (v44.14, v44.44); localhost only (v44.14) |
-| The hook box under an answer, the summary above the quotation (v44.30) | quotation, one summary, next question (v44.34) |
-| `KIND` and `READER` in `gg-ask.js`, the numbered second try (v44.41, v44.43) | `gg-mind.js` (v44.48) |
-| No name of a Maharaj Saheb in an answer (v44.45) | the commentator of the source may be named (v44.49) |
-| No language switch in the top bar (v43) | it is there (v44.31) |
-| A helpline line under answers on death (v44.19) | only when somebody speaks of themselves (v44.29) |
-| A full zip **and** a patch zip for each round (last part of the file) | the full zip only (delivery format, October 2026) |
 
 ## Known faults, not repaired
 

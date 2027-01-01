@@ -1,52 +1,54 @@
 # Gitarth Ganga outreach site
 
-Research website of Gitarth Ganga, Ahmedabad: the Arya Yug Vishay Kosh (ask or browse 7 Vishays, 507 sub-subjects, 11,042 scriptural
-references), three directories (Aagam Suchi, Kruti Suchi, Jain Kruti Parivarik Kosh), Aagam Kalanidhan (Volume 1 to read, Manthan 1 to 5 to ask) and Other Books. Each answers from its own source; `ask.html` asks all of them together.
+The research website of Gitarth Ganga, Ahmedabad. It lets people read, search and ask:
 
-**Status:** v44.23. `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
+- the **Arya Yug Vishay Kosh**, an encyclopedia of original passages from Jain scriptures: 7 subjects (Vishays), 507 sub-subjects, 11,042 passages;
+- **Aagam Kalanidhan**, Volume 1: twelve books and a flow chart, to read and to ask;
+- nine **other works** to ask: Manthan 1 to 5, Dharmatirth 1 and 4, the introduction to the 13 Kosh, and the charts;
+- three **directories**: Aagam Suchi, Kruti Suchi and Jain Kruti Parivarik Kosh.
 
-> **Read [CLAUDE.md](CLAUDE.md) before changing anything.** It holds the owner's standing decisions, for people as much as for AI tools.
+Answers are written by AI, but only from these texts, and every quotation is taken letter for letter from them.
 
-## How it is built
-Plain HTML, CSS and JavaScript. No framework, no build step, nothing to install. The only server code is in `api/` (Vercel functions).
+**Status:** v44.49 (1 January 2027). `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
 
-| Path | What it is |
+## Read these first
+
+| File | For |
 |---|---|
-| `index.html` | Home, Products, How it works, Plans, About (views, routed by `gg-views.js`) |
-| `achaurya.html` | The Kosh: Ask and Browse |
-| `kosh.html`, `product.html`, `help.html` | Kosh hub, the product pages, help |
-| `kosh.js` and `round*.js` | The Ask page: matching, prompts, answer and quote checks |
-| `gg-v44.js`, `gg-find.js`, `gg-arrange.js` | Browse, search, display rules |
-| `ask.html`, `gg-ask.js` | Answers from one product (`?in=`) or from all of them |
-| `gg-i18n.js` | Hindi and Gujarati interface text (drafts, awaiting review) |
-| `api/` | `chat` (the only route to OpenRouter), `health`, `models`, shared rules in `_util.js` |
-| `books/`, `kosh-data.js`, `kalanidhan/data/`, `search-index.js` | Built data. Do not edit by hand |
-| `server.py`, `START SERVER.bat` | Local server that plays the part of `api/` |
+| [CLAUDE.md](CLAUDE.md) | **the owner's decisions.** Read it before you change anything, as a person or as an AI tool |
+| [HANDOFF.md](HANDOFF.md) | taking over: how work goes here, traps, known faults, open points |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | how everything works, and [which file holds which feature](ARCHITECTURE.md#18-feature-map-where-everything-lives) |
+| [README-LOCAL.md](README-LOCAL.md) | running the site on your computer |
+| [README-DEPLOY.md](README-DEPLOY.md) | putting a version live, going back, settings in Vercel |
+| [SETUP-openrouter-key.md](SETUP-openrouter-key.md) | the key for the AI, and what to do when answers fail |
+| [HOW-TO-ADD-OR-CHANGE-A-PART.md](HOW-TO-ADD-OR-CHANGE-A-PART.md) | new or corrected texts |
+| [_source/hybrid-search/README.md](_source/hybrid-search/README.md) | rebuilding the search indexes |
 
-## Run it on your computer
-1. Install Python 3.
-2. For AI answers, create a file named `openrouter.key` beside `server.py`, with your own OpenRouter key on one line. Git ignores it.
-   Everything except AI answers works without a key.
-3. Run `python server.py` (on Windows, double-click `START SERVER.bat`) and open http://localhost:8100.
+## What the site can do
 
-`http://localhost:8100/api/health` says `"key": true` when the key was found.
+- **Ask** in any language. The Kosh has its own page (`achaurya.html`); `ask.html` asks one product, or all together.
+- **Look up and count** without AI: "all definitions of ...", "how many times does ... occur", "what does this book hold".
+- **Articles** in sections, each point with its passage.
+- **Browse** the Kosh by subject, type of passage, granth, text layer, commentator and first letter.
+- **Read** Volume 1 of Aagam Kalanidhan on the page.
+- **Work with an answer:** see the source beside it, a map, notes with export to Word and slides, a cite note by mail or WhatsApp, a report when something is wrong.
+- **Seven interface languages:** English, Hindi, Gujarati, German, Russian, Arabic, Malay.
+- **Open to everybody.** No account, no limit on questions. Accounts and plans are in the code, switched off.
 
-## Deploy (Vercel)
-- Framework preset: Other. No build command.
-- Set `OPENROUTER_API_KEY` in Settings → Environment Variables, then redeploy. Without it the site works but AI answers are off.
-- Optional variables: `ACCESS_CODES` (testing mode: asks for a code), `ALLOWED_ORIGINS` (extra domains that may call the API).
-- A push to `main` makes a **production** deployment. Work on a branch: every branch gets its own preview address.
-- `.vercelignore` keeps documents and local files out of the site.
+## Start
 
-## Rules that matter most
-- **Never commit a key.** It lives only in Vercel's environment variables or in the ignored `openrouter.key`.
-- Do not edit the scripture data, and do not loosen `verifyQuotes` or the proof checks in `kosh.js`.
-- New interface text needs a Hindi and a Gujarati entry in `gg-i18n.js`.
-- When you change a script or style file, raise the `?v=` stamp on its tags in the five pages.
-- Plans and quotas run in the browser and are advisory, not enforced.
+Plain HTML, CSS and JavaScript. No framework, no build step.
 
-## More
-[SETUP-openrouter-key.md](SETUP-openrouter-key.md) · [HOW-TO-ADD-OR-CHANGE-A-PART.md](HOW-TO-ADD-OR-CHANGE-A-PART.md) ·
-[README-DEPLOY.md](README-DEPLOY.md) and [README-LOCAL.md](README-LOCAL.md) (older notes; where they differ, this file and CLAUDE.md win)
+```bash
+python server.py
+```
 
-The changelogs, tests and build scripts are kept by the owner outside this repository.
+Then open http://localhost:8100. This is enough for the pages, Browse and the design. **Answers on this server take an older way than the live site**; [README-LOCAL.md](README-LOCAL.md) says how to test real ones.
+
+## Five rules
+
+1. **Never commit a key.** It lives in Vercel, or in a file that git ignores.
+2. **Never edit the texts by hand, and never loosen a check** that stands between the AI and the reader.
+3. **A push to `main` goes live.** Work on a branch and ask the owner before each release.
+4. **New interface text needs all six translations** in the same change.
+5. **Raise the `?v=` stamp** when a script or style file changes, and rebuild the indexes when a text changes.

@@ -1,88 +1,43 @@
-# Gitarth Ganga — local reference build (v16)
+# Running the site on your computer
 
-1. Put your key in `openrouter.key` next to `server.py` (one line, `sk-or-v1-…`).
-2. Double-click **START SERVER.bat** → http://localhost:8100/index.html
-3. The terminal prints a Build check; every line should read OK.
+## Pages, Browse, design, counting
 
----
+1. Install Python 3. Nothing else is needed.
+2. Start the server:
 
-## 1. How the two directories are now designed
+```bash
+python server.py
+```
 
-The problem with the old record was that it showed the source volume's own
-shorthand — `आचा.सूत्र सह निर्युक्ति`, `अप्रदर्शित`, `size A`, `V.S. 1936 (अ.)`,
-`Kritis: 1, 2, 4, 5, 7`. That is written for a specialist. Every record now has
-four layers, in this order:
+On Windows you can double-click `START SERVER.bat`. It opens http://localhost:8100 (or the next free number).
 
-1. **Identity** — the title as printed, then a mechanical Roman
-   transliteration (`Ācārāṅga Jī Sūtra Prathamāṅga`) so a non-Devanagari
-   reader can pronounce and cite it.
-2. **What is actually in the volume** — the `{ }` note broken into a list
-   ("the Ācārāṅga Sūtra, together with: Niryukti / Śīlāṅkī Ṭīkā / …").
-3. **The source fields**, each labelled in English and expanded:
-   `V.S. 1936 (1879–1880 CE)`, `edition number not stated`,
-   `not stated in the source` instead of a bare `अप्रदर्शित`.
-4. **"What the shorthand means"** — every abbreviation in that record
-   expanded to its full Devanagari and explained in one English line
-   (`बा.बो. — बालावबोध · Balavabodha — a plain vernacular gloss`).
+Two things it prints are out of date and harmless: the name "BUILD v17a", and a line of the build check about "six products", which ends in "OLD FILES DETECTED".
 
-Cross-references are now clickable in both directions and carry real titles:
-a publication lists `#2 निर्युक्ति — भद्रबाहुस्वामी` rather than `2`, and clicking
-it opens that kruti. A kruti lists the printed editions of itself.
+## The key for AI answers
 
-## 2. Where the AI sits — and the rule it follows
+Everything except AI works without a key. For AI, do **one** of these in the folder of `server.py`; git ignores both files:
 
-**The AI is never allowed to state a bibliographic fact.** Publishers, years,
-page counts, authors and cross-references come only from the parsed catalogues.
-The model does three jobs where *language*, not fact, is the difficulty:
+- a file named `.env` with the line `OPENROUTER_API_KEY=` and your key after it, or
+- a file named `openrouter.key` with only the key on one line.
 
-| Feature | What happens | Why it is safe |
-|---|---|---|
-| **Ask in plain language** | "Nishith Sutra editions printed after 2000" → the model returns only *filter values* as JSON; the search then runs on the real data | Facts never come from the model. The reader is shown "Read as: …" with chips for each filter applied, plus a **clear** link |
-| **Explain in plain English** | 70–120 word note on what this volume/work is | Given only the record's own fields, instructed never to add a name or date; output labelled **AI note · explanation of the fields above**, shown *beside* the source fields, never replacing them |
-| **Translate** | title, contents note, opening words → English / Hindi / Gujarati | Labelled **AI translation**; the source text stays on screen above it |
+Start the server again. http://localhost:8100/api/health must say `"key": true`. On Windows, check that the first file did not get `.txt` at the end of its name.
 
-## 3. Translation — how to remove it later, safely
+## Real answers need the real functions
 
-Translation lives entirely in `suchi-ai.js` → `translateRecord()`, plus the
-three buttons in `site.js` marked `data-ai="translate"`. Delete those and
-everything else — the directories, the search, the explain note, the
-transliteration — keeps working. **The English transliteration is not part of
-this**: it is mechanical (`iast()` in `suchi.js`), needs no AI and no network,
-so English readers keep readable titles even with translation removed.
+`server.py` is an older copy of `api/` in Python. It counts words and lists the contents of a book as the live site does. But it does not have the newer reading of a question, the search in every script, the second look at the results, the first passages, the cache or `/api/feedback`. The page notices this and answers in the older way.
+**So an answer from `server.py` does not show what the live site would say.**
 
-## 4. The seven subjects of Arya Yug Vishay Kosh
+To test answers, run the functions themselves with Node (tried with version 22):
 
-Taken from the product list on the deployed site. `kosh.html` shows all seven,
-each stating its true data position rather than looking broken:
+- the small runner in [HANDOFF.md, "Testing"](HANDOFF.md#testing), or
+- `vercel dev`, if you have the Vercel tools and access to the project.
 
-| Subject | In the database | Card says |
-|---|---|---|
-| Achaurya | 41 sub-subjects, 546 references | AI-assisted · references live |
-| 18 Paap Sthanak | 44 sub-subjects | references in preparation |
-| 18000 Shilang Rath | 18 sub-subjects | references in preparation |
-| Anashan | 56 sub-subjects (the data stores it as मरण एवं संलेखना; the site shows अनशन everywhere, v44.8) | references in preparation |
-| Anuyog Shaili, Aparigrah, Arihant | not yet classified | In preparation |
+The comparison is in [ARCHITECTURE.md, section 17](ARCHITECTURE.md#17-local-and-production).
 
-Clicking a subject with data opens `achaurya.html?v=N` — the AI workspace,
-scoped and retitled to that subject.
+## Which engines answer?
 
-## 5. One honest gap
+http://localhost:8100/diagnose.html asks every engine a test question with your key and shows what came back. It costs a little credit. It is not on the live site.
 
-The `कद` format codes (A / B / C / P) and the `(अ.)` edition marker are shown
-verbatim as **"format code A"**, because the legend explaining them sits in the
-PDF's front matter, which uses a non-Unicode font I cannot read. Send that one
-legend page (or tell me the meanings) and I will expand them properly. I have
-not guessed.
+## Limits on your own copy
 
-## Data provenance
-
-- `kruti-data.js` — 1,568 of 1,571 entries from `1_Kruti_parichay_P_1-90.doc`
-- `aagam-data.js` — 1,798 of 1,799 entries from `2_Prakashan_parichay_P_91-282.doc`
-- `3_Author_P_1-36.doc` / `4_PRakashak_P_37-59.doc` are alphabetical indexes;
-  the author/editor/publisher fields they index are already searchable inside
-  the two datasets. They would add browse-by-author and browse-by-publisher
-  landing views — say the word.
-
-## Products whose books are not on the site (v44.5 K2)
-
-A product in `products.js` with `status: "not-on-site"` gets a plain page at `product.html?id=<id>`: no search box, no results, no plans box and no AI; it shows only what its entry gives (about, the not-on-site lines, volumes, and an optional cover, page image and website link).
+A file named `limits.config` beside `server.py` can hold the numbers of [section 13](ARCHITECTURE.md#13-switches-and-settings), one on each line, for example `RATE_LIMIT_PER_HOUR=10`. Git does not ignore it: do not commit it.

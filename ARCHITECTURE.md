@@ -315,6 +315,7 @@ If the two AI checks (second reading, `ggWeigh`) cannot be reached, the answer i
 - **Alphabetical order** of Devanagari is always `ggFind.compare`.
 - **Home search** (`omni.js`): one box across all products, without AI.
 - **The directories** (`site.js` with `suchi.js`): every record shows the printed title, a transliteration, its parts and fields, and "What the shorthand means". The AI layer for them (`suchi-ai.js`) turns a plain sentence into filters, explains a record, or translates it. **It never states a bibliographic fact**; publishers, years and authors come only from the catalogues. The size codes (A, B, C, P) and the mark (अ.) are shown as they stand, because the page that explains them was never supplied in a readable form.
+  Source: 1,568 of 1,571 kritis and 1,798 of 1,799 publications of the institute's two printed catalogues. The Roman spelling of titles is mechanical (`iast()` in `suchi.js`) and needs no AI; the translation is `translateRecord()` in `suchi-ai.js` and can be taken out without touching anything else.
 - **The reader of Volume 1** (`ggKalReader`, `ggKalPageHTML` in `site.js`; `gg-read.js`): printed lines are joined to sentences without changing a letter; marks open their notes.
 - **Tools** (`gg-tools.js`): research notes with export to Word and slides (`vendor-docx.js`, `vendor-pptxgen.js`), dictionary, misconceptions and glossary (`gg-clarifications.js`), citations, My account, privacy text, "Delete my data from this device". `gg-dash.js`: dashboard, coverage, compare, bibliography, collections.
 

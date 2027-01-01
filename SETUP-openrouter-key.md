@@ -1,59 +1,40 @@
-# Turning live AI answering on — set the OpenRouter key
+# The OpenRouter key
 
-**What's happening now:** the site loads and `/api/health` returns `ok`, but the
-browser console repeatedly warns `OPENROUTER_API_KEY is not set on the server`.
-Because no key is present, every AI feature (plain-language search, explain-in-
-plain-English, and translation) silently falls back to local catalogue data. The
-demo works, but no question ever reaches a model. This is a **deployment setting,
-not a code change** — nothing in the site files needs editing.
+One key pays for everything that uses AI: reading a question, the search by meaning, the answers, translations. It is set on the live site. You need this page to replace it, or to set it up somewhere else.
 
-The proof, from the code itself:
+**The key is never written into a file that is committed**, never into a page, a script, a document or a chat. The browser never sees it: pages ask `/api/chat`, and the server adds the key.
 
-- `api/_util.js` reads the key from `process.env.OPENROUTER_API_KEY`.
-- `api/chat.js` returns exactly `"OPENROUTER_API_KEY is not set on the server"`
-  when that variable is empty.
-- `api/health.js` returns `{ ok: true, key: false }` — so a passing health check
-  does **not** mean the key is set. Watch the `key` field, not `ok`.
+## On Vercel
 
-## Fix on Vercel (production site)
+1. Open the project → **Settings** → **Environment Variables**.
+2. Add `OPENROUTER_API_KEY` with the key as its value. It begins with `sk-or-v1-`.
+3. Tick **Production**. Tick **Preview** too if answers should work on test addresses of branches.
+4. Save, then make a **new deployment** (Deployments → the newest → Redeploy). Without it nothing changes.
+5. Open `/api/health` on the site. It must say `"key": true`. `"ok": true` alone says only that the server runs.
 
-1. Open the project in the Vercel dashboard → **Settings** → **Environment
-   Variables**.
-2. Add a variable:
-   - **Name:** `OPENROUTER_API_KEY`
-   - **Value:** the key, one line, starting with `sk-or-v1-`
-   - **Environments:** tick **Production** (and Preview/Development if you want AI
-     on preview deploys too).
-3. **Save**, then **redeploy** — environment variables only take effect on a new
-   deployment. Trigger a redeploy from the Deployments tab, or push any commit.
-4. Confirm: open `https://<your-site>/api/health` in a browser. It should now show
-   `"key": true`. The console warning will be gone and AI answers will be live.
+`"key": true` means that a key is there, not that OpenRouter accepts it. Ask one question to be sure.
 
-## Fix when running locally (`server.py`)
+## On your computer
 
-The same code path applies. Either:
+See [README-LOCAL.md](README-LOCAL.md).
 
-- create a plain text file named `openrouter.key` next to `server.py`, paste the
-  key inside (one line), save, and restart — or
-- set an `OPENROUTER_API_KEY` environment variable before starting the server.
+## When answers fail
 
-On startup `server.py` prints `AI key: found` or `not found`, so you get an
-immediate confirmation.
+The reason stands in brackets at the end of the message on the page.
 
-## Notes
+| Message | Reason | What to do |
+|---|---|---|
+| (no key) | the server has no key | steps 2 to 4 above |
+| (401) | OpenRouter refuses the key | make a new key and replace the old one |
+| (402) | no credit, or **the limit of this one key is used up**, or the request was larger than the credit left | OpenRouter → Credits, then Keys → this key → its limit |
+| (404) | the engine is not offered to this account | OpenRouter → Settings → Privacy, and the engines in `api/_util.js` |
+| (404 site) | the site's own server did not answer | Vercel → Deployments |
+| (time), (network) | too slow, or no connection | try again; then Vercel → Logs |
 
-- The key is never sent to the browser in either path — the request is proxied
-  through `/api/chat` (Vercel) or `server.py` (local).
-- `openrouter.key` and `.env` are explicitly refused by `server.py`'s static file
-  server, so they can't be fetched even if committed by accident. Still, prefer the
-  Vercel environment variable in production and keep the key out of Git.
-- If answers still fail after the key is set, the next thing to check is OpenRouter
-  credit: a key with no credit returns HTTP 402 and the paid models fall through to
-  the free rotation, which handles Devanagari less reliably.
+Vercel → Logs shows lines that begin with `[Kosh] OpenRouter`, with the reason that OpenRouter gave. They never hold a question or the key.
 
----
-**v38 note.** The key is never pasted into `kosh.js` or any other file in the
-repo. Production: Vercel → Project → Settings → Environment Variables →
-`OPENROUTER_API_KEY`. Local: `openrouter.key` beside `server.py` (git-ignored).
-If a key ever ends up in a committed file, revoke it in the OpenRouter dashboard
-first, then fix the file.
+There is no free engine as a reserve. If the key has no credit, there are no answers; Browse, reading, the directories and counting still work.
+
+## If a key was seen by somebody
+
+Revoke it at OpenRouter first. Then make a new one and set it as above. Cleaning the file where it stood comes last: a key that was once in git or in a chat counts as known.

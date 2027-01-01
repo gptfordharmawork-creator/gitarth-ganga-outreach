@@ -1,52 +1,64 @@
-# Deploying the Achaurya platform (Vercel + GitHub)
+# Putting a version live
 
-## The one setting that everything depends on
+The site is on Vercel and is built from this GitHub repository.
 
-The AI answers only if the serverless functions can see the key:
+| | |
+|---|---|
+| Live address | https://gitarth-ganga-outreach.vercel.app |
+| Goes live | every push to `main`, within about two minutes |
+| Preview | every other branch gets its own address. **AI answers work there only if the key is also set for Preview** |
+| Framework preset | Other. No build command, no output folder |
+| Functions | `api/chat.js`, `api/health.js`, `api/models.js`, `api/feedback.js` |
 
-1. Vercel dashboard → your project → **Settings → Environment Variables**
-2. Add `OPENROUTER_API_KEY` = your OpenRouter key (starts `sk-or-v1-…`)
-3. Apply to **Production** (and Preview if you use previews)
-4. **Redeploy** — env changes do not apply to already-built deployments.
+## Settings in Vercel
 
-Check it live: open `https://<your-app>.vercel.app/api/health` — it must say
-`{"ok":true,"key":true}`. If `key` is `false`, the variable is missing or the
-redeploy has not happened.
+Settings → Environment Variables. **A change works only after a new deployment.**
 
-No key ever sits in the repository. The browser talks only to `/api/chat`,
-which adds the key on the server (`api/_util.js` reads `process.env.OPENROUTER_API_KEY`).
-For local work outside Vercel, copy `.env.example` to `.env` and run `vercel dev`,
-which loads it automatically. `.env` is git-ignored — never commit it.
+- `OPENROUTER_API_KEY`: required for everything that uses AI. See [SETUP-openrouter-key.md](SETUP-openrouter-key.md).
+- All others are optional and have good defaults. The ones you may need:
 
-## Why the first question used to fail (fixed in v14)
+| Name | Use |
+|---|---|
+| `ACCESS_CODES` | testing mode: every question needs one of these codes, separated by commas |
+| `ALLOWED_ORIGINS` | a new domain of the site, for example `https://kosh.example.org`. Without it questions from that address are refused |
+| `BOOKS_CLOSED` | close books on the Ask page, for example `M1` or `all` |
+| `RATE_LIMIT_PER_HOUR` | AI calls per visitor and hour; 0 = no limit, as now. One question makes several calls |
+| `LEVEL_MIN`, `LEVEL_MODERATE`, `LEVEL_MAX`, `LEVEL_CHECK` | another engine for a level |
 
-The page probes `/api/health` once to discover the backend. On a cold
-serverless start that probe can take a couple of seconds; asking before it
-finished made the page believe there was no key, and it answered with
-"The Kosh is not able to answer…". The ask flow now waits for the probe
-(retrying up to 3 times), so the first question goes through.
+The full list is in [ARCHITECTURE.md, section 13](ARCHITECTURE.md#13-switches-and-settings).
 
-Also fixed: a key **without credit** (OpenRouter error 402) now falls through
-automatically from the paid engines (Gemini Flash → GPT-4.1 mini → Haiku 4.5)
-to free ones (DeepSeek V3 → Llama 3.3 → free router) instead of failing, and
-an answer without the shastra path is rejected and retried on the next engine.
+## Before a release
 
-## "It opens on achaurya.html"
+1. The owner has said yes **to this release**.
+2. `node _source/hybrid-search/check.mjs` says `ok` everywhere.
+3. The `?v=` stamp is raised on all pages and in the five scripts that carry it ([HANDOFF.md](HANDOFF.md#how-work-goes-here)). Without it browsers may mix old and new files.
+4. The release note is written in `gg-notices.js`.
 
-`vercel.json` maps `/` and `/home` to `index.html`, so the root of the site is
-the home page. If a browser lands on Achaurya, the visited URL itself is
-`/achaurya.html` (an old bookmark, or the link that was shared). Share the bare
-domain and it opens on Home.
+## Release
 
-## Updating through GitHub
+```bash
+git fetch origin main
+```
+```bash
+git merge-base --is-ancestor origin/main HEAD && echo "safe to push"
+```
+```bash
+git push origin HEAD:main
+```
 
-Replace only the files from `GG_github_changed_v14.zip` in the repository,
-commit, push — Vercel builds automatically. `kosh-data.js` and the images are
-untouched in this update.
+## After a release
 
-## Model chain (kosh.js → `AI`)
+Open https://gitarth-ganga-outreach.vercel.app/api/health. It must say `"ok": true` and `"key": true`, and `"cache": "shared"`. Then open one page and ask one question.
 
-`primary` = paid engines tried first (fast, reliable with Devanagari); free
-engines follow automatically. `hedgeSec: 4` starts the next engine alongside
-after 4 s; `timeoutSec: 30` abandons a stalled one. Set `useFreeFirst: true`
-to run on free engines only.
+`"v": "43"` in that reply is a fixed marker, not the version of the site. The version is in the `?v=` stamp of the page's source.
+
+## Going back
+
+In Vercel: **Deployments** → the last good one → **Instant Rollback**. It takes seconds. Afterwards revert the change on `main` too, or the next push brings it back.
+
+## What is never deployed
+
+`.vercelignore` keeps these off the site: the local key files, `_source/`, `server.py`, `diagnose.html`, `limits.config`, all documents in the main folder. Add a new private file there. The rewrite in `vercel.json` is only a second guard: **Vercel serves a file that exists before it looks at a rewrite.** `levels.config` is the one file that
+slipped through (see [HANDOFF.md](HANDOFF.md#known-faults-not-repaired)).
+
+The server-only books (`api/_books.json`) and the indexes are packed with the function and cannot be opened by address; `vercel.json` sends `/api/_...` to the home page.
