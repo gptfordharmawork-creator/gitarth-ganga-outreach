@@ -175,7 +175,7 @@ Every product answers from its own source only. `ask.html` without `?in=` asks a
 **What the server decides, whatever the page sends:** the engine (the page sends only a level and the attempt number), the length cap, no streaming of engine text, no engine names in the reply. `shape()` in `api/_util.js` adapts a request for Claude (no temperature, little
 thinking, room for the thinking added to `max_tokens`). A failed call is logged with OpenRouter's status and reason, never with the question or the key.
 
-**Levels** (`levelModels` in `api/_util.js`; environment variable, then `levels.config`, then the defaults in the file):
+**Levels** (`levelModels` in `api/_util.js`; environment variable, then `levels.config`, then `LEVEL_DEFAULTS` in the file. `levels.config` is not deployed, so on the live site only the first and the last count):
 
 | Level | 1st engine | 2nd | 3rd |
 |---|---|---|---|
@@ -353,7 +353,7 @@ What does protect the site today: the key is only on the server, the same-site c
 | `WIDER_KNOWLEDGE`, `WEB_SEARCH`, `SOURCES_FILE_ONLY`, `WHY_LINE` | 0 | features that are switched off |
 | `ALLOW_MODEL_PICK` | 0 | only for a private test copy: the page may name an engine |
 
-**Files:** `levels.config` (engines), `limits.config` (numbers, local only, never deployed), `books/sources.json` (sites for the web search, unused while it is off), `_source/hybrid-search/sources.json` (every source of the search and its opening day; read by the build).
+**Files:** `levels.config` (engines, local only, never deployed), `limits.config` (numbers, local only, never deployed), `books/sources.json` (sites for the web search, unused while it is off), `_source/hybrid-search/sources.json` (every source of the search and its opening day; read by the build).
 
 **In the code:** `GG_OPEN` (`gg-open.js`); `AI` in `kosh.js` (`key` stays empty, `showModelChoice: false`); `SWAROOP_SHOW` in `kosh.js` (how many स्वरूप passages stand first, 2); `LIVE_HOSTS` in `gg-analytics.js` (empty = any public address of the site is counted).
 
@@ -446,14 +446,14 @@ In this order: are the built files up to date; the measured checklist (scripts, 
 | Reading and search (`kind: "mind"`) | yes | **no.** It answers `why: "none"` and the page goes the older way | yes |
 | Gate, re-ranker, search in every script, first passages, cache | yes | no | yes (cache in memory) |
 | Counting, contents of a book, older search | yes | yes, written again in Python | yes |
-| `/api/feedback` | yes | no (404) | only with `vercel dev` |
+| `/api/feedback` | yes | no (404) | yes (written to the terminal) |
 | `diagnose.html`, `limits.config`, set-up help | not deployed | yes | yes |
 | Analytics | yes | no | no |
 | Documents (`*.md`), `_source/` | not deployed | `_source/` blocked, documents are served | |
 
 So: **test pages, Browse, design and counting with `server.py`; test answers with the real `api/` code.** An answer on `server.py` is not what the live site would say.
 
-`server.py` repeats rules of `api/_util.js`, `api/_search.js`, `api/_words.js` and `api/_all.js`. Change both. Its start-up banner still says "BUILD v17a", and its build check warns of "OLD FILES" on a correct folder; both are harmless ([HANDOFF.md, fix 3](HANDOFF.md#3-the-false-old-files-detected)).
+`server.py` repeats rules of `api/_util.js`, `api/_search.js`, `api/_words.js` and `api/_all.js`. Change both.
 
 ## 18 Feature map: where everything lives
 

@@ -154,7 +154,7 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 
 **Vercel**
 - `.vercelignore` is what keeps files off the site. The rewrite to `/404` in `vercel.json` does not hide a file that is deployed.
-- Only `api/_*.json` and `api/_*.bin` are packed with the function (`includeFiles`). The live function reports that it finds no list in `books/sources.json`, so **do not expect it to read `levels.config` either**: change `LEVEL_DEFAULTS` in `api/_util.js` in the same commit, or set `LEVEL_*` in Vercel.
+- Only `api/_*.json` and `api/_*.bin` are packed with the function (`includeFiles`). `levels.config` is not deployed: to change an engine on the live site, change `LEVEL_DEFAULTS` in `api/_util.js` and `levels.config` in the same commit, or set `LEVEL_*` in Vercel. The list in `books/sources.json` does not reach the live function either.
 - The cache and the rate limits in memory belong to one function instance.
 
 **Language**
@@ -163,15 +163,13 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 
 ## Recommended fixes
 
-Found while these documents were written and left alone, because that task was documents only. Ordered by harm. Number 2 takes five minutes and may go first.
+Found while these documents were written and left alone, because that task was documents only. Ordered by harm. Two more, `/levels.config` open to everybody and the false "OLD FILES DETECTED" of `server.py`, were repaired on 1 January 2027.
 Each needs the owner's yes before it goes live. The code below was tried on a copy of v44.49, outside this repository; the steps in Vercel were not.
 
 | | Fix | Files | Needs from the owner |
 |---|---|---|---|
 | 1 | Reader reports are lost | `api/feedback.js`, new `api/_store.js`, `gg-v44.js`, `gg-tools.js`, translations | a yes to a small paid or free store, and to the privacy text |
-| 2 | `/levels.config` can be opened by anybody | `.vercelignore`, `levels.config` | only the release |
-| 3 | False "OLD FILES DETECTED" | `server.py` | nothing; it is never deployed |
-| 4 | Old comments | see below | nothing |
+| 2 | Old comments | see below | nothing |
 
 ### 1. Keep the reports of readers
 
@@ -199,45 +197,7 @@ The reader sees a thank-you all the same. Besides, "Report a wrong answer" in th
 7. Test: without the two settings everything works as today and `kept` is `false`; with them, send one report and read it in the store's own console.
 8. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
 
-### 2. Lock `/levels.config`
-
-**What is wrong.** https://gitarth-ganga-outreach.vercel.app/levels.config shows the names of the engines. There is no key in it, but visitors are not meant to see engine names. `vercel.json` rewrites the address to `/404`, but Vercel serves an existing file before it looks at a rewrite.
-
-**Steps**
-1. Make sure that `LEVEL_DEFAULTS` in `api/_util.js` says the same as `levels.config`. At v44.49 it does, so nothing changes for the answers.
-2. Add one line to `.vercelignore`, below `/limits.config`:
-
-   ```
-   /levels.config
-   ```
-
-3. Correct the comment in `levels.config`: from now on only `server.py` reads it. On the live site the engines come from `LEVEL_*` in Vercel, else from `LEVEL_DEFAULTS`.
-4. After the release this must say `404`, and a question must still be answered:
-
-   ```bash
-   curl -s -o /dev/null -w "%{http_code}\n" https://gitarth-ganga-outreach.vercel.app/levels.config
-   ```
-
-### 3. The false "OLD FILES DETECTED"
-
-**What is wrong.** `self_check` in `server.py` has two lines that fail on a correct folder, and one failure is enough for the alarm:
-- "six products" counts `id: "` in `products.js` and finds 5. There are 27 products, and most of them are made in a loop further down;
-- "OpenRouter key found" fails when there is no key. That is not an old file, and the key has its own line at the end of the output.
-
-**Steps**
-1. Replace the two lines that begin with `n = pj.count(` and `checks.append(("six products` by:
-
-   ```python
-   want = ["arya-yug-vishay-kosh", "aagam-kalanidhan", "manthan-5", "dharmatirth-4", "13-kosh", "charts", "kal-flow-chart"]
-   checks.append(("v44.31: every book is a product", all('"%s"' % p in pj for p in want)))
-   ```
-
-2. Delete the line `checks.append(("v17: OpenRouter key found ...`.
-3. Change the two old names: "BUILD v17a - 2026-09-08 (local reference copy - 3-product catalogue)" and "All v14 fixes present".
-4. Start the server once, with and without a key. Both times every line must say `OK`.
-5. Take the note about the warning out of `README-LOCAL.md` and section 17 of `ARCHITECTURE.md`.
-
-### 4. Comments that are out of date
+### 2. Comments that are out of date
 
 The head of `products.js` (three products), the long list of free engines in `kosh.js` (not used), and "DRAFT STATUS" in `gg-i18n.js` (still true, but no longer shown on the site). Change them when you work in these files anyway, with a new stamp.
 

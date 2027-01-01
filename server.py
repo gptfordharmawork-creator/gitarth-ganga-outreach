@@ -735,8 +735,8 @@ def self_check():
         checks.append(("kosh.js found", False))
     try:
         pj = open(os.path.join(FOLDER, "products.js"), encoding="utf-8").read()
-        n = pj.count("id: \"")
-        checks.append(("six products (%d)" % n, n == 6))
+        want = ["arya-yug-vishay-kosh", "aagam-kalanidhan", "manthan-5", "dharmatirth-4", "13-kosh", "charts", "kal-flow-chart"]
+        checks.append(("v44.31: every book is a product", all('"%s"' % p in pj for p in want)))
     except OSError:
         pass
     for f, label in (("suchi.js", "v16: glossary + transliteration"),
@@ -763,7 +763,6 @@ def self_check():
         checks.append(("v16a: back-button restore fix", "pageshow" in mj))
     except OSError:
         pass
-    checks.append(("v17: OpenRouter key found (AI/translate need it)", bool(read_key())))
     pv = os.path.join(FOLDER, "pariv-data.js")
     checks.append(("v16b: Parivarik Kosh data (2046 kritis)", os.path.exists(pv) and os.path.getsize(pv) > 1000000))
     try:
@@ -781,7 +780,7 @@ def self_check():
 
 print("=" * 52)
 print("  Gitarth Ganga - Achaurya Research Platform")
-print("  BUILD v17a - 2026-09-08  (local reference copy - 3-product catalogue)")
+print("  Local server for the site (pages, Browse, counting; older answer path)")
 print("=" * 52)
 if PORT != PORT_PREFERRED:
     print()
@@ -807,7 +806,7 @@ for name, ok in self_check():
         _all_ok = False
 if _all_ok:
     print()
-    print("  All v14 fixes present. You are running the correct build.")
+    print("  All files are present.")
 else:
     print()
     print("  *** OLD FILES DETECTED ***")

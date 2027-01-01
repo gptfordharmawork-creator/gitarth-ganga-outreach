@@ -4,6 +4,7 @@
 /.env.*
 /openrouter.key
 /limits.config
+/levels.config
 /.claude
 /_source
 /_backups

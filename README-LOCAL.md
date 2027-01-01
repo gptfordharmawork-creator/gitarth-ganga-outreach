@@ -11,7 +11,7 @@ python server.py
 
 On Windows you can double-click `START SERVER.bat`. It opens http://localhost:8100 (or the next free number).
 
-Two things it prints are out of date and harmless: the name "BUILD v17a", and the warning "OLD FILES DETECTED". The warning comes from a check that expects six products, and also when there is no key. The repair is described in [HANDOFF.md](HANDOFF.md#3-the-false-old-files-detected).
+It then checks the folder. "OLD FILES DETECTED" means that a file is missing or old; the line marked `MISSING` says which. A missing key is not an old file: it has its own line at the end.
 
 ## The key for AI answers
 

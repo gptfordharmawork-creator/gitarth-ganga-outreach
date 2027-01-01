@@ -58,7 +58,6 @@ In Vercel: **Deployments** → the last good one → **Instant Rollback**. It ta
 
 ## What is never deployed
 
-`.vercelignore` keeps these off the site: the local key files, `_source/`, `server.py`, `diagnose.html`, `limits.config`, all documents in the main folder. Add a new private file there. The rewrite in `vercel.json` is only a second guard: **Vercel serves a file that exists before it looks at a rewrite.** `levels.config` is the one file that
-slipped through (see [HANDOFF.md, recommended fix 2](HANDOFF.md#2-lock-levelsconfig)).
+`.vercelignore` keeps these off the site: the local key files, `_source/`, `server.py`, `diagnose.html`, `limits.config`, `levels.config`, all documents in the main folder. Add a new private file there. The rewrite in `vercel.json` is only a second guard: **Vercel serves a file that exists before it looks at a rewrite.**
 
 The server-only books (`api/_books.json`) and the indexes are packed with the function and cannot be opened by address; `vercel.json` sends `/api/_...` to the home page.
