@@ -21,6 +21,7 @@ Settings → Environment Variables. **A change works only after a new deployment
 |---|---|
 | `ACCESS_CODES` | testing mode: every question needs one of these codes, separated by commas |
 | `ALLOWED_ORIGINS` | a new domain of the site, for example `https://kosh.example.org`. Without it questions from that address are refused |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | the store for the reports of readers. Vercel sets them when the store is connected ([HANDOFF.md](HANDOFF.md#the-reports-of-readers)) |
 | `BOOKS_CLOSED` | close books on the Ask page, for example `M1` or `all` |
 | `RATE_LIMIT_PER_HOUR` | AI calls per visitor and hour; 0 = no limit, as now. One question makes several calls |
 | `LEVEL_MIN`, `LEVEL_MODERATE`, `LEVEL_MAX`, `LEVEL_CHECK` | another engine for a level |
@@ -48,7 +49,7 @@ git push origin HEAD:main
 
 ## After a release
 
-Open https://gitarth-ganga-outreach.vercel.app/api/health. It must say `"ok": true` and `"key": true`, and `"cache": "shared"`. Then open one page and ask one question.
+Open https://gitarth-ganga-outreach.vercel.app/api/health. It must say `"ok": true` and `"key": true`, `"cache": "shared"` and `"reports": "kept"`. Then open one page and ask one question.
 
 `"v": "43"` in that reply is a fixed marker, not the version of the site. The version is in the `?v=` stamp of the page's source.
 

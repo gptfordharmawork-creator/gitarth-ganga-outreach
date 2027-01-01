@@ -3,7 +3,7 @@
 > **Read next: [HANDOFF.md](HANDOFF.md)** (how to work here, traps, recommended fixes, open points) **and [ARCHITECTURE.md](ARCHITECTURE.md)** (how the code works, which file holds which feature).
 
 Read this before changing anything. It records decisions already made with the site owner (SVB), so that a new session does not undo them.
-It states the rules **in force at v44.49 (1 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
+It states the rules **in force at v44.50 (1 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
 
 - The earlier wording of this file, version by version, with the reasons and the names of the functions of each round: `git show 0f6752b:CLAUDE.md`. Look there before you change something whose reason you cannot see. Where it differs from this file, this file wins.
 - When the owner decides something new, write it here in the same commit, with the date, and move the old rule to the last table.
@@ -148,6 +148,11 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 - No letter-spacing in Hindi and Gujarati; it breaks Devanagari apart. Arabic runs right to left, the books' words keep their own direction.
 - None of these texts has been read by the institute or a native speaker. They are not labelled as drafts on the site, but do not tell anybody that they are approved. The same holds for the 13 "Common misconceptions".
 - The privacy text in `gg-tools.js` must match the code. A change in where data goes changes that text, in all languages. A report on an answer carries no name and no email address.
+
+## The reports of readers (owner's decision, 1 Jan 2027, v44.50)
+- Everything a reader sends (reports on answers, feedback, ratings, contributions) is kept for 12 months in a Redis store (Upstash, connected through Vercel) and then deleted by the store. One way in: `/api/feedback` and `api/_store.js`.
+- The page says "received" only when the report is really kept. Do not go back to a thank-you without that.
+- The address and the key of the store are only in Vercel. A table of reports is never committed.
 
 ## Browser storage
 Every name begins with `gg.`, so that "Delete my data from this device" finds it (v44.15). A new IndexedDB store must be added to `rnWipe`. `gg.quota` stays on purpose.

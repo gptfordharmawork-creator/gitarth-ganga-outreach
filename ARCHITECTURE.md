@@ -1,6 +1,6 @@
 # Architecture
 
-How the Gitarth Ganga research site works, written from the code of **v44.49 (1 January 2027)**.
+How the Gitarth Ganga research site works, written from the code of **v44.50 (1 January 2027)**.
 
 - The rules that may not be broken: [CLAUDE.md](CLAUDE.md). Where this file and CLAUDE.md differ, CLAUDE.md wins.
 - How to work on the site, traps, open points: [HANDOFF.md](HANDOFF.md).
@@ -38,7 +38,7 @@ Four ideas explain most of the design:
 3. **What can be looked up is looked up, not generated.** "How many", "all definitions of", "what does this book hold" are read from tables by rules.
 4. **Every step may fail.** Without vectors the words search works, without the reading step the older way works, without a second check the first check still holds.
 
-There is no database and no server state. Everything a reader keeps is in their own browser.
+There is no database for the site. Everything a reader keeps is in their own browser. The only thing kept on a server is what readers send to the institute (section 15).
 
 ## 2 Repository map
 
@@ -143,7 +143,7 @@ Every product answers from its own source only. `ask.html` without `?in=` asks a
 **Scripts.** The pages load classic scripts in a fixed order; a later file wraps functions of an earlier one. The order in the HTML *is* the architecture. Three rules:
 - `gg-open.js` is first on every page, before anything reads the session.
 - On the two asking pages the order of the wrappers of `askAI` decides what runs first: the file loaded **last runs first**. `gg-care.js` is always the last wrapper.
-- Every script and style tag has one `?v=` stamp, now `v44.49-2027-01-01`. The same stamp stands inside `gg-answer.js`, `gg-ask.js`, `gg-care.js`, `gg-i18n.js` and `gg-kal.js`, which fetch files themselves.
+- Every script and style tag has one `?v=` stamp, now `v44.50-2027-01-01`. The same stamp stands inside `gg-answer.js`, `gg-ask.js`, `gg-care.js`, `gg-i18n.js` and `gg-kal.js`, which fetch files themselves.
 
 **Headers** (`vercel.json`): nothing is cached without asking the server again; `nosniff`, `SAMEORIGIN`, HSTS, `microphone=(self)` (voice needs it). `/api/_…` redirects to the home page. `robots.txt` and the meta tags keep search engines and AI crawlers out.
 
@@ -151,10 +151,10 @@ Every product answers from its own source only. `ask.html` without `?in=` asks a
 
 | Route | File | Does |
 |---|---|---|
-| `GET /api/health` | `api/health.js` | `{ ok, key, testing, cache, wider, web, why, sources, limits }`. `key` says whether the OpenRouter key is set. `v: "43"` is only a marker for the page, not the release |
+| `GET /api/health` | `api/health.js` | `{ ok, key, testing, cache, reports, wider, web, why, sources, limits }`. `reports` is `kept` or `log only` (is the store connected?). `key` says whether the OpenRouter key is set. `v: "43"` is only a marker for the page, not the release |
 | `POST /api/chat` | `api/chat.js` | everything that reaches OpenRouter, and the word count. The only route to it |
 | `GET /api/models` | `api/models.js` | OpenRouter's public model list |
-| `POST /api/feedback` | `api/feedback.js` | writes feedback and answer reports to the function's log |
+| `POST /api/feedback` | `api/feedback.js` | keeps what readers send for 12 months (`api/_store.js`, a Redis store); only when that fails, in the function's log. Answers `{ ok, kept }`, and the page says "received" only when `kept` is true. 120 an hour from one address, 2,000 a day |
 
 **Order of the checks in `api/chat.js`:** POST only (404) → same site (403) → access code, if set (403) → size up to 120 KB (413) → switches for the wider section (403) → rate limit, if set (429) → key present (500).
 
@@ -349,6 +349,7 @@ What does protect the site today: the key is only on the server, the same-site c
 | `BOOKS_CLOSED`, `BOOKS_OPEN` | empty | close or open server books by id (`M1,DT4` or `all`); closed wins |
 | `LEVEL_MIN`, `LEVEL_MODERATE`, `LEVEL_MAX`, `LEVEL_CHECK` | see section 6 | engines, separated by commas, only from `ALLOWED_MODELS` |
 | `RATE_LIMIT_PER_HOUR`, `RATE_LIMIT_MIN`, `RATE_LIMIT_MODERATE`, `RATE_LIMIT_MAX`, `RATE_LIMIT_ARTICLE`, `RATE_LIMIT_KAL`, `RATE_LIMIT_VERIFY` | 0 = no limit | calls per visitor and hour, counted in each function instance |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | empty | the store for the reports of readers; set by Vercel when the store is connected (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` are accepted too). Empty = reports go to the log |
 | `MAX_TOKENS` | 9000 | longest reply |
 | `WIDER_KNOWLEDGE`, `WEB_SEARCH`, `SOURCES_FILE_ONLY`, `WHY_LINE` | 0 | features that are switched off |
 | `ALLOW_MODEL_PICK` | 0 | only for a private test copy: the page may name an engine |
@@ -387,13 +388,14 @@ Session storage: `gg.next`, `gg.pendingQ`, `gg.browse.next`, `gg.testing`.
 |---|---|---|
 | OpenRouter, and the AI companies behind it | the question, the stated field, the conversation, the matched text | when a question is asked. Never a name or email address |
 | Vercel | hosting, function logs, page views (`gg-analytics.js`, only on the live site, search words removed) | always |
+| Upstash, a Redis store connected through Vercel | reports on answers (question, sources shown, beginning of the answer, what the reader writes), feedback, ratings, contributions; no name or email address while the site is open. Deleted after 365 days | when a reader presses the button |
 | Google Fonts | the visitor's internet address | always |
 | Firebase | account data | only with `GG_OPEN = false` |
 | The browser's speech service | the sound | only when the microphone is used |
 
 The privacy text stands in `gg-tools.js` ("Privacy policy") in all seven languages. **If you change where data goes, change that text in the same commit.**
 
-Reports on answers go to `/api/feedback`, which is only a log that is kept for a short time. A lasting copy in Firestore (`answer_reports`) needs a signed-in reader and the rule in `_source/firestore-answer-reports.rules.txt`, so **with the site open, no lasting copy exists.**
+How the store is connected and how the reports are read: [HANDOFF.md](HANDOFF.md#the-reports-of-readers). The older copy in Firestore (`answer_reports`) needs a signed-in reader and is not used while the site is open.
 
 ## 16 Built files and how to rebuild them
 
@@ -491,6 +493,7 @@ So: **test pages, Browse, design and counting with `server.py`; test answers wit
 | Older matching and router | `kosh.js` (`rank`, `retrieve`), `gg-match.js`, `gg-shortlist.js`, `gg-hybrid.js`, `round9.js` to `round13.js`, `verse-norm.js` |
 | Notes, dictionary, misconceptions, account, privacy | `gg-tools.js`, `gg-dash.js`, `gg-clarifications.js` |
 | Notices and release notes | `gg-notices.js` |
+| Reports of readers, feedback, ratings | `gg-answer.js` (`send`), `gg-v44.js` (`sendReport`), `gg-tools.js` (`postKind`), `api/feedback.js`, `api/_store.js`; reading: `_source/reports/read-reports.mjs` |
 | Scholars' test page | `gg-tests.js`, `kalanidhan/test-starter.json` |
 | Copy protection | `protect.js` |
 | Accounts, the open switch | `gg-open.js`, `gg-firebase.js`, `site.js` |

@@ -151,6 +151,12 @@ export function rateLimit(req, opts) {
   return worst;
 }
 
+/* v44.50: reports of readers (api/feedback.js). Not the limit of questions: this one is always on, and wide enough for a hall of people behind one address. */
+export function reportLimit(req) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
+  return !hit("ip:" + ip + "|report", 120, Date.now()).over;
+}
+
 /* ---------- v41 (N5): testing mode ----------
    When ACCESS_CODES is set (comma-separated), every /api/chat call must carry one of the codes in
    X-GG-Access. One level for every tester; nothing to tamper with in the browser. */

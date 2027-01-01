@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.49-2027-01-01';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.50-2027-01-01';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -790,7 +790,9 @@ var T = {
   "Who can be born as a vaimanika deva?":["वैमानिक देव में कौन उत्पन्न हो सकता है?", "વૈમાનિક દેવમાં કોણ ઉત્પન્ન થઈ શકે?"],
   "What do the symbols for leshya mean?":["लेश्या के चिह्नों का क्या अर्थ है?", "લેશ્યાનાં ચિહ્નોનો અર્થ શું છે?"],
   "Which charts speak of birth in hell?":["नरक में उपपात किन चार्टों में है?", "નરકમાં ઉપપાત કયા ચાર્ટમાં છે?"],
-  "When you rate an answer.":["जब आप किसी उत्तर को आँकते हैं।", "જ્યારે તમે કોઈ જવાબને મૂલવો છો."],
+  "When you rate or report an answer.":["जब आप किसी उत्तर को आँकते हैं या उसकी सूचना देते हैं।", "જ્યારે તમે કોઈ જવાબને મૂલવો છો કે તેની જાણ કરો છો."],
+  "How long the institute keeps it.":["संस्थान इसे कितने समय तक रखता है।", "સંસ્થા તે કેટલો સમય રાખે છે."],
+  "Reports on answers, feedback, ratings and contributions are kept for 12 months in a store of Upstash, a service connected to this site, and are then deleted by themselves. If the store cannot be reached, a report stands for a short time in the log of this site at Vercel instead.":["उत्तरों की सूचनाएँ, प्रतिक्रियाएँ, रेटिंग और योगदान 12 महीने तक Upstash के भंडार में रखे जाते हैं, जो इस साइट से जुड़ी एक सेवा है, और फिर अपने आप हट जाते हैं। यदि भंडार तक पहुँचा न जा सके, तो सूचना उसके बदले थोड़े समय के लिए Vercel पर इस साइट के लॉग में रहती है।", "જવાબોની જાણ, પ્રતિભાવ, રેટિંગ અને યોગદાન 12 મહિના સુધી Upstash ના ભંડારમાં રખાય છે, જે આ સાઇટ સાથે જોડાયેલી એક સેવા છે, અને પછી આપોઆપ ભૂંસાઈ જાય છે. જો ભંડાર સુધી પહોંચી ન શકાય, તો જાણ તેના બદલે થોડા સમય માટે Vercel પર આ સાઇટના લૉગમાં રહે છે."],
   "The question, the sources shown, the beginning of the answer and what you write are sent to the institute with your account number, not your name or email address. Nothing is sent unless you press a button under the answer.":["प्रश्न, दिखाए गए स्रोत, उत्तर का आरंभ और आपका लिखा हुआ, आपके खाते की संख्या के साथ संस्थान को भेजा जाता है, आपका नाम या ईमेल पता नहीं। जब तक आप उत्तर के नीचे का बटन न दबाएँ, कुछ नहीं भेजा जाता।", "પ્રશ્ન, બતાવેલા સ્રોત, જવાબની શરૂઆત અને તમે લખેલું, તમારા ખાતાના નંબર સાથે સંસ્થાને મોકલાય છે, તમારું નામ કે ઈમેલ સરનામું નહીં. જવાબની નીચેનું બટન ન દબાવો ત્યાં સુધી કંઈ મોકલાતું નથી."],
   "Asking by voice.":["बोलकर पूछना।", "બોલીને પૂછવું."],
   "Your browser turns the speech into text. Chrome and some other browsers send the sound to their makers, such as Google, for this. This site does not receive or keep the sound.":["आपका ब्राउज़र बोली को लिखित शब्दों में बदलता है। Chrome और कुछ अन्य ब्राउज़र इसके लिए आवाज़ अपने निर्माता, जैसे Google, को भेजते हैं। यह साइट आवाज़ न प्राप्त करती है, न रखती है।", "તમારું બ્રાઉઝર બોલીને લખાણમાં ફેરવે છે. Chrome અને બીજાં કેટલાંક બ્રાઉઝર આ માટે અવાજ તેમના નિર્માતાને, જેમ કે Google, મોકલે છે. આ સાઇટ અવાજ મેળવતી કે રાખતી નથી."],
@@ -969,12 +971,11 @@ var T = {
   "This answer is already saved as a brief":["यह उत्तर पहले से संक्षिप्त नोट के रूप में सहेजा है", "આ જવાબ પહેલેથી સંક્ષિપ્ત નોંધ તરીકે સાચવેલો છે"],
   "The answer is still being prepared. Save it when it is complete.":["उत्तर अभी तैयार हो रहा है। पूरा होने पर सहेजें।", "જવાબ હજી તૈયાર થઈ રહ્યો છે. પૂરો થાય ત્યારે સાચવો."],
   "Report a wrong answer":["गलत उत्तर की सूचना दें", "ખોટા જવાબની જાણ કરો"],
-  "Nothing is sent from this page. The report is kept in this browser; copy it and send it to the institute yourself.":["इस पृष्ठ से कुछ भी भेजा नहीं जाता। सूचना इसी ब्राउज़र में रखी जाती है; इसे कॉपी करके स्वयं संस्था को भेजें।", "આ પાનેથી કંઈ મોકલાતું નથી. જાણ આ જ બ્રાઉઝરમાં રહે છે; તેને કૉપિ કરીને જાતે સંસ્થાને મોકલો."],
+  "The question, the sources shown, the beginning of the answer and what you write go to the institute, without your name or email address. A copy is kept in this browser.":["प्रश्न, दिखाए गए स्रोत, उत्तर का आरंभ और आपका लिखा हुआ संस्थान को जाता है, आपके नाम या ईमेल पते के बिना। एक प्रति इस ब्राउज़र में रहती है।", "પ્રશ્ન, બતાવેલા સ્રોત, જવાબની શરૂઆત અને તમારું લખેલું સંસ્થાને જાય છે, તમારા નામ કે ઈમેલ સરનામા વિના. એક નકલ આ બ્રાઉઝરમાં રહે છે."],
   "Question":["प्रश्न", "પ્રશ્ન"],
   "What is wrong in this answer?":["इस उत्तर में क्या गलत है?", "આ જવાબમાં શું ખોટું છે?"],
-  "Save report":["सूचना सहेजें", "જાણ સાચવો"],
+  "Send report":["सूचना भेजें", "જાણ મોકલો"],
   "Copy report":["सूचना कॉपी करें", "જાણ કૉપિ કરો"],
-  "Report saved in this browser":["सूचना इस ब्राउज़र में सहेजी गई", "જાણ આ બ્રાઉઝરમાં સાચવી"],
   "Report copied":["सूचना कॉपी की गई", "જાણ કૉપિ થઈ"],
   "Notes are stored in this browser only: another browser or device will not have them, and clearing this browser’s data removes them. Use Export all notes to keep a copy.":["नोट्स केवल इसी ब्राउज़र में रखे जाते हैं: दूसरे ब्राउज़र या डिवाइस पर ये नहीं होंगे, और इस ब्राउज़र का डेटा साफ़ करने पर ये हट जाएँगे। प्रति रखने के लिए “सभी नोट्स निर्यात करें” का उपयोग करें।", "નોંધો ફક્ત આ જ બ્રાઉઝરમાં રહે છે: બીજા બ્રાઉઝર કે ઉપકરણ પર તે નહીં હોય, અને આ બ્રાઉઝરનો ડેટા સાફ કરવાથી તે દૂર થશે. નકલ રાખવા માટે “બધી નોંધો નિકાસ કરો”નો ઉપયોગ કરો."],
   "Export all notes":["सभी नोट्स निर्यात करें", "બધી નોંધો નિકાસ કરો"],

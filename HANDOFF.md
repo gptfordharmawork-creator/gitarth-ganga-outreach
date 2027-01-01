@@ -1,6 +1,6 @@
 # Handoff to the next agent
 
-State: **v44.49, 1 January 2027.** `main` is live at https://gitarth-ganga-outreach.vercel.app and nothing is half done.
+State: **v44.50, 1 January 2027.** `main` is live at https://gitarth-ganga-outreach.vercel.app and nothing is half done.
 
 This file holds what the code does not tell you: how work goes here, the traps, and what is open. Read in this order:
 
@@ -10,7 +10,7 @@ This file holds what the code does not tell you: how work goes here, the traps, 
 4. The comment at the top of the file you are about to change. They are long, and usually say why a thing is as it is.
 
 **Contents:** [The first ten minutes](#the-first-ten-minutes) · [How work goes here](#how-work-goes-here) · [Testing](#testing) · [When answers fail](#when-answers-fail) · [Traps](#traps) ·
-[Recommended fixes](#recommended-fixes) · [Open points for the owner](#open-points-for-the-owner) · [Considered and not built](#considered-and-not-built) · [Not in this repository](#not-in-this-repository) · [Words you will meet](#words-you-will-meet)
+[Recommended fixes](#recommended-fixes) · [The reports of readers](#the-reports-of-readers) · [Open points for the owner](#open-points-for-the-owner) · [Considered and not built](#considered-and-not-built) · [Not in this repository](#not-in-this-repository) · [Words you will meet](#words-you-will-meet)
 
 ## The first ten minutes
 
@@ -45,7 +45,7 @@ change anything, and say honestly what is measured and what is not. Never promis
 3. If data or a source file of an index changed, run `check.mjs` and do what it says.
 4. Raise the `?v=` stamp everywhere (it also stands inside five scripts):
    ```bash
-   grep -rl --include=*.html --include=*.js "v44.49-2027-01-01" . | xargs sed -i "s/v44.49-2027-01-01/NEW-STAMP/g"
+   grep -rl --include=*.html --include=*.js "v44.50-2027-01-01" . | xargs sed -i "s/v44.50-2027-01-01/NEW-STAMP/g"
    ```
 5. Test in a real browser, on a phone width too, with real answers if the answers are touched.
 6. Write the release note: newest first in `gg-notices.js`.
@@ -70,7 +70,7 @@ Then wait about two minutes and check `/api/health`, one page, and that the new 
 
 `server.py` is good for pages, Browse, design and counting. **It does not have the present answer path** (see [section 17](ARCHITECTURE.md#17-local-and-production)). A Vercel preview has no AI unless `OPENROUTER_API_KEY` is also ticked for Preview.
 
-To test answers, run the real functions with this small file. Save it outside the repository as `run-site.mjs`; it was tried with v44.49.
+To test answers, run the real functions with this small file. Save it outside the repository as `run-site.mjs`; it was tried with v44.50.
 
 ```js
 // The site with the real functions of api/ on this computer:  node run-site.mjs <folder of the site> [port]
@@ -163,43 +163,35 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 
 ## Recommended fixes
 
-Found while these documents were written and left alone, because that task was documents only. Ordered by harm. Two more, `/levels.config` open to everybody and the false "OLD FILES DETECTED" of `server.py`, were repaired on 1 January 2027.
-Each needs the owner's yes before it goes live. The code below was tried on a copy of v44.49, outside this repository; the steps in Vercel were not.
+The three faults found on 1 January 2027 are repaired in the code: `/levels.config` is closed, `server.py` no longer warns of old files, and the reports of readers are kept (v44.50, next section). What is left:
 
-| | Fix | Files | Needs from the owner |
-|---|---|---|---|
-| 1 | Reader reports are lost | `api/feedback.js`, new `api/_store.js`, `gg-v44.js`, `gg-tools.js`, translations | a yes to a small paid or free store, and to the privacy text |
-| 2 | Old comments | see below | nothing |
+- **Old comments:** the head of `products.js` (three products), the long list of free engines in `kosh.js` (not used), and "DRAFT STATUS" in `gg-i18n.js` (still true, but no longer shown on the site). Change them when you work in these files anyway, with a new stamp.
 
-### 1. Keep the reports of readers
+## The reports of readers
 
-**What is wrong.** A report on an answer (👍 / 👎) goes to `/api/feedback`, which only writes a line to the function's log. Vercel keeps that log for about an hour on the Hobby plan and a day on Pro. The lasting copy in Firestore (`report` in `gg-firebase.js`) needs a signed-in reader, and nobody signs in while `GG_OPEN` is true.
-The reader sees a thank-you all the same. Besides, "Report a wrong answer" in the More menu of the Kosh page (`openReport` in `gg-v44.js`) sends nothing at all: it only keeps a copy in the reader's browser, and says so.
+Owner's decision of 1 January 2027: a small Redis store (Upstash) through Vercel, 12 months.
 
-**Steps**
-1. Ask the owner. Suggested: a Redis store from the Vercel Marketplace (Upstash). It needs no new package and no accounts. In Vercel → Storage, connect it to this project; that sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Check the names there. Never copy their values into a file.
-2. New file `api/_store.js` (a name with `_` is never a route):
+| | |
+|---|---|
+| What arrives | 👍 / 👎 on `ask.html`, "Report a wrong answer" on the Kosh page, feedback, ratings, contributions. All go through `/api/feedback` |
+| Where it is kept | `api/_store.js`: one entry for each report, `gg:report:answer:<time>:...` or `gg:report:feedback:<time>:...`. The store deletes it by itself after 365 days |
+| When the store does not answer | the report goes to Vercel's log, as before v44.50, and the reader is told that it could not be sent |
+| Stops | 120 reports an hour from one address, 2,000 a day in all |
 
-   ```js
-   // Keeps one report in the Redis store over its REST address. Without the two settings it does nothing.
-   export async function keep(name, rec, url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN) {
-     if (!url || !token) return false;
-     const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-       body: JSON.stringify(["LPUSH", name, JSON.stringify(rec)]), signal: AbortSignal.timeout(4000) });
-     return r.ok;
-   }
-   ```
+**To connect the store** (somebody with access to the Vercel project; once):
+1. Vercel → the project → Storage → Create → Upstash → Redis. The free plan is enough. Keep the names of the variables as offered (no prefix of your own).
+2. Connect it to this project for **Production**. Not for Preview, or test reports mix with real ones.
+3. Make a new deployment. Then `/api/health` says `"reports": "kept"`. If it says `"log only"`, the variables `KV_REST_API_URL` and `KV_REST_API_TOKEN` are missing.
 
-3. In `api/feedback.js`: put the record that is logged now into a variable, log it as before, then `const kept = await keep("gg:answer-reports", rec).catch(() => false)` (and `"gg:feedback"` for the other kind), and answer `{ ok: true, kept }`. Wait for it before answering, or the function may stop first. Keep `sameSite` and all length caps.
-4. Protect the store: anybody can post to this address. Limit the calls for each visitor as `rateLimit` in `api/_util.js` does, and cut the lists (`LTRIM`) at, say, 10,000 entries.
-5. In `gg-v44.js`, let `saveReport` send the report too (`k: 'answer'`, the same fields as `send` in `gg-answer.js`), and change the sentence "Nothing is sent from this page ...".
-6. **The privacy text must match** (`gg-tools.js`, "When you rate an answer"): it speaks of an account number, which an open site does not have, and must now name the store and how long reports are kept. New sentences need all six translations.
-7. Test: without the two settings everything works as today and `kept` is `false`; with them, send one report and read it in the store's own console.
-8. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
+**To read them:** Vercel → Storage → the store → its data browser. Or as a table for a spreadsheet, on your own computer, with the two values from the store's page in the environment:
 
-### 2. Comments that are out of date
+```bash
+node _source/reports/read-reports.mjs answer > answers.csv
+```
 
-The head of `products.js` (three products), the long list of free engines in `kosh.js` (not used), and "DRAFT STATUS" in `gg-i18n.js` (still true, but no longer shown on the site). Change them when you work in these files anyway, with a new stamp.
+The table holds questions of readers: never commit it.
+
+If the store, the time or what is sent ever changes, the privacy text in `gg-tools.js` changes with it, in all seven languages. The older way to Firestore (`report` in `gg-firebase.js`, `_source/firestore-answer-reports.rules.txt`) works only with accounts and is not needed any more.
 
 ## Open points for the owner
 
