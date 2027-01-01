@@ -168,18 +168,22 @@ Each needs the owner's yes before it goes live. The steps in Vercel were not tri
 
 | | Fix | Files | Needs from the owner |
 |---|---|---|---|
-| 1 | Reader reports are lost: code ready (v44.50, on a branch) | see below | connect the store in Vercel, then a yes to the release (one year at Upstash: agreed on 1 January 2027) |
+| 1 | Reader reports are lost: code ready (v44.50, on a branch) | see below | connect Supabase in Vercel, then a yes to the release (one year: agreed on 1 January 2027) |
 | 2 | Old comments | see below | nothing |
 
 ### 1. Keep the reports of readers: written in v44.50, the store is not connected yet
 
-The code is on the branch `claude/nice-goldberg-xdt0gn`. `api/feedback.js` keeps each report through `api/_store.js` and answers `kept: true` only when the database has confirmed it; the page thanks the reader only then. "Report a wrong answer" on the Kosh page has a Send button. One list a month (`gg:answer-reports:2027-01`, `gg:feedback:2027-01`), at most 10,000 entries each, deleted one year after the month began. Tried with a real Redis behind a stand-in for the REST address, **not with Upstash itself**.
+The code is on the branch `claude/reports-supabase` (it continues `claude/nice-goldberg-xdt0gn`, which had planned a Redis store at Upstash). `api/feedback.js` keeps each report through `api/_store.js` and answers `kept: true` only when the database has confirmed it; the page thanks the reader only then. "Report a wrong answer" on the Kosh page has a Send button. Each report is one row of the table `reviews` in Supabase. A job in the database deletes it within one year, and keeps at most 10,000 answer reports and 10,000 others of each month.
+
+The table is the one that the branch `auth` uses for its admin page, so nothing has to be moved when accounts come. That branch has its own `api/feedback.js`: when the two are merged, keep `kept` in its reply, because the page thanks the reader only when it is true.
 
 **What is left, in this order**
-1. In Vercel → Storage, create a Redis database of Upstash and connect it to this project, for Production only. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` work too). Never copy their values into a file.
-2. Only then release: the privacy text names Upstash and one year. Without the store every report says "It could not be sent now".
-3. `/api/health` must say `"reports": true`. Send one report and read it in the store's own data browser, which Vercel → Storage opens. That is also how the institute reads them.
-4. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
+1. In Supabase, run `supabase/reports.sql` once (SQL Editor, New query, Run).
+2. In Vercel → Settings → Environment Variables, for Production only, set `SUPABASE_URL` (the project's address) and `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API Keys, the secret key). Never copy the key into a file, a page or a chat.
+3. Only then release: the privacy text names Supabase and one year. Without the store every report says "It could not be sent now".
+4. `/api/health` must say `"reports": true`. Send one report and read it in Supabase → Table Editor → `reviews`. That is also how the institute reads them; "Export to CSV" gives a file for a spreadsheet. It holds questions of readers: never commit it.
+5. Supabase pauses a free project after about a week without use, and then no report is kept. Open it again in its dashboard, or take a paid plan.
+6. Later, with accounts: do not publish the rule in `_source/firestore-answer-reports.rules.txt` as well. One store, not two.
 
 ### 2. Comments that are out of date
 

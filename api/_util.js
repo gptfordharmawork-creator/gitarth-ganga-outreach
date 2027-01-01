@@ -109,7 +109,7 @@ function allowedHost(host) {
    in its browser). Counts live in this function instance's memory — Vercel may
    run several instances, so this is a soft limit (each instance counts its own
    share). It bounds the worst case; it is not accounting. For a hard, shared
-   limit use Upstash Redis (see the v39 security document). */
+   limit use a table in Supabase, where the reports are kept (api/_store.js). */
 const WINDOW_MS = 60 * 60 * 1000;
 const buckets = new Map();
 function hit(key, limit, now) {

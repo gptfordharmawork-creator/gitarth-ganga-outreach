@@ -20,5 +20,5 @@ export default async function handler(req, res){
     for (const [k, n] of [['n', 2], ['about', 60], ['type', 60], ['title', 300], ['authors', 300], ['year', 20], ['lang', 60], ['abstract', 4000], ['link', 500]]) if (b[k]) rec[k] = text(b[k], n);
   }
   console.log(answer ? '[answer-report]' : '[kosh-feedback]', JSON.stringify(rec));
-  res.status(200).json({ ok:true, kept: await keep(answer ? 'gg:answer-reports' : 'gg:feedback', rec) });
+  res.status(200).json({ ok:true, kept: await keep(answer, rec) });
 }

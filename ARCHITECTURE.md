@@ -350,7 +350,7 @@ What does protect the site today: the key is only on the server, the same-site c
 | `LEVEL_MIN`, `LEVEL_MODERATE`, `LEVEL_MAX`, `LEVEL_CHECK` | see section 6 | engines, separated by commas, only from `ALLOWED_MODELS` |
 | `RATE_LIMIT_PER_HOUR`, `RATE_LIMIT_MIN`, `RATE_LIMIT_MODERATE`, `RATE_LIMIT_MAX`, `RATE_LIMIT_ARTICLE`, `RATE_LIMIT_KAL`, `RATE_LIMIT_VERIFY` | 0 = no limit | calls per visitor and hour, counted in each function instance |
 | `RATE_LIMIT_REPORT` | 60 | reports and feedback from one address in an hour, so that nobody can fill the store (v44.50). Questions are not touched |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | not set | set by Vercel when the Redis database is connected; secret, never in a file |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | not set | the Supabase project where the reports are kept (v44.50). The key is secret: only in Vercel, never in a file or a page |
 | `MAX_TOKENS` | 9000 | longest reply |
 | `WIDER_KNOWLEDGE`, `WEB_SEARCH`, `SOURCES_FILE_ONLY`, `WHY_LINE` | 0 | features that are switched off |
 | `ALLOW_MODEL_PICK` | 0 | only for a private test copy: the page may name an engine |
@@ -390,13 +390,13 @@ Session storage: `gg.next`, `gg.pendingQ`, `gg.browse.next`, `gg.testing`.
 | OpenRouter, and the AI companies behind it | the question, the stated field, the conversation, the matched text | when a question is asked. Never a name or email address |
 | Vercel | hosting, function logs, page views (`gg-analytics.js`, only on the live site, search words removed) | always |
 | Google Fonts | the visitor's internet address | always |
-| Upstash (v44.50) | reports on answers, feedback, ratings, contributions; for at most one year | only when the reader presses the button |
+| Supabase (v44.50) | reports on answers, feedback, ratings, contributions; for at most one year | only when the reader presses the button |
 | Firebase | account data | only with `GG_OPEN = false` |
 | The browser's speech service | the sound | only when the microphone is used |
 
 The privacy text stands in `gg-tools.js` ("Privacy policy") in all seven languages. **If you change where data goes, change that text in the same commit.**
 
-Reports on answers, feedback and ratings go to `/api/feedback`. Since v44.50 it keeps them in a Redis database at Upstash for at most one year (`api/_store.js`). **Without the two settings of the store nothing lasting is kept**, `/api/health` says `"reports": false`, and the page tells the reader that it could not be sent. A second copy in Firestore (`answer_reports`) needs a signed-in reader and the rule in `_source/firestore-answer-reports.rules.txt`.
+Reports on answers, feedback and ratings go to `/api/feedback`. Since v44.50 it keeps them in the table `reviews` of a Supabase project for at most one year (`api/_store.js`; the table and the daily deletion: `supabase/reports.sql`). **Without the two settings of the store nothing lasting is kept**, `/api/health` says `"reports": false`, and the page tells the reader that it could not be sent. A second copy in Firestore (`answer_reports`) needs a signed-in reader and the rule in `_source/firestore-answer-reports.rules.txt`.
 
 ## 16 Built files and how to rebuild them
 
