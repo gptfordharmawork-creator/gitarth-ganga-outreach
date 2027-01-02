@@ -266,8 +266,9 @@ html.dark .gg-tl-lbl{ color:var(--cyan,#0DB6E7); }
 /* ---------- Compact Animated Wave Stars (bottom above composer) ---------- */
 .gg-dots-bubble{
   display:inline-flex; align-items:center; gap:6px;
-  margin:4px 0 2px 6px; padding:4px 2px; border-radius:12px;
+  margin:8px 0 14px 6px; padding:6px 4px; border-radius:12px;
   background:transparent; border:0; align-self:flex-start;
+  white-space:nowrap; flex-shrink:0; position:relative; z-index:2;
 }
 .gg-wait-lbl{
   font-size:12px; font-weight:500; color:var(--shila,#59636E);
@@ -550,7 +551,7 @@ html, body{ overflow-x: clip; }
   }
   body.gg-chat-shell #aiMsgs{
     gap: 10px !important;
-    padding-bottom: 12px !important;
+    padding-bottom: 28px !important;
   }
   body.gg-chat-shell #aiMsgs .m.me,
   body.gg-chat-shell #aiMsgs .m-me{
