@@ -541,17 +541,64 @@ function starsHTML(){
     '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>';
 }
 
-/* Strip internal [Intent: ...] / [User context ...] / [Research plan: ...] tags from visible user bubbles */
+/* Strip internal [Intent: ...] / [User context ...] / [Research plan: ...] tags from visible user bubbles.
+   - Single click on the question toggles the refined prompt directly beneath it.
+   - Double click edits the question inline (moves it back to #aiIn and focuses it). */
 function cleanUserBubbles(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return;
   msgs.querySelectorAll('.m.me .m-body, .m-me .m-body').forEach(function(b){
     if (b.__ggCleaned) return;
     var raw = b.textContent || '';
-    if (/\[\s*(Intent|User context|Research plan|LENGTH & DEPTH)/i.test(raw)){
-      var clean = raw.replace(/\n*\[\s*(?:Intent|User context|Research plan|LENGTH & DEPTH)[\s\S]*$/i, '').trim();
-      if (clean) b.textContent = clean;
-      b.__ggCleaned = true;
+    var match = raw.match(/\n*(\[\s*(?:Intent|User context|Research plan|LENGTH & DEPTH)[\s\S]*)$/i);
+    var clean = raw;
+    var refinedNote = '';
+    if (match){
+      clean = raw.slice(0, match.index).trim();
+      refinedNote = match[1].replace(/^\[\s*/, '').replace(/\s*\]$/, '').trim();
+    }
+    if (clean) b.textContent = clean;
+    b.classList.add('gg-q-interactive');
+    b.title = 'Click to view refined prompt · Double-click to edit question';
+    b.__ggCleaned = true;
+
+    if (refinedNote){
+      var box = b.parentNode.querySelector('.gg-q-refined');
+      if (!box){
+        box = D.createElement('div');
+        box.className = 'gg-q-refined';
+        box.setAttribute('data-no-i18n', '');
+        box.hidden = true;
+        box.innerHTML = '<b>Refined prompt sent to AI:</b> ' + esc(refinedNote);
+        b.parentNode.insertBefore(box, b.nextSibling);
+      }
+      var clickTimer = null;
+      b.addEventListener('click', function(){
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(function(){ box.hidden = !box.hidden; }, 200);
+      });
+      b.addEventListener('dblclick', function(){
+        clearTimeout(clickTimer);
+        var ta = D.getElementById('aiIn');
+        if (ta){
+          ta.value = clean;
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+          lastClarifiedKey = '';
+          ta.scrollIntoView({ behavior:'smooth', block:'center' });
+        }
+      });
+    } else {
+      b.addEventListener('dblclick', function(){
+        var ta = D.getElementById('aiIn');
+        if (ta){
+          ta.value = clean;
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+          lastClarifiedKey = '';
+          ta.scrollIntoView({ behavior:'smooth', block:'center' });
+        }
+      });
     }
   });
 }

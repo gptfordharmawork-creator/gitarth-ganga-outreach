@@ -249,6 +249,15 @@ html.dark .gg-tl-out{ background:#133555; border-left-color:var(--cyan,#0DB6E7);
 .gg-tl-lbl{ font-size:11px; font-weight:600; color:var(--ganga,#276598); margin-bottom:4px; }
 html.dark .gg-tl-lbl{ color:var(--cyan,#0DB6E7); }
 
+.gg-q-interactive{ cursor:pointer; }
+.gg-q-refined{
+  margin-top:8px; padding:8px 11px; border-radius:10px;
+  font-size:11.5px; line-height:1.45;
+  background:rgba(255,255,255,.14); color:#e7eff7;
+  border:1px solid rgba(255,255,255,.22);
+}
+.gg-q-refined b{ display:block; margin-bottom:2px; font-size:11px; opacity:.9; }
+
 .gg-wait-stars{
   background:transparent !important; border:0 !important; padding:2px 0 !important;
   font-style:normal !important;
