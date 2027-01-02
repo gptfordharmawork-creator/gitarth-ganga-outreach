@@ -246,7 +246,7 @@ function heads(t, o){   /* [[head, [[passage, place] ...]] ...] in the order of 
 }
 function shown(h){ return W.ggTypeShow ? ggTypeShow(h) : h; }
 function meaning(no){ var hg = W.ggI18n && /^(hi|gu)$/.test(ggI18n.lang()), e = KN_BY[no]; return hg ? '' : e.en || (((W.KOSH_EN || { k:{} }).k[no] || {}).kw || [])[0] || ''; }
-function link(no){ var a = el('a', 'dev', KN_BY[no].d); a.href = (W.GG_ASK_PAGE ? 'achaurya.html' : '') + '#browse/' + no.split('.')[0] + '/' + no; return a; }
+function link(no){ var a = el('a', 'dev', KN_BY[no].d); a.href = (W.GG_ASK_PAGE ? 'achaurya' : '') + '#browse/' + no.split('.')[0] + '/' + no; return a; }
 function name(no){ var h = el('p', 'm-look-h'); h.appendChild(link(no)); h.appendChild(el('span', 'm-look-no', ' ' + no + (meaning(no) ? ' · ' + meaning(no) : ''))); return h; }
 function passage(t, s, i){ return W.koshResearch && koshResearch.shlokaBox ? koshResearch.shlokaBox({ t:t, s:s, i:i }) : plainLeadCard(t, s); }
 function fold(title, n, open, fill){ var d = el('details', 'm-look-d'), s = el('summary', ''), done = false; s.appendChild(el('span', /[\u0900-\u097f]/.test(title) ? 'dev' : '', title)); s.appendChild(el('b', '', ' · ' + n)); d.appendChild(s);

@@ -226,11 +226,13 @@
     var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
     var href = a.getAttribute('href');
     if (href === '#' || a.hasAttribute('onclick') || a.target === '_blank' || /^(mailto|tel|http)/.test(href)) return;
-    var here = location.pathname.split('/').pop() || 'index.html';
-    var m1 = href.match(/^(index\.html|achaurya\.html|help\.html|product\.html[^#]*)?(#[\w-]*)?$/);
+    /* v44.78: pages have addresses without .html (vercel.json, cleanUrls); an old link with it still names the same page */
+    var bare = function(p){ return String(p || '').replace(/[?#].*$/, '').replace(/^\//, '').replace(/\.html$/, '').replace(/^index$/, ''); };
+    var here = /^\/browse(\/|$)/.test(location.pathname) ? 'achaurya' : /^\/(home|products|how-it-works|plans|about)\/?$/.test(location.pathname) ? '' : bare(location.pathname.split('/').pop());
+    var m1 = href.match(/^(\/|index\.html|(?:achaurya|help|ask|kosh|profile)(?:\.html)?(?:\?[^#]*)?|product(?:\.html)?[^#]*)?(#[\w-]*)?$/);
     if (!m1) return;
     var page = m1[1], hash = m1[2] || '';
-    if (page && page !== here){                        // another page: curtain, then go
+    if (page && (bare(page) !== here || /\?/.test(page))){                        // another page: curtain, then go
       e.preventDefault(); if (typeof closeMenu === 'function') closeMenu();
       wipeToPage(href); return;
     }

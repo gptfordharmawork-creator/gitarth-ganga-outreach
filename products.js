@@ -78,7 +78,7 @@ var PRODUCTS = [
   {
     id: "arya-yug-vishay-kosh",
     ask: { from: ["kosh"] },
-    href: "achaurya.html",          /* ONE workspace: a single AI covering every subject */
+    href: "achaurya",          /* ONE workspace: a single AI covering every subject */
     dev: "आर्य युग विषय कोश",
     latin: "Arya Yug Vishay Kosh",
     strand: "coral",
@@ -162,7 +162,7 @@ var PRODUCTS = [
 ].forEach(function(b){
   PRODUCTS.push({ id:b[0], page:"books", dev:b[1], latin:b[2], shelf:b[4], strand:{ manthan:"orange", works:"green", volume:"royal" }[b[4]], tag:"Book · AI-assisted", open:"Ask this book →",
     ask:{ from:[b[3]], ph:"Ask this book, in your own language", line:"Answers come only from this book.", eg:[b[6]] }, blurb:b[5], about:b[5],
-    read:b[4] === "volume" ? "product.html?id=aagam-kalanidhan" + (b[7] ? "#kal-" + b[3].slice(1) + "-" + b[7] : "") : "" });
+    read:b[4] === "volume" ? "product?id=aagam-kalanidhan" + (b[7] ? "#kal-" + b[3].slice(1) + "-" + b[7] : "") : "" });
 });
 /* the shelves of the Products page, in this order; a product without `shelf` stands on the first */
 var SHELVES = [["", "The Kosh and the directories"], ["manthan", "Aagam Kalanidhan and the Manthan series"], ["volume", "Aagam Kalanidhan, Volume 1, book by book"], ["works", "Dharmatirth and other works"]];
@@ -172,4 +172,4 @@ function ggRelated(p){
   return own.concat(SHELVES.filter(function(s){ return s[0] !== (p.shelf || ""); }).map(function(s){ return PRODUCTS.filter(function(x){ return (x.shelf || "") === s[0] && (s[0] || x.id === "arya-yug-vishay-kosh"); })[0]; }).filter(Boolean));
 }
 /* "Other Books" (v44.23 to v44.30) held four books together: its old address leads to the shelves */
-if (typeof location !== "undefined" && /product\.html$/.test(location.pathname) && /[?&]id=other-books(&|$)/.test(location.search)) location.replace("index.html#products");
+if (typeof location !== "undefined" && /\/product(\.html)?$/.test(location.pathname) && /[?&]id=other-books(&|$)/.test(location.search)) location.replace("/#products");

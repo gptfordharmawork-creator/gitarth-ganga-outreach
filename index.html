@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Gitarth Ganga · Scriptural Research Platform</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,11 +17,12 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 </script>
 <link rel="stylesheet" href="style.css?v=v44.77-2027-01-02">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
-<script src="gg-open.js?v=v44.75-2027-01-02"></script>
+<script src="gg-open.js?v=v44.78-2027-01-02"></script>
 <script src="protect.js?v=v44.49-2027-01-01"></script>
 <script src="gg-arrange.js?v=v44.49-2027-01-01"></script>
 <script src="gg-find.js?v=v44.49-2027-01-01"></script>
 <link rel="stylesheet" href="gg-guide.css?v=v44.76-2027-01-02">
+<link rel="stylesheet" href="gg-shell.css?v=v44.78-2027-01-02">
 </head>
 <body class="entering">
 <div class="curtain" id="curtain" aria-hidden="true">
@@ -34,18 +35,19 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 
 <div class="prism-edge"></div>
 
-<nav>
+<nav class="gg-top" id="ggTop">
   <div class="nav-inner">
-    <a class="lockup" href="index.html" aria-label="Gitarth Ganga home">
+    <button class="gg-burger" id="ggBurger" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog"><span></span><span></span><span></span></button>
+    <a class="lockup" href="/" aria-label="Gitarth Ganga home">
       <img src="logo-circle.png?v=v43-2026-10-19" alt="" class="nav-logo">
       <span class="dev">गीतार्थ गंगा</span>
       <span class="latin">Gitarth Ganga</span>
     </a>
+    <span class="gg-top-title" id="ggTopTitle" data-no-i18n></span>
     <div class="nav-links">
-      <a href="#home" class="nav-home">Home</a>
+      <a href="/ask" class="gg-top-new" id="ggTopNew" aria-label="New chat" title="New chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h8M4 20l1-4L16 5l3 3L8 19z"/></svg></a>
       <a href="#" class="btn btn-ghost" id="navAuth" onclick="openAuth('new');return false;">Sign in / Register</a>
       <a href="#pricing" class="btn btn-solid btn-arrow" id="navBegin">Begin research</a>
-      <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu" onclick="toggleMenu()"><span></span><span></span><span></span></button>
     </div>
   </div>
 </nav>
@@ -76,7 +78,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
   </div>
     
     <div class="hero-right">
-      <a class="sticker" href="achaurya.html" aria-label="Open the Arya Yug Vishay Kosh">
+      <a class="sticker" href="achaurya" aria-label="Open the Arya Yug Vishay Kosh">
     <svg class="ring" viewBox="0 0 160 160" aria-hidden="true"><defs><path id="circ" d="M80,80 m-56,0 a56,56 0 1,1 112,0 a56,56 0 1,1 -112,0"/></defs>
       <text><textPath href="#circ" textLength="349" lengthAdjust="spacingAndGlyphs">507 sub-subjects &#183; 11,042 references &#183; 7 subjects &#183;</textPath></text></svg>
     <div class="core">&#2325;&#2379;&#2358;</div>
@@ -251,7 +253,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
           <span class="eyebrow">Step 1 · Ask</span>
           <div class="walk-qbar" role="img" aria-label="Example question"><span class="walk-qbar-ico" aria-hidden="true">?</span><p class="walk-q">Is taking something without permission still theft if I intend to return it?</p></div>
           <p>Ask in your own language, in the vocabulary of your own field. The Kosh does not answer from general knowledge: it first finds the sub-subjects and passages that bear on the question — here <span class="dev">अदत्तादान</span> (1.3), <span class="dev">द्रव्यअदत्तादान</span> (1.16) and <span class="dev">भावअदत्तादान</span> (1.22) — and hands only those to the model.</p>
-          <div class="walk-chips"><a class="walk-chip" href="achaurya.html?no=1.3"><span class="dev">अदत्तादान</span> 1.3</a><a class="walk-chip" href="achaurya.html?no=1.16"><span class="dev">द्रव्यअदत्तादान</span> 1.16</a><a class="walk-chip" href="achaurya.html?no=1.22"><span class="dev">भावअदत्तादान</span> 1.22</a></div>
+          <div class="walk-chips"><a class="walk-chip" href="achaurya?no=1.3"><span class="dev">अदत्तादान</span> 1.3</a><a class="walk-chip" href="achaurya?no=1.16"><span class="dev">द्रव्यअदत्तादान</span> 1.16</a><a class="walk-chip" href="achaurya?no=1.22"><span class="dev">भावअदत्तादान</span> 1.22</a></div>
         </div>
         <div class="walk-pane" data-p="2" hidden>
           <span class="eyebrow">Step 2 · The reading</span>
@@ -269,7 +271,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
           <span class="eyebrow">Step 4 · Cite and keep</span>
           <p class="walk-cite">Arya Yug Vishay Kosh, Gitarth Ganga, Vishay 1: अचौर्य, sub-subject 1.3 (अदत्तादान); quoting उपदेशमाला रामविजयगणि टीका, गाथा 177. gitarthganga.com/achaurya.html, accessed 1 October 2026.</p>
           <p><b>Cite</b> gives this in the institute's form, APA, MLA or Chicago — for the Kosh entry and for the granth itself, since an AI reading is not a citable source. <b>Save to research notes</b> keeps the passage with a stamp naming its product, sub-subject and granth, so that when the paper is exported — to Word, PDF or Markdown — a Sources list is built from the stamps automatically.</p>
-          <p><a class="btn btn-solid btn-sm" href="achaurya.html">Try it on the Kosh</a></p>
+          <p><a class="btn btn-solid btn-sm" href="achaurya">Try it on the Kosh</a></p>
         </div>
       </div>
     </div>
@@ -449,7 +451,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
       <div class="inst-card">
         <h3>The work</h3>
         <p>Authentic references compiled from more than 1,000 scriptures across 108 major subjects and over 15,000 sub-topics; the Arya Yug Vishay Kosh, the Aagam and Kruti directories, the Parivarik Kosh, and the Aagam Kalanidhan book series (Volume 1 as draft text).</p>
-        <p class="inst-link"><a href="index.html?hl=aagam-kalanidhan#products" data-k1="kalanidhan-link">See the Aagam Kalanidhan card →</a></p>   <!-- v44.4 K1: link to the card; the sentence above is the owner's, unchanged -->
+        <p class="inst-link"><a href="/?hl=aagam-kalanidhan#products" data-k1="kalanidhan-link">See the Aagam Kalanidhan card →</a></p>   <!-- v44.4 K1: link to the card; the sentence above is the owner's, unchanged -->
       </div>
       <div class="inst-card">
         <h3>Departments</h3>
@@ -638,7 +640,7 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
     <label class="mini-label">Pay with</label>
     <div class="pay-methods" id="payMethods" role="group" aria-label="Payment method"></div>
     <div class="jj">
-      <p><strong>Instant activation — no card or charge required.</strong> Write <strong>Jai Jinendra</strong> to activate your selected plan immediately, or manage plans on your <a href="profile.html">Profile</a> page.</p>
+      <p><strong>Instant activation — no card or charge required.</strong> Write <strong>Jai Jinendra</strong> to activate your selected plan immediately, or manage plans on your <a href="profile">Profile</a> page.</p>
       <input id="payJJ" type="text" placeholder="Jai Jinendra" autocomplete="off">
     </div>
     <p class="err" id="payErr"></p>
@@ -689,30 +691,30 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
   </div>
 </div>
 
-<script src="products.js?v=v44.49-2027-01-01"></script>
-<script src="plans-config.js?v=v44.49-2027-01-01"></script>
+<script src="products.js?v=v44.78-2027-01-02"></script>
+<script src="plans-config.js?v=v44.78-2027-01-02"></script>
 <script src="supabase-config.js?v=v44.49-2027-01-01"></script>
-<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.78-2027-01-02"></script>
 <script src="gg-track.js?v=v44.49-2027-01-01"></script>
-<script src="site.js?v=v44.75-2027-01-02"></script>
+<script src="site.js?v=v44.78-2027-01-02"></script>
 <script src="gg-match.js?v=v44.49-2027-01-01"></script>
-<script src="gg-notices.js?v=v44.76-2027-01-02"></script>
+<script src="gg-notices.js?v=v44.78-2027-01-02"></script>
 <script src="gg-clarifications.js?v=v44.49-2027-01-01"></script>
-<script src="gg-tools.js?v=v44.75-2027-01-02"></script>
-<script src="gg-dash.js?v=v44.77-2027-01-02"></script>
-<script src="gg-i18n.js?v=v44.75-2027-01-02"></script>
-<script src="gg-nav.js?v=v44.49-2027-01-01"></script>
-<script src="round6.js?v=v44.49-2027-01-01"></script>
+<script src="gg-tools.js?v=v44.78-2027-01-02"></script>
+<script src="gg-dash.js?v=v44.78-2027-01-02"></script>
+<script src="gg-i18n.js?v=v44.78-2027-01-02"></script>
+<script src="gg-nav.js?v=v44.78-2027-01-02"></script>
+<script src="round6.js?v=v44.78-2027-01-02"></script>
 <script src="round7.js?v=v44.77-2027-01-02"></script>
 <script src="home-data.js?v=v44.49-2027-01-01"></script>
-<script src="omni.js?v=v44.49-2027-01-01"></script>
+<script src="omni.js?v=v44.78-2027-01-02"></script>
 <script src="gg-voice.js?v=v44.49-2027-01-01"></script>
-<script src="home-fields.js?v=v44.77-2027-01-02"></script>
-<script src="motion.js?v=v44.76-2027-01-02"></script>
-<script src="gg-views.js?v=v44.49-2027-01-01"></script>
+<script src="home-fields.js?v=v44.78-2027-01-02"></script>
+<script src="motion.js?v=v44.78-2027-01-02"></script>
+<script src="gg-views.js?v=v44.78-2027-01-02"></script>
 <script src="gg-count.js?v=v44.77-2027-01-02"></script>
 <script src="gg-analytics.js?v=v44.49-2027-01-01" defer></script>
-<script src="gg-outlang.js?v=v44.66-2027-01-02"></script>
-<script src="gg-guide.js?v=v44.75-2027-01-02"></script>
+<script src="gg-outlang.js?v=v44.78-2027-01-02"></script>
+<script src="gg-guide.js?v=v44.78-2027-01-02"></script>
 </body>
 </html>

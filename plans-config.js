@@ -147,7 +147,7 @@ function showActivatedBanner(tier){
     '</div>' +
     '<p class="alt" style="margin:10px 0 16px;font-size:13.5px">No charge was made &mdash; online payments are not enabled yet.</p>' +
     '<button type="button" class="btn btn-solid btn-full" id="ggPwDoneBtn">Continue researching</button>' +
-    '<p class="alt" style="margin-top:12px;font-size:13px"><a href="profile.html">View your Profile &amp; usage</a></p>';
+    '<p class="alt" style="margin-top:12px;font-size:13px"><a href="profile">View your Profile &amp; usage</a></p>';
   var closeFn = function(){ if (W.closeModal) W.closeModal('ggPaywallModal'); else m.classList.remove('open'); };
   var cb = D.getElementById('ggPwClose'); if (cb) cb.onclick = closeFn;
   var db = D.getElementById('ggPwDoneBtn'); if (db) db.onclick = closeFn;

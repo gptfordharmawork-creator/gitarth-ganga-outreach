@@ -56,10 +56,10 @@ function paintPills(){
   var subjects = (window.ggVishaySort ? ggVishaySort(SUBJECTS) : SUBJECTS).map(function(s){
     var st = HS[s.dev] || {}, live = st.refs > 0;
     var line = live ? (st.n + ' sub-subjects \u00b7 ' + st.refs + ' references') : ((st.n ? st.n + ' sub-subjects \u00b7 ' : '') + 'references in preparation');
-    return '<a class="pill pill-subj' + (live ? '' : ' pill-prep') + '" href="achaurya.html?v=' + s.v + '" title="' + esc(s.latin) + '"><span class="dev">' + esc(vShown(s.dev)) + '</span><small>' + esc(line) + '</small></a>';
+    return '<a class="pill pill-subj' + (live ? '' : ' pill-prep') + '" href="achaurya?v=' + s.v + '" title="' + esc(s.latin) + '"><span class="dev">' + esc(vShown(s.dev)) + '</span><small>' + esc(line) + '</small></a>';
   }).join('');
   var dirs = DIRS.map(function(d){
-    return '<a class="pill pill-dir" href="' + (d.id ? 'product.html?id=' + d.id : '#products') + '"><span class="dev">' + esc(d.dev) + '</span>' + esc(d.latin) + '</a>';   /* v44.4 K1 */
+    return '<a class="pill pill-dir" href="' + (d.id ? 'product?id=' + d.id : '#products') + '"><span class="dev">' + esc(d.dev) + '</span>' + esc(d.latin) + '</a>';   /* v44.4 K1 */
   }).join('');
   host.innerHTML = fields + '<span class="pill-sep"></span>' + subjects + '<span class="pill-sep"></span>' + dirs;
   /* v39: the rows are long; show the first few of each and a "Show all" switch */
@@ -101,7 +101,7 @@ function accentFlags(n, start, step){
   return f;
 }
 function tileHTML(t, acc, show){
-  var href = 'achaurya.html?v=' + encodeURIComponent(t.v) + '&sel=' + encodeURIComponent(t.no) + '&qf=' + encodeURIComponent('What does the Kosh record under ' + t.dev + ' (' + t.no + ')?');
+  var href = 'achaurya?v=' + encodeURIComponent(t.v) + '&sel=' + encodeURIComponent(t.no) + '&qf=' + encodeURIComponent('What does the Kosh record under ' + t.dev + ' (' + t.no + ')?');
   var tag = show ? 'div' : 'a', at = show ? '' : ' tabindex="-1" href="' + href + '"';
   return '<' + tag + ' class="tile tile-sub' + (acc ? ' tile-accent' : '') + (show ? ' tile-show' : '') + '"' + at + ' data-v="' + esc(t.v) + '">' +
     '<span class="k-dev">' + esc(t.dev) + ' <span class="k-no">' + esc(t.no) + '</span></span>' +

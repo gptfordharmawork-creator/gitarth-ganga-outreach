@@ -27,7 +27,7 @@ var W = window, D = document;
 var LANGS = { en:'English', hi:'हिन्दी', gu:'ગુજરાતી', de:'Deutsch', ru:'Русский', ar:'العربية', ms:'Melayu' };
 /* v44.31: German, Russian, Arabic and Malay stand in files of their own (lang/<code>.js), fetched only when the reader uses that language.
    Such a file gives W.GG_LANG[code] = { t:{ English:text }, p:{ pattern:text } }. What it does not have stays English. To add a language: a file, and a name here. */
-var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.75-2027-01-02';
+var MORE = { de:1, ru:1, ar:1, ms:1 }, STAMP = '?v=v44.78-2027-01-02';
 W.GG_LANG = W.GG_LANG || {};
 /* a first visit: the browser's own language, when it is one of these four */
 try { if (!localStorage.getItem('gg.lang')){ var b0 = String((navigator.languages || [])[0] || navigator.language || '').slice(0, 2).toLowerCase(); if (MORE[b0]) localStorage.setItem('gg.lang', b0); } } catch (e){}
@@ -1062,6 +1062,24 @@ var T = {
   "While you are signed in, your conversations are also saved with your account at Supabase, so that they are there when you sign in on another device. Your research notes and the list of what you have read are saved there when you press Sync to Cloud on your profile page. What you delete on a device is deleted there at the next sync.":["जब तक आप साइन-इन हैं, आपकी बातचीत Supabase पर आपके खाते के साथ भी सहेजी जाती है, ताकि दूसरे उपकरण पर साइन-इन करने पर वह वहाँ मिले। आपके शोध-नोट्स और पढ़े हुए की सूची तब वहाँ सहेजी जाती है जब आप अपने प्रोफ़ाइल पृष्ठ पर Sync to Cloud दबाते हैं। जो आप किसी उपकरण पर हटाते हैं, वह अगले सिंक पर वहाँ से भी हट जाता है।", "તમે સાઇન-ઇન હો ત્યાં સુધી તમારી વાતચીત Supabase પર તમારા ખાતા સાથે પણ સચવાય છે, જેથી બીજા ઉપકરણ પર સાઇન-ઇન કરો ત્યારે તે ત્યાં મળે. તમારી સંશોધન-નોંધો અને વાંચેલાની યાદી ત્યારે ત્યાં સચવાય છે જ્યારે તમે તમારા પ્રોફાઇલ પૃષ્ઠ પર Sync to Cloud દબાવો. તમે કોઈ ઉપકરણ પર જે કાઢી નાખો તે આગલા સિંક વખતે ત્યાંથી પણ નીકળી જાય છે."],
   "A record of use.":["उपयोग का अभिलेख।", "ઉપયોગની નોંધ."],
   "To see how the site is used and to find faults, this site’s server keeps each question with its answer, the product, the page, the time, and the country and city of your internet address. If you are signed in, this is kept with your account and email address; otherwise without a name. Staff of the institute can read it. When you press Cite note, WhatsApp or Share, that is recorded too, but not what you send.":["साइट का उपयोग कैसे होता है यह देखने और दोष खोजने के लिए, इस साइट का सर्वर हर प्रश्न को उसके उत्तर, उत्पाद, पृष्ठ, समय और आपके इंटरनेट पते के देश और शहर के साथ रखता है। यदि आप साइन-इन हैं, तो यह आपके खाते और ईमेल पते के साथ रखा जाता है; अन्यथा बिना नाम के। संस्थान के कर्मचारी इसे पढ़ सकते हैं। जब आप Cite note, WhatsApp या Share दबाते हैं, तो वह भी दर्ज होता है, पर वह नहीं जो आप भेजते हैं।", "સાઇટ કેવી રીતે વપરાય છે તે જોવા અને ખામીઓ શોધવા માટે, આ સાઇટનું સર્વર દરેક પ્રશ્નને તેના જવાબ, ઉત્પાદન, પૃષ્ઠ, સમય અને તમારા ઇન્ટરનેટ સરનામાના દેશ અને શહેર સાથે રાખે છે. તમે સાઇન-ઇન હો તો તે તમારા ખાતા અને ઈમેલ સરનામા સાથે રખાય છે; નહીંતર નામ વિના. સંસ્થાના કર્મચારીઓ તે વાંચી શકે છે. તમે Cite note, WhatsApp કે Share દબાવો ત્યારે તે પણ નોંધાય છે, પણ તમે જે મોકલો તે નહીં."],
+  /* v44.78 (2 Jan 2027): the side menu, the welcome window, signing in where one is. DRAFTS pending the institute's review. */
+  "New chat":["नई बातचीत", "નવી વાતચીત"],
+  "Today":["आज", "આજે"],
+  "Previous 7 days":["पिछले 7 दिन", "છેલ્લા 7 દિવસ"],
+  "Older":["इससे पुरानी", "તેનાથી જૂની"],
+  "Light / dark":["हल्का / गहरा", "આછું / ઘેરું"],
+  "Admin":["व्यवस्थापन", "સંચાલન"],
+  "In which language shall we answer?":["हम किस भाषा में उत्तर दें?", "અમે કઈ ભાષામાં જવાબ આપીએ?"],
+  "You can ask in any language. This can be changed beside the question box at any time.":["आप किसी भी भाषा में पूछ सकते हैं। इसे प्रश्न-बॉक्स के पास कभी भी बदला जा सकता है।", "તમે કોઈ પણ ભાષામાં પૂછી શકો છો. આ પ્રશ્ન-બૉક્સની બાજુમાં ગમે ત્યારે બદલી શકાય છે."],
+  "How do you read?":["आप किस रूप में पढ़ते हैं?", "તમે કયા રૂપે વાંચો છો?"],
+  "The answers are written for you. You can change this in My account.":["उत्तर आपके अनुसार लिखे जाते हैं। इसे “मेरा खाता” में बदल सकते हैं।", "જવાબો તમારા પ્રમાણે લખાય છે. આ “મારું ખાતું”માં બદલી શકાય છે."],
+  "Skip":["छोड़ें", "છોડો"],
+  "Start":["शुरू करें", "શરૂ કરો"],
+  "Plain words, every term explained.":["सरल शब्द, हर पारिभाषिक शब्द का अर्थ।", "સરળ શબ્દો, દરેક પારિભાષિક શબ્દનો અર્થ."],
+  "In the order in which it is best explained.":["उस क्रम में, जिसमें समझाना सबसे सहज हो।", "જે ક્રમમાં સમજાવવું સૌથી સહેલું હોય તે ક્રમમાં."],
+  "Passages first, with kinds, conditions and exceptions.":["पहले मूल पाठ, फिर भेद, शर्तें और अपवाद।", "પહેલાં મૂળ પાઠ, પછી ભેદ, શરતો અને અપવાદ."],
+  "Sign in to get your answer. Your question is kept and is asked right after.":["उत्तर पाने के लिए साइन-इन करें। आपका प्रश्न सुरक्षित है और उसके तुरंत बाद पूछा जाएगा।", "જવાબ મેળવવા સાઇન-ઇન કરો. તમારો પ્રશ્ન સચવાયેલો છે અને તે પછી તરત પૂછાશે."],
+  "Your account is made. Open the link in the email we sent you, then sign in here.":["आपका खाता बन गया है। हमारे भेजे ईमेल का लिंक खोलें, फिर यहाँ साइन-इन करें।", "તમારું ખાતું બની ગયું છે. અમે મોકલેલા ઈમેલની લિંક ખોલો, પછી અહીં સાઇન-ઇન કરો."],
   "What stays in your browser.":["आपके ब्राउज़र में क्या रहता है।", "તમારા બ્રાઉઝરમાં શું રહે છે."],
   "Your institution and field, conversations, research notes, search history and settings are stored in this browser. Clearing this site’s data in your browser removes them. It does not close your account.":["आपका संस्थान और क्षेत्र, बातचीत, शोध-नोट्स, खोज-इतिहास और सेटिंग्स इसी ब्राउज़र में रखे जाते हैं। ब्राउज़र में इस साइट का डेटा मिटाने पर ये हट जाते हैं। इससे आपका खाता बंद नहीं होता।", "તમારી સંસ્થા અને ક્ષેત્ર, વાતચીત, સંશોધન-નોંધો, શોધ-ઇતિહાસ અને સેટિંગ્સ આ બ્રાઉઝરમાં જ રખાય છે. બ્રાઉઝરમાં આ સાઇટનો ડેટા ભૂંસવાથી તે દૂર થાય છે. તેનાથી તમારું ખાતું બંધ થતું નથી."],
   "If you seem to be in distress.":["यदि आप कष्ट में लगें।","જો તમે મુશ્કેલીમાં જણાઓ."],

@@ -49,7 +49,7 @@ if PORT is None:
     input("Press Enter to exit.")
     raise SystemExit(1)
 
-URL = f"http://localhost:{PORT}/index.html"
+URL = f"http://localhost:{PORT}/"
 
 ENV_NOTES = []   # what the loader found, printed in the start-up banner (never the key itself)
 
@@ -575,6 +575,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(403, {"error": {"message": "This server answers only on this computer (localhost)."}})
         # v38: the home page's screens have real addresses (vercel.json does
         # the same rewrite on the live site).
+        # v44.78: pages have addresses without .html (vercel.json, cleanUrls): /ask.html leads to /ask, and /ask is the file ask.html
+        _p, _sep, _q = self.path.partition("?")
+        if re.match(r"^/[\w-]+\.html$", _p) and os.path.isfile(os.path.join(FOLDER, _p[1:])) and _p != "/diagnose.html":
+            self.send_response(302)
+            self.send_header("Location", ("/" if _p == "/index.html" else _p[:-5]) + _sep + _q)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if re.match(r"^/[\w-]+$", _p) and os.path.isfile(os.path.join(FOLDER, _p[1:] + ".html")) and not os.path.exists(os.path.join(FOLDER, _p[1:])):
+            self.path = _p + ".html" + _sep + _q
+            return super().do_GET()
         if self.path.split("?")[0].split("#")[0].rstrip("/") in ("", "/home", "/products", "/how-it-works", "/plans", "/about"):
             self.path = "/index.html"
         # v44.3: Browse has real addresses too - /browse, /browse/<vishay>, /browse/<vishay>/<sub-subject> are the Ask page

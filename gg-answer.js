@@ -206,7 +206,7 @@ async function page(b, want, quote, table){
     var P = await book(b); if (AT !== me) return;
     var i = typeof want === 'number' ? want : P.findIndex(function(p){ return String(p.book_page) === String(want); }); i = Math.max(0, Math.min(P.length - 1, i)); me.i = i; me.list = P;
     BOX.querySelector('#askPanelT').textContent = NAMES[b] + (b === 'FC' ? '' : ', p. ' + P[i].book_page);
-    var a = BOX.querySelector('a'); a.href = 'product.html?id=aagam-kalanidhan#kal-' + b + '-' + encodeURIComponent(P[i].book_page);
+    var a = BOX.querySelector('a'); a.href = 'product?id=aagam-kalanidhan#kal-' + b + '-' + encodeURIComponent(P[i].book_page);
     BOX.querySelector('[data-go="-1"]').disabled = i === 0; BOX.querySelector('[data-go="1"]').disabled = i === P.length - 1;
     body.innerHTML = ggKalPageHTML(P[i]); body.scrollTop = 0;
     if (quote){ var m = markIn(body, quote) || (table && markRow(body, quote)); if (m) body.scrollTop = Math.max(0, m.getBoundingClientRect().top - body.getBoundingClientRect().top - 60); }
@@ -238,8 +238,8 @@ if (!W.GG_IS_ASK && typeof showGrounded === 'function'){
     var r = _show.apply(this, arguments), q = S.askQ || '';
     try {
       if (r && r.box && q && !S.article) tools(r.box, q, { who:'Arya Yug Vishay Kosh', direct:(extra && extra.direct) || '', points:points.map(function(p){ return { text:p.text, proofs:p.proofs.map(function(x){ var no = x.no || (!x.dict && cites && cites[0]) || '';   /* a proof without a number is from the sub-subject of the answer */
-          return { quote:x.quote, link:{ t:ggProofLabel(x, x.label), href:no ? 'achaurya.html#browse/' + no.split('.')[0] + '/' + no : '' } }; }) }; }) },
-        { product:'achaurya', ask:function(t){ var i = D.getElementById('aiIn'); if (S.run || !i) return; i.value = t; W.askAI(); }, url:'achaurya.html?qf=' + encodeURIComponent(q) });
+          return { quote:x.quote, link:{ t:ggProofLabel(x, x.label), href:no ? 'achaurya#browse/' + no.split('.')[0] + '/' + no : '' } }; }) }; }) },
+        { product:'achaurya', ask:function(t){ var i = D.getElementById('aiIn'); if (S.run || !i) return; i.value = t; W.askAI(); }, url:'achaurya?qf=' + encodeURIComponent(q) });
     } catch (e){ console.warn('[Kosh] answer tools', e); }
     return r;
   };

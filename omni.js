@@ -58,24 +58,24 @@ function esc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace
 function clean(t){ return String(t || '').replace(/\(TEXT WITH[^)]*\)/gi, '').replace(/\{[^}]*\}/g, '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim(); }
 
 /* v44.23: the bar's first button: one answer from all products */
-window.omniAsk = function(){ var q = box.value.trim(); if (!q){ box.focus(); return false; } location.href = 'ask.html?ask=' + encodeURIComponent(q.slice(0, 1200)); return false; };
+window.omniAsk = function(){ var q = box.value.trim(); if (!q){ box.focus(); return false; } location.href = 'ask?ask=' + encodeURIComponent(q.slice(0, 1200)); return false; };
 window.omniGo = function(){
   var q = box.value.trim(); if (!q) return false;
   load().then(function(){
     var groups = [];
-    if (window.AAGAM) groups.push({ name:'Aagam Suchi', hi:'\u0906\u0917\u092e \u0938\u0942\u091a\u0940', href:'product.html?id=aagam-suchi&q=', list:hits(window.AAGAM, ['nm','a','pu','ed'], q),
+    if (window.AAGAM) groups.push({ name:'Aagam Suchi', hi:'\u0906\u0917\u092e \u0938\u0942\u091a\u0940', href:'product?id=aagam-suchi&q=', list:hits(window.AAGAM, ['nm','a','pu','ed'], q),
       line:function(r){ return '<span class="dev">' + esc(clean(r.nm)) + '</span><small>' + esc(r.a) + (r.y ? ' \u00b7 V.S. ' + r.y : '') + '</small>'; } });
-    if (window.KRUTI) groups.push({ name:'Kruti Suchi', hi:'\u0915\u0943\u0924\u093f \u0938\u0942\u091a\u0940', href:'product.html?id=kruti-suchi&q=', list:hits(window.KRUTI, ['t','te','au','a','l'], q),
+    if (window.KRUTI) groups.push({ name:'Kruti Suchi', hi:'\u0915\u0943\u0924\u093f \u0938\u0942\u091a\u0940', href:'product?id=kruti-suchi&q=', list:hits(window.KRUTI, ['t','te','au','a','l'], q),
       line:function(r){ return '<span class="dev">' + esc(r.t) + '</span><small>' + esc(r.au || '') + (r.a ? ' \u00b7 ' + esc(r.a) : '') + '</small>'; } });
-    if (window.PARIV) groups.push({ name:'Jain Kruti Parivarik Kosh', hi:'\u0915\u0943\u0924\u093f \u092a\u093e\u0930\u093f\u0935\u093e\u0930\u093f\u0915 \u0915\u094b\u0937', href:'product.html?id=jain-kruti-parivarik-kosh&q=', list:hits(window.PARIV, ['t','nm','au','w','l'], q),
+    if (window.PARIV) groups.push({ name:'Jain Kruti Parivarik Kosh', hi:'\u0915\u0943\u0924\u093f \u092a\u093e\u0930\u093f\u0935\u093e\u0930\u093f\u0915 \u0915\u094b\u0937', href:'product?id=jain-kruti-parivarik-kosh&q=', list:hits(window.PARIV, ['t','nm','au','w','l'], q),
       line:function(r){ return '<span class="dev">' + esc(r.t) + '</span><small>' + esc(r.au || '') + (r.w ? ' \u00b7 ' + esc(r.w) : '') + '</small>'; } });
-    if (window.KOSH) groups.push({ name:'Arya Yug Vishay Kosh', hi:'\u0906\u0930\u094d\u092f\u092f\u0941\u0917 \u0935\u093f\u0937\u092f \u0915\u094b\u0936', href:'achaurya.html?q=', list:hits(window.KOSH, ['dev','en','vishay','fields','sub','tags','app','hi'], q),
+    if (window.KOSH) groups.push({ name:'Arya Yug Vishay Kosh', hi:'\u0906\u0930\u094d\u092f\u092f\u0941\u0917 \u0935\u093f\u0937\u092f \u0915\u094b\u0936', href:'achaurya?q=', list:hits(window.KOSH, ['dev','en','vishay','fields','sub','tags','app','hi'], q),
       line:function(r){ return '<span class="dev">' + esc(r.dev) + '</span><small>' + esc(r.en || '') + ' \u00b7 ' + esc(vShown(r.vishay)) + ' \u00b7 ' + refsOf(r) + ' refs</small>'; } });
 
     /* v43: the sub-subjects of the printed Parts (books/names.js); a click carries the question to the Kosh, which finds them */
     if (window.KOSH_NAMES){
       var inK = {}; (window.KOSH || []).forEach(function(t){ inK[t.no] = 1; });
-      groups.push({ name:'Arya Yug Vishay Kosh \u2014 printed Parts', hi:'\u0906\u0930\u094d\u092f\u092f\u0941\u0917 \u0935\u093f\u0937\u092f \u0915\u094b\u0936', href:'achaurya.html?q=',
+      groups.push({ name:'Arya Yug Vishay Kosh \u2014 printed Parts', hi:'\u0906\u0930\u094d\u092f\u092f\u0941\u0917 \u0935\u093f\u0937\u092f \u0915\u094b\u0936', href:'achaurya?q=',
         list:hits(window.KOSH_NAMES.k.filter(function(e){ return !inK[e.no]; }).map(function(e){ return { dev:e.d, no:e.no, vishay:e.vb, n:e.n }; }), ['dev','no','vishay'], q),
         line:function(r){ return '<span class="dev">' + esc(r.dev) + '</span><small>' + esc(r.no) + ' \u00b7 ' + esc(vShown(r.vishay)) + ' \u00b7 ' + refsOf(r) + ' refs</small>'; } });
     }
@@ -89,12 +89,12 @@ window.omniGo = function(){
       var VN = {}; ((window.KOSH_NAMES || {}).vishay || []).forEach(function(x){ VN[x.v] = x.show; });
       var gr = ggFind.rank(q, FINDM.rows), sr = koshPlain ? { hits:[], fuzzy:false } : ggFind.rank(q, FINDM.subs);
       var direct = plain > 0 || (gr.hits.length && !gr.fuzzy) || (sr.hits.length && !sr.fuzzy);
-      if (sr.hits.length && (!sr.fuzzy || !direct)) groups.push({ name:'Arya Yug Vishay Kosh', hi:'आर्ययुग विषय कोश', dym:sr.fuzzy, href:'achaurya.html',
-        list:sr.hits.map(function(h){ return { r:h.it }; }), hrefOf:function(r){ return 'achaurya.html?q=' + encodeURIComponent(r.d); },
+      if (sr.hits.length && (!sr.fuzzy || !direct)) groups.push({ name:'Arya Yug Vishay Kosh', hi:'आर्ययुग विषय कोश', dym:sr.fuzzy, href:'achaurya',
+        list:sr.hits.map(function(h){ return { r:h.it }; }), hrefOf:function(r){ return 'achaurya?q=' + encodeURIComponent(r.d); },
         line:function(r){ return '<span class="dev">' + esc(r.d) + '</span><small>' + esc(r.no) + ' · ' + esc(vShown(VN[r.v] || '')) + ' · ' + refsOf(r) + ' refs</small>'; } });
       /* v44.11 A8: the group's own link (its heading and "See all N") opens Browse with the granth picker already holding the words typed (?gq=), so every matching granth is listed there */
-      if (gr.hits.length && (!gr.fuzzy || !direct)) groups.push({ name:'Granths cited in the Kosh', hi:'ग्रंथ', dym:gr.fuzzy, href:'achaurya.html?gq=' + encodeURIComponent(q) + '#browse',
-        list:gr.hits.map(function(h){ return { r:h.it }; }), hrefOf:function(r){ return 'achaurya.html?g=' + encodeURIComponent(r.name) + '#browse'; },
+      if (gr.hits.length && (!gr.fuzzy || !direct)) groups.push({ name:'Granths cited in the Kosh', hi:'ग्रंथ', dym:gr.fuzzy, href:'achaurya?gq=' + encodeURIComponent(q) + '#browse',
+        list:gr.hits.map(function(h){ return { r:h.it }; }), hrefOf:function(r){ return 'achaurya?g=' + encodeURIComponent(r.name) + '#browse'; },
         line:function(r){ return '<span class="dev">' + esc(r.name) + '</span><small>' + (r.also.length ? '(also written: <span class="dev">' + esc(r.also.join(' · ')) + '</span>) · ' : '') + r.refs + ' refs</small>'; } });
     }
     function linkOf(g, r){ return g.hrefOf ? (r ? g.hrefOf(r) : g.href) : g.href + encodeURIComponent(q); }

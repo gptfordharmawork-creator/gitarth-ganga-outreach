@@ -31,7 +31,7 @@ function open(id){ if (typeof W.openModal === 'function') W.openModal(id); else 
 function toast(m, o){ if (T().toast) T().toast(m, o); }
 function fmtDate(x){ return T().fmtDate ? T().fmtDate(x) : ''; }
 function onKosh(){ return typeof W.openTopic === 'function'; }
-var KOSH_PAGE = 'achaurya.html';
+var KOSH_PAGE = 'achaurya';
 
 /* ---------- reading record (D1, D2) ---------- */
 function readLog(){ return jget('gg.read', {}); }
@@ -71,7 +71,7 @@ function overviewHTML(ses){
   var lastPaper = papers[0] || null;
   var r = readLog(), lastNo = Object.keys(r).sort(function(a, b){ return r[b] - r[a]; })[0] || null;
   var cards = [];
-  if (lastChat) cards.push(card('Last conversation', lastChat.title || 'Untitled conversation', fmtDate(new Date(lastT(lastChat)).toISOString()), 'in' in lastChat ? 'location.href=\'ask.html?' + (lastChat.in ? 'in=' + encodeURIComponent(lastChat.in) + '&amp;' : '') + 'chat=' + encodeURIComponent(lastChat.id) + '\'' : onKosh() ? 'ggDash.openChat(\'' + esc(lastChat.id) + '\')' : 'location.href=\'' + KOSH_PAGE + '?chat=' + encodeURIComponent(lastChat.id) + '\''));
+  if (lastChat) cards.push(card('Last conversation', lastChat.title || 'Untitled conversation', fmtDate(new Date(lastT(lastChat)).toISOString()), 'in' in lastChat ? 'location.href=\'ask?' + (lastChat.in ? 'in=' + encodeURIComponent(lastChat.in) + '&amp;' : '') + 'chat=' + encodeURIComponent(lastChat.id) + '\'' : onKosh() ? 'ggDash.openChat(\'' + esc(lastChat.id) + '\')' : 'location.href=\'' + KOSH_PAGE + '?chat=' + encodeURIComponent(lastChat.id) + '\''));
   if (lastPaper) cards.push(card('Last paper', lastPaper.title || 'Untitled paper', (lastPaper.items || []).length + ' saved \u00b7 ' + fmtDate(lastPaper.u || lastPaper.t), 'ggTools.accountClose();ggTools.notesOpenPaper(\'' + esc(lastPaper.id) + '\');ggTools.notesOpen()'));
   if (lastNo) cards.push(card('Last sub-subject', '<span class="dev" id="ggLastDev">' + esc(lastNo) + '</span>', 'Opened ' + fmtDate(new Date(r[lastNo]).toISOString()), onKosh() ? 'ggTools.accountClose();openTopic(\'' + esc(lastNo) + '\')' : 'location.href=\'' + KOSH_PAGE + '?no=' + encodeURIComponent(lastNo) + '\''));
   h += '<div class="ac-sec dash-sec"><span class="rs-lbl">Continue where you left off</span>' +

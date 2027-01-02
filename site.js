@@ -6,7 +6,7 @@
 
 /* ---------- 1. Build one product card ---------- */
 function cardHTML(p){
-  var href = p.href || ('product.html?id=' + p.id);
+  var href = p.href || ('product?id=' + p.id);
   return '<a class="card" href="' + href + '" data-id="' + p.id + '">' +
            '<div class="strand" style="background:var(--' + p.strand + ')"></div>' +
            '<span class="dev">' + p.dev + '</span>' +
@@ -89,7 +89,7 @@ if (vGrid){
     var stName = (st && st.name) ? (window.ggVishayShow ? ggVishayShow(st.name) : st.name) : '';
     var koshName = (stName && stName !== s2.dev)
       ? '<span class="v-alias">recorded in the Kosh as ' + esc(stName) + '</span>' : '';
-    var href = isPK ? 'product.html?id=jain-kruti-parivarik-kosh' : (st ? ('achaurya.html?v=' + s2.v) : '');
+    var href = isPK ? 'product?id=jain-kruti-parivarik-kosh' : (st ? ('achaurya?v=' + s2.v) : '');
     var tag = isPK ? 'Structured directory \u00b7 2,046 kṛtis'
             : live ? 'AI-assisted \u00b7 references live'
             : st   ? 'Sub-subjects listed \u00b7 references in preparation'
@@ -580,13 +580,13 @@ function jumpToKruti(no){
   if (typeof KRUTI === 'undefined') return;
   closeModal('aagamModal');
   if (DATASET === 'kruti'){ openKruti(no); return; }
-  location.href = 'product.html?id=kruti-suchi&open=' + no;
+  location.href = 'product?id=kruti-suchi&open=' + no;
 }
 function jumpToPub(no){
   if (typeof AAGAM === 'undefined') return;
   closeModal('krutiModal');
   if (DATASET === 'aagam'){ openAagam(no); return; }
-  location.href = 'product.html?id=aagam-suchi&open=' + no;
+  location.href = 'product?id=aagam-suchi&open=' + no;
 }
 
 /* ===========================================================
@@ -884,12 +884,12 @@ document.addEventListener('keydown', function(e){
     /* Nothing open: back to the page they were reading before. A tab opened
        straight onto this page has nowhere to go back to, so: a product page
        returns home, and the home page scrolls to the top. */
-    var onHome = /(^|\/)(index\.html)?$/.test(location.pathname);
+    var onHome = /^\/(index(\.html)?|home|products|how-it-works|plans|about)?\/?$/.test(location.pathname) || /(^|\/)index\.html$/.test(location.pathname);
     var sameSite = false;
     try { sameSite = document.referrer && new URL(document.referrer).origin === location.origin; } catch(e3){}
     try {
       if (history.length > 1 && (sameSite || history.state)) history.back();
-      else if (!onHome) location.href = 'index.html';
+      else if (!onHome) location.href = '/';
       else window.scrollTo({ top:0, behavior:'smooth' });
     } catch(e2){}
     return;
@@ -944,6 +944,7 @@ function selChip(el){
 
 /* ---------- 7. ☰ menu on pages that do not have their own (index, product) ---------- */
 window.__buildSiteMenu = function(){
+    if (document.getElementById('ggBurger')) return;   /* v44.78: the side menu of gg-nav.js stands in its place */
     if (document.getElementById('menu')) return;
     var ses = siteSession();
     var u = (ses && ses.user) || {};
@@ -966,11 +967,11 @@ window.__buildSiteMenu = function(){
         '<div class="m-sec">' + (ses && ses.user
           ? '<div class="m-name">' + String(ses.user.name).replace(/</g,'&lt;') + '</div><div class="m-meta">' + String(ses.user.email).replace(/</g,'&lt;') + '</div>' + roleBadge
           : '<a class="btn btn-solid btn-sm" href="#" onclick="closeMenu();openAuth(\'new\');return false;">Sign in / Register</a>') + '</div>' +
-        '<div class="m-sec m-links"><a href="index.html">Home</a><a href="profile.html" class="m-profile-link">Profile</a><a href="index.html#fields">Guide \u00b7 choose your field</a><a href="index.html#products">Products</a><a href="index.html#pricing">Access plans</a>' +
-        '<a href="index.html#note">About</a><a href="help.html">Help</a>' +
+        '<div class="m-sec m-links"><a href="/">Home</a><a href="profile" class="m-profile-link">Profile</a><a href="/#fields">Guide \u00b7 choose your field</a><a href="/#products">Products</a><a href="/#pricing">Access plans</a>' +
+        '<a href="/#note">About</a><a href="help">Help</a>' +
         (isAdmin ? (aRole === 'super_admin'
-          ? '<a href="super-admin.html" class="m-admin-link">Super Admin</a>'
-          : '<a href="admin.html" class="m-admin-link">Admin</a>') : '') + '</div>' +
+          ? '<a href="super-admin" class="m-admin-link">Super Admin</a>'
+          : '<a href="admin" class="m-admin-link">Admin</a>') : '') + '</div>' +
         (ses && ses.user ? '<div class="m-sec"><button class="btn btn-ghost btn-full" onclick="signOut()">Log out</button></div>' : '') +
       '</aside>';
     document.body.appendChild(d);
@@ -1024,7 +1025,8 @@ function startSession(user, plan){
   var ses = { user:user, plan:plan || 'individual', ai:true, since:Date.now() };
   try { localStorage.setItem('gg.session', JSON.stringify(ses)); } catch(e){}
   paintSiteAuth();
-  var m = document.getElementById('menu');
+  try { window.dispatchEvent(new CustomEvent('gg-session', { detail:{ session:ses } })); } catch(e){}
+  var m = document.getElementById('ggBurger') ? null : document.getElementById('menu');
   if (m && m.parentNode) m.parentNode.removeChild(m);
   if (typeof window.__buildSiteMenu === 'function') window.__buildSiteMenu();
   return ses;
@@ -1243,15 +1245,15 @@ function completePayIndexLocal(){
    page directly is sent home with ?next=, signs in or registers,
    completes, and is carried straight to where they were going.
    =========================================================== */
-var GATED_PAGES = ['product.html', 'achaurya.html', 'kosh.html', 'ask.html'];   /* v44.23: ask.html = answers from one product or from all */
+var GATED_PAGES = ['product', 'achaurya', 'kosh', 'ask'];   /* v44.23: ask.html = answers from one product or from all */
 /* ---------- A8-P1 (owner's decision, 1 Dec 2026): a product page that opens WITHOUT an account ----------
    A product opens to everyone only when its own entry in products.js says `noAccount:true`. Today that is one product,
    Aagam Kalanidhan: its Volume 1 is public text. Its question box leads to ask.html, which is behind the gate. Every other product
    page, the Ask page and Browse keep the gate exactly as it was. `href` is a page's own file name with its query, such
-   as "product.html?id=aagam-kalanidhan" (a part after # is ignored). Do not add a product here by name: set the flag. */
+   as "product?id=aagam-kalanidhan" (a part after # is ignored). Do not add a product here by name: set the flag. */
 function ggNoAccountPage(href){
   var s = String(href || '').split('#')[0], q = s.indexOf('?');
-  if (q < 0 || s.slice(0, q) !== 'product.html' || typeof PRODUCTS === 'undefined') return false;
+  if (q < 0 || s.slice(0, q) !== 'product' || typeof PRODUCTS === 'undefined') return false;
   var id = null; try { id = new URLSearchParams(s.slice(q)).get('id'); } catch(e){ return false; }
   return PRODUCTS.some(function(p){ return p.id === id && p.noAccount === true; });
 }
@@ -1262,15 +1264,14 @@ function hasAccess(){
   return !!(s && s.user && s.plan);
 }
 function pageFile(){
-  if (/^\/browse(\/|$)/.test(location.pathname)) return 'achaurya.html';   /* v44.3: /browse, /browse/1, /browse/1/1.4 are the Ask page */
-  var f = (location.pathname.split('/').pop() || 'index.html');
-  return f || 'index.html';
+  if (/^\/browse(\/|$)/.test(location.pathname)) return 'achaurya';   /* v44.3: /browse, /browse/1, /browse/1/1.4 are the Ask page */
+  return (location.pathname.split('/').pop() || '').replace(/\.html$/, '') || '/';   /* v44.78: the page's name without .html, as its address has it now */
 }
 /* v44.75 (2 Jan 2027): where to go after signing in. It is taken from the address (?next=) or from the link that was pressed (gg.next), and was
    then given to location.href as it stood. A link with next=javascript:... ran code on this site the moment somebody signed in, with their
-   session in reach. Now only a page of this site passes: a file name ending in .html, with its own question and place marks. Nothing with a
+   session in reach. Now only a page of this site passes: a page's own name (with or without .html), with its own question and place marks. Nothing with a
    scheme, a slash or a host can pass. Every use goes through nextTarget(). */
-var NEXT_OK = /^[\w.\-]+\.html(\?[^#\s]*)?(#[^\s<>"'`]*)?$/;
+var NEXT_OK = /^[\w\-]+(?:\.html)?(\?[^#\s]*)?(#[^\s<>"'`]*)?$/;
 function safeNext(v){ v = String(v == null ? '' : v); return v.length < 600 && NEXT_OK.test(v) ? v : ''; }
 function gateTarget(){
   try { return safeNext(decodeURIComponent(new URLSearchParams(location.search).get('next') || '')); }
@@ -1287,18 +1288,23 @@ function goAfterAccess(){
 
 /* On a product page with no access: leave for the home page and come back. */
 function requireAccess(){
+  /* v44.78 (user's word of 2 Jan 2027: a click on the Kosh must not lead to another page): every page opens for everybody. Before, who was not signed in was sent from
+     the Kosh, the Ask page and the products to the home page with the account window. Now the page asks for the account only when a question is put (kosh.js and
+     gg-ask.js, askAI), over the page one is on, and the question is asked after it (gg-nav.js). The server decides whether guests may ask (ALLOW_GUEST_ASK). */
+  return true;
   if (GATED_PAGES.indexOf(pageFile()) === -1) return true;
   if (ggNoAccountPage(pageFile() + (location.search || ''))) return true;   /* A8-P1 */
   if (hasAccess()) return true;
   var here = pageFile() + (location.search || '');
   try { if (/^\/browse(\/|$)/.test(location.pathname)) sessionStorage.setItem('gg.browse.next', location.pathname); } catch(eB){}   /* v44.3: gg-v44.js reopens this Browse address after sign-in */
-  location.replace('index.html?auth=new&next=' + encodeURIComponent(here));
+  location.replace('/?auth=new&next=' + encodeURIComponent(here));
   return false;
 }
 
 /* On the home page: any link into a product asks for the account first,
    so the reader gets the dialog instead of a redirect bounce. */
 function guardProductLinks(){
+  return;   /* v44.78: see requireAccess */
   document.addEventListener('click', function(e){
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a) return;
@@ -1320,10 +1326,15 @@ function guardProductLinks(){
 function openAuth(mode){
   if (window.GG_OPEN) return;   /* v44.32: no accounts for now (gg-open.js) */
   if (!document.getElementById('loginModal')){        /* not the home page */
-    location.href = 'index.html?auth=' + (mode || 'new');
+    location.href = '/?auth=' + (mode || 'new');
     return;
   }
-  authTab(mode || 'new');
+  /* 'ask': a question waits. Who had an account here before sees "I have an account" first */
+  var ask = mode === 'ask', was = false; try { was = !!(localStorage.getItem('gg.sync.owner') || localStorage.getItem('gg.accounts')); } catch(e){}
+  var m0 = document.getElementById('loginModal'), sub = m0 && m0.querySelector('.sub');
+  if (sub){ if (!sub.getAttribute('data-was')) sub.setAttribute('data-was', sub.textContent); var tx = ask ? 'Sign in to get your answer. Your question is kept and is asked right after.' : 'One account, all products of your plan.'; sub.textContent = tx; }
+  if (!ask){ try { sessionStorage.removeItem('gg.pendingQ'); } catch(e){} }
+  authTab(ask ? (was ? 'old' : 'new') : (mode || 'new'));
   openModal('loginModal');
 }
 function authTab(mode){
@@ -1364,6 +1375,8 @@ function createFromLoginFirebase(){
     }
     var sp = document.getElementById('su-pass'); if (sp) sp.value = '';
     var sp2 = document.getElementById('su-pass2'); if (sp2) sp2.value = '';
+    /* v44.78: where Supabase wants the address confirmed first there is no session yet. This line then broke (r.session is null), and the button seemed dead */
+    if (!r.session){ try { localStorage.setItem('gg.newplan', plan); } catch(e){} authTab('old'); var le = document.getElementById('li-email'); if (le) le.value = email; var li = document.getElementById('liErr'); if (li) li.textContent = 'Your account is made. Open the link in the email we sent you, then sign in here.'; return; }
     SITE_REG.user = r.session.user; SITE_REG.plan = plan; delete SITE_REG.pass;   /* the password went to Supabase only */
     closeModal('loginModal');
     openPayStep(plan);
@@ -1397,7 +1410,7 @@ function createFromLoginLocal(){
    With instant mock activation (no card inputs), activate immediately. */
 function openPayStep(plan){
   if (window.ggPaywall && typeof window.ggPaywall.activatePlan === 'function'){
-    window.ggPaywall.activatePlan(plan, { note: 'Activated from sign-up / plan selector' });
+    window.ggPaywall.activatePlan(plan, { note: 'Activated from sign-up / plan selector', silent: true });   /* v44.78: no further window over the page right after signing up */
     return;
   }
   var pp = PLANS_SITE[plan] || PLANS_SITE.unlimited;
@@ -1419,6 +1432,7 @@ function signInFirebase(){
     if (!r.ok){ if (err) err.textContent = r.message; return; }
     var lp = document.getElementById('li-pass'); if (lp) lp.value = '';
     closeModal('loginModal');
+    try { var np = localStorage.getItem('gg.newplan'); if (np){ localStorage.removeItem('gg.newplan'); openPayStep(np); } } catch(e){}   /* the plan chosen before the address was confirmed */
     var next = nextTarget();
     if (next){ try { sessionStorage.removeItem('gg.next'); } catch(e){} location.href = next; }
   });
@@ -2008,7 +2022,7 @@ function ggBooksPage(){
     }).join('');
     var box = document.createElement('div'); box.className = 'nos'; box.id = 'notOnSite';
     box.innerHTML =
-      '<form class="omni omni-light omni-page" action="ask.html"><input type="hidden" name="in" value="' + esc(p.id) + '"><label class="omni-lbl" for="askQ">Ask a question</label>' +
+      '<form class="omni omni-light omni-page" action="ask"><input type="hidden" name="in" value="' + esc(p.id) + '"><label class="omni-lbl" for="askQ">Ask a question</label>' +
         '<div class="omni-row"><input id="askQ" name="ask" type="search" required maxlength="1200" autocomplete="off" placeholder="' + esc(p.ask.ph) + '"><button class="btn btn-light" type="submit">Ask</button></div>' +
         '<p class="omni-line">' + esc(p.ask.line) + '</p></form>' +
       (p.read ? '<p class="nos-link"><a class="btn btn-ghost" href="' + esc(p.read) + '">Read this book page by page</a></p>' : '') +

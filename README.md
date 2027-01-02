@@ -11,7 +11,7 @@ The research website of Gitarth Ganga, Ahmedabad. It lets people read, search an
 
 Answers are written by AI, but only from these texts, and every quotation is taken letter for letter from them.
 
-**Status:** v44.75 (2 January 2027) on branch `claude/production-hardening`; `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
+**Status:** v44.78 (2 January 2027). `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
 
 ## Read these first
 

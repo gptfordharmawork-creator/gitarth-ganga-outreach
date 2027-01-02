@@ -328,6 +328,8 @@ If the two AI checks (second reading, `ggWeigh`) cannot be reached, the answer i
 
 ## 12 Access and accounts
 
+**Since v44.78:** every page opens without an account (`requireAccess` in `site.js` lets everybody in); `askAI` asks for the account over the page and keeps the question (`gg.pendingQ`, asked again by `gg-nav.js` after the `gg-session` event). The bar and the side menu of every page are `gg-nav.js` and `gg-shell.css`; the welcome window is in `gg-outlang.js`. Addresses have no `.html` (`cleanUrls` in `vercel.json`; `server.py` does the same).
+
 `gg-open.js` has one switch, `GG_OPEN`. **Since 1 January 2027 it is `false`: sign-in and the three demo plans are on** (Supabase, section 20; a plan is activated at once and nothing is charged). What follows in this paragraph describes `true`, the open site of v44.32 to v44.49: each visitor gets a guest session with every feature; Firebase is not loaded; plans, payment and sign-in are hidden by CSS (`html.gg-open`); two wordings of a text are marked `.when-open` and `.when-plans`.
 
 Nothing was deleted. With `GG_OPEN = false`:

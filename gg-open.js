@@ -30,6 +30,6 @@ D.addEventListener('DOMContentLoaded', function(){
   D.querySelectorAll('a[href$="#pricing"]').forEach(function(a){ if (!a.closest('.nav-views, .m-links, footer li')) a.setAttribute('href', a.getAttribute('href').replace('#pricing', '#products')); });
   /* an old link to the sign-in goes where it wanted to go */
   var q = new URLSearchParams(location.search), n = q.get('next') || '';
-  if (q.get('auth') && /^[\w.\-]+\.html(\?[^#]*)?$/.test(n)) location.replace(n);
+  if (q.get('auth') && /^[\w\-]+(\.html)?(\?[^#]*)?$/.test(n)) location.replace(n);
 });
 })();

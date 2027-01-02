@@ -1,0 +1,214 @@
+/* ============================================================
+   gg-shell.css - v44.78: THE BAR, THE SIDE MENU, THE WELCOME WINDOW, AND THE QUESTION PAGES ON A PHONE (gg-nav.js, gg-outlang.js)
+   Loaded last on every page, so that it stands over the older rules for "nav" in style.css. profile.html has no style.css: everything the bar
+   needs is here. The bar does not move: no folding, no row of links to push sideways.
+   ============================================================ */
+:root{ --gg-bar:64px; --gg-dock:120px; --gg-kb:0px; --gg-paper:#FAF7F2; --gg-ink:#10334F; --gg-soft:#59636E; --gg-line:rgba(16,51,79,.12); --gg-hover:rgba(16,51,79,.06); }
+html.dark,html.pf-dark{ --gg-paper:#0B2136; --gg-ink:#E7EFF7; --gg-soft:#AFC3D5; --gg-line:rgba(168,220,245,.16); --gg-hover:rgba(168,220,245,.09); }
+
+/* ---------- the bar ---------- */
+nav.gg-top{ position:sticky !important; top:0 !important; z-index:60 !important; height:var(--gg-bar); padding:0 !important; margin:0; transform:none !important; background:var(--gg-paper) !important; border-bottom:1px solid var(--gg-line) !important; box-sizing:border-box; }
+body>nav.gg-top{ position:sticky !important; }
+html.nav-up nav.gg-top{ transform:none !important; }
+.nav-tab{ display:none !important; }
+body{ padding-top:0 !important; }
+nav.gg-top .nav-inner{ display:flex !important; flex-wrap:nowrap !important; align-items:center !important; justify-content:flex-start !important; gap:12px !important; width:100%; max-width:none !important; height:100%; margin:0 !important; padding:0 18px !important; box-sizing:border-box; }
+nav.gg-top .gg-burger{ flex:none; width:44px; height:44px; margin-left:-8px; padding:0; border:0; border-radius:12px; background:transparent; cursor:pointer; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; }
+nav.gg-top .gg-burger:hover{ background:var(--gg-hover); }
+nav.gg-top .gg-burger span{ display:block; width:20px; height:2px; border-radius:2px; background:var(--gg-ink); }
+nav.gg-top .lockup{ display:flex !important; flex-direction:row !important; align-items:center !important; gap:10px; text-decoration:none; color:var(--gg-ink); min-width:0; margin:0 !important; padding:0 !important; }
+nav.gg-top .lockup .nav-logo{ width:38px !important; height:38px !important; margin:0 !important; flex:none; }
+nav.gg-top .nav-logo,nav.gg-top .nav-inner{ transition:none !important; }
+nav.gg-top .lockup .dev{ font-family:'Jaini',serif; font-size:23px !important; line-height:1 !important; color:var(--gg-ink); margin:0 !important; white-space:nowrap; }
+nav.gg-top .lockup .latin{ font-family:'Poppins',sans-serif; font-size:12px !important; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--gg-soft); margin:0 !important; white-space:nowrap; display:inline !important; }
+nav.gg-top .gg-top-title{ display:none; }
+nav.gg-top .nav-links{ display:flex !important; align-items:center; gap:10px !important; margin-left:auto !important; width:auto !important; flex:none; }
+nav.gg-top .nav-links .btn{ margin:0 !important; min-height:40px; padding:8px 16px !important; font-size:13.5px !important; border-radius:999px !important; white-space:nowrap; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+.nav-begin-signed{ display:none !important; }
+nav.gg-top #navAuth.has-dot{ overflow:visible; }
+nav.gg-top .gg-top-new{ width:44px; height:44px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; color:var(--gg-ink); }
+nav.gg-top .gg-top-new[hidden]{ display:none; }
+nav.gg-top .gg-top-new:hover{ background:var(--gg-hover); }
+nav.gg-top .gg-top-new svg{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.nav-views,.nav-tools-menu{ display:none !important; }
+body>.prism-edge:first-of-type{ display:none; }
+html.gg-dr-open #menu,#menu.menu-backdrop:not(.open){ display:none !important; }
+/* the page's first button that floated over the guide's (home page) */
+#floatCta{ display:none !important; }
+
+/* ---------- the side menu ---------- */
+.gg-dr-dim{ position:fixed !important; inset:0; z-index:1190 !important; background:rgba(7,20,33,.5); opacity:0; transition:opacity .2s ease; }
+html.gg-dr-open .gg-dr-dim{ opacity:1; }
+.gg-dr{ position:fixed !important; top:0; bottom:0; left:0; z-index:1200 !important; width:min(308px,86vw); display:flex; flex-direction:column; box-sizing:border-box; padding-bottom:env(safe-area-inset-bottom,0px); background:var(--gg-paper); color:var(--gg-ink); border-right:1px solid var(--gg-line); transform:translateX(-102%); visibility:hidden; transition:transform .22s ease,visibility 0s linear .22s; font-family:'Montserrat','Poppins',system-ui,sans-serif; }
+html.gg-dr-open .gg-dr{ transform:none; visibility:visible; transition:transform .22s ease; box-shadow:0 0 40px rgba(7,20,33,.28); }
+html[dir="rtl"] .gg-dr{ left:auto; right:0; border-right:0; border-left:1px solid var(--gg-line); transform:translateX(102%); }
+html[dir="rtl"].gg-dr-open .gg-dr{ transform:none; }
+.gg-dr *{ box-sizing:border-box; }
+.gg-dr-top{ display:flex; align-items:center; justify-content:space-between; height:var(--gg-bar); padding:0 10px 0 16px; flex:none; }
+.gg-dr-name{ display:flex; align-items:center; gap:10px; color:inherit; text-decoration:none; font-family:'Poppins',sans-serif; font-size:15px; }
+.gg-dr-name img{ width:32px; height:32px; }
+.gg-dr-x{ width:44px; height:44px; border:0; border-radius:12px; background:transparent; color:inherit; font-size:26px; line-height:1; cursor:pointer; }
+.gg-dr-x:hover{ background:var(--gg-hover); }
+.gg-dr-row{ display:flex; align-items:center; gap:12px; width:100%; min-height:42px; padding:8px 12px; border:0; border-radius:10px; background:transparent; color:inherit; font:500 14.5px/1.3 'Montserrat','Poppins',system-ui,sans-serif; text-align:start; text-decoration:none; cursor:pointer; }
+.gg-dr-row:hover{ background:var(--gg-hover); }
+.gg-dr-row.on{ background:var(--gg-hover); font-weight:600; }
+.gg-dr-row span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gg-i{ width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.85; }
+.gg-dr-new{ margin:0 10px 8px; width:auto; border:1px solid var(--gg-line); font-weight:600; }
+.gg-dr-mid{ flex:1; overflow-y:auto; overscroll-behavior:contain; padding:0 10px 14px; }
+.gg-dr-caret{ margin-inline-start:auto; width:8px; height:8px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); opacity:.6; transition:transform .15s; }
+.gg-dr-fold[aria-expanded="true"] .gg-dr-caret{ transform:rotate(-135deg); }
+.gg-dr-in{ padding-inline-start:44px; min-height:38px; font-size:14px; color:var(--gg-soft); }
+.gg-dr-hist{ margin-top:12px; padding-top:12px; border-top:1px solid var(--gg-line); }
+.gg-dr-lab{ display:flex; align-items:center; justify-content:space-between; padding:0 12px 4px; font:600 13px/1.3 'Poppins',sans-serif; }
+.gg-dr-save{ border:0; background:transparent; color:var(--gg-soft); font:500 12px/1 'Montserrat',sans-serif; padding:8px 0; cursor:pointer; }
+.gg-dr-save:hover{ text-decoration:underline; }
+.gg-dr-day{ padding:10px 12px 4px; font-size:12px; color:var(--gg-soft); }
+.gg-dr-none{ margin:4px 12px; font-size:13.5px; color:var(--gg-soft); }
+.gg-dr-list{ list-style:none; margin:0; padding:0; }
+.gg-dr-list li{ display:flex; align-items:center; border-radius:10px; }
+.gg-dr-list li:hover,.gg-dr-list li.on{ background:var(--gg-hover); }
+.gg-dr-chat{ flex:1; min-width:0; padding:8px 4px 8px 12px; color:inherit; text-decoration:none; }
+.gg-dr-chat b,.gg-dr-chat small{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gg-dr-chat b{ font-size:14px; font-weight:500; line-height:1.4; }
+.gg-dr-chat small{ font-size:12px; color:var(--gg-soft); }
+.gg-dr-del{ width:38px; height:40px; flex:none; border:0; background:transparent; color:var(--gg-soft); font-size:18px; cursor:pointer; border-radius:10px; opacity:.55; }
+.gg-dr-del:hover,.gg-dr-del:focus-visible{ opacity:1; color:#B3402F; }
+.gg-dr-foot{ flex:none; padding:8px 10px 10px; border-top:1px solid var(--gg-line); }
+.gg-dr-set{ display:flex; gap:8px; margin-bottom:4px; }
+.gg-dr-lang{ flex:1; display:flex; align-items:center; gap:8px; padding:0 12px; min-height:42px; border-radius:10px; }
+.gg-dr-lang select{ flex:1; min-width:0; height:38px; border:0; background:transparent; color:inherit; font:500 14px 'Montserrat',sans-serif; cursor:pointer; }
+.gg-dr-lang select option{ color:#10334F; background:#fff; }
+.gg-dr-ic{ width:44px; height:42px; border:0; border-radius:10px; background:transparent; color:inherit; cursor:pointer; }
+.gg-dr-ic:hover,.gg-dr-lang:hover{ background:var(--gg-hover); }
+.gg-dr-sign{ justify-content:center; background:#276598; color:#fff; font-weight:600; }
+.gg-dr-sign:hover{ background:#1F5480; }
+
+/* ---------- the welcome window ---------- */
+.gg-ob-back{ z-index:1300 !important; }
+.gg-ob-dots{ display:flex; gap:6px; margin-bottom:14px; }
+.gg-ob-dots i{ width:22px; height:4px; border-radius:4px; background:var(--gg-line); }
+.gg-ob-dots i.on{ background:#276598; }
+.gg-ob-grid.one{ grid-template-columns:minmax(0,1fr) !important; }
+.gg-ob-opt{ min-height:56px; }
+.gg-ob-opt span{ font-size:12.5px !important; }
+.gg-ob-skip{ min-height:44px; padding:0 10px; font-size:14px !important; }
+html.gg-ob-open .gg-guide-fab{ visibility:hidden; }
+html.gg-ob-open body{ overflow:hidden; }
+/* windows stand over the bar and the guide's button, never under them */
+.modal-backdrop.open{ z-index:1250 !important; }
+.gg-guide-fab{ z-index:50 !important; }
+.gg-guide-card{ z-index:1100 !important; }
+html.gg-dr-open .gg-guide-fab{ visibility:hidden; }
+
+/* ---------- the Ask page: the conversations stand in the side menu, the page is the conversation ---------- */
+body.gg-chat-shell .ask-side{ display:none !important; }
+body.gg-chat-shell .ask-wrap{ grid-template-columns:minmax(0,1fr) !important; }
+body.gg-chat-shell .prod-hero.kal-hero{ display:none !important; }
+body.gg-chat-shell .prism-edge{ display:none !important; }
+body.gg-chat-shell .workspace{ min-height:calc(100dvh - var(--gg-bar)) !important; padding-top:0 !important; }
+body.gg-chat-shell .ask-main{ min-height:calc(100dvh - var(--gg-bar) - 30px) !important; }
+@media (min-width:861px){ html.gg-chat body.gg-chat-shell nav.gg-top .gg-top-title{ display:block; padding-inline-start:14px; border-inline-start:1px solid var(--gg-line); font:600 14px/1.3 'Poppins',sans-serif; color:var(--gg-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }
+#aiMsgs .m.me,#aiMsgs .m.ai{ scroll-margin-top:calc(var(--gg-bar) + 12px); }
+
+/* the box round the words on the Kosh's page: only a phone draws it */
+.gg-field{ display:contents; }
+
+/* ============================================================
+   ON A PHONE: as the apps of Claude and ChatGPT have it. The bar above, the conversation between, the question box fixed below.
+   ============================================================ */
+@media (max-width:860px){
+  :root{ --gg-bar:56px; }
+  nav.gg-top .nav-inner{ padding:0 8px 0 12px !important; gap:6px !important; }
+  nav.gg-top .lockup .latin{ display:none !important; }
+  nav.gg-top .lockup .nav-logo{ width:32px !important; height:32px !important; }
+  nav.gg-top #navBegin{ display:none !important; }
+  nav.gg-top .nav-links{ gap:2px !important; }
+  nav.gg-top .nav-links #navAuth{ min-height:36px; padding:6px 13px !important; font-size:13px !important; max-width:150px; }
+  html.gg-chat nav.gg-top .lockup{ display:none !important; }
+  html.gg-chat nav.gg-top .gg-top-title{ display:block; flex:1; min-width:0; font:600 15.5px/1.25 'Poppins',sans-serif; color:var(--gg-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.gg-chat nav.gg-top .nav-links #navAuth:not(.acct){ font-size:0 !important; width:44px; height:44px; padding:0 !important; border:0 !important; background:transparent !important; display:inline-flex; align-items:center; justify-content:center; }
+  html.gg-chat nav.gg-top .nav-links #navAuth:not(.acct)::before{ content:''; width:24px; height:24px; background:var(--gg-ink); -webkit-mask:var(--gg-me) center/contain no-repeat; mask:var(--gg-me) center/contain no-repeat; }
+
+  /* the room */
+  html.gg-chat .sky,html.gg-chat body.gg-chat-shell footer{ display:none !important; }
+  html.gg-chat body.gg-chat-shell{ background:var(--gg-paper) !important; }
+  body.gg-chat-shell .workspace{ background:transparent !important; padding-bottom:0 !important; }
+  body.gg-chat-shell .ask-wrap{ padding:0 16px !important; }
+  body.gg-chat-shell .ask-main{ max-width:none; padding:14px 0 calc(var(--gg-dock) + 18px) !important; min-height:calc(100dvh - var(--gg-bar)) !important; justify-content:center !important; }
+  body.gg-chat-shell.has-msgs .ask-main{ justify-content:flex-start !important; }
+  body.gg-chat-shell .gg-greeting{ margin:0 0 20px !important; font-size:27px !important; text-align:center; }
+
+  /* the question box, on both pages */
+  body.gg-chat-shell .ask-box,html.gg-chat .ai-box .ai-input{
+    position:fixed !important; left:0; right:0; bottom:var(--gg-kb) !important; z-index:45 !important; margin:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important;
+    padding:10px 12px max(12px,env(safe-area-inset-bottom,0px)) !important; background:linear-gradient(to bottom,transparent,var(--gg-paper) 20px) !important; }
+  html.gg-kb body.gg-chat-shell .ask-box,html.gg-kb .ai-box .ai-input{ padding-bottom:8px !important; }
+  body.gg-chat-shell .ask-box{ display:flex !important; flex-direction:column-reverse; }
+  body.gg-chat-shell .ask-box .search-row,html.gg-chat .ai-box .ai-input{ --gg-field:#fff; }
+  html.dark body.gg-chat-shell .ask-box .search-row,html.dark.gg-chat .ai-box .ai-input{ --gg-field:#143049; }
+  html.gg-chat body.gg-chat-shell .ask-main .ask-box .search-row{ display:flex !important; flex-wrap:wrap !important; align-items:center; gap:4px !important; padding:6px 6px 6px 8px !important; border:1px solid var(--gg-line) !important; border-radius:26px !important; flex-direction:row !important; background:var(--gg-field) !important; box-shadow:0 4px 18px rgba(16,51,79,.1) !important; }
+  body.gg-chat-shell .ask-box textarea#aiIn,html.gg-chat .ai-input textarea#aiIn{ flex:1 1 100% !important; order:0; width:100% !important; min-width:0 !important; min-height:40px !important; height:40px; max-height:160px !important; padding:9px 10px 5px !important; margin:0 !important; border:0 !important; outline:0 !important; box-shadow:none !important; background:transparent !important; resize:none !important; font-size:16px !important; line-height:1.45 !important; overflow-y:auto; color:var(--gg-ink) !important; }
+  /* the row below the words: language, level, microphone, send */
+  html.gg-chat body .search-row .gg-outlang-bar,html.gg-chat body .gg-field .gg-outlang-bar{ order:1; flex:0 1 auto !important; width:auto !important; margin:0 !important; margin-inline-end:auto !important; }
+  html.gg-chat .gg-outlang-pill{ height:38px; min-height:38px !important; padding:0 10px !important; border:0 !important; border-radius:999px !important; background:var(--gg-hover) !important; display:inline-flex !important; align-items:center; gap:4px; }
+  html.gg-chat .gg-outlang-pill select{ max-width:104px !important; font-size:14px !important; height:38px; border:0 !important; background:transparent !important; color:var(--gg-ink) !important; }
+  html.gg-chat body .search-row .gg-voice,html.gg-chat body .gg-field .gg-voice{ order:3; flex:0 0 auto !important; width:auto !important; margin:0 !important; display:inline-flex !important; }
+  html.gg-chat .gg-voice-l{ display:none !important; }
+  html.gg-chat .gg-mic{ width:40px !important; height:40px !important; border:0 !important; background:transparent !important; color:var(--gg-ink) !important; }
+  html.gg-chat .gg-mic:hover{ background:var(--gg-hover) !important; }
+  html.gg-chat .gg-mic.on{ background:#C8503A !important; color:#fff !important; }
+  html.gg-chat body #aiSend#aiSend{ order:4; flex:none !important; width:40px !important; height:40px !important; min-width:40px !important; min-height:40px !important; padding:0 !important; margin:0 !important; border-radius:50% !important; border:0 !important; font-size:0 !important; letter-spacing:0; background:#276598 !important; display:inline-flex !important; align-items:center; justify-content:center; transition:opacity .15s; }
+  html.gg-chat:not(.gg-typed) body #aiSend#aiSend:not(.is-stop){ opacity:.38; }
+  html.gg-chat body #aiSend#aiSend::before{ content:''; width:20px; height:20px; background:#fff; -webkit-mask:var(--gg-up) center/contain no-repeat; mask:var(--gg-up) center/contain no-repeat; }
+  html.gg-chat body #aiSend#aiSend.is-stop::before{ width:13px; height:13px; border-radius:3px; -webkit-mask:none; mask:none; }
+  html.gg-chat body #aiSend#aiSend::after,html.gg-chat body #aiSend#aiSend>*{ display:none !important; }
+  /* the first questions: a row above the box that can be pushed, gone once the conversation has begun */
+  body.gg-chat-shell .ask-box .ask-eg{ margin:0 -12px 8px !important; padding:0 12px 2px !important; gap:8px; display:flex !important; flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:none; }
+  body.gg-chat-shell .ask-box .ask-eg::-webkit-scrollbar{ display:none; }
+  body.gg-chat-shell .ask-box .ask-eg button,body.gg-chat-shell .ask-box .ask-eg a{ flex:0 0 auto; max-width:250px; white-space:normal !important; text-align:start; padding:10px 14px !important; border:1px solid var(--gg-line) !important; border-radius:16px !important; background:var(--gg-paper) !important; color:var(--gg-ink) !important; font-size:13.5px !important; line-height:1.35; }
+  body.gg-chat-shell.has-msgs .ask-box .ask-eg,html.gg-typed body.gg-chat-shell .ask-box .ask-eg,html.gg-kb body.gg-chat-shell .ask-box .ask-eg{ display:none !important; }
+  .gg-voice-s{ order:5; margin:4px 12px 0 !important; font-size:12.5px; }
+
+  /* the conversation: the question in a bubble at the side, the answer on the page itself */
+  html.gg-chat #aiMsgs .m.me{ align-self:flex-end !important; width:auto !important; max-width:84% !important; margin-inline-start:auto !important; padding:11px 15px !important; border:0 !important; border-radius:20px 20px 6px 20px !important; background:#DCEAF5 !important; color:#10334F !important; box-shadow:none !important; font-size:15.5px !important; }
+  html.dark.gg-chat #aiMsgs .m.me{ background:#1D4668 !important; color:#EAF3FB !important; }
+  html.gg-chat #aiMsgs .m.me .m-who,html.gg-chat #aiMsgs .m.me .m-time{ display:none !important; }
+  html.gg-chat #aiMsgs .m.me .m-body{ color:inherit !important; background:transparent !important; border:0 !important; padding:0 !important; }
+  html.gg-chat #aiMsgs .m.me .ask-edit{ color:inherit !important; opacity:.7; font-size:12.5px; }
+  html.gg-chat body.gg-chat-shell #aiMsgs .m.ai{ padding:4px 0 10px !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; font-size:15.5px !important; }
+  html.gg-chat .gg-dots-bubble{ margin-inline-start:0 !important; }
+
+  /* ---------- the Kosh's own page, tab "Ask" ---------- */
+  html.gg-chat .prod-hero-min,html.gg-chat .prod-hero-min+.prism-edge{ display:none !important; }
+  html.gg-chat #workspace{ padding:10px 0 0 !important; background:var(--gg-paper) !important; border-radius:0 !important; margin:0 !important; }
+  html.gg-chat #workspace>.wrap{ padding:0 16px !important; }
+  html.gg-chat #workspace .steps,html.gg-chat #workspace .ws-tab-line{ display:none !important; }
+  html.gg-chat #workspace .subject-strip{ display:none !important; }
+  html.gg-chat .ws-tabs{ display:flex !important; justify-content:center; gap:4px !important; width:max-content; max-width:100%; margin:0 auto 10px !important; padding:3px !important; border:0 !important; border-radius:999px; background:var(--gg-hover); }
+  html.gg-chat .ws-tabs .ws-sp,html.gg-chat .ws-tabs .ws-working{ display:none !important; }
+  html.gg-chat .ws-tabs .ws-tab{ margin:0 !important; min-height:36px; padding:7px 22px !important; border:0 !important; border-radius:999px !important; background:transparent !important; color:var(--gg-soft) !important; font-size:14px !important; }
+  html.gg-chat .ws-tabs .ws-tab.on{ background:#276598 !important; color:#fff !important; }
+  html.gg-chat .ai-grid,html.gg-chat .ai-box{ display:block !important; height:auto !important; max-height:none !important; min-height:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; overflow:visible !important; }
+  /* of the panel's own buttons only the menu of three points stays, beside the two tabs; new chat stands in the bar */
+  html.gg-chat #workspace>.wrap{ position:relative; }
+  html.gg-chat .ai-head{ position:absolute !important; top:0; inset-inline-end:12px; display:flex !important; padding:0 !important; border:0 !important; background:transparent !important; z-index:3; }
+  html.gg-chat body #workspace .ai-head .rs-newchat,html.gg-chat body #workspace .ai-head .rs-enlarge{ display:none !important; }
+  html.gg-chat body #workspace .ai-head button.rs-dots{ width:42px !important; height:42px !important; min-height:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; }
+  html.gg-chat .ai-head .ai-scope,html.gg-chat .ai-head .ai-scope~*:not(.rs-head){ display:none !important; }
+  html.gg-chat .ai-msgs{ height:auto !important; max-height:none !important; min-height:calc(100dvh - var(--gg-bar) - var(--gg-dock) - 150px) !important; overflow:visible !important; display:flex !important; flex-direction:column; gap:12px; padding:0 0 calc(var(--gg-dock) + 22px) !important; background:transparent !important; }
+  html.gg-chat .ai-msgs .m.ai{ width:100% !important; max-width:100% !important; padding:2px 0 !important; border:0 !important; background:transparent !important; box-shadow:none !important; }
+  html.gg-chat .ai-box .ai-input{ display:block !important; }
+  html.gg-chat .ai-box .ai-input>.gg-field{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:6px 6px 6px 8px; border:1px solid var(--gg-line); border-radius:26px; background:var(--gg-field); box-shadow:0 4px 18px rgba(16,51,79,.1); }
+  html.gg-chat .ai-send-grp{ display:contents !important; }
+  html.gg-chat .ai-send-grp .lvl-wrap{ order:2; }
+  html.gg-chat .lvl-pill{ height:38px !important; min-height:38px !important; padding:0 12px !important; border:0 !important; border-radius:999px !important; background:var(--gg-hover) !important; color:var(--gg-ink) !important; font-size:14px !important; }
+  html.gg-chat .lvl-pop{ bottom:calc(100% + 8px) !important; top:auto !important; }
+  html.gg-chat .gg-phone-tools,html.gg-chat .ai-caution{ display:none !important; }
+  html.gg-chat:has(#panel-special:not([hidden])) :is(.also,body>footer,body>footer+.prism-edge){ display:none !important; }
+  html.gg-chat:has(#panel-special:not([hidden])) .panel+*{ margin-top:0 !important; }
+  html.gg-chat body>.prism-edge{ display:none !important; }
+}
+:root{ --gg-up:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20V5M5 12l7-7 7 7'/%3E%3C/svg%3E");
+  --gg-me:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20a8 8 0 0 1 16 0'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion:reduce){ .gg-dr,.gg-dr-dim,.gg-dr-caret{ transition:none !important; } }

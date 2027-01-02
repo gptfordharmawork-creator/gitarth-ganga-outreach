@@ -1,6 +1,6 @@
 # Handoff to the next agent
 
-State: **v44.77, 2 January 2027.** v44.76 is on `main`; v44.77 (start-up) is on branch `claude/startup-and-answer-speed`. `main` is live at https://gitarth-ganga-outreach.vercel.app.
+State: **v44.78, 2 January 2027**, on `main`. `main` is live at https://gitarth-ganga-outreach.vercel.app.
 
 > **Accounts are on.** Since 1 January 2027 `GG_OPEN` is `false` (`gg-open.js`): sign-in through **Supabase**, three demo plans (`free`, `basic`, `unlimited`; a plan is activated at once, nothing is charged), cloud sync, reports, `profile.html`, `admin.html` and `super-admin.html`. The branch `auth` that built this is merged into `main`. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
 >
@@ -147,6 +147,9 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 **Code**
 - The scripts are not modules. Files share globals, and **the order of the tags decides the behaviour**. A file that wraps `askAI` and is loaded later runs earlier. `gg-care.js` must stay last.
 - **`gg-context.js` is the exception that broke that rule.** It wraps `askAI` when the page is ready, which is AFTER `gg-care.js`, and it catches the Send button and the Enter key before every other script. So it runs first whatever the order of the tags. Its first step is therefore the care check on the reader's own words (v44.75); only then may it send anything (its "Stage 1" goes to the engine). Do not put anything before that step.
+- **A rule for `nav` or `.search-row` in `style.css` reaches further than it looks**: it is 3,700 lines with many `!important`. `gg-shell.css` is loaded last and carries what the bar, the side menu and the phone's question pages need. A new element inside the side menu is no `<nav>`.
+- `body>*:not(...)` in `style.css` gives every child of body `z-index:1`. A window of ours that is appended to body needs `z-index: ... !important`, or it lies under the bar.
+- `kosh.js` paints the panel before `kosh-research.js` has replaced `histRestore`: what must be shown from the kept conversations is done on `load` (kosh-research.js).
 - `kosh.js` has its own table of plans. Read a plan with `planInfo()`, never `PLANS[S.plan]`: a plan missing there stopped the Kosh page for every reader on Basic or Unlimited (repaired in v44.75).
 - A row of cloud sync is found by an id that begins with the account (`<uid>.a-<id>`). Only `api/sync.js` builds it. Never take a row's id from the browser as it stands.
 - The functions write to the database with the service key, which passes every row-level rule. A check of "whose row is this" must stand in the function itself.
@@ -210,6 +213,8 @@ Needs a person, not code:
 - **Scholars:** the 13 "Common misconceptions"; the draft English meanings in `books/english.js`; the division of the Agamas (Anga, Upanga and so on) in `gg-layer.js`; the starter questions in `kalanidhan/test-starter.json`; the wrong font marks in the data.
 - **Maharajsahebji** should be told that the परिचय is now shown in Browse (decided on 20 November 2026).
 - The legend of the size codes (A, B, C, P) in Aagam Suchi.
+
+Needs the owner's word after v44.78: the Kosh, the Ask page and all products now open without an account (asking needs one); the role and the language are asked once, in one window; the links of the top bar stand in a side menu. All on the user's word of 2 January 2027. May a guest ask a few questions before signing in? The server allows it (`ALLOW_GUEST_ASK`), the page does not.
 
 Needs the owner's word after v44.75 (done on a request to make the site fit for real use; CLAUDE.md records them as such):
 - **The limits are on** (600 calls an hour for one reader, 300 for Moderate, 120 for Max). The owner's earlier word was "anyone can do any amount of queries"; no reader meets these numbers, but they are a change. `RATE_LIMIT_PER_HOUR=0` in Vercel takes them off again.

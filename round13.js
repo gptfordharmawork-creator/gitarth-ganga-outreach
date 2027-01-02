@@ -253,7 +253,7 @@ function record(o){
   if (!how) return;
   var l = missedGet();
   if (l.length && l[0].q === o.q && Date.now() - l[0].at < 5000) return;
-  l.unshift({ at:Date.now(), page:location.pathname.replace(/^.*\//, '') || 'index.html', q:String(o.q).slice(0, 500), how:how, sub:(o.t && o.t.no) || '', top:((o.route && o.route.shortlist) || []).slice(0, 3), restated:(o.route && o.route.restated) || '' });
+  l.unshift({ at:Date.now(), page:location.pathname.replace(/^.*\//, '') || '/', q:String(o.q).slice(0, 500), how:how, sub:(o.t && o.t.no) || '', top:((o.route && o.route.shortlist) || []).slice(0, 3), restated:(o.route && o.route.restated) || '' });
   missedSet(l); paintMissed();
 }
 var _bd = W.ggBriefDone;

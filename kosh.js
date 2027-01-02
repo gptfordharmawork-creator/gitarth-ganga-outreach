@@ -440,7 +440,6 @@ function askAboutTopic(){
   var t = S.current; if (!t) return;
   closeModal('topicModal');
   showProduct('special');
-  if (!S.ai){ openModal('regModal'); return; }
   paintAI();
   document.getElementById('aiIn').value = 'Explain ' + t.dev + ' (' + t.no + ') and how it bears on my field.';
   document.getElementById('aiIn').focus();
@@ -605,9 +604,9 @@ function markSignedIn(){
     el.classList.add('acct');
     el.onclick = function(){ openMenu(); return false; };
   } else {
-    el.textContent = 'Sign in';
+    el.textContent = 'Sign in / Register';
     el.classList.remove('acct');
-    el.onclick = function(){ openModal('regModal'); return false; };
+    el.onclick = function(){ if (typeof window.openAuth === 'function') openAuth('new'); return false; };
   }
 }
 
@@ -639,7 +638,7 @@ function paintMenu(){
       '<div class="m-meta">' + planInfo(S.plan).label + ' plan</div>';
     document.getElementById('mLogout').hidden = false;
   } else {
-    acc.innerHTML = '<button class="btn btn-solid btn-sm" onclick="closeMenu();openModal(\'regModal\')">Subscribe</button>';
+    acc.innerHTML = '<button class="btn btn-solid btn-sm" onclick="closeMenu();openAuth(\'new\')">Sign in / Register</button>';
     document.getElementById('mLogout').hidden = true;
   }
 
@@ -661,10 +660,11 @@ var chat = [];
 function paintAI(){
   buildSuggestions();
   var g = document.getElementById('aiGate'), r = document.getElementById('aiRoom'); if (!g || !r) return;
-  g.hidden = !!S.ai;
-  r.hidden = !S.ai;
-  if (S.ai && !chat.length){ greet(); if (S.hist) histRestore(); }
-  if (S.ai) setAiScope();
+  /* v44.78: the room is open to everybody; who is not signed in is asked for it when a question is put (askAI), and the question is kept */
+  g.hidden = true;
+  r.hidden = false;
+  if (!chat.length){ greet(); if (S.ai && S.hist) histRestore(); }
+  setAiScope();
 }
 function setAiScope(){
   /* ONE AI for the whole Kosh: every subject is always in scope. */
@@ -2349,7 +2349,7 @@ async function askAI(){
      server (G3), anyone can edit browser storage. The server still limits every visitor to 30 an hour. */
   if (!S.user){
     try { sessionStorage.setItem('gg.pendingQ', q); } catch(e){}
-    if (typeof window.openAuth === 'function') window.openAuth('old'); else location.href = 'index.html?auth=old';
+    if (typeof window.openAuth === 'function') window.openAuth('ask'); else location.href = '/?auth=old';
     return;
   }
   if (window.GG_NEEDS_ACCESS && !window.GG_ACCESS){
@@ -2894,6 +2894,5 @@ try { window.GG_ACCESS = localStorage.getItem('gg.access') || ''; } catch(e){ wi
 /* v40 (U3): the question box says why it will not answer when signed out, and gets back a question typed before sign-in */
 document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){
   var ta = document.getElementById('aiIn'); if (!ta) return;
-  if (!S.user) ta.setAttribute('placeholder', 'Sign in to ask the Kosh \u2014 it takes a minute.');
-  else { try { var pq = sessionStorage.getItem('gg.pendingQ'); if (pq){ ta.value = pq; sessionStorage.removeItem('gg.pendingQ'); } } catch(e){} }
+  if (S.user) { try { var pq = sessionStorage.getItem('gg.pendingQ'); if (pq){ ta.value = pq; sessionStorage.removeItem('gg.pendingQ'); } } catch(e){} }
 }, 300); });

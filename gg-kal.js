@@ -7,7 +7,7 @@
 'use strict';
 var W = window, D = document;
 if (typeof groundCheck !== 'function' || !W.ggMeaning) return;
-var STAMP = '?v=v44.49-2027-01-01', PAGE = 'product.html?id=aagam-kalanidhan', DATA = null, LOADING = null;
+var STAMP = '?v=v44.49-2027-01-01', PAGE = 'product?id=aagam-kalanidhan', DATA = null, LOADING = null;
 /* how many pieces are sent, how near they must be, and whether the book is asked at all: d.settings, from _source/hybrid-search/sources.json */
 function T(s){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(s) : s; }
 function el(tag, cls, text){ var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -222,7 +222,7 @@ function opening(d, n, sc){
   var S0 = d.pieces[i][4].split(/(?<=[.?!।])\s+/), t = ''; for (var k = 0; k < S0.length && (t.length < 60 || t.length + S0[k].length < 190); k++) t += (t ? ' ' : '') + S0[k];
   return { i:i, text:t, head:d.pieces[i][2].split(' · ')[0] };
 }
-function place(d, i){ var p = d.pieces[i]; return { kal:[p[0], p[1]], link:{ t:where(d, p), href:'product.html?id=aagam-kalanidhan#kal-' + p[0] + '-' + encodeURIComponent(p[1]) } }; }
+function place(d, i){ var p = d.pieces[i]; return { kal:[p[0], p[1]], link:{ t:where(d, p), href:'product?id=aagam-kalanidhan#kal-' + p[0] + '-' + encodeURIComponent(p[1]) } }; }
 /* v44.34: what can really be answered next, for the last sentence of the summary (gg-sum.js): the book's own questions, then those of the AI that a piece answers */
 function cands(v){ return (v.hook ? [v.hook] : []).concat(v.asks || []).map(function(a){ return { q:a.q, remark:a.remark || 0, kal:a.kal, link:a.link, at:a.ix == null ? null : { ix:a.ix, h:HN(DATA.pieces[a.ix][4]).slice(0, 40), on:1 }, book:1 }; }).concat((v.next || []).map(function(t, i){ return { q:t, at:(v.nextAt || [])[i] || null }; }).filter(function(c){ return !/remark/i.test(c.q); })).slice(0, 6); }
 function lure(v, q, units){
@@ -261,7 +261,7 @@ function asks(d, units, v, asked){
   function put(t, i, far){
     if (far && near(t, L) < 2) return;   /* v44.37: a question from another page must speak of the same matter */
     t = core(t.replace(/^[^\p{L}\p{N}]+/u, '').trim()); var h = HN(t); if (h.length < ALONE || script(t) !== sc || (had && (h.indexOf(had) > -1 || had.indexOf(h) > -1))) return;
-    if (out.length < 4 && !out.some(function(x){ return HN(x.q) === h; })) out.push({ q:t.slice(0, 400), ix:i, kal:[d.pieces[i][0], d.pieces[i][1]], link:{ t:where(d, d.pieces[i]), href:'product.html?id=aagam-kalanidhan#kal-' + d.pieces[i][0] + '-' + encodeURIComponent(d.pieces[i][1]) } });
+    if (out.length < 4 && !out.some(function(x){ return HN(x.q) === h; })) out.push({ q:t.slice(0, 400), ix:i, kal:[d.pieces[i][0], d.pieces[i][1]], link:{ t:where(d, d.pieces[i]), href:'product?id=aagam-kalanidhan#kal-' + d.pieces[i][0] + '-' + encodeURIComponent(d.pieces[i][1]) } });
   }
   var here = P0.map(function(i){ return d.remarks[d.pieces[i][0] + ':' + d.pieces[i][1]]; }).filter(Boolean);
   function inside(i, far){ var y = d.pieces[i]; if ((d.hooks[i] || []).some(function(h){ return h.length === 4 && here.indexOf(h[3]) > -1; })) return;   /* its answer is the remark that has just been read */
@@ -277,7 +277,7 @@ function pointer(C, l){ var p = DATA.pieces[l.i]; return { kind:l.kind, mark:l.m
 var LEAD = { M:'Another opinion (matantar)', F:'Footnote', N:'Note', R:'See also in the book' };
 /* a link of an answer: { t: its words, href: a page of this site or '' } */
 function linkEl(x){
-  var ok = /^(achaurya|product|ask)\.html(?=[?#]|$)/.test(x.href || ''), a = el(ok ? 'a' : 'span', '', x.t); a.setAttribute('data-no-i18n', '');
+  var ok = /^(achaurya|product|ask)(?:\.html)?(?=[?#]|$)/.test(x.href || ''), a = el(ok ? 'a' : 'span', '', x.t); a.setAttribute('data-no-i18n', '');
   if (ok){ a.href = x.href; a.target = '_blank'; a.rel = 'noopener'; } return a;
 }
 /* the source of a quotation: a press opens it beside the answer (gg-answer.js); with Ctrl, or without that file, its link opens as usual */

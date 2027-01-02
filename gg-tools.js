@@ -23,7 +23,7 @@ var W = window, D = document;
 var PRODUCT = 'Arya Yug Vishay Kosh';
 var INSTITUTE = 'Gitarth Ganga';
 var MAIL = 'mygg@gitarthganga.com';
-var KOSH_URL = (location.origin && location.origin !== 'null' ? location.origin : 'https://gitarthganga.com') + '/achaurya.html';
+var KOSH_URL = (location.origin && location.origin !== 'null' ? location.origin : 'https://gitarthganga.com') + '/achaurya';
 
 function $(id){ return D.getElementById(id); }
 function el(tag, cls, html){ var e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -116,7 +116,7 @@ function gate(f){
   if (can(f)) return false;
   var need = FEATURE[f], nm = need.min === 'tiny' ? 'Tiny' : 'Individual', cur = (PLAN_INFO[planId()] || PLAN_INFO.free).label;
   dialog({ title:need.label + ' needs the ' + nm + ' plan', body:'You are on the ' + cur + ' plan. ' + need.label + ' is included from the ' + nm + ' plan upwards.', ok:'See plans', cancel:'Not now' })
-    .then(function(y){ if (y) location.href = 'index.html#pricing'; });
+    .then(function(y){ if (y) location.href = '/#pricing'; });
   return true;
 }
 function markLocks(root){
@@ -851,7 +851,7 @@ function openCite(src, isAnswer){
     var add = el('button', 'btn btn-ghost btn-sm', 'Add to research notes as a footnote');
     add.onclick = function(){ saveToNotes({ k:'text', html:'<p class="rn-cite">' + esc(citePlain(s)) + '</p>', text:citePlain(s), src:s }); };
     block.appendChild(add);
-    if (W.ggCite){ var cn = el('button', 'btn btn-ghost btn-sm', 'Cite note'); cn.onclick = function(){ ggCite.open([{ cite:citePlain(s), quote:'', url:s.no ? new URL('achaurya.html#browse/' + s.no.split('.')[0] + '/' + s.no, location.href).href : KOSH_URL }]); }; block.appendChild(cn); }   /* v44.26 */
+    if (W.ggCite){ var cn = el('button', 'btn btn-ghost btn-sm', 'Cite note'); cn.onclick = function(){ ggCite.open([{ cite:citePlain(s), quote:'', url:s.no ? new URL('achaurya#browse/' + s.no.split('.')[0] + '/' + s.no, location.href).href : KOSH_URL }]); }; block.appendChild(cn); }   /* v44.26 */
     body.appendChild(block);
   });
   open('ctModal');
@@ -971,7 +971,7 @@ function dictShow(e){
       '<button class="btn btn-solid btn-sm" onclick="ggTools.dictSave(\'' + esc(t.no) + '\')">Save to research notes</button>' +
       (hasRefs && onKosh() ? '<button class="btn btn-ghost btn-sm" onclick="closeModal(\'dcModal\');openTopic(\'' + esc(t.no) + '\')">All ' + (t.sc ? t.sc.length : (t.scCount || 0)) + ' references</button>' +
                              '<button class="btn btn-ghost btn-sm" onclick="ggTools.dictAsk(\'' + esc(t.no) + '\')">Ask the Kosh</button>' : '') +
-      (hasRefs && !onKosh() ? '<a class="btn btn-ghost btn-sm" href="achaurya.html?q=' + encodeURIComponent(t.dev) + '">Open in the Kosh</a>' : '') +
+      (hasRefs && !onKosh() ? '<a class="btn btn-ghost btn-sm" href="achaurya?q=' + encodeURIComponent(t.dev) + '">Open in the Kosh</a>' : '') +
       '</div>';
   } else {
     if (e.note) h += '<p class="dc-meta">' + esc(e.note) + '</p>';
@@ -1085,7 +1085,7 @@ function paintClass(){
     b.onclick = function(){
       var q = b.textContent;
       if (onKosh()){ close('clModal'); var ta = $('aiIn'); if (ta){ ta.value = q; ta.focus(); } }
-      else location.href = 'achaurya.html?qf=' + encodeURIComponent(q);
+      else location.href = 'achaurya?qf=' + encodeURIComponent(q);
     };
   });
   var note = $('clNote');
@@ -1261,7 +1261,7 @@ function accountTab(t){
     h = '<h4>My subscription</h4>' +
       '<div class="ac-plan big"><p>You are on the <b>' + esc(pl.label) + '</b> plan' + (free ? '' : ' \u2014 ' + esc(pl.price)) + '.</p><p>' + esc(pl.line) + '</p>' +
         (since ? '<p class="rs-note">Active since ' + esc(since) + '.</p>' : '') + '</div>' +
-      '<div class="dc-actions"><a class="btn btn-solid btn-sm" href="index.html#pricing">' + (free ? 'Preview plans' : 'Change plan (preview)') + '</a>' +
+      '<div class="dc-actions"><a class="btn btn-solid btn-sm" href="/#pricing">' + (free ? 'Preview plans' : 'Change plan (preview)') + '</a>' +
         (free ? '' : '<button class="btn btn-ghost btn-sm ac-danger" onclick="ggTools.planCancel()">Cancel plan</button>') + '</div>' +
       '<p class="rs-note"><strong>Preview only \u2014 online payments are not enabled yet.</strong> No card or payment is collected. When billing starts, upgrading and cancelling will be handled through the payment gateway.</p>';
   } else if (t === 'activity'){
@@ -1296,7 +1296,7 @@ function accountTab(t){
       '<div class="ac-set"><div><b>Appearance</b><span>' + (dark ? 'Dark' : 'Light') + '</span></div><button class="btn btn-ghost btn-sm" onclick="toggleTheme();ggTools.paintThemeBtn();ggTools.accountTab(\'settings\')">' + (dark ? '\u2600' : '\u263E') + '</button></div>' +
       (typeof W.toggleHistory === 'function' && W.S ? '<div class="ac-set"><div><b>Chat history</b></div><div class="ac-set-btns"><button class="btn btn-ghost btn-sm" onclick="toggleHistory();ggTools.accountTab(\'settings\')">Saving: ' + (W.S.hist ? 'On' : 'Off') + '</button><button class="btn btn-ghost btn-sm" onclick="deleteChat();ggTools.toast(\'Chat deleted\')">Delete chat</button></div></div>' : '') +
       '<div class="ac-set"><div><b>Search history</b></div><button class="btn btn-ghost btn-sm" onclick="ggTools.dictHistToggle(!(window.ggMatch&&ggMatch.histOn()));ggTools.accountTab(\'settings\')">' + (W.ggMatch && W.ggMatch.histOn() ? 'On' : 'Off') + '</button></div>' +
-      '<div class="ac-set ac-out"><div><b>Sign out</b><span>' + esc(u.email || '') + '</span></div><button class="btn btn-ghost btn-sm" onclick="if(typeof signOut===\'function\')signOut();else{localStorage.removeItem(\'gg.session\');location.href=\'index.html\';}">Log out</button></div>' +
+      '<div class="ac-set ac-out"><div><b>Sign out</b><span>' + esc(u.email || '') + '</span></div><button class="btn btn-ghost btn-sm" onclick="if(typeof signOut===\'function\')signOut();else{localStorage.removeItem(\'gg.session\');location.href=\'/\';}">Log out</button></div>' +
       '<div class="ac-zone"><span class="rs-lbl">Your data on this device</span>' +
         '<button class="btn btn-ghost btn-sm ac-danger" onclick="ggTools.accountWipe()">Delete my data from this device</button></div>';
   } else if (t === 'contribute'){
@@ -1315,7 +1315,7 @@ function accountTab(t){
         return '<li><span class="ac-when">' + esc(new Date(x.t).toLocaleDateString('en-GB', { day:'numeric', month:'short' })) + '</span><b>' + esc(x.title) + '</b><span class="ac-status">' + esc(x.status || 'Awaiting review') + '</span></li>'; }).join('') + '</ul>' : '');
   } else if (t === 'help'){
     h = '<h4>Help & support</h4><ul class="ac-links">' +
-      '<li><a href="help.html">Read the help pages</a></li>' +
+      '<li><a href="help">Read the help pages</a></li>' +
       '<li><a href="mailto:' + MAIL + '?subject=' + encodeURIComponent('Support request') + '">Email support \u2014 ' + MAIL + '</a></li>' +
       '<li><a href="tel:+917926604585">Call +91 79 2660 4585</a></li>' +
       '<li><a href="#" onclick="ggTools.accountTab(\'notices\');return false;">See known issues</a></li></ul>';
@@ -1389,7 +1389,7 @@ function accountWipe(){
     /* at most 3 seconds for the notes and the sign-out, then the page leaves in any case */
     Promise.race([Promise.all([rnWipe(), wipeSignOut()]), new Promise(function(res){ setTimeout(res, 3000); })]).then(function(){
       wipeStores();
-      toast('Your data has been removed'); setTimeout(function(){ wipeStores(); location.href = 'index.html'; }, 900);
+      toast('Your data has been removed'); setTimeout(function(){ wipeStores(); location.href = '/'; }, 900);
     });
   });
 }
@@ -1489,9 +1489,10 @@ var TOOLS = [
   ['coModal', 'Collections', 'collectionsOpen'], ['cpModal', 'Compare sub-subjects', 'compareOpen'], ['bbModal', 'Bibliography', 'biblioOpen']
 ];
 function buildNav(){
+  if (D.getElementById('ggBurger')) return;   /* v44.78: the links stand in the side menu (gg-nav.js) */
   var links = D.querySelector('nav .nav-links'); if (!links || D.querySelector('nav .nav-views')) return;
   var onHome = !!D.getElementById('home') && !!D.getElementById('products');
-  var pre = onHome ? '' : 'index.html';
+  var pre = onHome ? '' : '/';
   var nv = el('span', 'nav-views');
   nv.innerHTML =
     '<a href="' + pre + '#home" data-v="home">Home</a>' +
@@ -1532,7 +1533,7 @@ function rolePick(r){
   if (W.koshPlus && W.koshPlus.paintRole) W.koshPlus.paintRole();
   var acb = $('acBody'); if (acb && $('acModal').classList.contains('open')) accountTab('overview');
 }
-function roleAsk(){ if (session() && session().user && !roleChosen() && LSget('gg.role.asked') !== '1'){ LSset('gg.role.asked', '1'); setTimeout(function(){ open('roModal'); }, 900); } }
+function roleAsk(){}   /* v44.78: the role is asked in the welcome window, after the language: one window, not two over each other (gg-outlang.js). roModal stays for My account */
 
 /* ============================================================
    §11  ENLARGE any tool window

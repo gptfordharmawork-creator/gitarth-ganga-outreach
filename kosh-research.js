@@ -156,7 +156,7 @@ function newChat(silent){
 })();
 
 histSave = function(q, a, cites){
-  if (!S.hist) return;
+  if (!S.hist) return; if (window.ggLang && ggLang.said) q = ggLang.said(q);   /* v44.78: as typed */
   var list = chatsLoad(), id = curId(), c = list.filter(function(x){ return x.id === id; })[0];
   if (!c){ c = newChat(true); list = chatsLoad(); c = list.filter(function(x){ return x.id === c.id; })[0]; }
   c.msgs.push({ q:q, a:a, c:cites || [], t:Date.now() });
@@ -602,5 +602,13 @@ window.koshResearch = {
   sendFeedback:sendFeedback, toggleFull:toggleFull, ask:ask, reAsk:reAsk,
   kindOf:kindOf, citedIn:citedIn, nearby:nearby, findEntry:findEntry, shlokaBox:shlokaBox, PDF_LINKS:PDF_LINKS, state:R
 };
+/* v44.78: the conversation in use comes back when the page is loaded again. kosh.js paints the panel before this file is loaded, with the older histRestore, which
+   reads a list that is no longer kept: the conversation was stored but never shown. Not when the address brings a question or names a conversation. */
+window.addEventListener('load', function(){
+  if (!S.hist || document.querySelector('#aiMsgs .m.me') || S.run) return; var p = new URLSearchParams(location.search);
+  if (p.get('new')){ newChat(); try { history.replaceState(null, '', location.pathname); } catch (e){} return; }
+  if (['qf', 'q', 'chat', 'sel', 'no', 'ask'].some(function(k){ return p.get(k); })) return;
+  if (S.user && curChat() && curChat().msgs.length){ histRestore(); paintConversations(); }
+});
 window.ggResearchOpenChat = openChat;   /* v38: D1 "Continue" opens a conversation by id */
 })();

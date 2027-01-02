@@ -77,9 +77,13 @@ async function out(g, run, lang){
 }
 
 /* the reader sees and keeps the question as typed; the search and the AI work with the English */
-function said(q){ return now && q === now.en ? now.q : q; }
+/* v44.78: gg-context.js sends the engines its own wording of a question. The conversation, its name in the list and the record keep what the reader typed. */
+var TYPED = new Map(), tkey = function(s){ return String(s || '').replace(/\s+/g, ' ').trim(); };
+function typed(sent, q){ if (tkey(sent) && tkey(sent) !== tkey(q)){ TYPED.set(tkey(sent), q); if (TYPED.size > 30) TYPED.delete(TYPED.keys().next().value); } }
+function translated(q){ return !!(now && q === now.en); }
+function said(q){ var t = translated(q) ? now.q : q, k = tkey(t); return TYPED.has(k) ? TYPED.get(k) : t; }
 var _push = push;
-push = W.push = function(role, text){ var b = _push.apply(this, arguments); if (role === 'me' && said(text) !== text) b.querySelector('.m-body').textContent = now.q; return b; };
+push = W.push = function(role, text){ var b = _push.apply(this, arguments); if (role === 'me' && said(text) !== text) b.querySelector('.m-body').textContent = said(text); return b; };
 var preferredOut = '';
 function getPreferred(){
   if (preferredOut) return preferredOut;
@@ -87,7 +91,7 @@ function getPreferred(){
   try { return localStorage.getItem('gg.outlang') || 'English'; } catch(e){ return 'English'; }
 }
 function setPreferred(l){ preferredOut = String(l || '').trim(); }
-W.ggLang = { out:out, said:said, plain:plain, whole:whole, getPreferred:getPreferred, setPreferred:setPreferred };
+W.ggLang = { typed:typed, translated:translated, out:out, said:said, plain:plain, whole:whole, getPreferred:getPreferred, setPreferred:setPreferred };
 
 var _ask = askAI;
 askAI = W.askAI = async function(){

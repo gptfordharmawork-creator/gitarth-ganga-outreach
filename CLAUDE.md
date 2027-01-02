@@ -3,7 +3,7 @@
 > **Read next: [HANDOFF.md](HANDOFF.md)** (how to work here, traps, recommended fixes, open points) **and [ARCHITECTURE.md](ARCHITECTURE.md)** (how the code works, which file holds which feature).
 
 Read this before changing anything. It records decisions already made with the site owner (SVB), so that a new session does not undo them.
-It states the rules **in force at v44.76 (2 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
+It states the rules **in force at v44.78 (2 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
 
 - The earlier wording of this file, version by version, with the reasons and the names of the functions of each round: `git show 0f6752b:CLAUDE.md`. Look there before you change something whose reason you cannot see. Where it differs from this file, this file wins.
 - When the owner decides something new, write it here in the same commit, with the date, and move the old rule to the last table.
@@ -85,6 +85,7 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 - **Counted, not guessed:** "how many", "find all", "list every" go through the whole text (`gg-all.js`, `api/_all.js`) without an engine. A word inside a longer word is shown apart. A wrong number in a question is corrected, not answered with "none".
 - **Looked up, complete and word for word** (`gg-desk.js`): what the Kosh records on a thing. "All 8 types" may mean its 8 heads. An empty head is named as empty, and only when the passages were really loaded. Rules act only when every word of the question was understood; the word lists hold words of the languages, never a subject.
 - **Memory:** the whole conversation is sent, as context, never as a source.
+- **What is shown and kept as the question is what the reader typed** (v44.78). `gg-context.js` may send the engines other words; it must name them to `ggLang.typed(sent, typed)`, and everything that shows or stores a question goes through `ggLang.said`. Before, the bubble, the list and the stored conversation held the engine's wording with "[Intent: ...]" behind it.
 - **Its own reasoning** stands only in the marked block of an article or of material for one ("AI reasoning, not from the Kosh" / "from the books"), never among the points.
 - **Several sub-subjects:** up to 4 are answered together when they are named or compared; every point carries its own; one without a checked passage is named as missing (30 Dec 2026).
 
@@ -119,7 +120,7 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 - **The functions write only what `supabase/schema.sql` has.** `node _source/api-test/run.mjs` fails when they do not. Change both in one commit, and tell the owner to run the schema again.
 - **Cloud sync** is `gg-sync.js` and nothing else: whole, merged, never written over; deleted stays deleted; what one account left in a browser is not sent into the next one's account.
 - **Built on branch `auth`, which is merged into `main`** (Phase 0–5, Supabase migration): Auth, 3-tier plans (`free` $0 / 3 q/day, `basic` $1 / 10 q/day, `unlimited` $8 / unlimited, with instant mock activation and `BILLING_ENABLED=false`), cloud sync (`api/sync.js`), unified reviews (`api/reviews.js`), `profile.html`, and `admin.html` live on **Supabase** (`supabase/schema.sql`, `supabase-config.js`, `gg-supabase.js`, `plans-config.js`, `api/_auth.js`, `api/_db.js`, `api/_rate.js`). Authorization uses `accessRole` (`super_admin` | `client_admin` | `member` | `guest`) — NEVER collide with scholarly reading `role` (`student` | `teacher` | `researcher`). `PAYWALL_MODE` is `'preview'` unless the environment or the admin console says otherwise (`api/_settings.js`). See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
-- When accounts come back: plans and counts in the browser are advice, not protection. Nothing may be called paid or private before the server checks accounts (G3, G4-c). Only the Aagam Kalanidhan page opens without an account (`noAccount`, decision A8-P1, 1 Dec 2026); no other without the owner.
+- When accounts come back: plans and counts in the browser are advice, not protection. Nothing may be called paid or private before the server checks accounts (G3, G4-c). Every page opens without an account since v44.78; asking needs one.
 - Testing mode: `ACCESS_CODES` in Vercel or in the local key file; the page asks once for the code, plans are hidden, and every tester has every feature.
 
 ## Engines (31 Dec 2026: "lets use claude haiku and other claude models")
@@ -135,7 +136,11 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 - **The sky behind every page stands still, and nothing that moves is blurred** (v44.76, 2 Jan 2027, after the user's word that the site lagged on desktop and phone; the owner should confirm the look). The rings, dots and colour pools of `.sky` are drawn as before but no longer move: moving, they made the browser put the whole window together again for every frame (about 10 pictures a second without a graphics card, 60 at rest). The top bar and the first-visit window have no `backdrop-filter`. A section that is off the screen rests (`gg-still`, `motion.js`). Before adding motion: it may animate only `transform` or `opacity`, never a blurred thing, never the full window, and it is measured (HANDOFF.md, Testing).
 - The home screens are views (Home, Products, How it works, Plans, About) with real addresses (v38), not one long scroll. Old `#hash` links must keep working.
 - Beneath "Choose your domain": three rows of pills (fields; the subjects of the Kosh with their counts; the directories and books) and the note. Keep all three rows; they were lost once.
-- Top bar: Home, Products, Tools, How it works, Plans (hidden while the site is open), About, and the choice of language. It folds on scrolling down. The name button opens My account: Overview first, Help & support last.
+- **The top bar stands still, and the links stand in a menu at the side** (v44.78, user's word of 2 Jan 2027: behind three lines, as ChatGPT has it, on the entire website; no bar that folds or is pushed sideways). `gg-nav.js` with `gg-shell.css`, the same markup on every page. The side menu holds: New chat, where to go, Tools, ALL conversations of this browser in one list, the language, the colours, the account. Do not build a second menu and no row of links in the bar. The name button opens My account: Overview first, Help & support last.
+- **One welcome window, two steps** (answer language, then student / teacher / researcher), in `gg-outlang.js`: only on a page with a question box, only when nothing else is open, never on the home page, never for somebody who arrives with a question. Nothing else may open by itself on a first visit. No second floating button beside the guide's.
+- **A page never sends a visitor away to sign in** (v44.78, user's word: a click on the Kosh led to another page). Every page opens for everybody; the account is asked for when a question is put, in a window over the page, and the question is kept and asked right after (`gg.pendingQ`). This replaces A8-P1.
+- **On a phone the question pages are an app**: bar, conversation, question box fixed below (language, level, microphone, round send button), the conversation without cards (`gg-shell.css`).
+- **Addresses have no `.html`** (v44.78; `cleanUrls` in `vercel.json`). Links are written without it (`ask?in=...`, `/achaurya`, `/#products`). Old addresses lead to the new ones. A test of an address accepts both (`/\/achaurya(\.html)?$/`).
 - Release notes live in Notices, "What's new" (`gg-notices.js`), not in `help.html`.
 - Aagam Kalanidhan: the tiles of the books first, "About the book" below them, small (v44.12).
 - "Ask a scholar" was REMOVED (v41.2); the monks cannot answer reliably. The code is in `_source/removed/`. Do not bring it back unless asked.
@@ -181,6 +186,9 @@ Every name begins with `gg.`, so that "Delete my data from this device" finds it
 | Manthan 1 to 5 inside Aagam Kalanidhan; the product "Other Books" (v44.23) | every book is a product (v44.31) |
 | The institute's other books are held back (v44.18) | open (v44.20) |
 | Sign-in needed, three free questions a day, 30 calls an hour | open to everyone (v44.32) |
+| Only the Aagam Kalanidhan page opens without an account (A8-P1, 1 Dec 2026) | every page does; asking needs one (v44.78) |
+| The top bar with its links, folding on scrolling down (v44.31) | a bar that stands still and a menu at the side (v44.78) |
+| The list of conversations at the side of the Ask page, one for each product | all conversations in the side menu (v44.78) |
 | Open to everyone, no accounts (v44.32) | accounts and demo plans on (1 Jan 2027) |
 | Rate limits are 0 = off (v44.32) | on by default, far above a reader's use; 0 still takes one off (v44.75) |
 | Two files sync to the cloud, each in its own way (`gg-context.js`, `gg-profile.js`) | `gg-sync.js` alone (v44.75) |

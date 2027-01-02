@@ -314,14 +314,14 @@ function renderHistory(){
     });
     var host = $('pfHistList');
     if (!list.length){
-      host.innerHTML = '<div class="pf-empty">No conversations found yet. Start asking on <a href="ask.html">Ask</a> or <a href="achaurya.html">Kosh</a>.</div>';
+      host.innerHTML = '<div class="pf-empty">No conversations found yet. Start asking on <a href="ask">Ask</a> or <a href="achaurya">Kosh</a>.</div>';
       return;
     }
     host.innerHTML = list.map(function(c){
       var msgCount = Array.isArray(c.msgs) ? c.msgs.length : 0;
       var href = c._src === 'ask'
-        ? ('ask.html?' + (c.in ? 'in=' + encodeURIComponent(c.in) + '&' : '') + 'chat=' + encodeURIComponent(c.id || ''))
-        : ('achaurya.html?chat=' + encodeURIComponent(c.id || ''));
+        ? ('ask?' + (c.in ? 'in=' + encodeURIComponent(c.in) + '&' : '') + 'chat=' + encodeURIComponent(c.id || ''))
+        : ('achaurya?chat=' + encodeURIComponent(c.id || ''));
       var preview = '';
       if (Array.isArray(c.msgs) && c.msgs[0]) preview = String(c.msgs[0].text || c.msgs[0].q || '').slice(0, 160);
       return '<div class="pf-item">' +
@@ -389,7 +389,7 @@ function renderNotes(){
 function renderReading(){
   var el = $('panel-reading');
   if (!state.reads.length){
-    el.innerHTML = '<div class="pf-empty">No reading history yet. Open any sub-subject in the <a href="achaurya.html">Kosh</a> to track it here.</div>';
+    el.innerHTML = '<div class="pf-empty">No reading history yet. Open any sub-subject in the <a href="achaurya">Kosh</a> to track it here.</div>';
     return;
   }
   el.innerHTML = '<div class="pf-list">' + state.reads.slice(0, 120).map(function(r){
@@ -398,7 +398,7 @@ function renderReading(){
         '<div class="pf-item-title">Sub-subject <code>' + esc(r.no) + '</code></div>' +
         '<div class="pf-item-meta"><span>Last opened ' + esc(fmtDate(r.t)) + '</span></div>' +
       '</div>' +
-      '<a class="pf-btn pf-btn-sm pf-btn-ghost" href="achaurya.html?no=' + encodeURIComponent(r.no) + '">Open in Kosh</a>' +
+      '<a class="pf-btn pf-btn-sm pf-btn-ghost" href="achaurya?no=' + encodeURIComponent(r.no) + '">Open in Kosh</a>' +
     '</div>';
   }).join('') + '</div>';
 }

@@ -6,30 +6,29 @@
 <meta name="robots" content="noindex, nofollow">
 <title>My Profile · Gitarth Ganga</title>
 <link rel="icon" type="image/png" href="logo-circle.png">
-<link rel="stylesheet" href="gg-profile.css">
+<link rel="stylesheet" href="gg-profile.css?v=v44.78-2027-01-02">
 <link rel="stylesheet" href="gg-guide.css?v=v44.76-2027-01-02">
+<link rel="stylesheet" href="gg-shell.css?v=v44.78-2027-01-02">
 </head>
 <body>
 <div class="pf-prism"></div>
 
-<header class="pf-top">
-  <div class="pf-top-inner">
-    <a href="index.html" class="pf-brand">
-      <img src="logo-circle.png" alt="Gitarth Ganga" width="32" height="32">
-      <div>
-        <span class="pf-brand-dev">गीतार्थ गंगा</span>
-        <span class="pf-brand-lat">My Profile</span>
-      </div>
+<nav class="gg-top" id="ggTop">
+  <div class="nav-inner">
+    <button class="gg-burger" id="ggBurger" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog"><span></span><span></span><span></span></button>
+    <a class="lockup" href="/" aria-label="Gitarth Ganga home">
+      <img src="logo-circle.png?v=v43-2026-10-19" alt="" class="nav-logo">
+      <span class="dev">गीतार्थ गंगा</span>
+      <span class="latin">Gitarth Ganga</span>
     </a>
-    <nav class="pf-top-links" aria-label="Primary">
-      <a href="index.html">Home</a>
-      <a href="ask.html">Ask</a>
-      <a href="achaurya.html">Kosh</a>
-      <a href="admin.html" id="pfAdminLink" hidden>Admin</a>
-      <button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" id="pfThemeBtn">Dark</button>
-    </nav>
+    <span class="gg-top-title" id="ggTopTitle" data-no-i18n></span>
+    <div class="nav-links">
+      <a href="/ask" class="gg-top-new" id="ggTopNew" aria-label="New chat" title="New chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h8M4 20l1-4L16 5l3 3L8 19z"/></svg></a>
+      <a href="#" class="btn btn-ghost" id="navAuth" onclick="openAuth('new');return false;">Sign in / Register</a>
+    </div>
   </div>
-</header>
+</nav>
+<div class="pf-tools"><a href="/admin" id="pfAdminLink" hidden>Admin</a><button type="button" class="pf-btn pf-btn-sm pf-btn-ghost" id="pfThemeBtn">Dark</button></div>
 
 <main class="pf-wrap">
   <!-- Account & Active Plan Card -->
@@ -83,15 +82,16 @@
 
 <div class="pf-toast" id="pfToast" role="status" aria-live="polite" hidden></div>
 
-<script src="gg-open.js?v=v44.75-2027-01-02"></script>
+<script src="gg-open.js?v=v44.78-2027-01-02"></script>
 <script src="supabase-config.js?v=v44.49-2027-01-01"></script>
-<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.78-2027-01-02"></script>
 <script src="gg-track.js?v=v44.49-2027-01-01"></script>
-<script src="plans-config.js?v=v44.49-2027-01-01"></script>
-<script src="site.js?v=v44.75-2027-01-02"></script>
+<script src="plans-config.js?v=v44.78-2027-01-02"></script>
+<script src="site.js?v=v44.78-2027-01-02"></script>
+<script src="gg-nav.js?v=v44.78-2027-01-02"></script>
 <script src="gg-sync.js?v=v44.75-2027-01-02"></script>
-<script src="gg-profile.js?v=v44.75-2027-01-02"></script>
-<script src="gg-outlang.js?v=v44.66-2027-01-02"></script>
-<script src="gg-guide.js?v=v44.75-2027-01-02"></script>
+<script src="gg-profile.js?v=v44.78-2027-01-02"></script>
+<script src="gg-outlang.js?v=v44.78-2027-01-02"></script>
+<script src="gg-guide.js?v=v44.78-2027-01-02"></script>
 </body>
 </html>

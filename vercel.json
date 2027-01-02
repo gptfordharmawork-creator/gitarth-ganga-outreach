@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": false,
+  "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
     "api/chat.js": {
@@ -20,36 +20,32 @@
       "destination": "/404"
     },
     {
-      "source": "/",
-      "destination": "/index.html"
-    },
-    {
       "source": "/home",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/products",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/how-it-works",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/plans",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/about",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/browse",
-      "destination": "/achaurya.html"
+      "destination": "/achaurya"
     },
     {
       "source": "/browse/:vishay(\\d+)",
-      "destination": "/achaurya.html"
+      "destination": "/achaurya"
     },
     {
       "source": "/api/admin/:resource",
@@ -57,7 +53,7 @@
     },
     {
       "source": "/browse/:vishay(\\d+)/:sub(\\d+\\.\\d+)",
-      "destination": "/achaurya.html"
+      "destination": "/achaurya"
     }
   ],
   "headers": [
@@ -106,7 +102,7 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/:file(.*\\.(?:js|css|json|png|jpg|jpeg|svg))",
       "has": [
         {
           "type": "query",
@@ -139,6 +135,15 @@
       ]
     },
     {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/super-admin.html",
       "headers": [
         {
@@ -148,7 +153,25 @@
       ]
     },
     {
+      "source": "/super-admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/profile.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/profile",
       "headers": [
         {
           "key": "X-Robots-Tag",

@@ -153,7 +153,7 @@ function top0(h){ return String(h || '').split(' · ')[0].trim(); }
 async function tocs(){
   if (TOCS || ALL) return TOCS || []; var out = [];
   for (var i = 0; i < FROM.length; i++){ var s = FROM[i], m = /^K(\d{3}|FC)$/.exec(s), L = [], at = {};
-    if (s === 'kal'){ var d0 = await ggKal.load(); Object.keys(d0.books).forEach(function(k){ var pr = PRODUCTS.filter(function(x){ return x.ask && x.ask.from.length === 1 && x.ask.from[0] === 'K' + k; })[0]; if (pr) L.push([d0.books[k], '', 1, 'ask.html?in=' + pr.id]); }); out.push({ src:s, list:L }); }
+    if (s === 'kal'){ var d0 = await ggKal.load(); Object.keys(d0.books).forEach(function(k){ var pr = PRODUCTS.filter(function(x){ return x.ask && x.ask.from.length === 1 && x.ask.from[0] === 'K' + k; })[0]; if (pr) L.push([d0.books[k], '', 1, 'ask?in=' + pr.id]); }); out.push({ src:s, list:L }); }
     else if (m){ var d = await ggKal.load(); d.pieces.forEach(function(p){ var t = top0(p[2]); if (p[0] !== m[1] || !t) return; if (!at[t]) L.push(at[t] = [t, p[1], 0]); at[t][2]++; }); out.push({ src:s, list:L }); }
     else if (/^[A-Z]+\d+$/.test(s)){ var r = await ggAll.post({ contents:s }); if (r && r.ok) out.push({ src:s, list:r.contents }); } }
   return (TOCS = out);
@@ -297,35 +297,35 @@ async function again(missing, units, best, q, rt){
   return ggMind.joinUnits(units, await placesOf(M, missing + ' ' + q, { restated:missing, concepts:[], forms:[], terms:[] }, { kosh:12000, books:6000 }, true), best);
 }
 function link(u){
-  var p = product(u.src), href = u.src === 'kosh' ? 'achaurya.html#browse/' + u.v + '/' + u.no : u.kind === 'record' ? 'product.html?id=' + u.src + '&open=' + u.n : u.kind === 'kal' ? 'product.html?id=' + p.id + '#kal-' + u.piece[0] + '-' + encodeURIComponent(u.piece[1]) : '';
+  var p = product(u.src), href = u.src === 'kosh' ? 'achaurya#browse/' + u.v + '/' + u.no : u.kind === 'record' ? 'product?id=' + u.src + '&open=' + u.n : u.kind === 'kal' ? 'product?id=' + p.id + '#kal-' + u.piece[0] + '-' + encodeURIComponent(u.piece[1]) : '';
   return { t:(ALL && u.kind !== 'record' ? p.latin + ' · ' : '') + u.label, href:href };
 }
 function used(C, u){ return C.points.some(function(x){ return x.proofs.some(function(y){ return HN(u.text).indexOf(HN(y.quote)) > -1; }); }); }
 /* below an answer: the product each proof is from, and the records found. A list of { href, a: words of the page (translated when shown), b: a name } */
 function further(C, found, q){
   var out = [], seen = {};
-  found.forEach(function(f){ out.push({ b:product(f.id).latin + ': ' + f.n, a:f.n === 1 ? 'record' : 'records', href:'product.html?id=' + f.id + '&q=' + encodeURIComponent(f.q) }); seen[f.id] = 1; });
+  found.forEach(function(f){ out.push({ b:product(f.id).latin + ': ' + f.n, a:f.n === 1 ? 'record' : 'records', href:'product?id=' + f.id + '&q=' + encodeURIComponent(f.q) }); seen[f.id] = 1; });
   if (ALL && C.points) C.units.forEach(function(u){
     var p = product(u.src); if (seen[p.id] || !used(C, u)) return; seen[p.id] = 1;
-    out.push({ a:'Ask only in', b:p.latin, first:1, href:p.href ? p.href + '?qf=' + encodeURIComponent(q) : p.page === 'books' ? 'ask.html?in=' + p.id + '&ask=' + encodeURIComponent(q) : 'product.html?id=' + p.id });   /* ?qf= = the whole question (round6.js) */
+    out.push({ a:'Ask only in', b:p.latin, first:1, href:p.href ? p.href + '?qf=' + encodeURIComponent(q) : p.page === 'books' ? 'ask?in=' + p.id + '&ask=' + encodeURIComponent(q) : 'product?id=' + p.id });   /* ?qf= = the whole question (round6.js) */
   });
-  if (!ALL && !C.box && !C.fatal) out.push({ a:'Ask all products', b:'', href:'ask.html?ask=' + encodeURIComponent(q) });
+  if (!ALL && !C.box && !C.fatal) out.push({ a:'Ask all products', b:'', href:'ask?ask=' + encodeURIComponent(q) });
   return out;
 }
 function paintMore(box, L){
   if (!L || !L.length) return; var row = el('div', 'm-ask-more');
-  L.forEach(function(x){ if (!/^(achaurya|product|ask)\.html(?=[?#]|$)/.test(x.href)) return; var a = el('a', 'm-cite', x.first ? T(x.a) + ' ' + x.b : (x.b ? x.b + ' ' : '') + T(x.a)); a.href = x.href; row.appendChild(a); });
+  L.forEach(function(x){ if (!/^(achaurya|product|ask)(?:\.html)?(?=[?#]|$)/.test(x.href)) return; var a = el('a', 'm-cite', x.first ? T(x.a) + ' ' + x.b : (x.b ? x.b + ' ' : '') + T(x.a)); a.href = x.href; row.appendChild(a); });
   box.appendChild(row);
 }
 /* the row under an answer: gg-answer.js */
 function acts(box, m){
-  if (W.ggAnswer) ggAnswer.tools(box, m.q, m.v, { ask:askThis, askNew:askNew, product:HERE || 'all', copy:1, save:1, url:'ask.html?' + (P ? 'in=' + P.id + '&' : '') + 'ask=' + encodeURIComponent(m.q), changed:function(){ if (now && now.id && now.msgs.indexOf(m) > -1) store(kept().map(function(c){ return c.id === now.id ? now : c; })); } });
+  if (W.ggAnswer) ggAnswer.tools(box, m.q, m.v, { ask:askThis, askNew:askNew, product:HERE || 'all', copy:1, save:1, url:'ask?' + (P ? 'in=' + P.id + '&' : '') + 'ask=' + encodeURIComponent(m.q), changed:function(){ if (now && now.id && now.msgs.indexOf(m) > -1) store(kept().map(function(c){ return c.id === now.id ? now : c; })); } });
 }
 function askThis(q){ if (S.run || busy) return; var t = D.getElementById('aiIn'); t.value = q; W.askAI(); }
 /* a question of the book's remarks: a conversation of its own, with the map beside it (on a phone the map would hide the answer: there it opens by its button) */
 var MAP = null;
 function askNew(a){
-  if (S.run || busy) return; if (ALL || (P.shelf === 'volume' && a.remark && P.id !== 'kal-remarks')){ location.href = 'ask.html?in=aagam-kalanidhan&map=1' + (a.remark ? '&remark=' + a.remark : '') + '&ask=' + encodeURIComponent(a.q); return; }
+  if (S.run || busy) return; if (ALL || (P.shelf === 'volume' && a.remark && P.id !== 'kal-remarks')){ location.href = 'ask?in=aagam-kalanidhan&map=1' + (a.remark ? '&remark=' + a.remark : '') + '&ask=' + encodeURIComponent(a.q); return; }
   fresh(); if (a.remark) REMARK = { q:a.q, n:a.remark }; drawn(a); askThis(a.q);
 }
 /* v44.34: the question at the end of a summary is asked in the same conversation; with the remark that answers it, when the book has one */
@@ -464,7 +464,7 @@ function trackQA(msg, qText){
       chatId: cid,
       product: HERE || 'all',
       page: location.pathname,
-      question: String(qText || msg.q || '').slice(0, 4000),
+      question: String(msg.q || qText || '').slice(0, 4000),   /* v44.78: the reader's words */
       answerText: String(ans || '').slice(0, 16000),
       model: String(v.model || ''),
       level: String(v.level || (W.ggLevel ? ggLevel() : '')),
@@ -518,7 +518,7 @@ var NONE = ALL ? 'None of the products answers this question. Try other words, o
 askAI = W.askAI = async function(){
   if (S.run){ if (!(W.event && W.event.type === 'keydown')) ggStop(); return; }
   var ta = D.getElementById('aiIn'), q = ta.value.trim(); if (!q || busy) return;
-  if (!S.user){ if (typeof W.openAuth === 'function') openAuth('old'); return; }
+  if (!S.user){ try { sessionStorage.setItem('gg.pendingQ', q); } catch (e){} if (typeof W.openAuth === 'function') openAuth('ask'); return; }   /* v44.78: signed in where one is; the question is asked after it (gg-nav.js) */
   if (W.GG_NEEDS_ACCESS && !W.GG_ACCESS){
     var code = W.ggTools && ggTools.dialog ? await ggTools.dialog({ title:'Access code', body:'This copy of the Kosh is in testing inside the institute. Enter the access code you were given.', input:true, placeholder:'access code', ok:'Continue' }) : W.prompt('Access code');
     if (!code) return; W.GG_ACCESS = String(code).trim(); try { localStorage.setItem('gg.access', W.GG_ACCESS); } catch(e){}
@@ -554,7 +554,7 @@ askAI = W.askAI = async function(){
     if (!rt){
       rt = await read(q); if (rt.stopped) return;   /* ggStop has said so */
       if (rt.fatal){ if (!handlePaywall(rt.fatal)) own(groundError(rt.fatal)); return; }
-      var last = now && now.msgs[now.msgs.length - 1], many = !onward(q) && !S.inQueue && said(q) === q ? rt.asks || [] : [];
+      var last = now && now.msgs[now.msgs.length - 1], many = !onward(q) && !S.inQueue && !(W.ggLang && ggLang.translated && ggLang.translated(q)) ? rt.asks || [] : [];
       if (rt.kind === 'talk' || rt.kind === 'unclear'){ done = true; W.ggDesk && ggDesk.talkCard(rt.kind, own(''), askThis); return; }
       if (rt.kind === 'again' && last && last.v && await againNow({ role:rt.to ? '' : 'student', lang:rt.to }, q, true)){ done = true; return; }
       if (many.length > 1 && W.ggDesk){ own(T('Your questions are answered one after the other.')); ggDesk.queue(many); done = true; bubble.remove(); return; }
@@ -578,7 +578,7 @@ askAI = W.askAI = async function(){
       before:ggMind.past(talk(100) ? talk(9000) : ''),
       past:past(), seen:(onward(q) || {}).seen || null, p:about(q, rt, units, dirs.found, onward(q), G && G.lead),
       more:rt.mind && !H.length && !PART && !onward(q) ? function(missing, L, best){ return again(missing, L, best, q, rt); } : null };
-    if (!onward(q)){ C.parts = rt.parts || null; C.kind = rt.kind; if (rt.kind === 'article' && ALL) C.article = 'achaurya.html?qf=' + encodeURIComponent(q.slice(0, 1500)); }
+    if (!onward(q)){ C.parts = rt.parts || null; C.kind = rt.kind; if (rt.kind === 'article' && ALL) C.article = 'achaurya?qf=' + encodeURIComponent(q.slice(0, 1500)); }
     W.GG_LAST_ASK = { route:rt, units:units, found:dirs.found };
     if (!units.length) C.none = true; else await ggKal.checked(q, C);
     if (C.none && onward(q) && units.length) C.none = false;   /* read on, and nothing new was found: the places are offered instead */
@@ -602,14 +602,15 @@ askAI = W.askAI = async function(){
     done = true; prev = { q:rt.restated || q, direct:'' }; keep(Object.assign({ q:said(q), rq:rt.restated, t:Date.now(), none:1, more:more2 }, FIND ? { all:FIND } : {}, DK ? { look:DK } : {})); WAS = '';
   } finally { busy = false; if (W.ggMind) ggMind.firstGone(); if (S.fresh === q) S.fresh = ''; if (!done && !ta.value) ta.value = q; if (!(C && C.early && done)) see(bubble); }   /* a question without an answer goes back into the box */
 };
-W.ggAsk = { more:askMore, product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
+W.askConvs = paintList;
+W.ggAsk = { drop:drop, current:function(){ return now && now.id || ''; }, more:askMore, product:P, all:ALL, from:FROM, open:open, fresh:fresh, gather:gather, read:read };
 W.deleteChat = function(){ if (now && now.id) drop(now.id); else fresh(); };   /* My account, Settings: "Delete chat" is the one on this page */
 
 /* ---------- the page ---------- */
 var ta = D.getElementById('aiIn'), eg = D.getElementById('askEg');
 if (!ALL){
   D.title = P.latin + ' · Gitarth Ganga'; D.getElementById('askDev').textContent = P.dev; D.getElementById('askTitle').textContent = P.latin; D.getElementById('askLine').textContent = P.ask.line;
-  var back = D.getElementById('askBack'); back.href = 'product.html?id=' + P.id; back.textContent = (D.documentElement.dir === 'rtl' ? '\u200f→ \u200e' : '← ') + P.latin; back.setAttribute('data-no-i18n', '');
+  var back = D.getElementById('askBack'); back.href = 'product?id=' + P.id; back.textContent = (D.documentElement.dir === 'rtl' ? '\u200f→ \u200e' : '← ') + P.latin; back.setAttribute('data-no-i18n', '');
 }
 ((ALL ? null : P.ask.eg) || ['What is the difference between maya, mrishavada and maya-mrishavada?', 'Why are yugalik animals only countable in number?', 'How many passages speak of aparigraha?']).forEach(function(t){
   var b = el('button', 'm-cite', t); b.type = 'button'; b.onclick = function(){ if (S.run || busy) return; ta.value = b.textContent; W.askAI(); };   /* asked as it is shown, so the answer comes in that language */ eg.appendChild(b);
@@ -623,6 +624,6 @@ W.addEventListener('load', function(){
   var q = ''; try { q = (new URLSearchParams(location.search).get('ask') || '').trim().slice(0, 1200); } catch(e){}
   if (!q){ ta.focus(); return; }
   ta.value = q; var n = (performance.getEntriesByType('navigation') || [])[0];
-  if (S.user && !(n && /^(reload|back_forward)$/.test(n.type))){ if (P && /[?&]map=1(&|$)/.test(location.search)) drawn({ q:q }); var rm = /[?&]remark=(\d)(&|$)/.exec(location.search); if (P && rm) REMARK = { q:q, n:+rm[1] }; W.askAI(); }
+  if (!(n && /^(reload|back_forward)$/.test(n.type))){ if (P && /[?&]map=1(&|$)/.test(location.search)) drawn({ q:q }); var rm = /[?&]remark=(\d)(&|$)/.exec(location.search); if (P && rm) REMARK = { q:q, n:+rm[1] }; W.askAI(); }
 });
 })();

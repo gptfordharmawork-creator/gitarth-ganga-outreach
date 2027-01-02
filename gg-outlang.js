@@ -69,44 +69,53 @@ function syncControls(lang){
   });
 }
 
-/* ---------- 1. Onboarding Modal (first visit) ---------- */
+/* ---------- 1. Welcome window ----------
+   v44.78 (user's word of 2 Jan 2027: the first visit was poor, things lay over each other). Before, the language was asked on every page 0.7 s after it had
+   opened, the role 0.2 s later in a second window over the first (on a phone under the bar), and the sign-in window could come on top of both.
+   Now: ONE window with two short steps, only where a question can be put (the home page stays free), only when nothing else is open, and each step only
+   when it was not answered before. It can be skipped at once. */
+function lsg(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lss(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+function roleKnown(){ if (lsg('gg.role') || lsg('gg.role.asked') === '1') return true; try { var s = JSON.parse(lsg('gg.session')); return !!(s && s.user && s.user.role); } catch(e){ return false; } }
+function setRole(r){
+  lss('gg.role', r); try { var s = JSON.parse(lsg('gg.session')); if (s && s.user){ s.user.role = r; lss('gg.session', JSON.stringify(s)); } } catch(e){}
+  if (W.S && W.S.user) W.S.user.role = r; if (W.koshPlus && W.koshPlus.paintRole) try { W.koshPlus.paintRole(); } catch(e){}
+  try { W.dispatchEvent(new CustomEvent('gg-role', { detail:{ role:r } })); } catch(e){}
+}
+var ROLES = [['student', 'Student', 'Plain words, every term explained.'], ['teacher', 'Teacher', 'In the order in which it is best explained.'], ['researcher', 'Researcher', 'Passages first, with kinds, conditions and exceptions.']];
+function somethingOpen(){ return !!D.querySelector('.modal-backdrop.open, .gg-clarify-card') || D.documentElement.classList.contains('gg-dr-open') || !!(W.S && W.S.run); }
 function openOnboarding(force){
-  if (!force && wasAsked()) return;
-  if (D.getElementById('ggObBack')){
-    D.getElementById('ggObBack').hidden = false;
-    return;
+  var steps = []; if (force || !wasAsked()) steps.push('lang'); if (force || !roleKnown()) steps.push('role');
+  if (!steps.length || D.getElementById('ggObBack')) return;
+  function tr(x){ return (W.ggI18n && ggI18n.t) ? ggI18n.t(x) : x; }
+  var i = 0, lang = get(), role = 'researcher', back = D.createElement('div'), last = D.activeElement; back.className = 'gg-ob-back'; back.id = 'ggObBack'; back.setAttribute('data-no-i18n', '');
+  function done(){ if (steps.indexOf('lang') > -1) set(lang, true); if (steps.indexOf('role') > -1) lss('gg.role.asked', '1'); W.removeEventListener('keydown', key, true); back.remove(); D.documentElement.classList.remove('gg-ob-open'); if (last && last.focus) try { last.focus({ preventScroll:true }); } catch(e){} }
+  function key(e){ if (e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); done(); } }
+  function next(){ if (steps[i] === 'role') setRole(role); if (++i >= steps.length) done(); else paint(); }
+  function paint(){
+    var L = steps[i] === 'lang', opts = L ? LANGS.map(function(l){ return [l.id, l.label, l.sub]; }) : ROLES.map(function(r){ return [r[0], tr(r[1]), tr(r[2])]; });
+    back.innerHTML = '<div class="gg-ob-card" role="dialog" aria-modal="true" aria-labelledby="ggObTitle">' +
+      (steps.length > 1 ? '<div class="gg-ob-dots" aria-hidden="true">' + steps.map(function(x, n){ return '<i' + (n === i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' : '') +
+      '<h3 id="ggObTitle"></h3><p></p><div class="gg-ob-grid' + (L ? '' : ' one') + '" role="radiogroup" aria-labelledby="ggObTitle"></div>' +
+      '<div class="gg-ob-acts"><button type="button" class="gg-ob-skip"></button><button type="button" class="gg-ob-save"></button></div></div>';
+    back.querySelector('h3').textContent = tr(L ? 'In which language shall we answer?' : 'How do you read?');
+    back.querySelector('p').textContent = tr(L ? 'You can ask in any language. This can be changed beside the question box at any time.' : 'The answers are written for you. You can change this in My account.');
+    back.querySelector('.gg-ob-skip').textContent = tr('Skip'); back.querySelector('.gg-ob-save').textContent = tr(i < steps.length - 1 ? 'Continue' : 'Start');
+    var g = back.querySelector('.gg-ob-grid');
+    opts.forEach(function(o){
+      var b = D.createElement('button'), s1 = D.createElement('span'), on = (L ? lang : role) === o[0]; b.type = 'button'; b.className = 'gg-ob-opt' + (on ? ' sel' : ''); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.textContent = o[1]; s1.textContent = o[2]; b.appendChild(s1);
+      b.onclick = function(){ if (L) lang = o[0]; else role = o[0]; g.querySelectorAll('.gg-ob-opt').forEach(function(x){ var y = x === b; x.classList.toggle('sel', y); x.setAttribute('aria-checked', String(y)); }); }; g.appendChild(b);
+    });
+    back.querySelector('.gg-ob-skip').onclick = done; back.querySelector('.gg-ob-save').onclick = next; back.querySelector('.gg-ob-save').focus({ preventScroll:true });
   }
-  var cur = get();
-  var back = D.createElement('div');
-  back.className = 'gg-ob-back';
-  back.id = 'ggObBack';
-  back.setAttribute('data-no-i18n', '');
-  back.innerHTML =
-    '<div class="gg-ob-card" role="dialog" aria-modal="true" aria-labelledby="ggObTitle">' +
-      '<h3 id="ggObTitle">Choose your answer language</h3>' +
-      '<p>Ask in <b>English, Hindi, Gujarati, Hinglish, Gujlish, Marathi</b> or any language &mdash; we will reply in the language you pick here. You can change it beside the chat anytime.</p>' +
-      '<div class="gg-ob-grid">' +
-        LANGS.map(function(l){
-          return '<button type="button" class="gg-ob-opt' + (l.id === cur ? ' sel' : '') + '" data-ob-lang="' + l.id + '">' +
-            l.label + '<span>' + l.sub + '</span></button>';
-        }).join('') +
-      '</div>' +
-      '<div class="gg-ob-acts">' +
-        '<button type="button" class="gg-ob-skip" id="ggObSkip">Keep English</button>' +
-        '<button type="button" class="gg-ob-save" id="ggObSave">Save preference</button>' +
-      '</div>' +
-    '</div>';
-  D.body.appendChild(back);
-  var picked = cur;
-  back.querySelectorAll('[data-ob-lang]').forEach(function(btn){
-    btn.onclick = function(){
-      picked = btn.getAttribute('data-ob-lang');
-      back.querySelectorAll('[data-ob-lang]').forEach(function(b){ b.classList.toggle('sel', b === btn); });
-    };
-  });
-  D.getElementById('ggObSkip').onclick = function(){ set('English', true); back.hidden = true; };
-  D.getElementById('ggObSave').onclick = function(){ set(picked, true); back.hidden = true; };
-  back.onclick = function(e){ if (e.target === back){ set(picked, true); back.hidden = true; } };
+  back.addEventListener('click', function(e){ if (e.target === back) done(); });
+  W.addEventListener('keydown', key, true); D.body.appendChild(back); D.documentElement.classList.add('gg-ob-open'); paint();
+}
+/* when the page has come to rest and nothing else is open or being written */
+function welcomeWhenFree(){
+  if (!D.getElementById('aiIn') || (wasAsked() && roleKnown())) return;
+  if (/[?&](ask|qf|q|chat|sel|no|auth)=/.test(location.search)) return;   /* somebody who comes with a question or for a conversation is not held up */
+  var n = 0, t = setInterval(function(){ var ta = D.getElementById('aiIn'); if (++n > 40){ clearInterval(t); return; } if (D.hidden || somethingOpen() || (ta && ta.value.trim())) return; clearInterval(t); openOnboarding(false); }, 900);
 }
 
 /* ---------- 2. Persistent Output Language Selector beside Chat Panel ---------- */
@@ -257,6 +266,7 @@ function attachReReadBars(){
     if (m.querySelector('.gg-reread-bar') || m.querySelector('.m-wait')) return;
     var body = m.querySelector('.m-body');
     if (!body) return;
+    if (body.hasAttribute('data-i18n-own')) return;   /* v44.78: the page's own words (the greeting) are no answer */
     var txt = (body.innerText || body.textContent || '').trim();
     if (txt.length < 60) return;
 
@@ -325,10 +335,7 @@ function init(){
   hookAskSend();
   observeReplies();
   syncControls(get());
-  /* Show onboarding modal on first visit after brief settle (never on admin/super-admin) */
-  if (!/\/(admin|super-admin)\.html$/i.test(location.pathname) && !wasAsked()){
-    setTimeout(function(){ openOnboarding(false); }, 700);
-  }
+  welcomeWhenFree();
 }
 if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init);
 else init();

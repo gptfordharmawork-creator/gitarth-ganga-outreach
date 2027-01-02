@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Ask all products · Gitarth Ganga</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,10 +17,11 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 </script>
 <link rel="stylesheet" href="style.css?v=v44.77-2027-01-02">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
-<script src="gg-open.js?v=v44.75-2027-01-02"></script>
+<script src="gg-open.js?v=v44.78-2027-01-02"></script>
 <script src="protect.js?v=v44.49-2027-01-01"></script>
 <script src="gg-arrange.js?v=v44.49-2027-01-01"></script>
 <link rel="stylesheet" href="gg-guide.css?v=v44.76-2027-01-02">
+<link rel="stylesheet" href="gg-shell.css?v=v44.78-2027-01-02">
 </head>
 <body class="gg-chat-shell">
 <div class="wipe" id="wipe" aria-hidden="true"></div>
@@ -28,25 +29,25 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 
 <div class="prism-edge"></div>
 
-<nav>
+<nav class="gg-top" id="ggTop">
   <div class="nav-inner">
-    <a class="lockup" href="index.html" aria-label="Gitarth Ganga home">
+    <button class="gg-burger" id="ggBurger" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog"><span></span><span></span><span></span></button>
+    <a class="lockup" href="/" aria-label="Gitarth Ganga home">
       <img src="logo-circle.png?v=v43-2026-10-19" alt="" class="nav-logo">
       <span class="dev">गीतार्थ गंगा</span>
       <span class="latin">Gitarth Ganga</span>
     </a>
+    <span class="gg-top-title" id="ggTopTitle" data-no-i18n></span>
     <div class="nav-links">
-      <a href="index.html" class="nav-home">Home</a>
-      <a href="#" class="btn btn-ghost" id="navAuth" onclick="openModal('loginModal');return false;">Sign in</a>
-      <a href="index.html#pricing" class="btn btn-solid btn-arrow">Begin research</a>
-      <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+      <a href="/ask" class="gg-top-new" id="ggTopNew" aria-label="New chat" title="New chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h8M4 20l1-4L16 5l3 3L8 19z"/></svg></a>
+      <a href="#" class="btn btn-ghost" id="navAuth" onclick="openAuth('new');return false;">Sign in / Register</a>
     </div>
   </div>
 </nav>
 
 <header class="prod-hero on-dark kal-hero">
   <div class="wrap">
-    <a class="back" id="askBack" href="index.html#products">← All products</a>
+    <a class="back" id="askBack" href="/#products">← All products</a>
     <span class="dev prod-dev" id="askDev">सर्व ग्रंथ</span>
     <h1 id="askTitle">All products</h1>
     <p class="lead" id="askLine">One answer from every product, each quotation with its source.</p>
@@ -112,54 +113,54 @@ window.toggleTheme=window.toggleTheme||function(){document.documentElement.class
 </div>
 
 
-<script src="products.js?v=v44.49-2027-01-01"></script>
+<script src="products.js?v=v44.78-2027-01-02"></script>
 <script>
 /* The Kosh's own data (about 2 MB) loads only when the Kosh is among the sources asked */
 var GG_IS_ASK = true, GG_ASK_IN = (function(){ var id = null; try { id = new URLSearchParams(location.search).get("in"); } catch(e){} return PRODUCTS.filter(function(p){ return p.id === id && p.page === "books"; })[0] || null; })();
 if (GG_ASK_IN){ var KOSH = [], VISHAY_LIST = [], KOSH_NAMES = { vishay:[], k:[] }; }
 else ["kosh-data.js", "books/parts.js", "books/names.js", "browse-data.js", "books/english.js", "kosh-also.js", "books/everyday.js", "kosh-books.js"].forEach(function(f){ document.write('<script src="' + f + '?v=v44.49-2027-01-01"><\/script>'); });
 </script>
-<script src="plans-config.js?v=v44.49-2027-01-01"></script>
+<script src="plans-config.js?v=v44.78-2027-01-02"></script>
 <script src="supabase-config.js?v=v44.49-2027-01-01"></script>
-<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.78-2027-01-02"></script>
 <script src="gg-track.js?v=v44.49-2027-01-01"></script>
-<script src="site.js?v=v44.75-2027-01-02"></script>
+<script src="site.js?v=v44.78-2027-01-02"></script>
 <script src="gg-match.js?v=v44.49-2027-01-01"></script>
-<script src="gg-notices.js?v=v44.76-2027-01-02"></script>
+<script src="gg-notices.js?v=v44.78-2027-01-02"></script>
 <script src="gg-clarifications.js?v=v44.49-2027-01-01"></script>
 <script src="suchi.js?v=v44.49-2027-01-01"></script>
-<script src="kosh.js?v=v44.75-2027-01-02"></script>
-<script src="gg-tools.js?v=v44.75-2027-01-02"></script>
-<script src="gg-dash.js?v=v44.77-2027-01-02"></script>
-<script src="gg-i18n.js?v=v44.75-2027-01-02"></script>
-<script src="gg-nav.js?v=v44.49-2027-01-01"></script>
-<script src="round6.js?v=v44.49-2027-01-01"></script>
+<script src="kosh.js?v=v44.78-2027-01-02"></script>
+<script src="gg-tools.js?v=v44.78-2027-01-02"></script>
+<script src="gg-dash.js?v=v44.78-2027-01-02"></script>
+<script src="gg-i18n.js?v=v44.78-2027-01-02"></script>
+<script src="gg-nav.js?v=v44.78-2027-01-02"></script>
+<script src="round6.js?v=v44.78-2027-01-02"></script>
 <script src="round7.js?v=v44.77-2027-01-02"></script>
 <script src="gg-hybrid.js?v=v44.49-2027-01-01"></script>
-<script src="gg-all.js?v=v44.49-2027-01-01"></script>
+<script src="gg-all.js?v=v44.78-2027-01-02"></script>
 <script src="gg-layer.js?v=v44.49-2027-01-01"></script>
 <script src="gg-mind.js?v=v44.49-2027-01-01"></script>
 <script src="gg-sum.js?v=v44.49-2027-01-01"></script>
 <script src="gg-verify.js?v=v44.49-2027-01-01"></script>
 <script src="gg-read.js?v=v44.49-2027-01-01"></script>
 <script src="gg-mark.js?v=v44.49-2027-01-01"></script>
-<script src="gg-cite.js?v=v44.49-2027-01-01"></script>
+<script src="gg-cite.js?v=v44.78-2027-01-02"></script>
 <script src="gg-map.js?v=v44.49-2027-01-01"></script>
-<script src="gg-answer.js?v=v44.49-2027-01-01"></script>
-<script src="gg-kal.js?v=v44.49-2027-01-01"></script>
+<script src="gg-answer.js?v=v44.78-2027-01-02"></script>
+<script src="gg-kal.js?v=v44.78-2027-01-02"></script>
 <script src="gg-books.js?v=v44.49-2027-01-01"></script>
-<script src="gg-ask.js?v=v44.49-2027-01-01"></script>
+<script src="gg-ask.js?v=v44.78-2027-01-02"></script>
 <script src="gg-tests.js?v=v44.49-2027-01-01"></script>
 <script src="teacher-names.js?v=v44.49-2027-01-01"></script>
 <script src="gg-guard.js?v=v44.49-2027-01-01"></script>
-<script src="gg-lang.js?v=v44.49-2027-01-01"></script>
-<script src="gg-desk.js?v=v44.49-2027-01-01"></script>
+<script src="gg-lang.js?v=v44.78-2027-01-02"></script>
+<script src="gg-desk.js?v=v44.78-2027-01-02"></script>
 <script src="gg-sync.js?v=v44.75-2027-01-02"></script>
-<script src="gg-context.js?v=v44.76-2027-01-02"></script>
+<script src="gg-context.js?v=v44.78-2027-01-02"></script>
 <script src="gg-care.js?v=v44.76-2027-01-02"></script>
 <script src="gg-voice.js?v=v44.49-2027-01-01"></script>
-<script src="motion.js?v=v44.76-2027-01-02"></script>
+<script src="motion.js?v=v44.78-2027-01-02"></script>
 <script src="gg-analytics.js?v=v44.49-2027-01-01" defer></script>
-<script src="gg-outlang.js?v=v44.66-2027-01-02"></script>
+<script src="gg-outlang.js?v=v44.78-2027-01-02"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ function abs(h){ try { return h ? new URL(h, location.href).href : ''; } catch (
 
 /* the citation of a source as an answer shows it (gg-kal.js, view). The Kosh has the institute's own form (ggTools.citePlain) */
 function citation(link, who, kal){
-  var t = String(link.t || ''), m = /^achaurya\.html#browse\/[^/]+\/([\d.]+)$/.exec(link.href || '');
+  var t = String(link.t || ''), m = /^achaurya(?:\.html)?#browse\/[^/]+\/([\d.]+)$/.exec(link.href || '');
   if (m){
     var s = typeof W.byNo === 'function' ? W.byNo(m[1]) : null, g = t.replace(/^Arya Yug Vishay Kosh · /, '').replace(m[1], '').replace(s ? s.dev : '', '').replace(/^[\s·,]+/, '');
     if (s && /^परिचय/.test(g)) return ggTools.citePlain(ggTools.citeSrc(s)).replace(/\.$/, ', परिचय.');

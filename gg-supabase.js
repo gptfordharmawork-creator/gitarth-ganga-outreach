@@ -169,7 +169,9 @@ function refreshSession(){
   }).then(function(res){
     st.refreshPromise = null;
     if (!res.ok || !res.data || !res.data.access_token){
-      writeSb(null);
+      /* v44.78: only when Supabase says that the sign-in is over (400, 401, 403). A busy or unreachable service (429, 5xx, no network) signed every reader out
+         whose hour had just run out, and with it their conversations stopped being saved */
+      if (res.status === 400 || res.status === 401 || res.status === 403) writeSb(null);
       return null;
     }
     return saveTokens(res.data);
@@ -214,7 +216,7 @@ function sync(extra){
     }
     return getIdToken(false).then(function(tok){
       if (!tok){
-        writeSb(null);
+        if (readSb()){ var keepSes = readSes(); if (keepSes) notify(keepSes); return keepSes; }   /* v44.78: not refused, only not reached: still signed in, tried again later */
         if (fromSupabase()){ writeSes(null); setSrc(null); notify(null); }
         return null;
       }

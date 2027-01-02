@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 var W = window, D = document;
-if (/\/(admin|super-admin)\.html$/i.test(location.pathname)) return;
+if (/\/(admin|super-admin)(\.html)?$/i.test(location.pathname)) return;
 if (D.getElementById('ggGuideCard')) return;
 
 var SEEN_KEY = 'gg.guide.seen';
@@ -23,21 +23,21 @@ function replyFor(q){
   var outLang = (W.ggOutLang && W.ggOutLang.get()) || 'English';
   var qs = '?q=' + encodeURIComponent(q) + '&outlang=' + encodeURIComponent(outLang);
   if (/plan|price|cost|free|basic|unlimited|\$1|\$8|pay|subscri/.test(t)){
-    return 'We have <b>3 simple plans</b>:<br>&bull; <b>Free ($0)</b> &mdash; 3 questions/day<br>&bull; <b>Basic ($1)</b> &mdash; 10 questions/day<br>&bull; <b>Unlimited ($8)</b> &mdash; Unlimited questions/day<br><a href="index.html#pricing">View plans &amp; activate &rarr;</a>';
+    return 'We have <b>3 simple plans</b>:<br>&bull; <b>Free ($0)</b> &mdash; 3 questions/day<br>&bull; <b>Basic ($1)</b> &mdash; 10 questions/day<br>&bull; <b>Unlimited ($8)</b> &mdash; Unlimited questions/day<br><a href="/#pricing">View plans &amp; activate &rarr;</a>';
   }
   if (/sign\s*in|log\s*in|account|profile|history|notes|sync/.test(t)){
-    return 'Use <b>Sign in / Register</b> at the top right to create your account. Once signed in, open your <a href="profile.html">Profile</a> to view chat history, saved notes, reading log, and submitted reviews.';
+    return 'Use <b>Sign in / Register</b> at the top right to create your account. Once signed in, open your <a href="profile">Profile</a> to view chat history, saved notes, reading log, and submitted reviews.';
   }
   if (/lang|hindi|gujarati|hinglish|gujlish|marathi|english|transl/.test(t)){
     return 'You can ask in <b>English, Hindi, Gujarati, Hinglish, Gujlish, Marathi</b>, or any language! Pick your preferred answer language from the dropdown above (or beside the chat panel), and we will reply in that language.';
   }
   if (/search|kosh|browse|achaurya|book|library|how/.test(t)){
-    return 'Open <a href="achaurya.html">Arya Yug Vishay Kosh</a> to browse topics or ask directly, or use <a href="ask.html">Ask All Products</a> to search across books and commentaries with verbatim citations.';
+    return 'Open <a href="achaurya">Arya Yug Vishay Kosh</a> to browse topics or ask directly, or use <a href="ask">Ask All Products</a> to search across books and commentaries with verbatim citations.';
   }
   if (/review|feedback|bug|report|support|help|contact/.test(t)){
-    return 'You can submit feedback or flag any answer using the buttons under every reply, or review your submissions inside <a href="profile.html">Profile</a>. Visit <a href="help.html">Help</a> for full usage guides.';
+    return 'You can submit feedback or flag any answer using the buttons under every reply, or review your submissions inside <a href="profile">Profile</a>. Visit <a href="help">Help</a> for full usage guides.';
   }
-  return 'That sounds like a question for our scripture AI! <a href="ask.html' + qs + '">Ask this in Gitarth Ganga AI (' + esc(outLang) + ') &rarr;</a>';
+  return 'That sounds like a question for our scripture AI! <a href="ask' + qs + '">Ask this in Gitarth Ganga AI (' + esc(outLang) + ') &rarr;</a>';
 }
 
 function esc(s){
@@ -186,7 +186,7 @@ function saveGuideHandoff(q, ans){
     body.scrollTop = body.scrollHeight;
 
     var outLang = (W.ggOutLang && W.ggOutLang.get()) || 'English';
-    var openHref = 'ask.html?ask=' + encodeURIComponent(q) + '&outlang=' + encodeURIComponent(outLang);   /* v44.75: ?ask= is the whole question (gg-ask.js). ?q= is a search TERM (round6.js) and turned the question into "What does the Kosh hold on <the question>?" */
+    var openHref = 'ask?ask=' + encodeURIComponent(q) + '&outlang=' + encodeURIComponent(outLang);   /* v44.75: ?ask= is the whole question (gg-ask.js). ?q= is a search TERM (round6.js) and turned the question into "What does the Kosh hold on <the question>?" */
 
     /* Fast local reply for pure site/plan/account questions */
     if (isSiteOnlyQuestion(q)){

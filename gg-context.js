@@ -687,7 +687,7 @@ function linkifyCitations(){
             target.el.scrollIntoView({ behavior:'smooth', block:'center' });
             target.el.classList.add('gg-cite-flash');
             setTimeout(function(){ target.el.classList.remove('gg-cite-flash'); }, 1500);
-            if (/^https?:\/\//i.test(target.href) || /\.html|\/browse/i.test(target.href)){
+            if (/^https?:\/\//i.test(target.href) || /^\/?(achaurya|product|ask|kosh)\b|\.html|\/browse/i.test(target.href)){
               try { target.el.click(); } catch(e){}
             }
           } else {
@@ -794,7 +794,11 @@ function scheduleCloudSync(){
 }
 /* v44.75: the cloud copy is the work of gg-sync.js (whole conversations, merged, per account). Before, this file sent the OLDEST 30 conversations
    in a form the server did not read, and wrote what came back into the list unconverted. Without gg-sync.js (an old page in the cache) nothing is synced. */
+/* v44.78: a reader who leaves within two seconds of an answer lost it for the other devices: what waits is sent when the page is left or hidden, and whatever
+   was not sent before is sent at the next visit (pullChatsFromCloud below; gg-sync.js sends only what changed) */
+D.addEventListener('visibilitychange', function(){ if (D.hidden && syncTimer){ clearTimeout(syncTimer); pushChatsToCloud(); } });
 async function pushChatsToCloud(){
+  syncTimer = null;
   try { if (W.ggSync) await W.ggSync.push({ only:'conversations' }); } catch(e){}
 }
 async function pullChatsFromCloud(){
@@ -803,6 +807,7 @@ async function pullChatsFromCloud(){
     if (!W.ggSync || !W.ggAuth || typeof W.ggAuth.authHeaders !== 'function') return;
     pulledOnce = true;
     var r = await W.ggSync.pull({ only:'conversations' });
+    if (r && r.ok) await W.ggSync.push({ only:'conversations' });
     if (r && r.code === 'signed-out') pulledOnce = false;   /* nobody signed in yet: try again when somebody is */
   } catch(e){}
 }
@@ -812,6 +817,9 @@ W.addEventListener('gg-session', function(ev){
 });
 
 var ctxBusy = false, lastSendAt = 0, bypassedOnce = false, _baseAskAI = null;
+
+/* v44.78: the engines get our wording of the question; the reader sees, and the conversation keeps, what was typed (gg-lang.js, said) */
+function sentAs(sent, q){ if (W.ggLang && typeof W.ggLang.typed === 'function') W.ggLang.typed(sent, q); }
 
 async function runStage1AndProceed(invokeNext){
   var ta = D.getElementById('aiIn');
@@ -841,6 +849,13 @@ async function runStage1AndProceed(invokeNext){
       try { return await (typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined)); }
       finally { bypassedOnce = false; }
     }
+  }
+
+  /* v44.78: nobody is signed in: the page asks for it and keeps the question; no call to the engine before that */
+  if (W.S && !W.S.user){
+    lastSendAt = 0; bypassedOnce = true;
+    try { return await (typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined)); }
+    finally { bypassedOnce = false; }
   }
 
   /* Never intercept crisis/safety messages — let gg-care.js handle them immediately */
@@ -927,7 +942,7 @@ async function runStage1AndProceed(invokeNext){
     showThinkingBar('Reading the Kosh');
     lastClarifiedKey = qSig;
     var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
-    if (ta && refined !== q) ta.value = refined;
+    if (ta && refined !== q){ sentAs(refined, q); ta.value = refined; }
     bypassedOnce = true;
     try {
       return await invokeNext();
@@ -952,7 +967,7 @@ async function runStage1AndProceed(invokeNext){
           refinedQuery: baseRefined
         }), st);
         showThinkingBar('Reading the Kosh');
-        if (ta) ta.value = enriched;
+        if (ta){ sentAs(enriched, q); ta.value = enriched; }
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
           dropPending();
@@ -964,7 +979,7 @@ async function runStage1AndProceed(invokeNext){
         showRefinedBadge(badgeData, st);
         showThinkingBar('Reading the Kosh');
         var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
-        if (ta && passthrough !== q) ta.value = passthrough;
+        if (ta && passthrough !== q){ sentAs(passthrough, q); ta.value = passthrough; }
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
           dropPending();

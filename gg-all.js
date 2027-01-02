@@ -131,7 +131,7 @@ function book(k){ var L = typeof PRODUCTS === 'undefined' ? [] : PRODUCTS, p = L
 function name(no){ var e = W.KN_BY && KN_BY[no]; return e ? e.d : ''; }
 function total(v){ var n = v.total; Object.keys(v.rec || {}).forEach(function(k){ n += v.rec[k]; }); return n; }
 function lists(v, x, host){
-  if (x.subs.length){ var r = el('div', 'm-cites'); x.subs.forEach(function(s){ var a = el('a', 'm-cite', ''); a.href = (W.GG_ASK_PAGE ? 'achaurya.html' : '') + '#browse/' + s[0].split('.')[0] + '/' + s[0]; a.appendChild(el('span', 'dev', name(s[0]))); a.appendChild(D.createTextNode(' ' + s[0] + ' · ' + s[1])); r.appendChild(a); }); host.appendChild(r); }
+  if (x.subs.length){ var r = el('div', 'm-cites'); x.subs.forEach(function(s){ var a = el('a', 'm-cite', ''); a.href = (W.GG_ASK_PAGE ? 'achaurya' : '') + '#browse/' + s[0].split('.')[0] + '/' + s[0]; a.appendChild(el('span', 'dev', name(s[0]))); a.appendChild(D.createTextNode(' ' + s[0] + ' · ' + s[1])); r.appendChild(a); }); host.appendChild(r); }
   Object.keys(x.by).filter(function(k){ return k !== 'kosh'; }).forEach(function(k){ var P = x.pages.filter(function(p){ return p[0] === k; }).map(function(p){ return p[1]; }).filter(Boolean), line = el('p', 'm-kal-note'); line.appendChild(el('b', '', book(k) + ' · ' + x.by[k])); if (P.length) line.appendChild(D.createTextNode(': ' + P.join(', '))); host.appendChild(line); });
 }
 function card(v, box){
@@ -139,7 +139,7 @@ function card(v, box){
   function p(l, t, cls){ var e = el('p', cls || 'm-para'); e.appendChild(el('span', '', T(l) + ' ')); if (t != null) e.appendChild(el('b', '', t)); b.appendChild(e); return e; }
   if (v.fam){   /* the kinds are what was asked; where the word stands is folded under them */
     p('Kinds that the Kosh records under this name:', String(v.fam.length), 'm-para m-all-n'); var fr = el('div', 'm-cites'), hg = W.ggI18n && /^(hi|gu)$/.test(ggI18n.lang());
-    v.fam.forEach(function(f){ var e = W.KN_BY && KN_BY[f[0]], m = (e && e.en) || (((W.KOSH_EN || { k:{} }).k[f[0]] || {}).kw || [])[0] || '', a = el('a', 'm-cite'); a.href = (W.GG_ASK_PAGE ? 'achaurya.html' : '') + '#browse/' + f[0].split('.')[0] + '/' + f[0]; a.appendChild(el('span', 'dev', name(f[0]))); a.appendChild(D.createTextNode(' ' + f[0] + (m && !hg ? ' · ' + m : ''))); fr.appendChild(a); }); b.appendChild(fr);
+    v.fam.forEach(function(f){ var e = W.KN_BY && KN_BY[f[0]], m = (e && e.en) || (((W.KOSH_EN || { k:{} }).k[f[0]] || {}).kw || [])[0] || '', a = el('a', 'm-cite'); a.href = (W.GG_ASK_PAGE ? 'achaurya' : '') + '#browse/' + f[0].split('.')[0] + '/' + f[0]; a.appendChild(el('span', 'dev', name(f[0]))); a.appendChild(D.createTextNode(' ' + f[0] + (m && !hg ? ' · ' + m : ''))); fr.appendChild(a); }); b.appendChild(fr);
     if (!total(v)) return box; var fd = el('details', 'm-all-l'); fd.appendChild(el('summary', '', T('Where the word stands in the texts:') + ' ' + total(v))); b.appendChild(fd); b = fd;
   }
   p('Places found:', String(total(v)), 'm-para m-all-n');
@@ -150,7 +150,7 @@ function card(v, box){
   Object.keys(v.rec || {}).forEach(function(k){ var pr = PRODUCTS.filter(function(x){ return x.id === k; })[0]; if (v.rec[k]) b.appendChild(el('p', 'm-kal-note', (pr ? pr.latin : k) + ' · ' + v.rec[k])); });
   if (v.at && v.at.length && W.ggDesk && ggDesk.passagesAt){ var ph = el('div', 'm-look-in'); b.appendChild(ph); ggDesk.passagesAt(v.at, ph); }   /* few enough: the passages themselves, word for word */
   if (v.total){ var d = el('details', 'm-all-l'), s = el('summary', '', T('Show every place')); d.appendChild(s); lists(v, v, d); if (v.kind === 'places') d.open = v.subs.length + v.pages.length <= 40; b.appendChild(d); }
-  if (!total(v) && W.GG_ASK_PAGE && /[?&]in=/.test(location.search)){ var go = el('a', 'm-cite', T('Ask all products')); go.href = 'ask.html?ask=' + encodeURIComponent(v.q); b.appendChild(go); }   /* no dead end */
+  if (!total(v) && W.GG_ASK_PAGE && /[?&]in=/.test(location.search)){ var go = el('a', 'm-cite', T('Ask all products')); go.href = 'ask?ask=' + encodeURIComponent(v.q); b.appendChild(go); }   /* no dead end */
   if (v.inside){ var d2 = el('details', 'm-all-l'); d2.appendChild(el('summary', '', T('Only inside a longer word, not in the count:') + ' ' + v.inside)); lists(v, v.more, d2); b.appendChild(d2); }
   if (v.looked) p('The whole text was looked through. Number of places in it:', String(v.looked), 'm-kal-note'); b.appendChild(el('p', 'm-kal-note', T('A place is a passage of the Kosh or a page of another book.')));
   return box;

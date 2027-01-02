@@ -33,10 +33,10 @@ var ANCHOR = { home:'home', fields:'home', products:'products', how:'how', examp
    quietly rewritten to the path. "/how-it-works" is the public spelling of "how". */
 var PATHS = { home:'/', products:'/products', how:'/how-it-works', plans:'/plans', about:'/about' };
 if (window.GG_OPEN) { ANCHOR.pricing = 'products'; ANCHOR.note = 'about'; }
-var PATH_TO_VIEW = { '/':'home', '/home':'home', '/index.html':'home', '/products':'products', '/how-it-works':'how', '/how':'how', '/plans':'plans', '/pricing':'plans', '/about':'about' };
+var PATH_TO_VIEW = { '/':'home', '/home':'home', '/index':'home', '/index.html':'home', '/products':'products', '/how-it-works':'how', '/how':'how', '/plans':'plans', '/pricing':'plans', '/about':'about' };
 if (window.GG_OPEN) PATH_TO_VIEW['/plans'] = PATH_TO_VIEW['/pricing'] = 'products';
 /* path addresses only where a host can rewrite them: http(s) and not an explicit .html file (file:// and a plain folder keep #hashes) */
-var PATH_OK = /^https?:$/.test(location.protocol) && (location.pathname === '/index.html' || !!PATH_TO_VIEW[location.pathname.replace(/\/+$/, '') || '/']);
+var PATH_OK = /^https?:$/.test(location.protocol) && (!!PATH_TO_VIEW[location.pathname.replace(/\/+$/, '') || '/']);
 function pathView(){ var p = location.pathname.replace(/\/+$/, '') || '/'; return PATH_TO_VIEW[p] || null; }
 function addressFor(id, anchor){
   if (!PATH_OK) return anchor ? '#' + anchor : location.pathname;
@@ -111,7 +111,7 @@ function goNow(hash, push){
 
 /* nav: Products · How it works · Plans · About */
 var links = D.querySelector('nav .nav-links');
-if (links && !document.querySelector('nav .nav-views')){
+if (links && !document.getElementById('ggBurger') && !document.querySelector('nav .nav-views')){
   var nv = D.createElement('span'); nv.className = 'nav-views';
   nv.innerHTML = VIEWS.slice(1).map(function(v){ return '<a href="#' + (v.id === 'plans' ? 'pricing' : v.id === 'about' ? 'why' : v.id) + '" data-v="' + v.id + '">' + v.label + '</a>'; }).join('');
   var hm = links.querySelector('.nav-home');
@@ -123,7 +123,7 @@ if (links && !document.querySelector('nav .nav-views')){
 D.addEventListener('click', function(e){
   var a = e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
   var href = a.getAttribute('href') || '';
-  var m = href.match(/^(?:index\.html)?#([\w-]*)$/); if (!m) return;
+  var m = href === '/' ? ['/', ''] : href.match(/^(?:\/|index\.html)?#([\w-]*)$/) || (Object.keys(PATHS).some(function(k){ return PATHS[k] === href; }) ? ['', { '/products':'products', '/how-it-works':'how', '/plans':'pricing', '/about':'why' }[href] || ''] : null); if (!m) return;   /* v44.78: the side menu names the screens by their addresses */
   if (a.hasAttribute('onclick') && /return false/.test(a.getAttribute('onclick'))) return;
   /* A link can carry its own action too (e.g. "Go to the products" also closes
      the "Your plan is active" box). Stopping the click here would cancel that

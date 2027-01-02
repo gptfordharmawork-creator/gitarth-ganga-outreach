@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <!-- v44.3: /browse, /browse/1 and /browse/1/1.4 are this page (vercel.json and server.py serve it there). Its files are named
      relative to the site root; this base keeps them loading from there on every one of those addresses. -->
-<base id="ggBase" href="/achaurya.html">
+<base id="ggBase" href="/achaurya">
 <script>
 (function(){
   var b = document.getElementById('ggBase'), p = location.pathname;
   /* opened as a file, or kept in a sub-folder: no base, the page's own address is used, as before */
-  if (!/^https?:$/.test(location.protocol) || !(p === '/achaurya.html' || /^\/browse(\/|$)/.test(p))){ if (b) b.parentNode.removeChild(b); return; }
+  if (!/^https?:$/.test(location.protocol) || !(p === '/achaurya' || p === '/achaurya.html' || /^\/browse(\/|$)/.test(p))){ if (b) b.parentNode.removeChild(b); return; }
   /* with a base, a bare "#name" link or history address would mean the Ask page's own address: both stay on the address in view */
   window.addEventListener('click', function(e){
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -26,7 +26,7 @@
   });
 })();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
 <title>Kosh workspace · Gitarth Ganga</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,11 +53,12 @@ window.addEventListener('error', function(e){
                   '. Open the file, fix that line (usually a missing quote or comma), save, refresh.';
 });
 </script>
-<script src="gg-open.js?v=v44.75-2027-01-02"></script>
+<script src="gg-open.js?v=v44.78-2027-01-02"></script>
 <script src="protect.js?v=v44.49-2027-01-01"></script>
 <script src="gg-arrange.js?v=v44.49-2027-01-01"></script>
 <script src="gg-find.js?v=v44.49-2027-01-01"></script>
 <link rel="stylesheet" href="gg-guide.css?v=v44.76-2027-01-02">
+<link rel="stylesheet" href="gg-shell.css?v=v44.78-2027-01-02">
 </head>
 <body>
 <div class="wipe" id="wipe" aria-hidden="true"></div>
@@ -65,18 +66,18 @@ window.addEventListener('error', function(e){
 
 <div class="prism-edge"></div>
 
-<nav>
+<nav class="gg-top" id="ggTop">
   <div class="nav-inner">
-    <a class="lockup" href="index.html" aria-label="Gitarth Ganga home">
+    <button class="gg-burger" id="ggBurger" type="button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog"><span></span><span></span><span></span></button>
+    <a class="lockup" href="/" aria-label="Gitarth Ganga home">
       <img src="logo-circle.png?v=v43-2026-10-19" alt="" class="nav-logo">
       <span class="dev">गीतार्थ गंगा</span>
       <span class="latin">Gitarth Ganga</span>
     </a>
+    <span class="gg-top-title" id="ggTopTitle" data-no-i18n></span>
     <div class="nav-links">
-      <a href="index.html" class="nav-home">Home</a>
-      <a href="#" class="btn btn-ghost" id="navAuth" onclick="openModal('regModal');return false;">Sign in</a>
-      <a href="#workspace" class="btn btn-solid btn-arrow">Begin research</a>
-      <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+      <a href="/ask" class="gg-top-new" id="ggTopNew" aria-label="New chat" title="New chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h8M4 20l1-4L16 5l3 3L8 19z"/></svg></a>
+      <a href="#" class="btn btn-ghost" id="navAuth" onclick="openAuth('new');return false;">Sign in / Register</a>
     </div>
   </div>
 </nav>
@@ -91,7 +92,7 @@ window.addEventListener('error', function(e){
   </svg>
   <div class="wrap">
     <div>
-      <a class="back" href="index.html#products">← All products</a>
+      <a class="back" href="/#products">← All products</a>
       <span class="eyebrow" id="wsEyebrow">Arya Yug Vishay Kosh</span>
       <span class="dev prod-dev" id="wsDev">आर्य युग विषय कोश</span>
       <h1 id="wsTitle">Arya Yug Vishay Kosh</h1>
@@ -146,7 +147,7 @@ window.addEventListener('error', function(e){
             <li>Connected to your own field of research</li>
           </ul>
           <div class="hero-actions">
-            <button class="btn btn-solid" onclick="openModal('regModal')">Subscribe</button>
+            <button class="btn btn-solid" onclick="openAuth('new')">Sign in / Register</button>
           </div>
         </div>
         <aside class="gate-eg">
@@ -165,10 +166,10 @@ window.addEventListener('error', function(e){
               <!-- model name hidden from researchers -->
             </div>
             <div class="ai-msgs" id="aiMsgs"></div>
-            <div class="ai-input">
+            <div class="ai-input"><div class="gg-field">
               <textarea id="aiIn" rows="2" placeholder="Ask in the language of your own field…"></textarea>
               <button class="btn btn-solid" id="aiSend" onclick="askAI()">Ask</button>
-            </div>
+            </div></div>
           </div>
           <aside class="ai-side" id="aiSide">
             <!-- built from the Kosh data by kosh.js: covers every subject
@@ -197,7 +198,7 @@ window.addEventListener('error', function(e){
     
     <div class="foot-base foot-base-only">
       <span>© 2026 Gitarth Ganga · Not-for-profit · <span class="foot-build">Build v44</span></span>
-      <span><a href="help.html">Help</a> · <a href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a></span>
+      <span><a href="help">Help</a> · <a href="mailto:mygg@gitarthganga.com">mygg@gitarthganga.com</a></span>
     </div>
   </div>
 </footer>
@@ -256,14 +257,14 @@ window.addEventListener('error', function(e){
     </div>
 
     <div class="m-sec m-links">
-      <a href="index.html">Home</a>
-      <a href="profile.html" class="m-profile-link">Profile</a>
-      <a href="index.html#fields">Guide · choose your field</a>
-      <a href="index.html#products">Products</a>
-      <a href="index.html#pricing">Access plans</a>
-      <a href="index.html#note">About</a>
-      <a href="help.html">Help</a>
-      <a href="admin.html" id="mAdminLink" hidden>Admin</a>
+      <a href="/">Home</a>
+      <a href="profile" class="m-profile-link">Profile</a>
+      <a href="/#fields">Guide · choose your field</a>
+      <a href="/#products">Products</a>
+      <a href="/#pricing">Access plans</a>
+      <a href="/#note">About</a>
+      <a href="help">Help</a>
+      <a href="admin" id="mAdminLink" hidden>Admin</a>
     </div>
 
     <div class="m-sec">
@@ -362,7 +363,7 @@ window.addEventListener('error', function(e){
   </div>
 </div>
 
-<script src="products.js?v=v44.49-2027-01-01"></script>
+<script src="products.js?v=v44.78-2027-01-02"></script>
 <script src="kosh-data.js?v=v44.49-2027-01-01"></script>
 <script src="books/parts.js?v=v44.49-2027-01-01"></script>
 <script src="books/names.js?v=v44.49-2027-01-01"></script>
@@ -371,22 +372,22 @@ window.addEventListener('error', function(e){
 <script src="kosh-also.js?v=v44.49-2027-01-01"></script>
 <script src="books/everyday.js?v=v44.49-2027-01-01"></script>
 <script src="kosh-books.js?v=v44.49-2027-01-01"></script>
-<script src="plans-config.js?v=v44.49-2027-01-01"></script>
+<script src="plans-config.js?v=v44.78-2027-01-02"></script>
 <script src="supabase-config.js?v=v44.49-2027-01-01"></script>
-<script src="gg-supabase.js?v=v44.49-2027-01-01"></script>
+<script src="gg-supabase.js?v=v44.78-2027-01-02"></script>
 <script src="gg-track.js?v=v44.49-2027-01-01"></script>
-<script src="site.js?v=v44.75-2027-01-02"></script>
+<script src="site.js?v=v44.78-2027-01-02"></script>
 <script src="gg-match.js?v=v44.49-2027-01-01"></script>
-<script src="gg-notices.js?v=v44.76-2027-01-02"></script>
+<script src="gg-notices.js?v=v44.78-2027-01-02"></script>
 <script src="gg-clarifications.js?v=v44.49-2027-01-01"></script>
 <script src="suchi.js?v=v44.49-2027-01-01"></script>
-<script src="kosh.js?v=v44.75-2027-01-02"></script>
-<script src="kosh-research.js?v=v44.49-2027-01-01"></script>
-<script src="gg-tools.js?v=v44.75-2027-01-02"></script>
-<script src="gg-dash.js?v=v44.77-2027-01-02"></script>
-<script src="gg-i18n.js?v=v44.75-2027-01-02"></script>
-<script src="gg-nav.js?v=v44.49-2027-01-01"></script>
-<script src="round6.js?v=v44.49-2027-01-01"></script>
+<script src="kosh.js?v=v44.78-2027-01-02"></script>
+<script src="kosh-research.js?v=v44.78-2027-01-02"></script>
+<script src="gg-tools.js?v=v44.78-2027-01-02"></script>
+<script src="gg-dash.js?v=v44.78-2027-01-02"></script>
+<script src="gg-i18n.js?v=v44.78-2027-01-02"></script>
+<script src="gg-nav.js?v=v44.78-2027-01-02"></script>
+<script src="round6.js?v=v44.78-2027-01-02"></script>
 <script src="round7.js?v=v44.77-2027-01-02"></script>
 <script src="kosh-plus.js?v=v44.49-2027-01-01"></script>
 <script src="kosh-layout.js?v=v44.49-2027-01-01"></script>
@@ -396,28 +397,28 @@ window.addEventListener('error', function(e){
 <script src="round12.js?v=v44.49-2027-01-01"></script>
 <script src="gg-shortlist.js?v=v44.49-2027-01-01"></script>
 <script src="gg-hybrid.js?v=v44.49-2027-01-01"></script>
-<script src="round13.js?v=v44.49-2027-01-01"></script>
+<script src="round13.js?v=v44.78-2027-01-02"></script>
 <script src="gg-layer.js?v=v44.49-2027-01-01"></script>
 <script src="gg-mind.js?v=v44.49-2027-01-01"></script>
 <script src="gg-article.js?v=v44.49-2027-01-01"></script>
-<script src="gg-all.js?v=v44.49-2027-01-01"></script>
+<script src="gg-all.js?v=v44.78-2027-01-02"></script>
 <script src="gg-sum.js?v=v44.49-2027-01-01"></script>
 <script src="gg-verify.js?v=v44.49-2027-01-01"></script>
 <script src="gg-mark.js?v=v44.49-2027-01-01"></script>
-<script src="gg-cite.js?v=v44.49-2027-01-01"></script>
+<script src="gg-cite.js?v=v44.78-2027-01-02"></script>
 <script src="gg-map.js?v=v44.49-2027-01-01"></script>
-<script src="gg-answer.js?v=v44.49-2027-01-01"></script>
+<script src="gg-answer.js?v=v44.78-2027-01-02"></script>
 <script src="gg-voice.js?v=v44.49-2027-01-01"></script>
 <script src="teacher-names.js?v=v44.49-2027-01-01"></script>
 <script src="gg-guard.js?v=v44.49-2027-01-01"></script>
-<script src="gg-lang.js?v=v44.49-2027-01-01"></script>
-<script src="gg-desk.js?v=v44.49-2027-01-01"></script>
+<script src="gg-lang.js?v=v44.78-2027-01-02"></script>
+<script src="gg-desk.js?v=v44.78-2027-01-02"></script>
 <script src="gg-sync.js?v=v44.75-2027-01-02"></script>
-<script src="gg-context.js?v=v44.76-2027-01-02"></script>
+<script src="gg-context.js?v=v44.78-2027-01-02"></script>
 <script src="gg-care.js?v=v44.76-2027-01-02"></script>
-<script src="gg-v44.js?v=v44.49-2027-01-01"></script>
-<script src="motion.js?v=v44.76-2027-01-02"></script>
+<script src="gg-v44.js?v=v44.78-2027-01-02"></script>
+<script src="motion.js?v=v44.78-2027-01-02"></script>
 <script src="gg-analytics.js?v=v44.49-2027-01-01" defer></script>
-<script src="gg-outlang.js?v=v44.66-2027-01-02"></script>
+<script src="gg-outlang.js?v=v44.78-2027-01-02"></script>
 </body>
 </html>

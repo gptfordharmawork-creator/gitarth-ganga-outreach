@@ -157,7 +157,7 @@ function arrival(){
     if (sel) heroTopic(sel);
   })();
 }
-if (/achaurya\.html/.test(location.pathname) || $('aiIn')){
+if (/\/achaurya(\.html)?$/.test(location.pathname) || $('aiIn')){
   if (D.readyState === 'complete') setTimeout(arrival, 450); else W.addEventListener('load', function(){ setTimeout(arrival, 450); });
 }
 

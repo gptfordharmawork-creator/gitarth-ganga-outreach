@@ -133,7 +133,7 @@ if (typeof W.showProduct === 'function'){
 var body = $('browseBody'), crumbs = $('browseCrumbs'), search = $('browseSearch'), cur = { v:null, no:null };
 /* v44.3: clean addresses. PATH_OK = a host that can serve /browse... for this page (http(s), the page at the site root);
    otherwise (file://, a sub-folder) the #browse addresses stay. */
-var PATH_RX = /^\/browse(?:\/(\d+)(?:\/(\d+\.\d+))?)?\/?$/, HASH_RX = /^#browse(?:\/(\d+)(?:\/(\d+\.\d+))?)?\/?$/, ASK_PAGE = '/achaurya.html';
+var PATH_RX = /^\/browse(?:\/(\d+)(?:\/(\d+\.\d+))?)?\/?$/, HASH_RX = /^#browse(?:\/(\d+)(?:\/(\d+\.\d+))?)?\/?$/, ASK_PAGE = '/achaurya';
 var PATH_OK = /^https?:$/.test(location.protocol) && (location.pathname === ASK_PAGE || PATH_RX.test(location.pathname));
 var ASK_URL = PATH_RX.test(location.pathname) ? ASK_PAGE : location.pathname + location.search;   /* where Ask lives (with its own ?query, if it came with one) */
 function onBrowsePath(){ return PATH_OK && PATH_RX.test(location.pathname); }
