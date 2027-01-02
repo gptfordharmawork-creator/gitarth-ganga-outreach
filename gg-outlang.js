@@ -287,7 +287,40 @@ function observeReplies(){
   attachReReadBars();
 }
 
+function mountGreeting(){
+  if (!D.body || !D.body.classList.contains('gg-chat-shell')) return;
+  var box = D.querySelector('.ask-box'), msgs = D.getElementById('aiMsgs'), ta = D.getElementById('aiIn');
+  if (!box || !msgs) return;
+  if (ta) ta.placeholder = 'How can I help you today?';
+  if (!D.getElementById('ggGreeting')){
+    var hr = new Date().getHours();
+    var greet = hr < 12 ? 'Good morning' : (hr < 17 ? 'Good afternoon' : 'Good evening');
+    var name = 'GG';
+    try {
+      var s = JSON.parse(localStorage.getItem('gg.session') || 'null');
+      if (s && s.user && (s.user.name || s.user.email)){
+        name = String(s.user.name || s.user.email.split('@')[0]).trim().split(/\s+/)[0];
+      }
+    } catch(e){}
+    var h = D.createElement('div');
+    h.className = 'gg-greeting';
+    h.id = 'ggGreeting';
+    h.setAttribute('data-no-i18n', '');
+    h.innerHTML = '<span class="gg-greeting-star" aria-hidden="true">&#10035;</span><span>' + greet + ', ' + name.replace(/[<>&"]/g,'') + '</span>';
+    box.parentNode.insertBefore(h, box);
+  }
+  var syncEmpty = function(){
+    D.body.classList.toggle('has-msgs', !!(msgs.children && msgs.children.length));
+  };
+  syncEmpty();
+  if (!msgs.__ggGreetObs){
+    msgs.__ggGreetObs = true;
+    new MutationObserver(syncEmpty).observe(msgs, { childList:true });
+  }
+}
+
 function init(){
+  mountGreeting();
   mountComposerSelector();
   hookAskSend();
   observeReplies();

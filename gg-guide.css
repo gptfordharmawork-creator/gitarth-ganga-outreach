@@ -320,39 +320,118 @@ html.dark .gg-cite-pill:hover{ background:var(--cyan,#0DB6E7); color:#082032; }
   background:rgba(13,182,231,.16) !important;
 }
 
-/* ---------- ChatGPT / Codex-style Clean New-Chat Window (ask.html) ---------- */
+/* ---------- Claude-style Clean Asking UI (ask.html) ---------- */
+body.gg-chat-shell .prod-hero.kal-hero{
+  padding:20px 0 18px !important;
+}
+body.gg-chat-shell .prod-hero.kal-hero .prod-dev,
+body.gg-chat-shell .prod-hero.kal-hero .lead{
+  display:none !important;
+}
+body.gg-chat-shell .prod-hero.kal-hero h1{
+  font-size:20px !important; margin:4px 0 0 !important;
+}
+body.gg-chat-shell .workspace{
+  padding:18px 0 28px !important; min-height:calc(100vh - 150px);
+}
 body.gg-chat-shell .ask-wrap{
-  max-width:none !important; padding:0 !important; margin:0 !important;
-  display:grid; grid-template-columns:264px minmax(0,1fr); min-height:calc(100vh - 64px);
+  max-width:none !important; padding:0 18px !important; margin:0 !important;
+  display:grid; grid-template-columns:256px minmax(0,1fr); gap:20px; align-items:start;
 }
 body.gg-chat-shell .ask-side{
-  padding:16px 12px; border-right:1px solid rgba(16,51,79,.08);
-  background:rgba(250,247,242,.78); display:flex; flex-direction:column; gap:10px;
-  overflow-y:auto; max-height:calc(100vh - 64px); position:sticky; top:64px;
+  padding:14px 12px; border-radius:16px;
+  border:1px solid rgba(16,51,79,.09);
+  background:rgba(255,255,255,.72); backdrop-filter:blur(8px);
+  position:sticky; top:78px; max-height:calc(100vh - 104px); overflow-y:auto;
 }
 html.dark body.gg-chat-shell .ask-side{
-  background:#091c2f; border-right-color:rgba(168,220,245,.12);
+  background:rgba(12,33,54,.82); border-color:rgba(168,220,245,.14);
+}
+body.gg-chat-shell .ask-side .ask-bar{
+  display:flex; flex-direction:column; gap:6px; margin-bottom:10px;
 }
 body.gg-chat-shell .ask-side #askNew{
-  width:100%; border-radius:11px; text-align:left; font-weight:500; padding:9px 12px;
-  transition:background .15s, border-color .15s, transform .12s;
+  width:100%; border-radius:10px; text-align:left; font-weight:600; padding:9px 12px;
 }
-body.gg-chat-shell .ask-side #askNew:hover{ transform:translateY(-1px); }
 body.gg-chat-shell .ask-main{
-  display:flex; flex-direction:column; justify-content:space-between;
-  max-width:840px; width:100%; margin:0 auto; padding:26px 28px 20px;
-  min-height:calc(100vh - 68px); box-sizing:border-box;
+  display:flex; flex-direction:column; justify-content:center;
+  max-width:760px; width:100%; margin:0 auto; padding:24px 8px 18px;
+  min-height:calc(100vh - 220px); box-sizing:border-box;
 }
+body.gg-chat-shell .gg-greeting{
+  text-align:center; margin:0 0 18px;
+  font-family:'Montserrat','Poppins',sans-serif;
+  font-size:clamp(26px, 3.4vw, 38px); font-weight:500;
+  color:var(--indigo,#10334F); letter-spacing:-.02em;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+}
+html.dark body.gg-chat-shell .gg-greeting{ color:#f0f6fc; }
+.gg-greeting-star{
+  color:#d97757; font-size:.9em; line-height:1;
+}
+body.gg-chat-shell #aiMsgs:not(:empty) ~ .gg-greeting,
+body.gg-chat-shell.has-msgs .gg-greeting{ display:none !important; }
+body.gg-chat-shell.has-msgs .ask-main{ justify-content:space-between; }
+
 body.gg-chat-shell #aiMsgs{
-  display:flex; flex-direction:column; gap:14px; flex:1; padding-bottom:18px;
+  display:flex; flex-direction:column; gap:14px; padding-bottom:16px;
 }
-body.gg-chat-shell #aiMsgs:empty::before{
-  content:'What would you like to explore?';
-  display:flex; align-items:center; justify-content:center;
-  min-height:46vh; font-size:clamp(26px, 3.2vw, 36px); font-weight:600;
-  color:var(--indigo,#10334F); text-align:center; letter-spacing:-.02em;
+
+/* Rounded Claude-style Composer Box (.ask-box & .search-row) */
+body.gg-chat-shell .ask-box{
+  position:sticky; bottom:16px; z-index:20;
+  background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important;
 }
-html.dark body.gg-chat-shell #aiMsgs:empty::before{ color:#e7eff7; }
+body.gg-chat-shell .ask-box > .mini-label{ display:none !important; }
+body.gg-chat-shell .ask-box .search-row{
+  background:rgba(255,255,255,.96); backdrop-filter:blur(14px);
+  border:1px solid rgba(16,51,79,.15); border-radius:22px;
+  padding:14px 14px 10px 16px;
+  box-shadow:0 12px 34px rgba(16,51,79,.1);
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  transition:border-color .16s ease, box-shadow .16s ease;
+}
+body.gg-chat-shell .ask-box .search-row:focus-within{
+  border-color:var(--ganga,#276598);
+  box-shadow:0 14px 38px rgba(16,51,79,.14), 0 0 0 3px rgba(13,182,231,.13);
+}
+html.dark body.gg-chat-shell .ask-box .search-row{
+  background:rgba(22,30,40,.95); border-color:rgba(168,220,245,.2);
+  box-shadow:0 14px 38px rgba(0,0,0,.42);
+}
+body.gg-chat-shell .ask-box textarea#aiIn{
+  flex:1 1 100%; width:100% !important; min-width:100%;
+  border:0 !important; box-shadow:none !important; background:transparent !important;
+  resize:none !important; padding:2px 2px 8px !important; margin:0 !important;
+  min-height:54px !important; max-height:180px;
+  font-size:15.5px !important; line-height:1.5; outline:none;
+  color:var(--ink,#102334);
+}
+html.dark body.gg-chat-shell .ask-box textarea#aiIn{ color:#f0f6fc; }
+body.gg-chat-shell .ask-box .gg-outlang-bar{ margin-right:auto; }
+body.gg-chat-shell .ask-box .gg-outlang-pill{
+  border-radius:999px; padding:5px 10px; font-size:12px;
+  background:rgba(16,51,79,.05); border-color:rgba(16,51,79,.14);
+}
+html.dark body.gg-chat-shell .ask-box .gg-outlang-pill{
+  background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.16);
+}
+body.gg-chat-shell .ask-box #aiSend{
+  border-radius:999px !important; padding:8px 18px !important;
+  font-weight:600; flex-shrink:0; font-size:13.5px;
+}
+body.gg-chat-shell .ask-box .ask-eg{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px;
+}
+body.gg-chat-shell .ask-box .ask-eg button,
+body.gg-chat-shell .ask-box .ask-eg a{
+  border-radius:999px !important; font-size:12.5px !important;
+  padding:6px 13px !important;
+}
+/* Hide duplicate plain voice-lang dropdown beside mic if present so toolbar stays ultra clean */
+body.gg-chat-shell .ask-box .search-row > select:not([data-gg-outlang-sel]){
+  display:none !important;
+}
 
 /* Refined Message Bubbles */
 body.gg-chat-shell #aiMsgs .m.me,
@@ -371,7 +450,7 @@ body.gg-chat-shell #aiMsgs .m.ai,
 body.gg-chat-shell #aiMsgs .m-ai{
   align-self:flex-start; width:100%; max-width:100%; box-sizing:border-box;
   padding:16px 20px; border-radius:18px;
-  background:rgba(255,255,255,.92); border:1px solid rgba(16,51,79,.09);
+  background:rgba(255,255,255,.94); border:1px solid rgba(16,51,79,.09);
   box-shadow:0 6px 22px rgba(16,51,79,.06);
   font-size:14.5px; line-height:1.68;
 }
@@ -383,50 +462,10 @@ html.dark body.gg-chat-shell #aiMsgs .m-ai{
 body.gg-chat-shell #aiMsgs .m-body p{ margin:0 0 10px; }
 body.gg-chat-shell #aiMsgs .m-body p:last-child{ margin-bottom:0; }
 
-/* Sticky Elevated Pill Composer */
-body.gg-chat-shell .ask-compose{
-  position:sticky; bottom:16px; z-index:20;
-  background:rgba(255,255,255,.94); backdrop-filter:blur(12px);
-  border:1px solid rgba(16,51,79,.16);
-  border-radius:24px; padding:10px 12px 10px 18px;
-  box-shadow:0 14px 38px rgba(16,51,79,.11);
-  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
-  transition:border-color .16s ease, box-shadow .16s ease;
-}
-body.gg-chat-shell .ask-compose:focus-within{
-  border-color:var(--ganga,#276598);
-  box-shadow:0 14px 40px rgba(16,51,79,.14), 0 0 0 3px rgba(13,182,231,.14);
-}
-html.dark body.gg-chat-shell .ask-compose{
-  background:rgba(15,42,68,.94); border-color:rgba(168,220,245,.22);
-  box-shadow:0 16px 40px rgba(0,0,0,.4);
-}
-body.gg-chat-shell .ask-compose textarea#aiIn{
-  flex:1 1 220px; border:0 !important; box-shadow:none !important;
-  background:transparent !important; resize:none; padding:7px 4px;
-  min-height:38px; max-height:160px; font-size:14.5px; line-height:1.45; outline:none;
-}
-body.gg-chat-shell .ask-compose #aiSend{
-  border-radius:999px; padding:9px 20px; font-weight:600; flex-shrink:0;
-  transition:transform .12s ease, opacity .15s ease;
-}
-body.gg-chat-shell .ask-compose #aiSend:hover{ transform:translateY(-1px); }
-body.gg-chat-shell .ask-eg{
-  display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px;
-}
-body.gg-chat-shell .ask-eg button,
-body.gg-chat-shell .ask-eg a{
-  border-radius:999px !important; transition:transform .14s ease, box-shadow .14s ease;
-}
-body.gg-chat-shell .ask-eg button:hover,
-body.gg-chat-shell .ask-eg a:hover{ transform:translateY(-1px); }
 @media (max-width:860px){
-  body.gg-chat-shell .ask-wrap{ grid-template-columns:1fr; }
-  body.gg-chat-shell .ask-side{
-    position:static; max-height:none; border-right:0;
-    border-bottom:1px solid rgba(16,51,79,.1);
-  }
-  body.gg-chat-shell .ask-main{ padding:16px 14px 16px; min-height:auto; }
+  body.gg-chat-shell .ask-wrap{ grid-template-columns:1fr; padding:0 12px !important; }
+  body.gg-chat-shell .ask-side{ position:static; max-height:none; }
+  body.gg-chat-shell .ask-main{ padding:12px 0 16px; min-height:auto; }
   body.gg-chat-shell #aiMsgs .m.me,
   body.gg-chat-shell #aiMsgs .m-me{ max-width:90%; }
   body.gg-chat-shell #aiMsgs .m.ai,
