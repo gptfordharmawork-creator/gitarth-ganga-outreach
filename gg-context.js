@@ -535,21 +535,19 @@ function buildStage2Prompt(refinedQ, st, plan, picked, extra){
 
 /* ---------- Live Thinking Bar (shown until answer finishes) ---------- */
 var thinkObs = null, thinkTimer = null;
-function showThinkingBar(label){
+function showThinkingBar(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return null;
   var bar = D.getElementById('ggThinkingBar');
   if (!bar){
     bar = D.createElement('div');
-    bar.className = 'gg-think-bar';
+    bar.className = 'gg-dots-bubble';
     bar.id = 'ggThinkingBar';
     bar.setAttribute('data-no-i18n', '');
-    bar.innerHTML =
-      '<div class="gg-think-row"><span class="gg-think-dot"></span><span class="gg-think-lbl"></span></div>' +
-      '<div class="gg-think-track"><div class="gg-think-fill"></div></div>';
+    bar.setAttribute('aria-label', 'Thinking');
+    bar.innerHTML = '<span></span><span></span><span></span>';
     msgs.appendChild(bar);
   }
-  bar.querySelector('.gg-think-lbl').textContent = label || uiText().thinking;
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
   clearTimeout(thinkTimer);
   thinkTimer = setTimeout(hideThinkingBar, 75000);
