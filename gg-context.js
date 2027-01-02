@@ -413,7 +413,7 @@ async function analyzeWithLLM(q, st){
   ].join('\n');
 
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  var tm = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 9000) : null;
+  var tm = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 4500) : null;
   try {
     var r = await fetch(end, {
       method: 'POST',
@@ -862,7 +862,25 @@ async function runStage1AndProceed(invokeNext){
     }
   }
 
-  /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
+  var localPlan = needsFollowUp(q, st);
+
+  /* SPEED FIX: Crisp, clear direct questions skip Stage 1 LLM completely and hit RAG in 0ms!
+     Only run Stage 1 LLM when the query is genuinely broad/vague/multi-page and may need counter-questions. */
+  if (!localPlan){
+    st.originalQuery = st.originalQuery || q;
+    st.role = getRole();
+    saveState(st);
+    lastClarifiedKey = qSig;
+    showThinkingBar('Reading the Kosh');
+    bypassedOnce = true;
+    try {
+      return await (typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined));
+    } finally {
+      hideThinkingBar();
+    }
+  }
+
+  /* Stage 1: LLM analyzes broad/vague intent & generates tailored counter-questions */
   ctxBusy = true;
   showThinkingBar('Reading the Kosh');
   var analysis = null;
@@ -873,7 +891,6 @@ async function runStage1AndProceed(invokeNext){
   }
 
   /* Fall back cleanly to local heuristic if LLM call is unavailable or returns null */
-  var localPlan = needsFollowUp(q, st);
   var plan = analysis || localPlan;
   if (analysis && !analysis.needsClarification && localPlan && !st.answeredKeys.length){
     /* For very broad first-turn queries, prefer interactive counter-questions */
