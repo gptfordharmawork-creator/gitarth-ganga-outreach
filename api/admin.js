@@ -10,6 +10,7 @@ import settings from './_admin/settings.js';
 import usage from './_admin/usage.js';
 import logs from './_admin/logs.js';
 import activity from './_admin/activity.js';
+import prompts from './_admin/prompts.js';
 
 const ROUTES = {
   overview,
@@ -19,7 +20,8 @@ const ROUTES = {
   settings,
   usage,
   logs,
-  activity
+  activity,
+  prompts
 };
 
 export default async function handler(req, res) {

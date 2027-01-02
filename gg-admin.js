@@ -19,6 +19,7 @@ var TABS = IS_SUPER_CONSOLE ? {
   users:    { title:'Users & Roles',   sub:'Manage roles, tenant assignment, and status', superOnly:true },
   reviews:  { title:'Reviews & Inbox', sub:'Unified feedback, answer reports, ratings, and contributions', superOnly:true },
   plans:    { title:'Plans (Preview)', sub:'Static non-billing tier definitions and feature toggles', superOnly:true },
+  prompts:  { title:'AI Role Prompts', sub:'Central Student, Teacher & Researcher base prompts (cannot override system rules)', superOnly:true },
   health:   { title:'System Health',   sub:'Live server diagnostics and retrieval tests', superOnly:true },
   audit:    { title:'Audit Log',       sub:'Read-only timeline of administrative changes', superOnly:true }
 } : {
@@ -501,6 +502,7 @@ async function loadTab(tab){
   if (tab === 'users')    return renderUsers(el);
   if (tab === 'reviews')  return renderReviews(el);
   if (tab === 'plans')    return renderPlans(el);
+  if (tab === 'prompts')  return renderPrompts(el);
   if (tab === 'health')   return renderHealth(el);
   if (tab === 'audit')    return renderAudit(el);
 }
@@ -1272,6 +1274,63 @@ async function renderPlans(el){
 }
 
 /* ============================================================
+   TAB 5B: AI ROLE-BASED BASE PROMPTS (super_admin)
+   ============================================================ */
+async function renderPrompts(el){
+  el.innerHTML = '<div class="adm-empty">Loading role base prompts…</div>';
+  var res = await api('/api/admin/prompts');
+  var defaults = (res.data && res.data.defaults) || {
+    student: { label:'Student', prompt:'Focus on conceptual understanding, educational level, examination requirements, explanations, and learning outcomes.' },
+    teacher: { label:'Teacher', prompt:'Focus on teaching objectives, student age groups, curriculum requirements, lesson planning, and educational delivery.' },
+    researcher: { label:'Researcher', prompt:'Focus on critical research, source reliability, evidence evaluation, methodology, conflicting findings, academic writing, and proper referencing.' }
+  };
+  var prompts = (res.data && res.data.prompts) || defaults;
+  var roles = ['student', 'teacher', 'researcher'];
+
+  var h = '<div class="adm-card" style="margin-bottom:14px">' +
+    '<div class="adm-card-head"><h3>Strict Prompt Hierarchy</h3></div>' +
+    '<p class="adm-mut" style="font-size:12.5px;margin:0;line-height:1.6">' +
+      '<b>1. System Instructions</b> (closed-world grounding &amp; safety) &rarr; ' +
+      '<b>2. Admin Role Base Prompt</b> (edited below) &rarr; ' +
+      '<b>3. Individual Teacher Customization</b> (Profile &rarr; AI Preferences) &rarr; ' +
+      '<b>4. Conversation Context</b> (intent, follow-ups, scope) &rarr; ' +
+      '<b>5. User Query</b>' +
+    '</p>' +
+  '</div>';
+
+  h += '<div class="adm-toolbar"><div class="adm-mut" style="font-size:12.5px">Changes apply live without code edits. Individual teacher settings can never override System Instructions.</div>' +
+    '<div class="adm-row"><button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="prResetBtn">Reset to defaults</button>' +
+    '<button type="button" class="adm-btn adm-btn-primary adm-btn-sm" id="prSaveBtn">Save role prompts</button></div></div>';
+
+  h += '<div style="display:grid;gap:14px">' + roles.map(function(r){
+    var item = prompts[r] || defaults[r];
+    return '<div class="adm-card" data-pr-role="' + esc(r) + '">' +
+      '<div class="adm-card-head"><h3>' + esc(item.label || r) + ' Base Prompt</h3><span class="adm-badge">' + esc(r) + '</span></div>' +
+      '<textarea class="adm-in" data-pr-txt="' + esc(r) + '" rows="5" style="width:100%;font-family:inherit;line-height:1.5;resize:vertical">' + esc(item.prompt || '') + '</textarea>' +
+    '</div>';
+  }).join('') + '</div>';
+
+  el.innerHTML = h;
+  $('prResetBtn').onclick = function(){
+    roles.forEach(function(r){
+      var ta = el.querySelector('[data-pr-txt="' + r + '"]');
+      if (ta && defaults[r]) ta.value = defaults[r].prompt || '';
+    });
+    toast('Defaults loaded — click Save role prompts to persist.');
+  };
+  $('prSaveBtn').onclick = async function(){
+    var payload = {};
+    roles.forEach(function(r){
+      var ta = el.querySelector('[data-pr-txt="' + r + '"]');
+      payload[r] = { label: (defaults[r] && defaults[r].label) || r, prompt: ta ? ta.value.trim() : '' };
+    });
+    var save = await api('/api/admin/prompts', { method:'PATCH', body:{ prompts: payload } });
+    if (!save.ok){ toast(save.data.message || 'Could not save prompts (HTTP ' + save.status + ')'); return; }
+    toast('Saved AI role base prompts.');
+  };
+}
+
+/* ============================================================
    TAB 6: SYSTEM HEALTH (super_admin)
    ============================================================ */
 async function renderHealth(el){
@@ -1514,7 +1573,7 @@ function canAutoRefresh(){
   if (!autoOn || state.demoMode || autoBusy) return false;
   if (D.hidden || $('admShell').hidden) return false;
   if (!$('admModalBack').hidden || !$('admDrawerBack').hidden) return false;
-  if (state.tab === 'plans') return false; /* never overwrite unsaved plan editor inputs */
+  if (state.tab === 'plans' || state.tab === 'prompts') return false; /* never overwrite unsaved editor inputs */
   var ae = D.activeElement;
   if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && $('admMain').contains(ae)) return false;
   return true;

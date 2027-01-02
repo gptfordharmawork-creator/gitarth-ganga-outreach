@@ -666,9 +666,82 @@ async function init(){
   renderNotes();
   renderReading();
   renderReviews();
+  renderTeacherPrefs();
 
   var startTab = String(location.hash || '').replace(/^#/, '');
   selectTab(startTab || 'history');
+}
+
+/* ---------- Individual Teacher AI Preferences Tab ---------- */
+async function renderTeacherPrefs(){
+  var el = $('panel-teacher');
+  if (!el) return;
+  var cur = jget('gg.teacher.custom', {}) || {};
+  try {
+    var hdr = await getAuthHeaders();
+    var r = await fetch('/api/prompts', { headers: hdr, cache:'no-store' });
+    if (r.ok){
+      var d = await r.json();
+      if (d && d.teacherCustom && Object.keys(d.teacherCustom).some(function(k){ return !!d.teacherCustom[k]; })){
+        cur = d.teacherCustom;
+        try { localStorage.setItem('gg.teacher.custom', JSON.stringify(cur)); } catch(e){}
+      }
+    }
+  } catch(e){}
+
+  el.innerHTML =
+    '<div class="pf-card">' +
+      '<h3 style="margin:0 0 6px">Teacher AI Customization</h3>' +
+      '<p class="pf-mut" style="margin:0 0 14px;font-size:13px;line-height:1.5">' +
+        'Add your own classroom preferences layered on top of the central Teacher base prompt. ' +
+        'Hierarchy: <b>System Instructions &rarr; Admin Role Base Prompt &rarr; Your Customization &rarr; Conversation Context &rarr; Your Query</b>.' +
+      '</p>' +
+      '<div style="display:grid;gap:12px">' +
+        '<label style="font-size:12.5px;font-weight:600">Preferred teaching methodology' +
+          '<input id="tcMeth" class="pf-search" style="width:100%;margin-top:4px" placeholder="e.g. Socratic questioning, storytelling, comparative debate" value="' + esc(cur.methodology || '') + '"></label>' +
+        '<label style="font-size:12.5px;font-weight:600">Preferred explanation style' +
+          '<input id="tcStyle" class="pf-search" style="width:100%;margin-top:4px" placeholder="e.g. Simple everyday analogies before Sanskrit/Prakrit terms" value="' + esc(cur.explanationStyle || '') + '"></label>' +
+        '<label style="font-size:12.5px;font-weight:600">Student proficiency level' +
+          '<input id="tcLevel" class="pf-search" style="width:100%;margin-top:4px" placeholder="e.g. Ages 14-16 beginners, or BA Philosophy Year 2" value="' + esc(cur.proficiencyLevel || '') + '"></label>' +
+        '<label style="font-size:12.5px;font-weight:600">Subject-specific requirements' +
+          '<input id="tcSubj" class="pf-search" style="width:100%;margin-top:4px" placeholder="e.g. Focus on Jain ethics, ahimsa in daily life, primary sutras" value="' + esc(cur.subjectFocus || '') + '"></label>' +
+        '<label style="font-size:12.5px;font-weight:600">Preferred formats / teaching materials' +
+          '<input id="tcFmt" class="pf-search" style="width:100%;margin-top:4px" placeholder="e.g. 45-min lesson plan, 5 discussion questions, quiz with answers" value="' + esc(cur.materialFormats || '') + '"></label>' +
+        '<label style="font-size:12.5px;font-weight:600">Additional instructions for assignments, notes &amp; assessments' +
+          '<textarea id="tcExtra" class="pf-search" rows="4" style="width:100%;margin-top:4px;resize:vertical" placeholder="Any extra guidance for your classroom...">' + esc(cur.extraInstructions || '') + '</textarea></label>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:14px">' +
+        '<button type="button" class="pf-btn pf-btn-primary" id="tcSaveBtn">Save AI Preferences</button>' +
+        '<span id="tcSaveMsg" class="pf-mut" style="font-size:12px"></span>' +
+      '</div>' +
+    '</div>';
+
+  $('tcSaveBtn').onclick = async function(){
+    var tc = {
+      methodology: ($('tcMeth') || {}).value || '',
+      explanationStyle: ($('tcStyle') || {}).value || '',
+      proficiencyLevel: ($('tcLevel') || {}).value || '',
+      subjectFocus: ($('tcSubj') || {}).value || '',
+      materialFormats: ($('tcFmt') || {}).value || '',
+      extraInstructions: ($('tcExtra') || {}).value || ''
+    };
+    try { localStorage.setItem('gg.teacher.custom', JSON.stringify(tc)); } catch(e){}
+    if (W.ggContext && typeof W.ggContext.setTeacherCustom === 'function') W.ggContext.setTeacherCustom(tc);
+    var msg = $('tcSaveMsg');
+    msg.textContent = 'Saving…';
+    try {
+      var headers = await getAuthHeaders();
+      if (headers.Authorization){
+        headers['Content-Type'] = 'application/json';
+        var res = await fetch('/api/prompts', { method:'PATCH', headers:headers, body:JSON.stringify({ teacherCustom: tc }) });
+        if (res.ok){ msg.textContent = 'Saved to your account & this device.'; toast('Teacher AI preferences saved.'); return; }
+      }
+      msg.textContent = 'Saved on this device (sign in to sync across devices).';
+      toast('Saved on this device.');
+    } catch(e){
+      msg.textContent = 'Saved on this device.';
+    }
+  };
 }
 
 init();
