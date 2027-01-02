@@ -306,7 +306,7 @@ function mountGreeting(){
     h.className = 'gg-greeting';
     h.id = 'ggGreeting';
     h.setAttribute('data-no-i18n', '');
-    h.innerHTML = '<span class="gg-greeting-star" aria-hidden="true">&#10035;</span><span>' + greet + ', ' + name.replace(/[<>&"]/g,'') + '</span>';
+    h.innerHTML = '<span>' + greet + ', ' + name.replace(/[<>&"]/g,'') + '</span>';
     box.parentNode.insertBefore(h, box);
   }
   var syncEmpty = function(){
