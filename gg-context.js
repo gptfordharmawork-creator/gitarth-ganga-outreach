@@ -517,34 +517,187 @@ function buildStage2Prompt(refinedQ, st, plan, picked, extra){
     if (rp.exclude) bits.push('Exclude: ' + rp.exclude);
     extraLines.push('Research plan: ' + bits.join('; '));
   }
+  /* Explicit length & depth directive when user asks for multi-page / detailed / essay output */
+  var allText = (st.originalQuery + ' ' + (refinedQ || '') + ' ' + summary.join(' ')).toLowerCase();
+  var pageMatch = allText.match(/\b(\d+|one|two|three|four|five)\s*[- ]?pages?\b/);
+  if (pageMatch || /\b(detailed|in[- ]?depth|comprehensive|essay|article|long|advanced|thorough)\b/.test(allText)){
+    var pWord = pageMatch ? pageMatch[1] : '';
+    var pNum = { one:1, two:2, three:3, four:4, five:5 }[pWord] || parseInt(pWord, 10) || 2;
+    var words = Math.max(850, Math.min(2400, pNum * 500));
+    extraLines.push(
+      'LENGTH & DEPTH REQUIREMENT: Produce a thorough, well-structured ~' + pNum + '-page (~' + words + '+ word) comprehensive response. ' +
+      'Cover all key dimensions in depth: clear conceptual definitions, primary scriptural/textual foundations with exact citations, nuanced distinctions, practical examples, differing interpretations/counterarguments, and a concise synthesis. Do NOT give a brief summary.'
+    );
+  }
   var base = refinedQ || st.originalQuery;
   return extraLines.length ? (base + '\n\n[' + extraLines.join(' | ') + ']') : base;
 }
 
-function showRefinedBadge(analysis){
+/* ---------- Live Thinking Bar (shown until answer finishes) ---------- */
+var thinkObs = null, thinkTimer = null;
+function showThinkingBar(label){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs) return null;
+  var bar = D.getElementById('ggThinkingBar');
+  if (!bar){
+    bar = D.createElement('div');
+    bar.className = 'gg-think-bar';
+    bar.id = 'ggThinkingBar';
+    bar.setAttribute('data-no-i18n', '');
+    bar.innerHTML =
+      '<div class="gg-think-row"><span class="gg-think-dot"></span><span class="gg-think-lbl"></span></div>' +
+      '<div class="gg-think-track"><div class="gg-think-fill"></div></div>';
+    msgs.appendChild(bar);
+  }
+  bar.querySelector('.gg-think-lbl').textContent = label || uiText().thinking;
+  try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
+  clearTimeout(thinkTimer);
+  thinkTimer = setTimeout(hideThinkingBar, 75000);
+  return bar;
+}
+function hideThinkingBar(){
+  clearTimeout(thinkTimer);
+  var bar = D.getElementById('ggThinkingBar');
+  if (bar && bar.parentNode) bar.remove();
+}
+
+/* ---------- Collapsible Thought Process (collapsed by default) ---------- */
+function showRefinedBadge(analysis, st){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs || !analysis) return;
   var intent = String(analysis.intent || '').trim();
   var refined = String(analysis.refinedQuery || '').trim();
   var rp = analysis.researchPlan || {};
+  var qaPairs = (st && Array.isArray(st.qaPairs)) ? st.qaPairs : [];
   if (!intent && !refined) return;
 
   var d = D.createElement('details');
   d.className = 'gg-refined-badge';
+  d.open = false; /* strictly collapsed by default */
   d.setAttribute('data-no-i18n', '');
   var body = '';
   if (refined) body += '<div><b>Refined query:</b> ' + esc(refined) + '</div>';
   if (analysis.role) body += '<div><b>Role mode:</b> ' + esc(analysis.role) + '</div>';
+  if (qaPairs.length){
+    body += '<div><b>Clarifications applied:</b> ' + qaPairs.slice(-4).map(function(p){ return esc(p.q + ': ' + p.a); }).join(' &middot; ') + '</div>';
+  }
   if (rp.direct) body += '<div><b>Direct focus:</b> ' + esc(rp.direct) + '</div>';
   if (rp.supporting) body += '<div><b>Supporting context:</b> ' + esc(rp.supporting) + '</div>';
   if (rp.counterarguments) body += '<div><b>Differing views:</b> ' + esc(rp.counterarguments) + '</div>';
   if (rp.exclude) body += '<div><b>Excluded:</b> ' + esc(rp.exclude) + '</div>';
 
   d.innerHTML =
-    '<summary>&#10024; Refined understanding' + (intent ? ' &middot; <span>' + esc(intent) + '</span>' : '') + '</summary>' +
+    '<summary><span class="gg-tp-arrow" aria-hidden="true">&#9656;</span> Thought process' + (intent ? ' &middot; <span class="gg-tp-intent">' + esc(intent) + '</span>' : '') + '</summary>' +
     '<div class="gg-refined-body">' + body + '</div>';
   msgs.appendChild(d);
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
+}
+
+/* ---------- Clickable Numbered Citation Pills [1] [2] [12] ---------- */
+function linkifyCitations(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs) return;
+  msgs.querySelectorAll('.m.ai, .m-ai').forEach(function(m){
+    if (m.__ggCitesDone || m.querySelector('.m-wait')) return;
+    var body = m.querySelector('.m-body');
+    if (!body) return;
+    var txt = (body.innerText || body.textContent || '').trim();
+    if (txt.length < 40) return;
+
+    /* Collect unique source links present in this answer */
+    var links = [];
+    var seenHref = {};
+    m.querySelectorAll('a[href]').forEach(function(a){
+      var href = a.getAttribute('href') || '';
+      if (!href || href === '#' || /^javascript:/i.test(href) || seenHref[href]) return;
+      seenHref[href] = 1;
+      links.push({ el:a, href:href, title:(a.textContent || a.getAttribute('title') || ('Source ' + (links.length + 1))).trim().slice(0, 70) });
+    });
+
+    /* Make inline [1], [2], [12] citations clickable inside text nodes */
+    var walker = D.createTreeWalker(body, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = walker.nextNode())){
+      if (n.parentNode && /^(A|BUTTON|SCRIPT|STYLE|CODE|PRE)$/i.test(n.parentNode.tagName)) continue;
+      if (/\[\s*\d{1,2}\s*\]/.test(n.nodeValue)) nodes.push(n);
+    }
+    nodes.forEach(function(tn){
+      var frag = D.createDocumentFragment();
+      var parts = tn.nodeValue.split(/(\[\s*\d{1,2}\s*\])/g);
+      parts.forEach(function(p){
+        var mm = p.match(/^\[\s*(\d{1,2})\s*\]$/);
+        if (!mm){ frag.appendChild(D.createTextNode(p)); return; }
+        var num = parseInt(mm[1], 10);
+        var btn = D.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gg-cite-num';
+        btn.textContent = String(num);
+        var target = links[num - 1];
+        btn.title = target ? ('Open source ' + num + ': ' + target.title) : ('Jump to reference ' + num);
+        btn.onclick = function(){
+          if (target && target.el){
+            target.el.scrollIntoView({ behavior:'smooth', block:'center' });
+            target.el.classList.add('gg-cite-flash');
+            setTimeout(function(){ target.el.classList.remove('gg-cite-flash'); }, 1500);
+            if (/^https?:\/\//i.test(target.href) || /\.html|\/browse/i.test(target.href)){
+              try { target.el.click(); } catch(e){}
+            }
+          } else {
+            var srcSec = m.querySelector('.m-src, .m-cites, .m-refs');
+            if (srcSec) srcSec.scrollIntoView({ behavior:'smooth', block:'center' });
+          }
+        };
+        frag.appendChild(btn);
+      });
+      tn.parentNode.replaceChild(frag, tn);
+    });
+
+    /* Add compact numbered source pill strip beside/under the answer when sources exist */
+    if (links.length && !m.querySelector('.gg-cite-strip')){
+      var strip = D.createElement('div');
+      strip.className = 'gg-cite-strip';
+      strip.setAttribute('data-no-i18n', '');
+      var lbl = D.createElement('span');
+      lbl.className = 'gg-cite-strip-lbl';
+      lbl.textContent = 'Sources:';
+      strip.appendChild(lbl);
+      links.slice(0, 14).forEach(function(item, idx){
+        var pill = D.createElement('button');
+        pill.type = 'button';
+        pill.className = 'gg-cite-pill';
+        pill.textContent = String(idx + 1);
+        pill.title = item.title;
+        pill.onclick = function(){
+          item.el.scrollIntoView({ behavior:'smooth', block:'center' });
+          item.el.classList.add('gg-cite-flash');
+          setTimeout(function(){ item.el.classList.remove('gg-cite-flash'); }, 1500);
+          try { item.el.click(); } catch(e){}
+        };
+        strip.appendChild(pill);
+      });
+      m.appendChild(strip);
+    }
+
+    if (links.length || nodes.length) m.__ggCitesDone = true;
+  });
+}
+
+function observeAnswerUI(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs || thinkObs) return;
+  var tm = null;
+  thinkObs = new MutationObserver(function(){
+    var waiting = msgs.querySelector('.m-wait');
+    var hasDoneAI = Array.prototype.some.call(msgs.querySelectorAll('.m.ai, .m-ai'), function(m){
+      return !m.querySelector('.m-wait') && (m.textContent || '').trim().length > 60;
+    });
+    if (!waiting && hasDoneAI && !(W.S && W.S.run)){
+      hideThinkingBar();
+    }
+    clearTimeout(tm);
+    tm = setTimeout(linkifyCitations, 450);
+  });
+  thinkObs.observe(msgs, { childList:true, subtree:true });
 }
 
 var ctxBusy = false, lastSendAt = 0, bypassedOnce = false;
@@ -572,13 +725,12 @@ async function runStage1AndProceed(invokeNext){
 
   /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
   ctxBusy = true;
-  var note = showAnalyzingNote();
+  showThinkingBar(uiText().thinking);
   var analysis = null;
   try {
     analysis = await analyzeWithLLM(q, st);
   } finally {
     ctxBusy = false;
-    if (note && note.parentNode) note.remove();
   }
 
   /* Fall back cleanly to local heuristic if LLM call is unavailable or returns null */
@@ -606,7 +758,8 @@ async function runStage1AndProceed(invokeNext){
   };
 
   if (!plan || (plan.source === 'llm' && !plan.needsClarification) || !(plan.questions && plan.questions.length)){
-    showRefinedBadge(badgeData);
+    showRefinedBadge(badgeData, st);
+    showThinkingBar('Searching scriptures & writing your detailed answer\u2026');
     lastClarifiedKey = qSig;
     var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
     if (ta && refined !== q) ta.value = refined;
@@ -614,10 +767,12 @@ async function runStage1AndProceed(invokeNext){
     try {
       return await invokeNext();
     } finally {
+      hideThinkingBar();
       if (ta && ta.value === refined) ta.value = q;
     }
   }
 
+  hideThinkingBar();
   lastClarifiedKey = qSig;
   var baseRefined = (analysis && analysis.refinedQuery) ? analysis.refinedQuery : q;
   return new Promise(function(resolve){
@@ -629,19 +784,23 @@ async function runStage1AndProceed(invokeNext){
         showRefinedBadge(Object.assign({}, badgeData, {
           intent: (badgeData.intent || 'Tailored answer') + ' (clarified)',
           refinedQuery: baseRefined
-        }));
+        }), st);
+        showThinkingBar('Searching scriptures & writing your detailed answer\u2026');
         if (ta) ta.value = enriched;
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
+          hideThinkingBar();
           if (ta && ta.value === enriched) ta.value = q;
         });
       },
       function onSkip(){
-        showRefinedBadge(badgeData);
+        showRefinedBadge(badgeData, st);
+        showThinkingBar('Searching scriptures & writing your detailed answer\u2026');
         var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
         if (ta && passthrough !== q) ta.value = passthrough;
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
+          hideThinkingBar();
           if (ta && ta.value === passthrough) ta.value = q;
         });
       }
@@ -683,6 +842,7 @@ function hookComposer(){
 
 function hookAskAI(){
   hookComposer();
+  observeAnswerUI();
   if (typeof W.askAI !== 'function' || W.askAI.__ggCtxWrapped) return;
   var _prev = W.askAI;
   var wrapped = async function(){
