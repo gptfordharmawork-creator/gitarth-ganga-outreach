@@ -482,3 +482,211 @@ body.gg-chat-shell #aiMsgs .m-body p:last-child{ margin-bottom:0; }
   .gg-guide-card{ right:12px; bottom:78px; width:calc(100vw - 24px); }
   .gg-guide-fab{ right:14px; bottom:14px; width:50px; height:50px; }
 }
+
+/* ============================================================
+   MOBILE & ACCESSIBILITY POLISH (Hallmark floor + unslopped UI)
+   - overflow-x: clip (no horizontal scroll, no 100vw bugs)
+   - 16px inputs on mobile (prevents iOS Safari auto-zoom)
+   - 40px-44px comfortable touch targets
+   - dvh + env(safe-area-inset-bottom) for notched phones
+   - prefers-reduced-motion fallback + :focus-visible ring
+   ============================================================ */
+html, body{ overflow-x: clip; }
+:focus-visible{ outline: 2px solid var(--cyan, #0DB6E7); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce){
+  .gg-flake, .gg-dots-bubble span, .gg-guide-card, .gg-guide-fab{
+    animation: none !important; transition: none !important;
+  }
+}
+
+@media (max-width: 860px){
+  body.gg-chat-shell .prod-hero.kal-hero{
+    padding: 12px 0 10px !important;
+  }
+  body.gg-chat-shell .prod-hero.kal-hero h1{
+    font-size: 17px !important;
+  }
+  body.gg-chat-shell .workspace{
+    padding: 10px 0 18px !important;
+    min-height: calc(100dvh - 110px);
+  }
+  body.gg-chat-shell .ask-wrap{
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 0 10px !important;
+  }
+  body.gg-chat-shell .ask-side{
+    position: static !important;
+    max-height: none !important;
+    padding: 8px 10px !important;
+    border-radius: 14px;
+  }
+  body.gg-chat-shell .ask-side .ask-bar{
+    flex-direction: row !important;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0 !important;
+  }
+  body.gg-chat-shell .ask-side #askNew,
+  body.gg-chat-shell .ask-side #askHistBtn{
+    width: auto !important;
+    flex: 1 1 0;
+    text-align: center !important;
+    min-height: 40px;
+    font-size: 13px;
+    padding: 8px 10px !important;
+  }
+  body.gg-chat-shell .ask-hist{
+    margin-top: 8px;
+  }
+  body.gg-chat-shell .ask-main{
+    padding: 6px 0 calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    min-height: calc(100dvh - 190px) !important;
+  }
+  body.gg-chat-shell .gg-greeting{
+    font-size: clamp(22px, 6.2vw, 28px) !important;
+    margin: 10px 0 14px !important;
+    line-height: 1.2;
+  }
+  body.gg-chat-shell #aiMsgs{
+    gap: 10px !important;
+    padding-bottom: 12px !important;
+  }
+  body.gg-chat-shell #aiMsgs .m.me,
+  body.gg-chat-shell #aiMsgs .m-me{
+    max-width: 90% !important;
+    padding: 10px 13px !important;
+    font-size: 14.5px !important;
+    border-radius: 16px 16px 4px 16px !important;
+  }
+  body.gg-chat-shell #aiMsgs .m.ai,
+  body.gg-chat-shell #aiMsgs .m-ai{
+    padding: 13px 14px !important;
+    border-radius: 16px !important;
+    font-size: 14.5px !important;
+    line-height: 1.62 !important;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px){
+  /* Prevent iOS Safari zoom on input focus */
+  input, textarea, select{
+    font-size: 16px !important;
+  }
+  /* Crisp bottom-pinned mobile composer */
+  body.gg-chat-shell .ask-box{
+    bottom: max(8px, env(safe-area-inset-bottom, 8px)) !important;
+  }
+  body.gg-chat-shell .ask-box .search-row{
+    border-radius: 18px !important;
+    padding: 10px 10px 9px 12px !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+  }
+  body.gg-chat-shell .ask-box textarea#aiIn{
+    min-height: 44px !important;
+    padding: 4px 2px 6px !important;
+  }
+  body.gg-chat-shell .ask-box .gg-outlang-pill{
+    min-height: 36px;
+    padding: 4px 8px !important;
+  }
+  body.gg-chat-shell .ask-box .gg-outlang-pill select{
+    font-size: 13px !important;
+    max-width: 112px;
+  }
+  body.gg-chat-shell .ask-box #aiSend{
+    min-height: 40px !important;
+    padding: 8px 16px !important;
+    font-size: 14px !important;
+  }
+  body.gg-chat-shell .ask-box .ask-eg{
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.gg-chat-shell .ask-box .ask-eg button,
+  body.gg-chat-shell .ask-box .ask-eg a{
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  /* Counter-question card: comfortable thumb tapping */
+  .gg-clarify-card{
+    padding: 13px 13px !important;
+    border-radius: 14px !important;
+  }
+  .gg-clarify-opt{
+    min-height: 38px;
+    padding: 7px 12px !important;
+    font-size: 12.5px !important;
+  }
+  .gg-clarify-acts{
+    flex-direction: column-reverse;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  .gg-clarify-go, .gg-clarify-skip{
+    min-height: 42px;
+    text-align: center;
+    width: 100%;
+  }
+  /* Re-read bar & citation pills */
+  .gg-reread-bar{
+    display: flex !important;
+    width: 100%;
+    gap: 6px;
+  }
+  .gg-reread-bar select{
+    font-size: 13px !important;
+    min-height: 36px;
+    max-width: 150px;
+  }
+  .gg-reread-go{
+    min-height: 36px;
+    padding: 6px 14px !important;
+  }
+  .gg-cite-pill{
+    min-width: 30px !important;
+    height: 30px !important;
+    font-size: 12px !important;
+  }
+  /* Floating Site Guide -> sleek mobile bottom sheet */
+  .gg-guide-card{
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 70dvh !important;
+    border-radius: 18px !important;
+  }
+  .gg-guide-fab{
+    right: 14px !important;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 50px !important;
+    height: 50px !important;
+  }
+  /* Onboarding language modal */
+  .gg-ob-card{
+    padding: 20px 16px 16px !important;
+    border-radius: 18px !important;
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+  .gg-ob-opt{
+    min-height: 52px;
+  }
+  /* General site tables/cards never push page wider than viewport */
+  .table-wrap, table{
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 400px){
+  .gg-ob-grid{ grid-template-columns: 1fr !important; }
+  body.gg-chat-shell .ask-box .gg-outlang-pill select{ max-width: 96px; }
+}
