@@ -188,11 +188,17 @@ export default async function handler(req, res) {
   const body = shape(clean, payload.kind), ck = payload.keep === true && !web && !forced && attempt === 0 ? keyOf("chat", payload.kind || "", body) : "";   /* v44.49: kept for a day (api/_cache.js) */
   if (ck && payload.fresh !== true) { const old = await kept(ck); if (old) { res.status(200); res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("X-GG-Kept", "1"); res.send(old); return; } }
   try {
-    const upstream = await fetch(OR_CHAT, {
+    const fetchOnce = async () => fetch(OR_CHAT, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://gitarthganga.com", "X-Title": "Gitarth Ganga - Arya Yug Vishay Kosh" },
       body: JSON.stringify(body)
     });
+    let upstream = await fetchOnce();
+    /* Demo load resilience: 1 jittered retry on transient OpenRouter rate-limit / 5xx spikes */
+    if ([429, 502, 503, 504].includes(upstream.status)) {
+      await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 600)));
+      try { upstream = await fetchOnce(); } catch (_) {}
+    }
     let data = await upstream.text();
     if (!pickAllowed) {   /* visitors never see engine names */
       try { const j = JSON.parse(data); delete j.model; delete j.provider; j.level = level; data = JSON.stringify(j); } catch (e) {}
@@ -202,10 +208,17 @@ export default async function handler(req, res) {
     if (upstream.ok && !beyond && !route && payload.kind !== "verify" && payload.kind !== "check" && attempt === 0) {
       bumpUsageDaily(authCtx).catch(() => {});
     }
+    if (upstream.status === 429 || upstream.status === 503) {
+      res.status(upstream.status);
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Retry-After", "3");
+      res.send(JSON.stringify({ error: { code: "busy", message: "Our AI is handling many questions right now — please retry in a few seconds." } }));
+      return;
+    }
     res.status(upstream.status);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.send(data);
   } catch (e) {
-    res.status(502).json({ error: { message: String(e && e.message || e) } });
+    res.status(503).json({ error: { code: "busy", message: "Our AI is temporarily busy — please retry in a few seconds." } });
   }
 }

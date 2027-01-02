@@ -188,9 +188,109 @@ W.ggOutLang = {
   showQueryLangTab: showQueryLangTab
 };
 
+/* ---------- 4. "Re-ask / Translate in another language" under every AI reply ---------- */
+async function translateReply(bodyEl, targetLang, btn){
+  if (!bodyEl || !targetLang) return;
+  var orig = bodyEl.getAttribute('data-gg-orig');
+  if (!orig){
+    orig = (bodyEl.innerText || bodyEl.textContent || '').trim();
+    if (!orig) return;
+    bodyEl.setAttribute('data-gg-orig', orig.slice(0, 6000));
+  }
+  if (orig.length < 20) return;
+
+  var box = bodyEl.parentNode.querySelector('.gg-tl-out');
+  if (!box){
+    box = D.createElement('div');
+    box.className = 'gg-tl-out';
+    box.setAttribute('data-no-i18n', '');
+    bodyEl.parentNode.insertBefore(box, btn.closest('.gg-reread-bar'));
+  }
+  btn.disabled = true;
+  var oldLabel = btn.textContent;
+  btn.textContent = 'Translating\u2026';
+  box.textContent = 'Translating answer into ' + labelOf(targetLang) + '\u2026';
+
+  try {
+    var hdr = { 'Content-Type':'application/json' };
+    if (typeof W.visitorId === 'function') hdr['X-GG-Visitor'] = W.visitorId();
+    if (W.GG_ACCESS) hdr['X-GG-Access'] = W.GG_ACCESS;
+    if (W.ggAuth && typeof W.ggAuth.authHeaders === 'function'){
+      try { Object.assign(hdr, await W.ggAuth.authHeaders() || {}); } catch(e){}
+    }
+    var res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({
+        kind: 'route',
+        level: 'min',
+        max_tokens: 1800,
+        temperature: 0.1,
+        keep: true,
+        messages: [
+          { role:'system', content:'Translate the following verified answer about Jain scriptures accurately into ' + targetLang + '. Preserve every number, verse reference, name, and Devanagari/Gujarati quotation verbatim. Do not add or remove facts. Output only the translated text.' },
+          { role:'user', content: orig.slice(0, 5000) }
+        ]
+      })
+    });
+    var j = await res.json().catch(function(){ return {}; });
+    var out = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    if (!res.ok || !out){
+      box.textContent = (j && j.error && j.error.message) || 'Could not translate right now — please retry in a moment.';
+    } else {
+      box.innerHTML = '<div class="gg-tl-lbl">&#127760; ' + labelOf(targetLang) + ' translation</div><div class="gg-tl-txt"></div>';
+      box.querySelector('.gg-tl-txt').textContent = out.trim();
+      set(targetLang, true);
+    }
+  } catch(e){
+    box.textContent = 'Translation service is busy — please retry in a few seconds.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldLabel;
+  }
+}
+
+function attachReReadBars(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs) return;
+  msgs.querySelectorAll('.m.ai, .m-ai').forEach(function(m){
+    if (m.querySelector('.gg-reread-bar') || m.querySelector('.m-wait')) return;
+    var body = m.querySelector('.m-body');
+    if (!body) return;
+    var txt = (body.innerText || body.textContent || '').trim();
+    if (txt.length < 60) return;
+
+    var bar = D.createElement('div');
+    bar.className = 'gg-reread-bar';
+    bar.setAttribute('data-no-i18n', '');
+    bar.innerHTML =
+      '<span>&#127760; Re-read in:</span>' +
+      '<select aria-label="Translate this answer">' + optionsHTML(get()) + '</select>' +
+      '<button type="button" class="gg-reread-go">Go</button>';
+    m.appendChild(bar);
+    var sel = bar.querySelector('select');
+    var go = bar.querySelector('.gg-reread-go');
+    go.onclick = function(){ translateReply(body, sel.value, go); };
+  });
+}
+
+function observeReplies(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs || msgs.__ggTlObs) return;
+  msgs.__ggTlObs = true;
+  var tm = null;
+  var mo = new MutationObserver(function(){
+    clearTimeout(tm);
+    tm = setTimeout(attachReReadBars, 550);
+  });
+  mo.observe(msgs, { childList:true, subtree:true });
+  attachReReadBars();
+}
+
 function init(){
   mountComposerSelector();
   hookAskSend();
+  observeReplies();
   syncControls(get());
   /* Show onboarding modal on first visit after brief settle (never on admin/super-admin) */
   if (!/\/(admin|super-admin)\.html$/i.test(location.pathname) && !wasAsked()){

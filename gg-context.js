@@ -352,7 +352,7 @@ async function analyzeWithLLM(q, st){
   ].join('\n');
 
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  var tm = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 12000) : null;
+  var tm = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 9000) : null;
   try {
     var r = await fetch(end, {
       method: 'POST',
@@ -460,6 +460,34 @@ function buildStage2Prompt(refinedQ, st, plan, picked, extra){
   return extraLines.length ? (base + '\n\n[' + extraLines.join(' | ') + ']') : base;
 }
 
+function showRefinedBadge(analysis){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs || !analysis) return;
+  var intent = String(analysis.intent || '').trim();
+  var refined = String(analysis.refinedQuery || '').trim();
+  var rp = analysis.researchPlan || {};
+  if (!intent && !refined) return;
+
+  var d = D.createElement('details');
+  d.className = 'gg-refined-badge';
+  d.setAttribute('data-no-i18n', '');
+  var body = '';
+  if (refined) body += '<div><b>Refined query:</b> ' + esc(refined) + '</div>';
+  if (analysis.role) body += '<div><b>Role mode:</b> ' + esc(analysis.role) + '</div>';
+  if (rp.direct) body += '<div><b>Direct focus:</b> ' + esc(rp.direct) + '</div>';
+  if (rp.supporting) body += '<div><b>Supporting context:</b> ' + esc(rp.supporting) + '</div>';
+  if (rp.counterarguments) body += '<div><b>Differing views:</b> ' + esc(rp.counterarguments) + '</div>';
+  if (rp.exclude) body += '<div><b>Excluded:</b> ' + esc(rp.exclude) + '</div>';
+
+  d.innerHTML =
+    '<summary>&#10024; Refined understanding' + (intent ? ' &middot; <span>' + esc(intent) + '</span>' : '') + '</summary>' +
+    '<div class="gg-refined-body">' + body + '</div>';
+  msgs.appendChild(d);
+  try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
+}
+
+var ctxBusy = false, lastSendAt = 0;
+
 /* ---------- Wrap askAI cleanly (before gg-care.js!) ---------- */
 function hookAskAI(){
   if (typeof W.askAI !== 'function' || W.askAI.__ggCtxWrapped) return;
@@ -471,14 +499,25 @@ function hookAskAI(){
       skipOnce = false;
       return _prev.apply(this, arguments);
     }
+    /* Demo crash protection: prevent rapid double-clicks from firing duplicate calls */
+    var nowMs = Date.now();
+    if (ctxBusy || (nowMs - lastSendAt) < 1500) return;
+    lastSendAt = nowMs;
+
     var st = loadState();
     var qSig = getChatId() + '|' + q.slice(0, 80);
     if (qSig === lastClarifiedKey) return _prev.apply(this, arguments);
 
     /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
+    ctxBusy = true;
     var note = showAnalyzingNote();
-    var analysis = await analyzeWithLLM(q, st);
-    if (note && note.parentNode) note.remove();
+    var analysis = null;
+    try {
+      analysis = await analyzeWithLLM(q, st);
+    } finally {
+      ctxBusy = false;
+      if (note && note.parentNode) note.remove();
+    }
 
     /* Fall back cleanly to local heuristic if LLM call is unavailable */
     var plan = analysis || needsFollowUp(q, st);
@@ -487,7 +526,8 @@ function hookAskAI(){
     saveState(st);
 
     if (!plan || (analysis && !analysis.needsClarification)){
-      /* No counter-question needed -> pass Stage 1's refined prompt straight to RAG / Stage 2! */
+      /* Show Stage 1's collapsible "Refined understanding" badge above the answer */
+      if (analysis) showRefinedBadge(analysis);
       lastClarifiedKey = qSig;
       var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
       if (ta && refined !== q) ta.value = refined;
@@ -507,6 +547,7 @@ function hookAskAI(){
         plan,
         function onContinue(picked, extra){
           var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra);
+          if (analysis) showRefinedBadge(Object.assign({}, analysis, { intent: (analysis.intent || 'Tailored') + ' (clarified)' }));
           if (ta) ta.value = enriched;
           skipOnce = true;
           Promise.resolve(_prev.call(W)).then(resolve, resolve).finally(function(){
@@ -514,6 +555,7 @@ function hookAskAI(){
           });
         },
         function onSkip(){
+          if (analysis) showRefinedBadge(analysis);
           var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
           if (ta && passthrough !== q) ta.value = passthrough;
           skipOnce = true;
