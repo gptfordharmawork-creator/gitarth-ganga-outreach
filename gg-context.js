@@ -730,17 +730,42 @@ function linkifyCitations(){
   });
 }
 
+/* v44.75b (2 Jan 2027): WHITE FLASHES OF THE OLD PARTS. The page's own waiting cards ("Reading your question…", "Searching…", "Reading the pieces
+   found…") and its question bubble with the rewritten prompt in it were painted first and hidden about 80 ms later, by a timer: each stage of an
+   answer flashed a white card, and the bubble jumped from the long text to the short one. Now:
+   - what must never be SEEN is put right inside the observer's own call, which the browser runs before it paints (quick): the bubble is cleaned,
+     the waiting card is hidden, the stars stand last, and the bubble of ours that held the place goes in the same step as the real one comes;
+   - the waiting cards are also hidden by a rule of the style sheet from their first frame (html.gg-ctx, gg-guide.css), whatever a script does;
+   - only what is not seen at once (the links of the citations, the end of the run, the cloud copy) still waits for the page to be quiet.
+   The observer is off while this file changes the conversation itself, so it never calls itself (the freeze of v44.7x). */
+var pendingBubble = null;
+function dropPendingBubble(){ if (pendingBubble && pendingBubble.parentNode) pendingBubble.remove(); pendingBubble = null; }
+function quick(msgs){
+  cleanUserBubbles();
+  var hasWait = replaceWaitWithStars();
+  if (pendingBubble){
+    var real = msgs.querySelectorAll('.m.me:not(.gg-pending-me), .m-me:not(.gg-pending-me)'), lastReal = real[real.length - 1];
+    if (!pendingBubble.parentNode) pendingBubble = null;
+    else if (lastReal && (pendingBubble.compareDocumentPosition(lastReal) & 4)) dropPendingBubble();   /* 4 = the real bubble stands after ours */
+  }
+  var bar = D.getElementById('ggThinkingBar');
+  if (bar && bar.parentNode === msgs && msgs.lastElementChild !== bar) msgs.appendChild(bar);
+  return hasWait;
+}
 function observeAnswerUI(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs || thinkObs) return;
-  var tm = null, runTm = null, mutating = false;
-  var handle = function(){
+  var tm = null, runTm = null, mutating = false, OPT = { childList:true, subtree:true };
+  function guarded(fn){
     if (mutating) return;
     mutating = true;
-    try {
-      if (thinkObs) thinkObs.disconnect();
-      cleanUserBubbles();
-      var hasWait = replaceWaitWithStars();
+    try { thinkObs.disconnect(); fn(); }
+    catch(e){ try { console.warn('[gg-context] answer UI', e); } catch(_){} }
+    finally { thinkObs.observe(msgs, OPT); mutating = false; }
+  }
+  var settle = function(){
+    guarded(function(){
+      var hasWait = quick(msgs);
       var hasDoneAI = Array.prototype.some.call(msgs.querySelectorAll('.m.ai, .m-ai'), function(m){
         return !m.classList.contains('gg-hide-wait-card') && !m.querySelector('.m-wait') && (m.textContent || '').trim().length > 60;
       });
@@ -748,29 +773,17 @@ function observeAnswerUI(){
         hideThinkingBar();
         scheduleCloudSync();
       }
-    } finally {
-      if (thinkObs) thinkObs.observe(msgs, { childList:true, subtree:true });
-      mutating = false;
-    }
+    });
     clearTimeout(tm);
-    tm = setTimeout(function(){
-      if (mutating) return;
-      mutating = true;
-      try {
-        if (thinkObs) thinkObs.disconnect();
-        linkifyCitations();
-      } finally {
-        if (thinkObs) thinkObs.observe(msgs, { childList:true, subtree:true });
-        mutating = false;
-      }
-    }, 450);
+    tm = setTimeout(function(){ guarded(linkifyCitations); }, 450);
   };
   thinkObs = new MutationObserver(function(){
     if (mutating) return;
+    guarded(function(){ quick(msgs); });   /* before the next paint */
     clearTimeout(runTm);
-    runTm = setTimeout(handle, 80);
+    runTm = setTimeout(settle, 80);
   });
-  thinkObs.observe(msgs, { childList:true, subtree:true });
+  thinkObs.observe(msgs, OPT);
 }
 
 /* ---------- Automatic Cloud Chat History Sync (persist across logout/login) ---------- */
@@ -850,6 +863,7 @@ async function runStage1AndProceed(invokeNext){
   /* Show user's question bubble IMMEDIATELY (0ms UI feedback) before Stage 1 LLM call begins */
   var msgsEl = D.getElementById('aiMsgs');
   var pendingMe = null;
+  dropPendingBubble();
   if (msgsEl){
     pendingMe = D.createElement('div');
     pendingMe.className = 'm me gg-pending-me';
@@ -859,6 +873,7 @@ async function runStage1AndProceed(invokeNext){
     pb.textContent = q;
     pendingMe.appendChild(pb);
     msgsEl.appendChild(pendingMe);
+    pendingBubble = pendingMe;
     try { msgsEl.scrollTop = msgsEl.scrollHeight; } catch(e){}
   }
 
@@ -895,7 +910,9 @@ async function runStage1AndProceed(invokeNext){
   saveState(st);
 
   /* Remove temporary pending bubble right before real KOSH bubble renders (or keep cleanly for clarify card) */
-  function dropPending(){ if (pendingMe && pendingMe.parentNode) pendingMe.remove(); pendingMe = null; }
+  /* v44.75b: it is no longer taken away BEFORE the question goes on (that left about an eighth of a second with no bubble at all). quick() takes it
+     away in the step in which the page's own bubble appears; this is the net for a run that ends without one. */
+  function dropPending(){ if (pendingMe && pendingMe.parentNode) pendingMe.remove(); pendingMe = null; if (pendingBubble && !pendingBubble.parentNode) pendingBubble = null; }
 
   /* Build a visible understanding badge even on direct/fallback paths */
   var badgeData = analysis || {
@@ -906,7 +923,6 @@ async function runStage1AndProceed(invokeNext){
   };
 
   if (!plan || (plan.source === 'llm' && !plan.needsClarification) || !(plan.questions && plan.questions.length)){
-    dropPending();
     showRefinedBadge(badgeData, st);
     showThinkingBar('Reading the Kosh');
     lastClarifiedKey = qSig;
@@ -916,6 +932,7 @@ async function runStage1AndProceed(invokeNext){
     try {
       return await invokeNext();
     } finally {
+      dropPending();
       hideThinkingBar();
       if (ta && ta.value === refined) ta.value = q;
     }
@@ -929,7 +946,6 @@ async function runStage1AndProceed(invokeNext){
       q,
       plan,
       function onContinue(picked, extra){
-        dropPending();
         var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra);
         showRefinedBadge(Object.assign({}, badgeData, {
           intent: (badgeData.intent || 'Tailored answer') + ' (clarified)',
@@ -939,18 +955,19 @@ async function runStage1AndProceed(invokeNext){
         if (ta) ta.value = enriched;
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
+          dropPending();
           hideThinkingBar();
           if (ta && ta.value === enriched) ta.value = q;
         });
       },
       function onSkip(){
-        dropPending();
         showRefinedBadge(badgeData, st);
         showThinkingBar('Reading the Kosh');
         var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
         if (ta && passthrough !== q) ta.value = passthrough;
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
+          dropPending();
           hideThinkingBar();
           if (ta && ta.value === passthrough) ta.value = q;
         });
@@ -1013,6 +1030,7 @@ function hookAskAI(){
   }
   hookComposer();
   observeAnswerUI();
+  D.documentElement.classList.add('gg-ctx');   /* v44.75b: the style sheet hides the page's own waiting cards from their first frame (gg-guide.css) */
 }
 
 W.ggContext = {

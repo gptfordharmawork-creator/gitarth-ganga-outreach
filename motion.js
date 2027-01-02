@@ -241,3 +241,17 @@
     jumpTo(t); history.replaceState(null, '', '#' + id);
   });
 })();
+
+/* v44.75b (2 Jan 2027): WHAT MOVES, MOVES ONLY WHILE IT CAN BE SEEN. The tile columns and rows of the home page (layers of 8,000 and 15,000 px),
+   the badge that turns, the arcs of the Kosh page that sway and its card that floats went on for ever, also far above or below what the reader
+   was looking at, and the browser kept putting the window together for them on every frame. A section that has left the screen now rests
+   (class gg-still, style.css) and goes on when it comes back. Nothing is taken away: the hero is the collage, as the owner wants it. */
+(function(){
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('gg-still', !e.isIntersecting); }); }, { rootMargin:'80px 0px' });
+  function watch(){ document.querySelectorAll('.hero, .prod-hero, #fieldRows, .band, .marquee, .rows').forEach(function(el){ if (!el.__ggStill){ el.__ggStill = 1; io.observe(el); } }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  window.addEventListener('load', watch);
+  /* a tab that is not looked at rests too */
+  document.addEventListener('visibilitychange', function(){ document.documentElement.classList.toggle('gg-away', document.hidden); });
+})();

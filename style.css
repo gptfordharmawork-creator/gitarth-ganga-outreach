@@ -43,8 +43,10 @@ h1,h2{
   background:linear-gradient(90deg,var(--green),var(--royal),var(--coral),var(--orange));opacity:.7}
 
 /* ---------- Nav ---------- */
-nav{position:sticky;top:0;z-index:50;background:rgba(250,247,242,.93);
-  backdrop-filter:blur(10px);border-bottom:1px solid rgba(16,51,79,.1)}
+/* v44.75b: no blur behind the bar. It was 93% solid, so the blur showed through 7% of it, and for that the browser blurred the strip under the
+   bar again for every frame of scrolling (home page, measured without a graphics card: 27 ms a frame with it, 17 ms without). A little more solid instead. */
+nav{position:sticky;top:0;z-index:50;background:rgba(250,247,242,.97);
+  border-bottom:1px solid rgba(16,51,79,.1)}
 .nav-inner{display:flex;align-items:center;justify-content:space-between;
   padding:14px 28px;max-width:1240px;margin:0 auto;gap:20px}
 .lockup{display:flex;flex-direction:column;line-height:1;text-decoration:none}
@@ -597,6 +599,16 @@ body.scrolled .nav-logo{height:32px;width:32px}
   animation:sway 22s ease-in-out infinite alternate;will-change:transform}
 @keyframes sway{from{rotate:-2.5deg}to{rotate:2.5deg}}
 @media (prefers-reduced-motion:reduce){.jal-rekha{animation:none}}
+/* v44.75b: the arcs do not sway on a phone. There the sway cannot be given to the graphics card (the phone rules take will-change away), so the
+   page worked out its styles 60 times a second while nothing else happened: up to a fifth of a slow phone's time, for a motion of 2.5 degrees. */
+@media (max-width:760px){.jal-rekha{animation:none!important}}
+/* v44.75b: on the Kosh pages (.prod-hero) the same sway, written so that the graphics card can do it alone. There the arcs have no other
+   transform (--py is only set on .hero), so "rotate" and "transform: rotate()" are the same picture; but an animated "rotate" on this drawing made
+   the page work out its styles for every frame, and an animated "transform" does not (measured: 20 to 60 times a second, then none). */
+@media (prefers-reduced-motion:no-preference){.prod-hero .jal-rekha{animation-name:swayT}}
+@keyframes swayT{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+/* v44.75b: a section that is off the screen, and a tab that is not looked at, rest (motion.js) */
+.gg-still,.gg-still *,.gg-still *::before,.gg-still *::after,html.gg-away *,html.gg-away *::before,html.gg-away *::after{animation-play-state:paused!important}
 
 
 /* Kosh band as its own beat */
@@ -609,12 +621,18 @@ body.scrolled .nav-logo{height:32px;width:32px}
    v7 — intro splash, global orbital sky, free products rail
    =========================================================== */
 
-/* ---- Global orbital background (every page) ---- */
+/* ---- Global orbital background (every page) ----
+   v44.75b (2 Jan 2027): THE SKY STANDS STILL. It lies behind every page at full size, and its four rings (up to 120vmax wide) turned, its five
+   dots drifted and its two colour pools moved under a 60px blur, for ever. So the browser had to put the whole window together again for every
+   frame, also while a reader only scrolled or typed: measured without a graphics card about 100 ms a frame (10 pictures a second) on Home, Ask and
+   the Kosh page, and 17 ms with the sky at rest. The rings needed 160 to 360 seconds for one turn, so the motion was hardly seen; its cost was.
+   The sky LOOKS as before. To let it move again on one page, give that page's <html> the class sky-moves (the rules are at the end of this block);
+   do not put the blur back on a thing that moves. */
 .sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
-.sky-in{position:absolute;inset:0;transform:translate3d(0,var(--skyy,0px),0);will-change:transform}
+.sky-in{position:absolute;inset:0;transform:translate3d(0,var(--skyy,0px),0)}
 .sky i{position:absolute;left:50%;top:58%;border-radius:50%;
   border:1px solid rgba(39,101,152,.16);margin:0;
-  animation:skyspin linear infinite;will-change:transform;backface-visibility:hidden}
+  backface-visibility:hidden}
 .sky i:nth-child(1){width:52vmax;height:52vmax;animation-duration:160s;border-style:dashed;margin:-26vmax 0 0 -26vmax}
 .sky i:nth-child(2){width:74vmax;height:74vmax;animation-duration:210s;animation-direction:reverse;border-color:rgba(13,182,231,.14);margin:-37vmax 0 0 -37vmax}
 .sky i:nth-child(3){width:98vmax;height:98vmax;animation-duration:280s;border-color:rgba(168,220,245,.16);margin:-49vmax 0 0 -49vmax}
@@ -623,8 +641,7 @@ body.scrolled .nav-logo{height:32px;width:32px}
 .sky i:nth-child(2)::after{background:var(--cyan)}
 .sky i:nth-child(3)::after{background:var(--coral);width:5px;height:5px}
 .sky i:nth-child(4)::after{background:var(--jal)}
-.sky b{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--ganga);opacity:.35;
-  animation:drift 18s ease-in-out infinite alternate}
+.sky b{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--ganga);opacity:.35}
 .sky b:nth-child(5){left:12%;top:22%}
 .sky b:nth-child(6){left:82%;top:18%;animation-duration:23s;background:var(--cyan)}
 .sky b:nth-child(7){left:70%;top:72%;animation-duration:27s}
@@ -632,6 +649,11 @@ body.scrolled .nav-logo{height:32px;width:32px}
 .sky b:nth-child(9){left:48%;top:40%;animation-duration:21s;background:var(--jal)}
 @keyframes skyspin{to{transform:rotate(360deg)}}
 @keyframes drift{to{translate:18px -26px}}
+/* only where a page asks for it (class sky-moves on <html>), and never for a reader who asked for less motion */
+@media (prefers-reduced-motion:no-preference){
+  html.sky-moves .sky i{animation:skyspin linear infinite;will-change:transform}
+  html.sky-moves .sky b{animation:drift 18s ease-in-out infinite alternate}
+}
 /* dark sections: rings brighten */
 body>*:not(.sky):not(.menu-backdrop):not(.modal-backdrop):not(#scriptErr):not(nav):not(.curtain):not(.fly-logo):not(.wipe):not(.float-cta):not(#rsToast):not(#ggToolsHost):not(#ggDashHost):not(.ai-box):not(.ai-full-dim):not(.rs-drawer-dim):not(.rs-drawer):not(.nav-tools-menu){position:relative;z-index:1}
 nav{z-index:50}
@@ -877,7 +899,7 @@ html.dark .arya-band{border:1px solid rgba(168,220,245,.14)}
 html.dark .prism-edge{opacity:.85}
 
 /* --- nav & drawer --- */
-html.dark nav{background:rgba(7,26,44,.92);border-bottom:1px solid rgba(168,220,245,.14)}
+html.dark nav{background:rgba(7,26,44,.96);border-bottom:1px solid rgba(168,220,245,.14)}
 html.dark .menu{background:#0E2841;box-shadow:-12px 0 40px rgba(0,0,0,.5)}
 html.dark .m-sec{border-bottom-color:rgba(168,220,245,.12)}
 html.dark .menu-btn span{background:var(--jal)}          /* hamburger lines visible */
@@ -1247,10 +1269,10 @@ body:not(.entering) .hero h1 .w{transform:none;opacity:1}
 .sky i:nth-child(2){margin:-37vmax 0 0 -37vmax}
 .sky i:nth-child(3){margin:-49vmax 0 0 -49vmax}
 .sky i:nth-child(4){margin:-60vmax 0 0 -60vmax}
-.sky-in::before,.sky-in::after{content:"";position:absolute;width:56vmax;height:56vmax;border-radius:50%;filter:blur(60px);opacity:.28;
-  animation:pool 28s ease-in-out infinite alternate}
-.sky-in::before{left:-14vmax;top:-10vmax;background:radial-gradient(circle,var(--cyan),transparent 62%)}
-.sky-in::after{right:-18vmax;bottom:-16vmax;background:radial-gradient(circle,var(--coral),transparent 62%);animation-delay:-14s}
+/* v44.75b: at rest, and soft by their own gradient instead of a 60px blur (a blur over half the window was the dearest single thing on the page) */
+.sky-in::before,.sky-in::after{content:"";position:absolute;width:64vmax;height:64vmax;border-radius:50%;opacity:.28}
+.sky-in::before{left:-18vmax;top:-14vmax;background:radial-gradient(circle closest-side,var(--cyan) 0%,color-mix(in srgb,var(--cyan) 58%,transparent) 28%,color-mix(in srgb,var(--cyan) 22%,transparent) 52%,transparent 78%)}
+.sky-in::after{right:-22vmax;bottom:-20vmax;background:radial-gradient(circle closest-side,var(--coral) 0%,color-mix(in srgb,var(--coral) 58%,transparent) 28%,color-mix(in srgb,var(--coral) 22%,transparent) 52%,transparent 78%)}
 @keyframes pool{to{transform:translate(6vmax,4vmax) scale(1.08)}}
 html.dark .sky-in::before,html.dark .sky-in::after{opacity:.22}
 

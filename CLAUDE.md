@@ -3,7 +3,7 @@
 > **Read next: [HANDOFF.md](HANDOFF.md)** (how to work here, traps, recommended fixes, open points) **and [ARCHITECTURE.md](ARCHITECTURE.md)** (how the code works, which file holds which feature).
 
 Read this before changing anything. It records decisions already made with the site owner (SVB), so that a new session does not undo them.
-It states the rules **in force at v44.75 (2 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
+It states the rules **in force at v44.76 (2 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
 
 - The earlier wording of this file, version by version, with the reasons and the names of the functions of each round: `git show 0f6752b:CLAUDE.md`. Look there before you change something whose reason you cannot see. Where it differs from this file, this file wins.
 - When the owner decides something new, write it here in the same commit, with the date, and move the old rule to the last table.
@@ -105,6 +105,7 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 
 ## A person in need comes first (30 and 31 Dec 2026)
 - `gg-care.js` is the LAST wrapper of `askAI`, so it runs first. Do not remove it, and load nothing after it that wraps `askAI`. `care/gate.json` is built; never loosen a number to let a harmless question through.
+- What `gg-context.js` puts in place of the page's own parts (the waiting cards, the rewritten prompt in the question bubble) must be hidden BEFORE the browser paints them: in the observer's own call (`quick`) or by the style sheet (`html.gg-ctx`), never by a timer. A timer of 80 ms made every stage of an answer flash a white card (v44.76).
 - `gg-context.js` catches the Send button and wraps `askAI` after the page is ready, so it runs before `gg-care.js` whatever the order of the tags. Its FIRST step is the care check on the reader's own words (v44.75): held, uneasy or not loadable, it sends nothing and rewrites nothing, and the words go on to `gg-care.js` as typed. For five versions its own call to the engine ran before the check. Never put anything before that step.
 - It acts only when somebody speaks of themselves or of a person near them, or asks for a way to do it: "use them only if someone is actively saying that I am feeling this ... not in the terms". A question about suicide, killing, santhara or "will I get paap for it?" is answered.
 - "sounds" offers the button "This is a question about the texts"; "stop" does not. A held question is not kept, counted or sent. It is a net, not a guarantee. A reply such as "it is only about text" right after the card does what the button does, but not after "stop".
@@ -131,6 +132,7 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 
 ## Design decisions (do not reverse without asking)
 - The desktop hero of the home page IS the collage of tiles, led by sub-subjects that carry scripture (`paintCollage`, v39). Phones show the still card. Other moving backgrounds stay removed.
+- **The sky behind every page stands still, and nothing that moves is blurred** (v44.76, 2 Jan 2027, after the user's word that the site lagged on desktop and phone; the owner should confirm the look). The rings, dots and colour pools of `.sky` are drawn as before but no longer move: moving, they made the browser put the whole window together again for every frame (about 10 pictures a second without a graphics card, 60 at rest). The top bar and the first-visit window have no `backdrop-filter`. A section that is off the screen rests (`gg-still`, `motion.js`). Before adding motion: it may animate only `transform` or `opacity`, never a blurred thing, never the full window, and it is measured (HANDOFF.md, Testing).
 - The home screens are views (Home, Products, How it works, Plans, About) with real addresses (v38), not one long scroll. Old `#hash` links must keep working.
 - Beneath "Choose your domain": three rows of pills (fields; the subjects of the Kosh with their counts; the directories and books) and the note. Keep all three rows; they were lost once.
 - Top bar: Home, Products, Tools, How it works, Plans (hidden while the site is open), About, and the choice of language. It folds on scrolling down. The name button opens My account: Overview first, Help & support last.

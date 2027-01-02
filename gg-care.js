@@ -9,7 +9,15 @@
 var G = null, N = null, RX = null, need = null;
 
 /* ---------- small helpers ---------- */
-function shift(s, from, to, by){ return Array.from(s, function(c){ var o = c.codePointAt(0); return o >= from && o <= to ? String.fromCodePoint(o - by) : c; }).join(''); }
+/* v44.75b: the same result as before, found faster. Before, every string was taken apart letter by letter, also when it held no letter of the range
+   (nearly all of them): setting the check up cost about a second on a phone, in one piece, at the reader's first touch of the question box.
+   Now a string without such a letter goes back as it is, and the others are changed in one pass. */
+var SHIFT_RX = {};
+function shift(s, from, to, by){
+  var k = from + '-' + to, rx = SHIFT_RX[k] || (SHIFT_RX[k] = new RegExp('[' + String.fromCharCode(from) + '-' + String.fromCharCode(to) + ']', 'g'));
+  rx.lastIndex = 0; if (!rx.test(s)) return s;
+  rx.lastIndex = 0; return s.replace(rx, function(c){ return String.fromCharCode(c.charCodeAt(0) - by); });
+}
 function plain(s){
   s = shift(s.normalize('NFC').toLowerCase(), 0x0A81, 0x0AEF, 0x180);
   s = s.normalize('NFD').replace(/[\u0900-\u0902\u093c\u200b-\u200d\u0300-\u036f'’‘`´]/g, '');
@@ -36,7 +44,7 @@ function setUp(data){
     Object.keys(cs).forEach(function(c){ split(cs[c]).forEach(function(w){ if (w.slice(-1) === '*') g.begins.push([w.slice(0, -1), c]); else { if (!g.exact.has(w)) g.exact.set(w, []); g.exact.get(w).push(c); } }); });
     g.begins.sort(function(a, b){ return b[0].length - a[0].length; });
   });
-  need = makeNeed(G.needs);
+  SPELT = new Map(); try { need = makeNeed(G.needs); } finally { SPELT = null; }   /* the memory of spellings lives only while the lists are read */
 }
 
 /* ---------- the lists and the learned gates ---------- */
@@ -93,7 +101,13 @@ function speaks(text, gate){
 }
 
 /* ---------- the second kind of need: somebody is hurt or threatened, or a body is in danger now ---------- */
+/* v44.75b: the word lists name the same words many times; each is worked out once (the same result; only while the lists are read, see makeNeed) */
+var SPELT = null;
 function oneSpelling(s){
+  if (!SPELT) return spell(s);
+  var v = SPELT.get(s); if (v === undefined){ v = spell(s); SPELT.set(s, v); } return v;
+}
+function spell(s){
   s = shift(s.normalize('NFC'), 0x0A80, 0x0AFF, 0x180).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0900-\u0902\u093c\u200c\u200d]/g, '');
   s = s.replace(/\u0940/g,'\u093f').replace(/\u0942/g,'\u0941').replace(/\u0908/g,'\u0907').replace(/\u090a/g,'\u0909').replace(/[\u0949\u0945]/g,'\u093e').replace(/\u0911/g,'\u0906').replace(/\u0933/g,'\u0932').replace(/['’‘`´]/g,'');
   return s.replace(/[a-z]+/g, function(w){ return w.replace(/a{2,}/g,'a').replace(/ee+|ii+/g,'i').replace(/oo+|uu+/g,'u').replace(/w/g,'v').replace(/ph/g,'f').replace(/z/g,'j').replace(/chh/g,'ch').replace(/(.)\1+/g,'$1'); });
@@ -302,5 +316,10 @@ askAI = W.askAI = async function(){
   }
   return r;
 };
-D.getElementById('aiIn').addEventListener('focus', load, { once:true });
+/* v44.75b: made ready while the page is at rest, a moment after it has loaded, instead of in the instant the reader touches the question box
+   (on a phone that instant froze for about a second; on the Ask page, whose box is ready at once, it fell into the page's start).
+   A reader who is faster than that loses nothing: askAI above waits for load() before it lets a question through. */
+function soon(ms){ if (W.requestIdleCallback) W.requestIdleCallback(function(){ load(); }, { timeout:ms }); else setTimeout(load, Math.min(ms, 1200)); }
+if (D.readyState === 'complete') soon(2500); else W.addEventListener('load', function(){ soon(2500); }, { once:true });
+D.getElementById('aiIn').addEventListener('focus', function(){ soon(700); }, { once:true });
 })(typeof window !== 'undefined' ? window : globalThis);

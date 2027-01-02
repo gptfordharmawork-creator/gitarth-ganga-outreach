@@ -1,6 +1,6 @@
 # Handoff to the next agent
 
-State: **v44.75, 2 January 2027**, on branch `claude/production-hardening`, not yet on `main`. `main` is live at https://gitarth-ganga-outreach.vercel.app.
+State: **v44.76, 2 January 2027**, on branch `claude/production-hardening`, not yet on `main`. `main` is live at https://gitarth-ganga-outreach.vercel.app.
 
 > **Accounts are on.** Since 1 January 2027 `GG_OPEN` is `false` (`gg-open.js`): sign-in through **Supabase**, three demo plans (`free`, `basic`, `unlimited`; a plan is activated at once, nothing is charged), cloud sync, reports, `profile.html`, `admin.html` and `super-admin.html`. The branch `auth` that built this is merged into `main`. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
 >
@@ -111,6 +111,7 @@ OPENROUTER_API_KEY=... node run-site.mjs /path/to/the/site 8200
 ```
 
 - **Node behind a proxy** (a cloud session): also set `NODE_USE_ENV_PROXY=1`, or every AI call fails with 502.
+- **Is it smooth?** Count the pictures a second, do not judge by eye on a fast computer: in the browser's developer tools, Rendering → Frame rendering stats, or Performance with the processor slowed four times. Scroll, type in the question box, and ask a question. A page at rest should do no work at all (no style recalculation, no running animation outside what is on screen). v44.76 found: a moving background behind every page, a blur under the top bar, a sway worked out on the main thread, and the care check built at the reader's first touch.
 - **A first visit opens two windows over the page** (the choice of reader, and the short tour). An automated click on Send waits behind them: set `gg.role` and `gg.role.asked` in `localStorage` first, or call the button's own `click()`.
 - **Automated browsers see a blank page.** `protect.js` empties the page when `navigator.webdriver` is set. For a test of your own copy, let your test server answer `/protect.js` with an empty file. Do not weaken `protect.js`, and do not get round it on the live site.
 - **Cost:** 3 to 7 US cents a question. Say beforehand when a test needs more than a few dozen.
@@ -189,7 +190,8 @@ Left alone in v44.75, each for a reason. Ordered by harm. Each needs the owner's
 | 3 | **The record of use is kept for ever.** `activity_logs` holds every question with its answer, and for a signed-in reader the email address. Nothing deletes old rows | how long to keep it is the institute's decision; the privacy text now says that it is kept | a period; then a purge (the unmerged branch `claude/reports-supabase` has one for reports) |
 | 4 | **`protect.js`** stops copying, printing and selecting on a research site, and empties the page for test tools; the text it guards is only lightly packed | this file says "do not weaken protect.js" | whether readers may copy a quotation |
 | 5 | **The security policy of the pages only reports** (`Content-Security-Policy-Report-Only` in `vercel.json`) | enforcing it needs about 90 `onclick=` in the pages and 140 in scripts rewritten | a yes to that work |
-| 6 | **Weight and caching.** The Kosh page loads about 4.5 MB of scripts one after another, and `Cache-Control: max-age=0` makes every visit ask for each file again | a design decision; a wrong step here serves old files | — |
+| 6 | **Weight and caching.** The Kosh page loads about 4.3 MB of scripts (1.5 MB as sent) in 61 files, none deferred; the 470 KB of translations load on every page also for a reader in English; `Cache-Control: max-age=0` makes every page ask for each file again. Starting a page still blocks a slow phone for about a second (home: 1.3 s, of it 0.4 s measuring the tile rows). v44.76 made the pages smooth once they stand; it did not make them lighter | a wrong step in caching serves old files, and `defer` changes the order the scripts rely on | a yes to that work |
+| 6b | **A call to the engine before every answer** (`analyzeWithLLM` in `gg-context.js`, "Stage 1": up to 4.5 s, and at least 1 s by a timer) only to decide whether to ask the reader something back. It could run beside the search and stop it only when it has a question | the owner's recent commits keep it on every question | the owner's word |
 | 7 | **Plans in the browser are advice** (`hasAccess`, the three questions a day of Free in `gg.quota`). The server counts too, when the paywall mode is `enforced` | it is a demo, on the owner's word | a decision when plans become real |
 | 8 | **The day's count is read, then written** (`bumpUsageDaily` in `api/chat.js`): two questions at the same moment count as one | needs a function in the database | — |
 | 9 | **Unmerged branches** `claude/auth-supabase-limits`, `claude/reports-supabase`, `claude/amazing-bardeen-ykpgkx`, `claude/nice-goldberg-xdt0gn`: 35 to 37 commits behind, with a limiter in the database, a purge of reports and a change of the table rights | they were written against an older `main` and touch the same files | merge what is wanted, close the rest |

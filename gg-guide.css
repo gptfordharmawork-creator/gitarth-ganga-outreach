@@ -129,7 +129,7 @@ html.dark .gg-qlang-chip.on{ background:var(--cyan,#0DB6E7); color:#082032; bord
 /* ---------- Onboarding Output Language Modal ---------- */
 .gg-ob-back{
   position:fixed !important; inset:0; z-index:980;
-  background:rgba(9,25,41,.58); backdrop-filter:blur(3px);
+  background:rgba(9,25,41,.64);   /* v44.75b: darker instead of a blur of the whole page behind it (a frame took three times as long while this window was open) */
   display:flex; align-items:center; justify-content:center; padding:16px;
 }
 .gg-ob-back[hidden]{ display:none !important; }
@@ -259,6 +259,9 @@ html.dark .gg-tl-lbl{ color:var(--cyan,#0DB6E7); }
 .gg-q-refined b{ display:block; margin-bottom:2px; font-size:11px; opacity:.9; }
 
 .gg-hide-wait-card{ display:none !important; }
+/* v44.75b: the page's own waiting card ("Reading your question…", "Searching…") is never painted while gg-context.js shows the stars in its place.
+   Before, a script hid it about 80 ms after it had been painted: a white flash at every stage of an answer. Only where gg-context.js runs (html.gg-ctx). */
+html.gg-ctx #aiMsgs .m:has(.m-body.m-wait){ display:none !important; }
 .gg-wait-stars{
   background:transparent !important; border:0 !important; padding:2px 0 !important;
   font-style:normal !important;
