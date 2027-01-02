@@ -175,6 +175,7 @@ function spoken(){
 }
 function asUnit(h){ var t = byNo(h.no); return { kind:'verse', src:'kosh', no:h.no, v:+h.no.split('.')[0], label:h.no + ' ' + h.dev + (h.g ? ' · ' + h.g : ''), type:h.type, text:h.text.length > 1100 ? ggKal.toEnd(h.text.slice(0, 1000), h.text) : h.text }; }
 var EDIT = null, WAS = '';   /* a question that is being changed: its place in the conversation; and its old words */
+W.ggOnward = onward;   /* gg-context.js: a prepared next question goes on exactly as it stands */
 function onward(q){ return MORE && (MORE.q === q || MORE.q === said(q)) ? MORE : null; }
 async function forced(q, m){
   var a = m && m.at; if (!a) return []; if (a.unit) return [a.unit];

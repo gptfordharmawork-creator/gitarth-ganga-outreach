@@ -104,7 +104,7 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 - The map opens by itself only on a wide screen; on a phone it would hide the answer.
 
 ## A person in need comes first (30 and 31 Dec 2026)
-- `gg-care.js` is the LAST wrapper of `askAI`, so it runs first. Do not remove it, and load nothing after it that wraps `askAI`. `care/gate.json` is built; never loosen a number to let a harmless question through.
+- `gg-care.js` is the LAST wrapper of `askAI`. Do not remove it, and load nothing after it that wraps `askAI`. Since 2 January 2027 `gg-context.js` sends the question to an engine BEFORE that wrapper is reached, so it asks `ggCare.first(q)` itself, with the person's own words, before anything is sent. The site guide (`gg-guide.js`) does the same. Anything new that sends a visitor's words must do so too. `care/gate.json` is built; never loosen a number to let a harmless question through.
 - It acts only when somebody speaks of themselves or of a person near them, or asks for a way to do it: "use them only if someone is actively saying that I am feeling this ... not in the terms". A question about suicide, killing, santhara or "will I get paap for it?" is answered.
 - "sounds" offers the button "This is a question about the texts"; "stop" does not. A held question is not kept, counted or sent. It is a net, not a guarantee. A reply such as "it is only about text" right after the card does what the button does, but not after "stop".
 - After any change: `node _source/hybrid-search/care_test.cjs`.

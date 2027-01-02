@@ -118,6 +118,16 @@ function isSiteOnlyQuestion(q){
     || /\b(pricing|price|cost|\$1|\$8|subscribe|sign\s*in|log\s*in|password|profile page|sync to cloud)\b/.test(t);
 }
 
+/* 2 Jan 2027: A PERSON IN NEED COMES FIRST here too. The check of the Ask page (gg-care.js, care/gate.json) is fetched when the first message is sent
+   and reads it on this device. true = it was read and nothing is wrong; an object = held; false = the check could not be loaded */
+var careTag = null;
+function careCheck(q){
+  function look(){ return W.ggCare.load().then(function(ok){ if (!ok) return false; var v = W.ggCare.check(q); return v && v.held ? v : true; }); }
+  if (W.ggCare) return look().catch(function(){ return false; });
+  careTag = careTag || new Promise(function(done, fail){ var s = D.createElement('script'); s.src = 'gg-care.js?v=v44.78-2027-01-02'; s.onload = done; s.onerror = function(){ careTag = null; fail(new Error('gg-care.js')); }; D.head.appendChild(s); });
+  return careTag.then(look).catch(function(e){ console.warn('[Kosh] site guide: the care check could not be loaded', e); return false; });
+}
+
 async function askDirect(q){
   var outLang = (W.ggOutLang && W.ggOutLang.get()) || 'English';
   var hdr = { 'Content-Type':'application/json' };
@@ -188,6 +198,13 @@ function saveGuideHandoff(q, ans){
     var outLang = (W.ggOutLang && W.ggOutLang.get()) || 'English';
     var openHref = 'ask.html?q=' + encodeURIComponent(q) + '&outlang=' + encodeURIComponent(outLang);
 
+    var care = STARTERS.indexOf(q) > -1 ? true : await careCheck(q);
+    if (care && care.held){   /* nothing is sent and nothing is logged: a few kind words and the helplines */
+      var mCare = D.createElement('div'); mCare.className = 'gg-guide-msg bot'; mCare.setAttribute('role', 'alert');
+      W.ggCare.fill(mCare, care); body.appendChild(mCare); body.scrollTop = mCare.offsetTop - 12;
+      return;
+    }
+
     /* Fast local reply for pure site/plan/account questions */
     if (isSiteOnlyQuestion(q)){
       var mLocal = D.createElement('div');
@@ -209,7 +226,7 @@ function saveGuideHandoff(q, ans){
     body.scrollTop = body.scrollHeight;
 
     var ans = '';
-    try { ans = await askDirect(q); } catch(e){ ans = ''; }
+    if (care) try { ans = await askDirect(q); } catch(e){ ans = ''; }   /* unread by the check: no answer here, only the way to the Ask page */
     if (ans){
       mBot.textContent = ans;
       var more = D.createElement('div');

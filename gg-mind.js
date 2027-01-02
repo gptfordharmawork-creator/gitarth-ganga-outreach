@@ -320,5 +320,5 @@ async function kosh(o){
   if (R.x){ var last = R.log[R.log.length - 1]; if (last) last.used = true; out.used = last ? last.model : ''; if (W.ggLang && !run.stopped) await ggLang.out(out.result, run); }
   S.lastLog = run.log; S.askLang = o.lang; return out;
 }
-W.ggMind = { SOFAR:SOFAR, firstBox:firstBox, firstGone:firstGone, anyway:function(q){ ANY = q; }, past:past, route:route, kosh:kosh, answer:answer, units:units, words:words, joinUnits:joinUnits, read:read, sentences:sentences, number:number, fill:fill, prompt:prompt, messages:messages };
+W.ggMind = { SOFAR:SOFAR, firstBox:firstBox, firstGone:firstGone, anyway:function(q){ ANY = q; }, isAnyway:function(q){ return !!q && ANY === q; }, past:past, route:route, kosh:kosh, answer:answer, units:units, words:words, joinUnits:joinUnits, read:read, sentences:sentences, number:number, fill:fill, prompt:prompt, messages:messages };
 })();

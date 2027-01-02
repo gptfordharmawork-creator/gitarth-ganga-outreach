@@ -240,6 +240,11 @@ async function translateReply(bodyEl, targetLang, btn){
     } else {
       box.innerHTML = '<div class="gg-tl-lbl">&#127760; ' + labelOf(targetLang) + ' translation</div><div class="gg-tl-txt"></div>';
       box.querySelector('.gg-tl-txt').textContent = out.trim();
+      /* 2 Jan 2027: the same test as for every other translation (gg-lang.js, whole): each number and each word in the letters of the books must still be there */
+      if (W.ggLang && W.ggLang.whole && !W.ggLang.whole(orig.slice(0, 5000), out)){
+        var warn = D.createElement('div'); warn.className = 'gg-tl-lbl'; warn.textContent = 'A number or a word of the books is missing in this translation. Please compare it with the answer above.';
+        box.appendChild(warn);
+      }
       set(targetLang, true);
     }
   } catch(e){
@@ -254,7 +259,7 @@ function attachReReadBars(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return;
   msgs.querySelectorAll('.m.ai, .m-ai').forEach(function(m){
-    if (m.querySelector('.gg-reread-bar') || m.querySelector('.m-wait')) return;
+    if (m.classList.contains('m-care') || m.querySelector('.gg-reread-bar') || m.querySelector('.m-wait')) return;
     var body = m.querySelector('.m-body');
     if (!body) return;
     var txt = (body.innerText || body.textContent || '').trim();

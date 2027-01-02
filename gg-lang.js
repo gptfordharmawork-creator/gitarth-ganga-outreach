@@ -77,9 +77,9 @@ async function out(g, run, lang){
 }
 
 /* the reader sees and keeps the question as typed; the search and the AI work with the English */
-function said(q){ return now && q === now.en ? now.q : q; }
+function said(q){ var x = now && q === now.en ? now.q : q, t = W.ggContext && ggContext.typed ? ggContext.typed(x) : ''; return t || x; }   /* 2 Jan 2027: also when gg-context.js made the question clearer */
 var _push = push;
-push = W.push = function(role, text){ var b = _push.apply(this, arguments); if (role === 'me' && said(text) !== text) b.querySelector('.m-body').textContent = now.q; return b; };
+push = W.push = function(role, text){ var b = _push.apply(this, arguments); if (role === 'me' && said(text) !== text) b.querySelector('.m-body').textContent = said(text); return b; };
 var preferredOut = '';
 function getPreferred(){
   if (preferredOut) return preferredOut;

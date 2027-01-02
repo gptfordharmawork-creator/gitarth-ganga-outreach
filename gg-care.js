@@ -219,7 +219,7 @@ function check(text){
   if (hit > -1) return { own:'sounds', need:/бь|избив|насил|угрож|убь[её]т|ضرب|غتصب|هدد|schl[aä]g|misshand|bedroh|vergewalt|pukul|dera|rogol|ugut| me\b/.test(low) ? 'help' : null, held:true, quiet:false };
   if (elsewhere(text)) return { own:null, need:null, held:false, quiet:false }; var w = ownWish(text), n = need(text), held = w === 'stop';
   if (n === 'care') w = w || 'sounds';
-  if (!held) held = (w === 'sounds' || n === 'urgent' || n === 'help') && !aboutAText(text);
+  if (!held) held = (w === 'sounds' || n === 'urgent' || n === 'help') && (!aboutAText(text) || speaksOfSelf(text));   /* 2 Jan 2027: "I am tired of life, shall I take santhara?" names a subject AND speaks of oneself */
   var self = (held || w || n) ? speaksOfSelf(text) : false;
   return { own:w, need:n, held:held && self, quiet:held && !self && !QUESTION.test(text.toLowerCase()) && !aboutAText(text) };
 }
@@ -227,7 +227,6 @@ if (typeof module !== 'undefined' && module.exports){ module.exports = { setUp:s
 
 /* ---------- the page ---------- */
 var W = root, D = document, loading = null;
-if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;
 function load(){
   if (G) return Promise.resolve(true);
   return loading || (loading = fetch('care/gate.json?v=v44.49-2027-01-01').then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function(d){ setUp(d); return true; })
@@ -244,7 +243,10 @@ function lines(box, list){
 var LINE = { e:['112','Emergency help, day and night'], m:['14416','Tele MANAS, free and private, day and night, in many Indian languages'], w:['181','Women’s helpline'], c:['1098','Childline'] };
 function card(v){
   var box = push('ai', ''); chat.pop(); box.classList.add('m-care'); box.setAttribute('role', 'alert');
-  var b = box.querySelector('.m-body'); b.setAttribute('data-i18n-own', '');
+  var b = box.querySelector('.m-body'); b.setAttribute('data-i18n-own', ''); fill(b, v); return box;
+}
+/* the words and the numbers alone: also shown by the site guide (gg-guide.js) */
+function fill(b, v){
   function p(t){ b.appendChild(el('p', 'm-para', T(t))); }
   /* v44.31: readers from other countries */
   function abroad(){ var x = el('p', 'm-para', T('Helplines of other countries:') + ' '), a = el('a', '', 'findahelpline.com'); a.href = 'https://findahelpline.com'; a.target = '_blank'; a.rel = 'noopener'; x.appendChild(a); b.appendChild(x); }
@@ -264,8 +266,9 @@ function card(v){
     lines(b, [LINE.e, LINE.w, LINE.c]);
     p('If you are outside India, call your local emergency number.'); abroad();
   }
-  return box;
 }
+W.ggCare.fill = fill;
+if (typeof askAI !== 'function' || !D.getElementById('aiIn')) return;   /* a page without the Ask box: only the check itself is offered */
 var strict = null, open = null;   /* the question that waits behind a card which offers the button */
 var pass = '', _ask = askAI;
 function hold(v, q){
@@ -280,15 +283,28 @@ function hold(v, q){
 /* v44.33 (gg-lang.js): a question in another language, read once more in its English translation. true = held */
 var passed = '';
 W.ggCare.again = function(en, q){ if (q === passed) return false; var v = null; try { v = check(en); } catch (e){} if (!v || !v.held) return false; hold(v, q); return true; };
+/* 2 Jan 2027: gg-context.js sends the question to an engine BEFORE this wrapper is reached, and hands on a rewritten text. So it asks here first, with the person's own words.
+   first(q) true = held, nothing may be sent. clear(text): the words behind this text were checked; what was found is kept for the quiet line */
+var seen = null;
+W.ggCare.first = async function(q){
+  if (open && open.isConnected && releases(q)){ var b = open; setTimeout(function(){ b.click(); }, 0); return true; }
+  if (strict && releases(q)){ hold(strict, q); return true; }
+  open = strict = null; seen = null; if (q === pass) return false;
+  var ok = await load(), v = null; if (ok) try { v = check(q); } catch (e){ console.warn('[Kosh] care check', e); }
+  if (v && v.held){ hold(v, q); return true; }
+  seen = { ok:ok, v:v }; return false;
+};
+W.ggCare.clear = function(text){ pass = text; };
 askAI = W.askAI = async function(){
   var ta = D.getElementById('aiIn'), q = ta ? ta.value.trim() : '', me = this, args = arguments;
   if (S.run || !q) return _ask.apply(me, args);
   if (open && open.isConnected && releases(q)){ open.click(); return; }
   if (strict && releases(q)){ hold(strict, q); return; }   /* after a card without the button the words are not searched as if they were a question */   /* v44.36: "it is only about the texts", typed */
   open = strict = null;
-  if (q === pass){ pass = ''; return _ask.apply(me, args); }
-  var ok = await load(), v = null;
-  if (ok) try { v = check(q); } catch (e){ console.warn('[Kosh] care check', e); }
+  var was = q === pass ? seen : null; seen = null;
+  if (q === pass){ pass = ''; if (!was) return _ask.apply(me, args); }
+  var ok = was ? was.ok : await load(), v = was ? was.v : null;
+  if (ok && !was) try { v = check(q); } catch (e){ console.warn('[Kosh] care check', e); }
   if (S.run || !ta || ta.value.trim() !== q) return;   /* a second click while the check was loading */
   if (v && v.held){
     hold(v, q); return;

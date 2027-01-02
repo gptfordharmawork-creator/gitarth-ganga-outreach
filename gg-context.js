@@ -12,7 +12,8 @@
      Individual Teacher Customization -> Conversation Context ->
      User Query
 
-   Loaded BEFORE gg-care.js so safety checks are never bypassed.
+   SAFETY (2 Jan 2027): this file's hooks run BEFORE gg-care.js, whatever the order of the script tags.
+   So runStage1AndProceed asks ggCare.first(q) itself, before anything is sent. Do not remove that call.
    ============================================================ */
 (function(){
 'use strict';
@@ -505,18 +506,10 @@ function buildStage2Prompt(refinedQ, st, plan, picked, extra){
   st.role = getRole();
   saveState(st);
 
-  var rp = st.researchPlan || {};
+  /* 2 Jan 2027: the engine's own "Intent" and "Research plan" are not added here any more. This text is what the library is SEARCHED with,
+     and those words pulled the search away from the question. They stay in the state (composeLayer: articles, the next Stage 1 call) */
   var extraLines = [];
-  if (st.intent) extraLines.push('Intent: ' + st.intent);
   if (summary.length) extraLines.push('User context (' + st.role + '): ' + summary.join(' | '));
-  if (rp.direct || rp.counterarguments || rp.supporting){
-    var bits = [];
-    if (rp.direct) bits.push('Direct: ' + rp.direct);
-    if (rp.supporting) bits.push('Context: ' + rp.supporting);
-    if (rp.counterarguments) bits.push('Differing views: ' + rp.counterarguments);
-    if (rp.exclude) bits.push('Exclude: ' + rp.exclude);
-    extraLines.push('Research plan: ' + bits.join('; '));
-  }
   /* Explicit length & depth directive when user asks for multi-page / detailed / essay output */
   var allText = (st.originalQuery + ' ' + (refinedQ || '') + ' ' + summary.join(' ')).toLowerCase();
   var pageMatch = allText.match(/\b(\d+|one|two|three|four|five)\s*[- ]?pages?\b/);
@@ -831,6 +824,31 @@ W.addEventListener('gg-session', function(ev){
   if (ses && ses.user && ses.user.email){ pulledOnce = false; setTimeout(pullChatsFromCloud, 400); }
 });
 
+/* ---------- 2 Jan 2027: what goes on exactly as typed, and what the reader sees ---------- */
+var typedNow = null;   /* { text: what the search gets, q: what the reader typed } */
+function typed(x){ return typedNow && x === typedNow.text ? typedNow.q : ''; }
+/* words that gg-desk.js answers by rule ("yes", "thanks", "in Hindi please"), a prepared next question, "Search anyway": no engine is needed to understand them, and a rewritten text would not be recognised */
+function goesAsTyped(q){
+  try {
+    if (W.S && (W.S.queued || W.S.fresh === q)) return true;
+    if (W.ggOnward && W.ggOnward(q)) return true;
+    if (W.ggMind && W.ggMind.isAnyway && W.ggMind.isAnyway(q)) return true;
+    var d = W.ggDesk; if (d && (d.talk(q) || d.on(q) || d.source(q) || d.again(q) || d.several(q).length > 1)) return true;
+  } catch(e){}
+  return false;
+}
+/* the clearer wording is used only when nothing exact is lost: a count, a look-up, a pasted verse and every number stay as typed */
+async function clearer(q, refined){
+  refined = String(refined || '').trim(); if (!refined || refined === q) return q;
+  try {
+    if (/[\u0964\u0965]|\|\|/.test(q)) return q;
+    var has = (refined.match(/\d+/g) || []); if (!(q.match(/\d+/g) || []).every(function(n){ return has.indexOf(n) > -1; })) return q;
+    if (W.ggAll && W.ggAll.want && W.ggAll.want(q)) return q;
+    var p = W.ggDesk ? await W.ggDesk.plan(q, { subs:[] }) : null; if (p && p.k !== 'what' && (p.sure || /^(granths?|map|nono)$/.test(p.k))) return q;
+  } catch(e){}
+  return refined;
+}
+
 var ctxBusy = false, lastSendAt = 0, bypassedOnce = false, _baseAskAI = null;
 
 async function runStage1AndProceed(invokeNext){
@@ -843,7 +861,12 @@ async function runStage1AndProceed(invokeNext){
   /* Demo crash protection: prevent rapid double-clicks from firing duplicate calls */
   var nowMs = Date.now();
   if (ctxBusy || (nowMs - lastSendAt) < 1200) return;
-  lastSendAt = nowMs;
+  typedNow = null;
+  /* Signed out: the sign-in window comes first, no engine is asked. And words that need no understanding. The care check runs inside, on these same words */
+  if ((W.S && !W.S.user) || goesAsTyped(q)){
+    bypassedOnce = true;
+    try { return await (typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined)); } finally { bypassedOnce = false; }
+  }
 
   /* Never intercept crisis/safety messages — let gg-care.js handle them immediately */
   if (W.ggGuard && typeof W.ggGuard.look === 'function' && W.ggGuard.look(q) === 'no'){
@@ -877,6 +900,13 @@ async function runStage1AndProceed(invokeNext){
     try { msgsEl.scrollTop = msgsEl.scrollHeight; } catch(e){}
   }
 
+  /* A PERSON IN NEED COMES FIRST: the person's own words are checked on this device before anything is sent (gg-care.js) */
+  ctxBusy = true;
+  var held = false;
+  try { held = !!(W.ggCare && W.ggCare.first && await W.ggCare.first(q)); } finally { ctxBusy = false; }
+  if (held || !ta || ta.value.trim() !== q){ if (pendingMe && pendingMe.parentNode) pendingMe.remove(); hideThinkingBar(); return; }
+  lastSendAt = nowMs;
+
   /* Stage 1: LLM always runs first to understand query & decide if counter-question is needed */
   ctxBusy = true;
   var stageStart = Date.now();
@@ -891,6 +921,11 @@ async function runStage1AndProceed(invokeNext){
   var elapsed = Date.now() - stageStart;
   if (elapsed < 1000){
     await new Promise(function(r){ setTimeout(r, 1000 - elapsed); });
+  }
+
+  /* words that the check cannot read itself: once more, now that they are in English (as gg-lang.js does) */
+  if (analysis && W.ggLang && !W.ggLang.plain(q) && W.ggCare && W.ggCare.again && W.ggCare.again(analysis.refinedQuery, q)){
+    if (pendingMe && pendingMe.parentNode) pendingMe.remove(); hideThinkingBar(); return;
   }
 
   var localPlan = needsFollowUp(q, st);
@@ -925,12 +960,16 @@ async function runStage1AndProceed(invokeNext){
     showRefinedBadge(badgeData, st);
     showThinkingBar('Reading the Kosh');
     lastClarifiedKey = qSig;
-    var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
-    if (ta && refined !== q) ta.value = refined;
+    var refined = q;
+    if (analysis && analysis.refinedQuery){
+      var plainer = await clearer(q, analysis.refinedQuery); refined = plainer === q ? q : buildStage2Prompt(plainer, st, analysis, null, '').trim();
+    }
+    handOn(ta, refined, q);
     bypassedOnce = true;
     try {
       return await invokeNext();
     } finally {
+      bypassedOnce = false;
       hideThinkingBar();
       if (ta && ta.value === refined) ta.value = q;
     }
@@ -943,15 +982,16 @@ async function runStage1AndProceed(invokeNext){
     showClarifyCard(
       q,
       plan,
-      function onContinue(picked, extra){
+      async function onContinue(picked, extra){
         dropPending();
-        var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra);
+        if (extra && W.ggCare && W.ggCare.first && await W.ggCare.first(extra)){ if (ta) ta.value = ''; resolve(); return; }   /* what is added here is read by the care check too */
+        var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra).trim();
         showRefinedBadge(Object.assign({}, badgeData, {
           intent: (badgeData.intent || 'Tailored answer') + ' (clarified)',
           refinedQuery: baseRefined
         }), st);
         showThinkingBar('Reading the Kosh');
-        if (ta) ta.value = enriched;
+        handOn(ta, enriched, q);
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
           hideThinkingBar();
@@ -962,8 +1002,8 @@ async function runStage1AndProceed(invokeNext){
         dropPending();
         showRefinedBadge(badgeData, st);
         showThinkingBar('Reading the Kosh');
-        var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
-        if (ta && passthrough !== q) ta.value = passthrough;
+        var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '').trim();
+        handOn(ta, passthrough, q);
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
           hideThinkingBar();
@@ -972,6 +1012,13 @@ async function runStage1AndProceed(invokeNext){
       }
     );
   });
+}
+
+/* the text for the search goes into the box; the reader keeps seeing the question as typed (gg-lang.js, said), and the care check knows that these words were read */
+function handOn(ta, text, q){
+  if (!ta) return;
+  ta.value = text; typedNow = text === q ? null : { text:text, q:q };
+  if (W.ggCare && W.ggCare.clear) W.ggCare.clear(text);
 }
 
 function callBaseAskAI(){
@@ -1031,6 +1078,7 @@ function hookAskAI(){
 }
 
 W.ggContext = {
+  typed: typed,
   getRole: getRole,
   getState: loadState,
   reset: reset,
