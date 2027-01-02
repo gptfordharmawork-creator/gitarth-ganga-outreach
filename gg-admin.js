@@ -86,7 +86,8 @@ function fmtShort(v){
   if (isNaN(d.getTime())) return String(v);
   return d.toISOString().slice(0, 10);
 }
-function csvCell(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+/* v44.75: a cell that begins with = + - @ would run as a formula when the file is opened in a spreadsheet, and a reader can type such a name or note. An apostrophe makes it text. */
+function csvCell(v){ var s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
 function downloadFile(name, content, mime){
   var blob = new Blob([content], { type:mime });
   var a = D.createElement('a');
@@ -376,6 +377,7 @@ async function api(path, opts){
   });
   var text = await res.text(), data = null;
   try { data = JSON.parse(text); } catch (e){ data = { ok:false, message:text.slice(0, 200) }; }
+  if (data && !data.message && data.error && data.error.message) data.message = data.error.message;   /* v44.75: the server's reason stands in error.message; the forms show data.message */
   if (data && data.code === 'db-not-configured'){
     state.dbConfigured = false;
     $('admDbBanner').hidden = false;
@@ -943,7 +945,7 @@ function openUserModal(u){
         '</select></label>' +
         '<label>Status<select id="ufStatus">' +
           '<option value="active"' + ((u.status || 'active') === 'active' ? ' selected' : '') + '>active</option>' +
-          '<option value="disabled"' + (u.status === 'disabled' ? ' selected' : '') + '>disabled</option>' +
+          '<option value="suspended"' + ((u.status === 'suspended' || u.status === 'disabled') ? ' selected' : '') + '>suspended</option>' +
         '</select></label>' +
       '</div>' +
       '<label>Client / Tenant' +

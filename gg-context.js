@@ -779,51 +779,18 @@ function scheduleCloudSync(){
   clearTimeout(syncTimer);
   syncTimer = setTimeout(pushChatsToCloud, 1800);
 }
+/* v44.75: the cloud copy is the work of gg-sync.js (whole conversations, merged, per account). Before, this file sent the OLDEST 30 conversations
+   in a form the server did not read, and wrote what came back into the list unconverted. Without gg-sync.js (an old page in the cache) nothing is synced. */
 async function pushChatsToCloud(){
-  try {
-    if (!W.ggAuth || typeof W.ggAuth.authHeaders !== 'function') return;
-    var hdr = await W.ggAuth.authHeaders();
-    if (!hdr || !hdr.Authorization) return;
-    var asks = [];
-    try { asks = JSON.parse(localStorage.getItem('gg.asks') || '[]') || []; } catch(e){ asks = []; }
-    if (!Array.isArray(asks) || !asks.length) return;
-    hdr['Content-Type'] = 'application/json';
-    await fetch('/api/sync', {
-      method: 'POST',
-      headers: hdr,
-      body: JSON.stringify({ conversations: asks.slice(0, 30) })
-    }).catch(function(){});
-  } catch(e){}
+  try { if (W.ggSync) await W.ggSync.push({ only:'conversations' }); } catch(e){}
 }
 async function pullChatsFromCloud(){
   if (pulledOnce) return;
   try {
-    if (!W.ggAuth || typeof W.ggAuth.authHeaders !== 'function') return;
-    if (W.ggAuth.ready){ try { await W.ggAuth.ready; } catch(e){} }
-    var hdr = await W.ggAuth.authHeaders();
-    if (!hdr || !hdr.Authorization) return;
+    if (!W.ggSync || !W.ggAuth || typeof W.ggAuth.authHeaders !== 'function') return;
     pulledOnce = true;
-    var res = await fetch('/api/sync', { headers: hdr, cache: 'no-store' });
-    if (!res.ok) return;
-    var data = await res.json().catch(function(){ return null; });
-    var remote = data && (data.conversations || (data.data && data.data.conversations));
-    if (!Array.isArray(remote) || !remote.length) return;
-    var local = [];
-    try { local = JSON.parse(localStorage.getItem('gg.asks') || '[]') || []; } catch(e){ local = []; }
-    var byId = {};
-    local.forEach(function(c){ if (c && c.id) byId[c.id] = c; });
-    var changed = false;
-    remote.forEach(function(c){
-      if (!c || !c.id) return;
-      if (!byId[c.id]){ byId[c.id] = c; changed = true; }
-    });
-    if (changed){
-      var merged = Object.keys(byId).map(function(k){ return byId[k]; });
-      merged.sort(function(a, b){ return (Date.parse(b.updatedAt || b.t || 0) || 0) - (Date.parse(a.updatedAt || a.t || 0) || 0); });
-      try { localStorage.setItem('gg.asks', JSON.stringify(merged.slice(0, 40))); } catch(e){}
-      try { W.dispatchEvent(new CustomEvent('gg-chats-synced', { detail:{ count: merged.length } })); } catch(e){}
-      if (typeof W.askConvs === 'function'){ try { W.askConvs(); } catch(e){} }
-    }
+    var r = await W.ggSync.pull({ only:'conversations' });
+    if (r && r.code === 'signed-out') pulledOnce = false;   /* nobody signed in yet: try again when somebody is */
   } catch(e){}
 }
 W.addEventListener('gg-session', function(ev){
@@ -844,6 +811,24 @@ async function runStage1AndProceed(invokeNext){
   var nowMs = Date.now();
   if (ctxBusy || (nowMs - lastSendAt) < 1200) return;
   lastSendAt = nowMs;
+
+  /* v44.75 (2 Jan 2027): A PERSON IN NEED COMES FIRST (CLAUDE.md). This file hooks the Send button before every other script and wraps askAI after
+     gg-care.js, so it ran BEFORE the care check: the reader's words went to the engine (Stage 1 below) and were rewritten before gg-care.js ever read
+     them, although a held question must not be sent at all. Now the care check reads the reader's own words first, here, on the device.
+     Held, uneasy, not loadable, or an answer to a card that waits: nothing is sent from here and nothing is rewritten; the words go on as they were
+     typed to gg-care.js, which shows its card or lets the question through. Do not move Stage 1 above this. */
+  if (W.ggCare && typeof W.ggCare.check === 'function'){
+    var careOk = false, careV = null, careWaits = false;
+    try { careWaits = typeof W.ggCare.waiting === 'function' && W.ggCare.waiting(); } catch(e){}
+    try { careOk = await W.ggCare.load(); if (careOk) careV = W.ggCare.check(q); } catch(e){ careOk = false; }
+    if ((ta ? ta.value.trim() : '') !== q || (W.S && W.S.run)) return;   /* the words changed while the check was loading */
+    if (careWaits || !careOk || (careV && (careV.held || careV.quiet))){
+      lastSendAt = 0;
+      bypassedOnce = true;
+      try { return await (typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined)); }
+      finally { bypassedOnce = false; }
+    }
+  }
 
   /* Never intercept crisis/safety messages — let gg-care.js handle them immediately */
   if (W.ggGuard && typeof W.ggGuard.look === 'function' && W.ggGuard.look(q) === 'no'){

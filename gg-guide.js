@@ -186,7 +186,7 @@ function saveGuideHandoff(q, ans){
     body.scrollTop = body.scrollHeight;
 
     var outLang = (W.ggOutLang && W.ggOutLang.get()) || 'English';
-    var openHref = 'ask.html?q=' + encodeURIComponent(q) + '&outlang=' + encodeURIComponent(outLang);
+    var openHref = 'ask.html?ask=' + encodeURIComponent(q) + '&outlang=' + encodeURIComponent(outLang);   /* v44.75: ?ask= is the whole question (gg-ask.js). ?q= is a search TERM (round6.js) and turned the question into "What does the Kosh hold on <the question>?" */
 
     /* Fast local reply for pure site/plan/account questions */
     if (isSiteOnlyQuestion(q)){

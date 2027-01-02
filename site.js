@@ -1211,7 +1211,7 @@ function completePayIndexFirebase(){
     var who = document.getElementById('dnWho');
     if (who) who.textContent = siteFirstName(s2.user.name) + ', the ' + PLANS_SITE[plan].label + ' plan is recorded for your account.';
     var go = document.getElementById('dnGo');
-    var next = gateTarget() || (function(){ try { return sessionStorage.getItem('gg.next') || ''; } catch(e){ return ''; } })();
+    var next = nextTarget();
     if (go && next){ go.setAttribute('href', next); go.textContent = 'Open the product'; }
     openModal('doneModal');
   });
@@ -1231,7 +1231,7 @@ function completePayIndexLocal(){
   var who = document.getElementById('dnWho');
   if (who) who.textContent = siteFirstName(SITE_REG.user.name) + ', the ' + PLANS_SITE[SITE_REG.plan].label + ' plan is active on this device.';
   var go = document.getElementById('dnGo');
-  var next = gateTarget() || (function(){ try { return sessionStorage.getItem('gg.next') || ''; } catch(e){ return ''; } })();
+  var next = nextTarget();
   if (go && next){ go.setAttribute('href', next); go.textContent = 'Open the product'; }
   openModal('doneModal');
 }
@@ -1266,13 +1266,22 @@ function pageFile(){
   var f = (location.pathname.split('/').pop() || 'index.html');
   return f || 'index.html';
 }
+/* v44.75 (2 Jan 2027): where to go after signing in. It is taken from the address (?next=) or from the link that was pressed (gg.next), and was
+   then given to location.href as it stood. A link with next=javascript:... ran code on this site the moment somebody signed in, with their
+   session in reach. Now only a page of this site passes: a file name ending in .html, with its own question and place marks. Nothing with a
+   scheme, a slash or a host can pass. Every use goes through nextTarget(). */
+var NEXT_OK = /^[\w.\-]+\.html(\?[^#\s]*)?(#[^\s<>"'`]*)?$/;
+function safeNext(v){ v = String(v == null ? '' : v); return v.length < 600 && NEXT_OK.test(v) ? v : ''; }
 function gateTarget(){
-  try { return decodeURIComponent(new URLSearchParams(location.search).get('next') || ''); }
+  try { return safeNext(decodeURIComponent(new URLSearchParams(location.search).get('next') || '')); }
   catch(e){ return ''; }
+}
+function nextTarget(){
+  return gateTarget() || (function(){ try { return safeNext(sessionStorage.getItem('gg.next')); } catch(e){ return ''; } })();
 }
 function goAfterAccess(){
   var next = gateTarget();
-  if (next && /^[\w.\-]+\.html(\?[^#]*)?$/.test(next)){ location.href = next; return true; }
+  if (next){ location.href = next; return true; }
   return false;
 }
 
@@ -1410,7 +1419,7 @@ function signInFirebase(){
     if (!r.ok){ if (err) err.textContent = r.message; return; }
     var lp = document.getElementById('li-pass'); if (lp) lp.value = '';
     closeModal('loginModal');
-    var next = gateTarget() || (function(){ try { return sessionStorage.getItem('gg.next') || ''; } catch(e){ return ''; } })();
+    var next = nextTarget();
     if (next){ try { sessionStorage.removeItem('gg.next'); } catch(e){} location.href = next; }
   });
 }
@@ -1449,7 +1458,7 @@ function signInLocal(){
   startSession(acc.user, acc.plan);
   closeModal('loginModal');
   /* Signed in, so Subscribe now goes straight to the payment step. */
-  var next = gateTarget() || (function(){ try { return sessionStorage.getItem('gg.next') || ''; } catch(e){ return ''; } })();
+  var next = nextTarget();
   if (next){ try { sessionStorage.removeItem('gg.next'); } catch(e){} location.href = next; }
 }
 

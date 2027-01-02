@@ -279,6 +279,8 @@ function hold(v, q){
 }
 /* v44.33 (gg-lang.js): a question in another language, read once more in its English translation. true = held */
 var passed = '';
+/* v44.75: true while a card of ours waits for the reader's next words (its button, or "stop"). gg-context.js asks: such words are ours to read, unchanged. */
+W.ggCare.waiting = function(){ return !!(strict || (open && open.isConnected)); };
 W.ggCare.again = function(en, q){ if (q === passed) return false; var v = null; try { v = check(en); } catch (e){} if (!v || !v.held) return false; hold(v, q); return true; };
 askAI = W.askAI = async function(){
   var ta = D.getElementById('aiIn'), q = ta ? ta.value.trim() : '', me = this, args = arguments;

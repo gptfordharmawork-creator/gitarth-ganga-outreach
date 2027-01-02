@@ -4,6 +4,9 @@
    false = accounts and plans as they were (gg-firebase.js, site.js, kosh.js); nothing of them was deleted.
    The limits of the server are apart from this: RATE_LIMIT_* in api/_util.js and server.py (0 = no limit).
    Loaded in the head of every page, before anything reads gg.session.
+   SINCE 1 Jan 2027 (commit "enable auth") THE SWITCH IS false: sign-in and the three demo plans are on (Supabase; plans are activated at once,
+   nothing is charged: plans-config.js, api/plan.js). Whether a visitor without an account may still ask is the server's word
+   (ALLOW_GUEST_ASK in Vercel, or the admin console's settings), not this file's.
    =========================================================== */
 (function(){
 'use strict';

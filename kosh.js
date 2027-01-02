@@ -113,13 +113,20 @@ var SLOW_PATTERNS = /ultra|405b|235b|671b|deepseek-r1|-r1|reasoning|thinking|qwq
 /* ===========================================================
    2.  PLANS — prices, if they change on the website
    =========================================================== */
+/* v44.75 (2 Jan 2027): the three plans of the site (plans-config.js, site.js: free, basic, unlimited) were missing here. A signed-in reader on
+   Basic or Unlimited met "PLANS[S.plan] is undefined" in paintMenu while this page started, and everything after it (runKosh, paintAI) never ran.
+   The five older names stay, so that a session kept from before still opens. planInfo() is the one way to read a plan: never PLANS[S.plan] bare.
+   Only Free counts questions in the browser, as before; nothing is charged (demo). */
 var PLANS = {
   free:          { label:"Free",          inr:"₹0",       usd:"$0",      ai:true,  products:'single', quota:3 },
+  basic:         { label:"Basic",         inr:"₹85",      usd:"$1",      ai:true,  products:'all'     },
+  unlimited:     { label:"Unlimited",     inr:"₹699",     usd:"$8",      ai:true,  products:'all'     },
   tiny:          { label:"Tiny",          inr:"₹85",      usd:"$1",      ai:true,  products:'single'  },
   individual:    { label:"Individual",    inr:"₹699",     usd:"$8",      ai:true,  products:'all'     },
   institutional: { label:"Institutional", inr:"₹8,499",   usd:"$100",    ai:true,  products:'all'     },
   partner:       { label:"Partner",       inr:"Custom",   usd:"Custom",  ai:true,  products:'all'     }
 };
+function planInfo(id){ return PLANS[id] || PLANS.free; }
 
 
 /* ===========================================================
@@ -524,7 +531,7 @@ function submitRegLocal(){
   }
 
   // Paid plans go to payment
-  document.getElementById('kpPlan').textContent = PLANS[S.plan].label;
+  document.getElementById('kpPlan').textContent = planInfo(S.plan).label;
   document.getElementById('kpEmail').value = email;
   kpCur(S.cur);
   openModal('koshPayModal');
@@ -586,7 +593,7 @@ function completePayLocal(){
   S.ai = true; saveSession(); markSignedIn(); paintMenu();
   closeModal('koshPayModal');
   document.getElementById('dnWho').textContent =
-    (S.user ? firstName(S.user.name) + ', ' : '') + PLANS[S.plan].label + ' plan is active.';
+    (S.user ? firstName(S.user.name) + ', ' : '') + planInfo(S.plan).label + ' plan is active.';
   openModal('doneModal');
   paintAI();
 }
@@ -629,7 +636,7 @@ function paintMenu(){
     acc.innerHTML =
       '<div class="m-name">' + esc(S.user.name) + '</div>' +
       '<div class="m-meta">' + esc(S.user.email) + '</div>' +
-      '<div class="m-meta">' + PLANS[S.plan].label + ' plan</div>';
+      '<div class="m-meta">' + planInfo(S.plan).label + ' plan</div>';
     document.getElementById('mLogout').hidden = false;
   } else {
     acc.innerHTML = '<button class="btn btn-solid btn-sm" onclick="closeMenu();openModal(\'regModal\')">Subscribe</button>';
