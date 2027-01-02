@@ -127,7 +127,7 @@ function paintRows(){
     var fl = accentFlags(r.length, 1 + ri * 2, ri * 5);
     return '<div class="row' + (ri % 2 ? ' rev' : '') + '" data-clone>' + r.map(function(t, i){ return tileHTML(t, fl[i], false); }).join('') + PROD_TILE + '</div>';
   }).join('');
-  setRowSpeed();
+  rowSpeedWhenSeen();
 }
 /* v40 (U2): the card rows under the tab moved at 115-122 px a second because v39 gave them about 60 cards
    each while the loop time stayed 70 s. Time now follows the row's width: 30 px a second. */
@@ -136,7 +136,17 @@ function setRowSpeed(){
   var host = document.getElementById('fieldRows'); if (!host) return;
   host.querySelectorAll('.row').forEach(function(r){ var half = r.scrollWidth / 2; if (half) r.style.animationDuration = Math.round(half / ROW_PX_PER_SEC) + 's'; });
 }
-(function(){ var t; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(setRowSpeed, 250); }); window.addEventListener('load', function(){ setTimeout(setRowSpeed, 400); }); })();
+/* v44.77: the two rows stand below the first screen and hold about 130 tiles. Their width was measured the moment they were written and again
+   after the page had loaded, which made the browser lay out the whole page, rows included, while it was starting. Now the rows are measured when
+   they come near the screen (style.css lets the browser leave them alone until then: content-visibility), and again only after a resize. */
+var rowsSeen = false;
+function rowSpeedWhenSeen(){
+  var host = document.getElementById('fieldRows'); if (!host) return;
+  if (rowsSeen || !('IntersectionObserver' in window)){ setRowSpeed(); return; }
+  var io = new IntersectionObserver(function(es){ if (es.some(function(e){ return e.isIntersecting; })){ rowsSeen = true; io.disconnect(); setRowSpeed(); } }, { rootMargin:'400px 0px' });
+  io.observe(host);
+}
+(function(){ var t; window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(function(){ if (rowsSeen) setRowSpeed(); }, 250); }); })();
 /* hero: three columns of tiles drifting up / down / up. Each column's content is written twice so the loop is seamless. */
 function paintCollage(){
   var host = document.getElementById('heroCollage'); if (!host || !window.HOME_TILES) return;

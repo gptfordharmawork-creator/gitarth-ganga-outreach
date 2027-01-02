@@ -60,4 +60,4 @@ runs every check that needs no key: the built files, the care check, the look-up
 2. **Never edit the texts by hand, and never loosen a check** that stands between the AI and the reader.
 3. **A push to `main` goes live.** Work on a branch and ask the owner before each release.
 4. **New interface text needs all six translations** in the same change.
-5. **Raise the `?v=` stamp** when a script or style file changes, and rebuild the indexes when a text changes.
+5. **Raise the `?v=` stamp** when a script or style file changes (`node _source/stamps.mjs --set <stamp>` does it; `npm test` checks it), and rebuild the indexes when a text changes.

@@ -651,7 +651,7 @@ body.scrolled .nav-logo{height:32px;width:32px}
 @keyframes drift{to{translate:18px -26px}}
 /* only where a page asks for it (class sky-moves on <html>), and never for a reader who asked for less motion */
 @media (prefers-reduced-motion:no-preference){
-  html.sky-moves .sky i{animation:skyspin linear infinite;will-change:transform}
+  html.sky-moves .sky i{animation-name:skyspin;animation-timing-function:linear;animation-iteration-count:infinite;will-change:transform}   /* each ring's own time (160s to 360s) stands above */
   html.sky-moves .sky b{animation:drift 18s ease-in-out infinite alternate}
 }
 /* dark sections: rings brighten */
@@ -1064,6 +1064,10 @@ html.dark .panel{box-shadow:0 -18px 40px rgba(0,0,0,.35)}
 html.dark .pill{background:#12324F;border-color:rgba(168,220,245,.2);color:#E7EFF7}
 .rows{display:flex;flex-direction:column;gap:18px;margin:0 -28px;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .row{display:flex;gap:18px;width:max-content;will-change:transform;animation:rowL 70s linear infinite;padding:4px 0}
+/* v44.77: the rows under "Choose your domain" are below the first screen: the browser need not lay out or paint their 130 tiles until they come near
+   it (home-fields.js sets their pace then). The height is kept in mind so that the page does not jump. */
+#fieldRows{content-visibility:auto;contain-intrinsic-size:auto 405px}
+@media(max-width:960px){#fieldRows{contain-intrinsic-size:auto 466px}}
 .row.r{animation-name:rowR;animation-duration:84s}
 .row:nth-child(3){animation-duration:96s}
 .rows:hover .row{animation-play-state:paused}

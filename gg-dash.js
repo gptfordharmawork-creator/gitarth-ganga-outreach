@@ -44,7 +44,7 @@ function withKosh(fn){
   if (!loading){
     function load(src, ok){ return new Promise(function(res){ if (ok){ res(); return; } var s = D.createElement('script'); s.src = src; s.onload = res; s.onerror = res; D.head.appendChild(s); }); }
     /* v43 Batch 2D: the names index too - it knows every sub-subject of all seven Vishays and how many passages each has */
-    loading = Promise.all([load('kosh-data.js?v=v43-2026-10-19', W.KOSH && W.VISHAY_LIST), load('books/names.js?v=v43-2026-10-19', W.KOSH_NAMES)]);
+    loading = Promise.all([load('kosh-data.js?v=v44.49-2027-01-01', W.KOSH && W.VISHAY_LIST), load('books/names.js?v=v44.49-2027-01-01', W.KOSH_NAMES)]);
   }
   loading.then(fn);
 }

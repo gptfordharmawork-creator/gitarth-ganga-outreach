@@ -37,7 +37,7 @@ The full list is in [ARCHITECTURE.md, section 13](ARCHITECTURE.md#13-switches-an
 1. The owner has said yes **to this release**.
 2. `npm test` passes (it runs `check.mjs`, the care check, the look-up questions and the tests of `api/`).
 3. After a change of `supabase/schema.sql`: it was run again in the Supabase SQL editor (it is safe to run twice).
-4. The `?v=` stamp is raised on all pages and in the five scripts that carry it ([HANDOFF.md](HANDOFF.md#how-work-goes-here)). Without it browsers may mix old and new files.
+4. Every file that changed has a new `?v=` stamp: `node _source/stamps.mjs --set v44.78-2027-01-05` (your stamp), then `npm test`. Browsers keep a stamped file for ten minutes without asking again, so a changed file under its old stamp is served old beside new ones. The books and `lang/*.js` are loaded through a stamp inside a script ([HANDOFF.md](HANDOFF.md#how-work-goes-here)); raise that by hand when they change.
 5. The release note is written in `gg-notices.js`.
 
 ## Release

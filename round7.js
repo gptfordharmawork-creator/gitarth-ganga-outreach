@@ -27,6 +27,16 @@ function ringsDraw(){
   var D0 = Math.min(Math.max(Wd, H * 0.8), 1300);
   var R = [0.32, 0.45, 0.58, 0.72].map(function(f){ return Math.round(f * D0); });
   var STYLE = [ { c:'#A8DCF5', w:1.2, o:.5 }, { c:'#0DB6E7', w:1.8, o:.7 }, { c:'#276598', w:2.5, o:1 }, { c:'#276598', w:1.4, o:.55 } ];
+  /* v44.77: everything is measured first and only then drawn, and nothing is drawn again when nothing moved. Before, the rings were taken out
+     and the boxes of the text measured after that, so each of the four draws of a page's start made the browser lay the page out twice;
+     and each drew the same picture again. */
+  var boxes = [];
+  Array.prototype.forEach.call(hero.querySelectorAll('.hero-copy .eyebrow, .hero-copy h1 .w, .hero-copy .lead, .hero-copy .hero-meta > div, .hero-copy .hero-actions > *, .hero-right .sticker, .collage .tile'), function(e){
+    var r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) boxes.push({ l:r.left - hr.left - 18, r:r.right - hr.left + 18, t:r.top - hr.top - 18, b:r.bottom - hr.top + 18 });
+  });
+  var sig = [Wd, H, cx.toFixed(1), cy.toFixed(1)].join(',') + '|' + boxes.map(function(b){ return [b.l, b.r, b.t, b.b].map(Math.round).join(','); }).join(';');
+  if (svg.__ggSig === sig && svg.firstChild) return;
+  svg.__ggSig = sig;
   svg.setAttribute('class', 'jal-rekha gg-rings'); svg.setAttribute('viewBox', '0 0 ' + Wd + ' ' + H); svg.setAttribute('width', Wd); svg.setAttribute('height', H);
   svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('data-cx', cx.toFixed(1)); svg.setAttribute('data-cy', cy.toFixed(1));
   while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -34,11 +44,7 @@ function ringsDraw(){
     var c = D.createElementNS(NS, 'circle'); c.setAttribute('cx', cx.toFixed(1)); c.setAttribute('cy', cy.toFixed(1)); c.setAttribute('r', r); c.setAttribute('fill', 'none');
     c.setAttribute('stroke', STYLE[i].c); c.setAttribute('stroke-width', STYLE[i].w); c.setAttribute('opacity', STYLE[i].o); c.setAttribute('class', 'gg-ring'); svg.appendChild(c);
   });
-  /* three dots on the rings, kept inside the hero and clear of every piece of text (18 px) */
-  var boxes = [];
-  Array.prototype.forEach.call(hero.querySelectorAll('.hero-copy .eyebrow, .hero-copy h1 .w, .hero-copy .lead, .hero-copy .hero-meta > div, .hero-copy .hero-actions > *, .hero-right .sticker, .collage .tile'), function(e){
-    var r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) boxes.push({ l:r.left - hr.left - 18, r:r.right - hr.left + 18, t:r.top - hr.top - 18, b:r.bottom - hr.top + 18 });
-  });
+  /* three dots on the rings, kept inside the hero and clear of every piece of text (18 px; the boxes were measured above) */
   function clear(x, y){ for (var i = 0; i < boxes.length; i++){ var b = boxes[i]; if (x > b.l && x < b.r && y > b.t && y < b.b) return false; } return true; }
   [[1, 62, '#0DB6E7', 5], [2, 31, '#A8DCF5', 4], [3, 47, '#276598', 6]].forEach(function(d){
     for (var k = 0; k < 40; k++){
