@@ -879,12 +879,18 @@ async function runStage1AndProceed(invokeNext){
 
   /* Stage 1: LLM always runs first to understand query & decide if counter-question is needed */
   ctxBusy = true;
+  var stageStart = Date.now();
   showThinkingBar('Reading the Kosh');
   var analysis = null;
   try {
     analysis = await analyzeWithLLM(q, st);
   } finally {
     ctxBusy = false;
+  }
+  /* Ensure at least ~1s of smooth "Reading the Kosh" feedback on instant/cached queries */
+  var elapsed = Date.now() - stageStart;
+  if (elapsed < 1000){
+    await new Promise(function(r){ setTimeout(r, 1000 - elapsed); });
   }
 
   var localPlan = needsFollowUp(q, st);
