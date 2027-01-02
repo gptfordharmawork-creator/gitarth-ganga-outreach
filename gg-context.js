@@ -603,29 +603,21 @@ function cleanUserBubbles(){
   });
 }
 
-/* Replace any ".m-wait" text ("Reading the pieces found...") with our 3 rotating stars inside the KOSH slot */
+/* Hide the empty KOSH wait card above streamed passages and keep the compact
+   3-star wave pinned at the very bottom of #aiMsgs (right above the composer). */
 function replaceWaitWithStars(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return false;
   var waits = msgs.querySelectorAll('.m-wait');
   if (!waits.length) return false;
   waits.forEach(function(w){
-    if (!w.querySelector('.gg-flake')){
-      w.classList.add('gg-wait-stars');
-      w.innerHTML = '<div class="gg-dots-bubble" aria-label="Thinking">' + starsHTML() + '</div>';
+    var card = w.closest('.m.ai, .m-ai');
+    if (card && (card.textContent || '').trim().length < 120){
+      card.classList.add('gg-hide-wait-card');
+    } else {
+      w.style.display = 'none';
     }
   });
-  /* If KOSH's own wait slot is visible, remove any duplicate floating #ggThinkingBar above the question */
-  var bar = D.getElementById('ggThinkingBar');
-  if (bar && bar.parentNode) bar.remove();
-  return true;
-}
-
-function showThinkingBar(){
-  var msgs = D.getElementById('aiMsgs');
-  if (!msgs) return null;
-  /* Prefer KOSH's live .m-wait slot directly below the user's question */
-  if (replaceWaitWithStars()) return null;
   var bar = D.getElementById('ggThinkingBar');
   if (!bar){
     bar = D.createElement('div');
@@ -635,8 +627,23 @@ function showThinkingBar(){
     bar.setAttribute('aria-label', 'Thinking');
     bar.innerHTML = starsHTML();
   }
-  /* Always keep the indicator at the very bottom (never stuck above the user's question) */
-  msgs.appendChild(bar);
+  if (msgs.lastElementChild !== bar) msgs.appendChild(bar);
+  return true;
+}
+
+function showThinkingBar(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs) return null;
+  var bar = D.getElementById('ggThinkingBar');
+  if (!bar){
+    bar = D.createElement('div');
+    bar.className = 'gg-dots-bubble';
+    bar.id = 'ggThinkingBar';
+    bar.setAttribute('data-no-i18n', '');
+    bar.setAttribute('aria-label', 'Thinking');
+    bar.innerHTML = starsHTML();
+  }
+  if (msgs.lastElementChild !== bar) msgs.appendChild(bar);
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
   clearTimeout(thinkTimer);
   thinkTimer = setTimeout(hideThinkingBar, 75000);
@@ -775,12 +782,11 @@ function observeAnswerUI(){
   var tm = null;
   thinkObs = new MutationObserver(function(){
     cleanUserBubbles();
-    replaceWaitWithStars();
-    var waiting = msgs.querySelector('.m-wait');
+    var hasWait = replaceWaitWithStars();
     var hasDoneAI = Array.prototype.some.call(msgs.querySelectorAll('.m.ai, .m-ai'), function(m){
-      return !m.querySelector('.m-wait') && (m.textContent || '').trim().length > 60;
+      return !m.classList.contains('gg-hide-wait-card') && !m.querySelector('.m-wait') && (m.textContent || '').trim().length > 60;
     });
-    if (!waiting && hasDoneAI && !(W.S && W.S.run)){
+    if (!hasWait && hasDoneAI && !(W.S && W.S.run)){
       hideThinkingBar();
       scheduleCloudSync();
     }

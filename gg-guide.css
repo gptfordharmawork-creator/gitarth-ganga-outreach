@@ -258,28 +258,29 @@ html.dark .gg-tl-lbl{ color:var(--cyan,#0DB6E7); }
 }
 .gg-q-refined b{ display:block; margin-bottom:2px; font-size:11px; opacity:.9; }
 
+.gg-hide-wait-card{ display:none !important; }
 .gg-wait-stars{
   background:transparent !important; border:0 !important; padding:2px 0 !important;
   font-style:normal !important;
 }
-/* ---------- Minimal Animated Wave Stars (matching reference frames) ---------- */
+/* ---------- Compact Animated Wave Stars (bottom above composer) ---------- */
 .gg-dots-bubble{
-  display:inline-flex; align-items:center; gap:7px;
-  margin:12px 0 10px; padding:8px 10px; border-radius:16px;
-  background:transparent; border:0;
+  display:inline-flex; align-items:center; gap:5px;
+  margin:4px 0 2px 6px; padding:4px 2px; border-radius:12px;
+  background:transparent; border:0; align-self:flex-start;
 }
 .gg-flake{
-  width:16px; height:16px; color:#6b95c4;
-  filter:drop-shadow(0 0 4px rgba(13,182,231,.35));
-  animation:ggFlakeWave 1.45s ease-in-out infinite;
+  width:12px; height:12px; color:#5e8cc0;
+  filter:drop-shadow(0 0 3px rgba(13,182,231,.3));
+  animation:ggFlakeWave 1.35s ease-in-out infinite;
 }
-html.dark .gg-flake{ color:#9ec5ef; filter:drop-shadow(0 0 5px rgba(158,197,239,.45)); }
-.gg-flake:nth-child(2){ animation-delay:.18s; }
-.gg-flake:nth-child(3){ animation-delay:.36s; }
+html.dark .gg-flake{ color:#9ec5ef; filter:drop-shadow(0 0 4px rgba(158,197,239,.4)); }
+.gg-flake:nth-child(2){ animation-delay:.16s; }
+.gg-flake:nth-child(3){ animation-delay:.32s; }
 @keyframes ggFlakeWave{
-  0%, 100%{ transform:translateY(0) rotate(0deg) scale(.92); opacity:.55; }
-  35%{ transform:translateY(-9px) rotate(60deg) scale(1.08); opacity:1; }
-  70%{ transform:translateY(5px) rotate(120deg) scale(.96); opacity:.8; }
+  0%, 100%{ transform:translateY(0) rotate(0deg) scale(.9); opacity:.5; }
+  35%{ transform:translateY(-5px) rotate(60deg) scale(1.06); opacity:1; }
+  70%{ transform:translateY(3px) rotate(120deg) scale(.95); opacity:.78; }
 }
 
 /* ---------- Thought Process Arrow & Citation Pills ---------- */
