@@ -545,7 +545,10 @@ function showThinkingBar(){
     bar.id = 'ggThinkingBar';
     bar.setAttribute('data-no-i18n', '');
     bar.setAttribute('aria-label', 'Thinking');
-    bar.innerHTML = '<span></span><span></span><span></span>';
+    bar.innerHTML =
+      '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>' +
+      '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>' +
+      '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>';
     msgs.appendChild(bar);
   }
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
