@@ -221,6 +221,63 @@ function needsFollowUp(q, st){
   };
 }
 
+function getOutLang(){
+  if (W.ggOutLang && typeof W.ggOutLang.get === 'function') return W.ggOutLang.get();
+  try { return localStorage.getItem('gg.outlang') || 'English'; } catch(e){ return 'English'; }
+}
+
+var CARD_I18N = {
+  English: {
+    thinking:'Understanding your question and checking if any context is needed\u2026',
+    title:'Quick check before answering',
+    sub:'A couple of details will help tailor the depth, sources, and critical analysis for your exact goal:',
+    extra:'Any extra requirement (optional)...',
+    skip:'Skip & answer directly',
+    go:'Tailor & answer \u2192'
+  },
+  Hindi: {
+    thinking:'आपके प्रश्न को समझा जा रहा है और जाँचा जा रहा है कि क्या अतिरिक्त संदर्भ चाहिए\u2026',
+    title:'उत्तर देने से पहले एक छोटा सा प्रश्न',
+    sub:'आपके उद्देश्य के अनुसार गहराई, स्रोत और विश्लेषण तय करने के लिए कृपया चुनें:',
+    extra:'कोई अतिरिक्त आवश्यकता (वैकल्पिक)...',
+    skip:'छोड़ें और सीधे उत्तर दें',
+    go:'अनुकूलित उत्तर पाएँ \u2192'
+  },
+  Gujarati: {
+    thinking:'તમારા પ્રશ્નને સમજી રહ્યા છીએ અને વધુ સંદર્ભની જરૂર છે કે નહીં તે ચકાસી રહ્યા છીએ\u2026',
+    title:'જવાબ આપતા પહેલા નાની તપાસ',
+    sub:'તમારા ઉદ્દેશ મુજબ ઊંડાણ, સ્ત્રોતો અને વિશ્લેષણ નક્કી કરવા કૃપા કરીને પસંદ કરો:',
+    extra:'કોઈ વધારાની જરૂરિયાત (વૈકલ્પિક)...',
+    skip:'છોડો અને સીધો જવાબ આપો',
+    go:'અનુકૂળ જવાબ મેળવો \u2192'
+  },
+  Hinglish: {
+    thinking:'Aapka question samajh rahe hain aur check kar rahe hain ki aur context chahiye ya nahi\u2026',
+    title:'Jawab dene se pehle quick check',
+    sub:'Aapke goal ke hisaab se depth, sources aur analysis set karne ke liye choose karein:',
+    extra:'Koi extra requirement (optional)...',
+    skip:'Skip & seedha jawab dein',
+    go:'Tailor karke jawab dein \u2192'
+  },
+  Gujlish: {
+    thinking:'Tamaro prashn samji rahya chhiye ane vadhu context joie che ke nahi te check kari rahya chhiye\u2026',
+    title:'Jawab aapta pehla quick check',
+    sub:'Tamara goal mujab depth, sources ane analysis set karva mate pasand karo:',
+    extra:'Koi extra requirement (optional)...',
+    skip:'Skip & sidho jawab aapo',
+    go:'Tailor karine jawab aapo \u2192'
+  },
+  Marathi: {
+    thinking:'तुमचा प्रश्न समजून घेतला जात आहे आणि अतिरिक्त संदर्भाची गरज आहे का ते तपासले जात आहे\u2026',
+    title:'उत्तर देण्यापूर्वी एक छोटी तपासणी',
+    sub:'तुमच्या उद्दिष्टानुसार खोली, स्रोत आणि विश्लेषण ठरवण्यासाठी कृपया निवडा:',
+    extra:'काही अतिरिक्त आवश्यकता (पर्यायी)...',
+    skip:'वगळा आणि थेट उत्तर द्या',
+    go:'योग्य उत्तर मिळवा \u2192'
+  }
+};
+function uiText(){ return CARD_I18N[getOutLang()] || CARD_I18N.English; }
+
 /* ---------- Inline Interactive Clarification Card ---------- */
 function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -230,6 +287,7 @@ function showClarifyCard(q, plan, onContinue, onSkip){
   var old = D.getElementById('ggClarifyCard');
   if (old) old.remove();
 
+  var tx = uiText();
   var card = D.createElement('div');
   card.className = 'gg-clarify-card';
   card.id = 'ggClarifyCard';
@@ -238,10 +296,10 @@ function showClarifyCard(q, plan, onContinue, onSkip){
 
   var html =
     '<div class="gg-clarify-head">' +
-      '<strong>Quick check before answering</strong>' +
+      '<strong>' + esc(tx.title) + '</strong>' +
       '<span class="gg-clarify-role">' + esc(plan.role) + ' mode</span>' +
     '</div>' +
-    '<p class="gg-clarify-sub">A couple of details will help tailor the depth, sources, and critical analysis for your exact goal:</p>';
+    '<p class="gg-clarify-sub">' + esc(tx.sub) + '</p>';
 
   plan.questions.forEach(function(item){
     html += '<div class="gg-clarify-q" data-qkey="' + esc(item.key) + '">' +
@@ -256,11 +314,11 @@ function showClarifyCard(q, plan, onContinue, onSkip){
 
   html +=
     '<div class="gg-clarify-note">' +
-      '<input type="text" class="gg-clarify-in" id="ggClarifyExtra" placeholder="Any extra requirement (optional)..." autocomplete="off">' +
+      '<input type="text" class="gg-clarify-in" id="ggClarifyExtra" placeholder="' + esc(tx.extra) + '" autocomplete="off">' +
     '</div>' +
     '<div class="gg-clarify-acts">' +
-      '<button type="button" class="gg-clarify-skip" id="ggClarifySkip">Skip &amp; answer directly</button>' +
-      '<button type="button" class="gg-clarify-go" id="ggClarifyGo">Tailor &amp; answer &rarr;</button>' +
+      '<button type="button" class="gg-clarify-skip" id="ggClarifySkip">' + esc(tx.skip) + '</button>' +
+      '<button type="button" class="gg-clarify-go" id="ggClarifyGo">' + esc(tx.go) + '</button>' +
     '</div>';
 
   card.innerHTML = html;
@@ -323,6 +381,7 @@ var ANALYZE_SYS = [
   'Analyze the user query using the provided role, customization, and accumulated conversation context.',
   'Do NOT answer the query. Decide if important context is missing and a short counter-question is genuinely needed before searching RAG.',
   'If the query is vague, broad, or asks for an article/overview/lesson/critical analysis without key details (purpose, audience, depth, tradition/scope, format), set needs_clarification=true and generate 1-3 concise dynamic counter-questions tailored to this exact query and role. Never re-ask anything already present in conversation context.',
+  'LANGUAGE RULE: Write every question "label", every option in "options", and "intent" strictly in the requested OUTPUT LANGUAGE (e.g. Hindi in Devanagari, Gujarati in Gujarati script, Marathi in Devanagari, Hinglish in natural Hindi-Latin, Gujlish in natural Gujarati-Latin, English in English). Keep "refined_query" in plain clear English for accurate RAG retrieval.',
   'If the query is already clear/specific (or a crisp factual lookup), set needs_clarification=false and questions=[].',
   'Always rewrite the query into refined_query: a clear, unambiguous, properly prompted question for Stage 2 (RAG search + final answer generation).',
   'Reply with strict JSON only:',
@@ -343,10 +402,12 @@ async function analyzeWithLLM(q, st){
     } catch(e){}
   }
   var layer = composeLayer(role);
+  var outLang = getOutLang();
   var userMsg = [
     layer,
     '',
     'USER ROLE: ' + role,
+    'OUTPUT LANGUAGE (for counter-questions label, options, and intent): ' + outLang,
     'ALREADY ANSWERED KEYS: ' + JSON.stringify(st.answeredKeys || []),
     'NEW USER QUERY: ' + q
   ].join('\n');
@@ -413,7 +474,7 @@ function showAnalyzingNote(){
   el.id = 'ggCtxThinking';
   el.setAttribute('data-no-i18n', '');
   el.style.cssText = 'padding:9px 13px;font-size:12px;opacity:.85;';
-  el.textContent = 'Understanding your question and checking if any context is needed\u2026';
+  el.textContent = uiText().thinking;
   msgs.appendChild(el);
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
   return el;

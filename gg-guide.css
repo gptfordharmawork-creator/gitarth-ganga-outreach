@@ -249,6 +249,61 @@ html.dark .gg-tl-out{ background:#133555; border-left-color:var(--cyan,#0DB6E7);
 .gg-tl-lbl{ font-size:11px; font-weight:600; color:var(--ganga,#276598); margin-bottom:4px; }
 html.dark .gg-tl-lbl{ color:var(--cyan,#0DB6E7); }
 
+/* ---------- ChatGPT / Codex-style Clean New-Chat Window (ask.html) ---------- */
+body.gg-chat-shell .ask-wrap{
+  max-width:none !important; padding:0 !important; margin:0 !important;
+  display:grid; grid-template-columns:260px minmax(0,1fr); min-height:calc(100vh - 64px);
+}
+body.gg-chat-shell .ask-side{
+  padding:14px 12px; border-right:1px solid rgba(16,51,79,.09);
+  background:rgba(250,247,242,.72); display:flex; flex-direction:column; gap:10px;
+}
+html.dark body.gg-chat-shell .ask-side{
+  background:#091c2f; border-right-color:rgba(168,220,245,.12);
+}
+body.gg-chat-shell .ask-side #askNew{
+  width:100%; border-radius:10px; text-align:left; font-weight:500;
+}
+body.gg-chat-shell .ask-main{
+  display:flex; flex-direction:column; justify-content:space-between;
+  max-width:860px; width:100%; margin:0 auto; padding:22px 24px 18px;
+  min-height:calc(100vh - 70px); box-sizing:border-box;
+}
+body.gg-chat-shell #aiMsgs:empty::before{
+  content:'What would you like to explore?';
+  display:flex; align-items:center; justify-content:center;
+  min-height:42vh; font-size:clamp(24px, 3vw, 34px); font-weight:600;
+  color:var(--indigo,#10334F); text-align:center; letter-spacing:-.01em;
+}
+html.dark body.gg-chat-shell #aiMsgs:empty::before{ color:#e7eff7; }
+body.gg-chat-shell .ask-compose{
+  position:sticky; bottom:14px; z-index:20;
+  background:var(--surface,#fff); border:1px solid rgba(16,51,79,.16);
+  border-radius:22px; padding:10px 12px 10px 16px;
+  box-shadow:0 12px 34px rgba(16,51,79,.1);
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+}
+html.dark body.gg-chat-shell .ask-compose{
+  background:#0f2a44; border-color:rgba(168,220,245,.22);
+  box-shadow:0 14px 36px rgba(0,0,0,.38);
+}
+body.gg-chat-shell .ask-compose textarea#aiIn{
+  flex:1 1 220px; border:0 !important; box-shadow:none !important;
+  background:transparent !important; resize:none; padding:6px 4px;
+  min-height:38px; font-size:14.5px; outline:none;
+}
+body.gg-chat-shell .ask-compose #aiSend{
+  border-radius:999px; padding:8px 18px; font-weight:600; flex-shrink:0;
+}
+body.gg-chat-shell .ask-eg{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin-top:10px;
+}
+@media (max-width:860px){
+  body.gg-chat-shell .ask-wrap{ grid-template-columns:1fr; }
+  body.gg-chat-shell .ask-side{ border-right:0; border-bottom:1px solid rgba(16,51,79,.1); }
+  body.gg-chat-shell .ask-main{ padding:14px 12px 16px; min-height:auto; }
+}
+
 @media (max-width:520px){
   .gg-guide-card{ right:12px; bottom:78px; width:calc(100vw - 24px); }
   .gg-guide-fab{ right:14px; bottom:14px; width:50px; height:50px; }
