@@ -862,25 +862,22 @@ async function runStage1AndProceed(invokeNext){
     }
   }
 
-  var localPlan = needsFollowUp(q, st);
-
-  /* SPEED FIX: Crisp, clear direct questions skip Stage 1 LLM completely and hit RAG in 0ms!
-     Only run Stage 1 LLM when the query is genuinely broad/vague/multi-page and may need counter-questions. */
-  if (!localPlan){
-    st.originalQuery = st.originalQuery || q;
-    st.role = getRole();
-    saveState(st);
-    lastClarifiedKey = qSig;
-    showThinkingBar('Reading the Kosh');
-    bypassedOnce = true;
-    try {
-      return await (typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined));
-    } finally {
-      hideThinkingBar();
-    }
+  /* Show user's question bubble IMMEDIATELY (0ms UI feedback) before Stage 1 LLM call begins */
+  var msgsEl = D.getElementById('aiMsgs');
+  var pendingMe = null;
+  if (msgsEl){
+    pendingMe = D.createElement('div');
+    pendingMe.className = 'm me gg-pending-me';
+    pendingMe.setAttribute('data-no-i18n', '');
+    var pb = D.createElement('div');
+    pb.className = 'm-body';
+    pb.textContent = q;
+    pendingMe.appendChild(pb);
+    msgsEl.appendChild(pendingMe);
+    try { msgsEl.scrollTop = msgsEl.scrollHeight; } catch(e){}
   }
 
-  /* Stage 1: LLM analyzes broad/vague intent & generates tailored counter-questions */
+  /* Stage 1: LLM always runs first to understand query & decide if counter-question is needed */
   ctxBusy = true;
   showThinkingBar('Reading the Kosh');
   var analysis = null;
@@ -890,6 +887,7 @@ async function runStage1AndProceed(invokeNext){
     ctxBusy = false;
   }
 
+  var localPlan = needsFollowUp(q, st);
   /* Fall back cleanly to local heuristic if LLM call is unavailable or returns null */
   var plan = analysis || localPlan;
   if (analysis && !analysis.needsClarification && localPlan && !st.answeredKeys.length){
@@ -905,6 +903,9 @@ async function runStage1AndProceed(invokeNext){
   st.role = getRole();
   saveState(st);
 
+  /* Remove temporary pending bubble right before real KOSH bubble renders (or keep cleanly for clarify card) */
+  function dropPending(){ if (pendingMe && pendingMe.parentNode) pendingMe.remove(); pendingMe = null; }
+
   /* Build a visible understanding badge even on direct/fallback paths */
   var badgeData = analysis || {
     role: st.role,
@@ -914,6 +915,7 @@ async function runStage1AndProceed(invokeNext){
   };
 
   if (!plan || (plan.source === 'llm' && !plan.needsClarification) || !(plan.questions && plan.questions.length)){
+    dropPending();
     showRefinedBadge(badgeData, st);
     showThinkingBar('Reading the Kosh');
     lastClarifiedKey = qSig;
@@ -936,6 +938,7 @@ async function runStage1AndProceed(invokeNext){
       q,
       plan,
       function onContinue(picked, extra){
+        dropPending();
         var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra);
         showRefinedBadge(Object.assign({}, badgeData, {
           intent: (badgeData.intent || 'Tailored answer') + ' (clarified)',
@@ -950,6 +953,7 @@ async function runStage1AndProceed(invokeNext){
         });
       },
       function onSkip(){
+        dropPending();
         showRefinedBadge(badgeData, st);
         showThinkingBar('Reading the Kosh');
         var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
