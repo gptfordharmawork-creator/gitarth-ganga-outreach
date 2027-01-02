@@ -276,10 +276,10 @@ html.dark .gg-tl-lbl{ color:var(--cyan,#0DB6E7); }
 html.dark .gg-wait-lbl{ color:#afc3d5; }
 .gg-flake{
   width:12px; height:12px; color:#5e8cc0;
-  filter:drop-shadow(0 0 3px rgba(13,182,231,.3));
+  will-change:transform, opacity;
   animation:ggFlakeWave 1.35s ease-in-out infinite;
 }
-html.dark .gg-flake{ color:#9ec5ef; filter:drop-shadow(0 0 4px rgba(158,197,239,.4)); }
+html.dark .gg-flake{ color:#9ec5ef; }
 .gg-flake:nth-child(2){ animation-delay:.16s; }
 .gg-flake:nth-child(3){ animation-delay:.32s; }
 @keyframes ggFlakeWave{
@@ -347,7 +347,7 @@ body.gg-chat-shell .ask-wrap{
 body.gg-chat-shell .ask-side{
   padding:14px 12px; border-radius:16px;
   border:1px solid rgba(16,51,79,.09);
-  background:rgba(255,255,255,.72); backdrop-filter:blur(8px);
+  background:#faf7f2;
   position:sticky; top:78px; max-height:calc(100vh - 104px); overflow-y:auto;
 }
 html.dark body.gg-chat-shell .ask-side{
@@ -390,7 +390,7 @@ body.gg-chat-shell .ask-box{
 }
 body.gg-chat-shell .ask-box > .mini-label{ display:none !important; }
 body.gg-chat-shell .ask-box .search-row{
-  background:rgba(255,255,255,.96); backdrop-filter:blur(14px);
+  background:#fff;
   border:1px solid rgba(16,51,79,.15); border-radius:22px;
   padding:14px 14px 10px 16px;
   box-shadow:0 12px 34px rgba(16,51,79,.1);

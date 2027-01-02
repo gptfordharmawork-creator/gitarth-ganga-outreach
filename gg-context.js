@@ -587,14 +587,15 @@ function replaceWaitWithStars(){
   var waits = msgs.querySelectorAll('.m-wait');
   if (!waits.length) return false;
   var lbl = pickWaitLabel(waits);
-  waits.forEach(function(w){
+  for (var i = 0; i < waits.length; i++){
+    var w = waits[i];
     var card = w.closest('.m.ai, .m-ai');
     if (card && (card.textContent || '').trim().length < 120){
-      card.classList.add('gg-hide-wait-card');
-    } else {
+      if (!card.classList.contains('gg-hide-wait-card')) card.classList.add('gg-hide-wait-card');
+    } else if (w.style.display !== 'none'){
       w.style.display = 'none';
     }
-  });
+  }
   var bar = D.getElementById('ggThinkingBar');
   if (!bar){
     bar = D.createElement('div');
@@ -605,7 +606,7 @@ function replaceWaitWithStars(){
     bar.innerHTML = '<span class="gg-wait-lbl"></span>' + starsHTML();
   }
   var lblEl = bar.querySelector('.gg-wait-lbl');
-  if (lblEl) lblEl.textContent = lbl;
+  if (lblEl && lblEl.textContent !== lbl) lblEl.textContent = lbl;
   if (msgs.lastElementChild !== bar) msgs.appendChild(bar);
   return true;
 }
@@ -622,8 +623,9 @@ function showThinkingBar(label){
     bar.setAttribute('aria-label', 'Thinking');
     bar.innerHTML = '<span class="gg-wait-lbl"></span>' + starsHTML();
   }
+  var nextLbl = label || 'Reading the Kosh';
   var lblEl = bar.querySelector('.gg-wait-lbl');
-  if (lblEl) lblEl.textContent = label || 'Reading the Kosh';
+  if (lblEl && lblEl.textContent !== nextLbl) lblEl.textContent = nextLbl;
   if (msgs.lastElementChild !== bar) msgs.appendChild(bar);
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
   clearTimeout(thinkTimer);
@@ -731,19 +733,42 @@ function linkifyCitations(){
 function observeAnswerUI(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs || thinkObs) return;
-  var tm = null;
-  thinkObs = new MutationObserver(function(){
-    cleanUserBubbles();
-    var hasWait = replaceWaitWithStars();
-    var hasDoneAI = Array.prototype.some.call(msgs.querySelectorAll('.m.ai, .m-ai'), function(m){
-      return !m.classList.contains('gg-hide-wait-card') && !m.querySelector('.m-wait') && (m.textContent || '').trim().length > 60;
-    });
-    if (!hasWait && hasDoneAI && !(W.S && W.S.run)){
-      hideThinkingBar();
-      scheduleCloudSync();
+  var tm = null, runTm = null, mutating = false;
+  var handle = function(){
+    if (mutating) return;
+    mutating = true;
+    try {
+      if (thinkObs) thinkObs.disconnect();
+      cleanUserBubbles();
+      var hasWait = replaceWaitWithStars();
+      var hasDoneAI = Array.prototype.some.call(msgs.querySelectorAll('.m.ai, .m-ai'), function(m){
+        return !m.classList.contains('gg-hide-wait-card') && !m.querySelector('.m-wait') && (m.textContent || '').trim().length > 60;
+      });
+      if (!hasWait && hasDoneAI && !(W.S && W.S.run)){
+        hideThinkingBar();
+        scheduleCloudSync();
+      }
+    } finally {
+      if (thinkObs) thinkObs.observe(msgs, { childList:true, subtree:true });
+      mutating = false;
     }
     clearTimeout(tm);
-    tm = setTimeout(linkifyCitations, 450);
+    tm = setTimeout(function(){
+      if (mutating) return;
+      mutating = true;
+      try {
+        if (thinkObs) thinkObs.disconnect();
+        linkifyCitations();
+      } finally {
+        if (thinkObs) thinkObs.observe(msgs, { childList:true, subtree:true });
+        mutating = false;
+      }
+    }, 450);
+  };
+  thinkObs = new MutationObserver(function(){
+    if (mutating) return;
+    clearTimeout(runTm);
+    runTm = setTimeout(handle, 80);
   });
   thinkObs.observe(msgs, { childList:true, subtree:true });
 }
