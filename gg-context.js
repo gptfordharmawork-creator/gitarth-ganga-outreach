@@ -317,6 +317,149 @@ function buildEnrichedQuery(originalQ, plan, picked, extra){
   return originalQ + '\n\n[User context (' + st.role + '): ' + summary.join(' | ') + '. Critically distinguish direct answers, supporting context, differing viewpoints/counterarguments, and exclude irrelevant tangents.]';
 }
 
+/* ---------- Stage 1: Lightweight LLM Call to Understand Query & Decide Counter-Questions ---------- */
+var ANALYZE_SYS = [
+  'You are Stage 1 (Intent Understanding & Research Planner) for Gitarth Ganga, a scholarly Jain scripture library.',
+  'Analyze the user query using the provided role, customization, and accumulated conversation context.',
+  'Do NOT answer the query. Decide if important context is missing and a short counter-question is genuinely needed before searching RAG.',
+  'If the query is vague, broad, or asks for an article/overview/lesson/critical analysis without key details (purpose, audience, depth, tradition/scope, format), set needs_clarification=true and generate 1-3 concise dynamic counter-questions tailored to this exact query and role. Never re-ask anything already present in conversation context.',
+  'If the query is already clear/specific (or a crisp factual lookup), set needs_clarification=false and questions=[].',
+  'Always rewrite the query into refined_query: a clear, unambiguous, properly prompted question for Stage 2 (RAG search + final answer generation).',
+  'Reply with strict JSON only:',
+  '{"needs_clarification":true,"intent":"...","refined_query":"...","questions":[{"key":"purpose","label":"...","options":["...","..."]}],"research_plan":{"direct":"...","supporting":"...","counterarguments":"...","exclude":"..."}}'
+].join('\n');
+
+async function analyzeWithLLM(q, st){
+  if (typeof W.groundCall !== 'function' && typeof W.fetch !== 'function') return null;
+  var role = getRole();
+  var end = (W.AI && W.AI.proxy) || '/api/chat';
+  var hdr = { 'Content-Type':'application/json' };
+  if (typeof W.visitorId === 'function') hdr['X-GG-Visitor'] = W.visitorId();
+  if (W.GG_ACCESS) hdr['X-GG-Access'] = W.GG_ACCESS;
+  if (W.ggAuth && typeof W.ggAuth.authHeaders === 'function'){
+    try {
+      var ah = await W.ggAuth.authHeaders();
+      if (ah && typeof ah === 'object') Object.assign(hdr, ah);
+    } catch(e){}
+  }
+  var layer = composeLayer(role);
+  var userMsg = [
+    layer,
+    '',
+    'USER ROLE: ' + role,
+    'ALREADY ANSWERED KEYS: ' + JSON.stringify(st.answeredKeys || []),
+    'NEW USER QUERY: ' + q
+  ].join('\n');
+
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var tm = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 12000) : null;
+  try {
+    var r = await fetch(end, {
+      method: 'POST',
+      headers: hdr,
+      signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({
+        kind: 'route',
+        level: 'min',
+        max_tokens: 650,
+        temperature: 0.2,
+        messages: [
+          { role:'system', content: ANALYZE_SYS },
+          { role:'user', content: userMsg }
+        ]
+      })
+    });
+    if (!r.ok) return null;
+    var j = await r.json();
+    var txt = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    var i0 = txt.indexOf('{'), i1 = txt.lastIndexOf('}');
+    if (i0 < 0 || i1 <= i0) return null;
+    var o = JSON.parse(txt.slice(i0, i1 + 1));
+    if (!o || typeof o !== 'object') return null;
+
+    var answered = {};
+    (st.answeredKeys || []).forEach(function(k){ answered[k] = true; });
+    var qs = Array.isArray(o.questions) ? o.questions.filter(function(item){
+      return item && item.label && !answered[String(item.key || '').toLowerCase()];
+    }).slice(0, 3).map(function(item, idx){
+      return {
+        key: String(item.key || ('q' + idx)).toLowerCase().replace(/[^a-z0-9_]/g, ''),
+        label: String(item.label).slice(0, 140),
+        options: Array.isArray(item.options) ? item.options.slice(0, 4).map(function(x){ return String(x).slice(0, 80); }) : []
+      };
+    }) : [];
+
+    return {
+      role: role,
+      source: 'llm',
+      needsClarification: !!o.needs_clarification && qs.length > 0,
+      intent: String(o.intent || '').slice(0, 200),
+      refinedQuery: String(o.refined_query || q).trim().slice(0, 1200) || q,
+      questions: qs,
+      researchPlan: (o.research_plan && typeof o.research_plan === 'object') ? o.research_plan : null
+    };
+  } catch(e){
+    return null;
+  } finally {
+    if (tm) clearTimeout(tm);
+  }
+}
+
+function showAnalyzingNote(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs) return null;
+  var el = D.createElement('div');
+  el.className = 'gg-clarify-card';
+  el.id = 'ggCtxThinking';
+  el.setAttribute('data-no-i18n', '');
+  el.style.cssText = 'padding:9px 13px;font-size:12px;opacity:.85;';
+  el.textContent = 'Understanding your question and checking if any context is needed\u2026';
+  msgs.appendChild(el);
+  try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
+  return el;
+}
+
+function buildStage2Prompt(refinedQ, st, plan, picked, extra){
+  var summary = [];
+  if (plan && Array.isArray(plan.questions) && picked){
+    plan.questions.forEach(function(item){
+      var ans = picked[item.key];
+      if (ans){
+        if (st.answeredKeys.indexOf(item.key) < 0) st.answeredKeys.push(item.key);
+        st.qaPairs.push({ q: item.label, a: ans });
+        if (item.key === 'audience') st.audience = ans;
+        if (item.key === 'scope') st.scope = ans;
+        if (item.key === 'depth') st.depth = ans;
+        if (item.key === 'purpose') st.format = ans;
+        summary.push(item.label + ' ' + ans);
+      }
+    });
+  }
+  if (extra){
+    st.qaPairs.push({ q: 'Additional requirement', a: extra });
+    summary.push(extra);
+  }
+  if (plan && plan.intent) st.intent = plan.intent;
+  if (plan && plan.researchPlan) st.researchPlan = plan.researchPlan;
+  st.role = getRole();
+  saveState(st);
+
+  var rp = st.researchPlan || {};
+  var extraLines = [];
+  if (st.intent) extraLines.push('Intent: ' + st.intent);
+  if (summary.length) extraLines.push('User context (' + st.role + '): ' + summary.join(' | '));
+  if (rp.direct || rp.counterarguments || rp.supporting){
+    var bits = [];
+    if (rp.direct) bits.push('Direct: ' + rp.direct);
+    if (rp.supporting) bits.push('Context: ' + rp.supporting);
+    if (rp.counterarguments) bits.push('Differing views: ' + rp.counterarguments);
+    if (rp.exclude) bits.push('Exclude: ' + rp.exclude);
+    extraLines.push('Research plan: ' + bits.join('; '));
+  }
+  var base = refinedQ || st.originalQuery;
+  return extraLines.length ? (base + '\n\n[' + extraLines.join(' | ') + ']') : base;
+}
+
 /* ---------- Wrap askAI cleanly (before gg-care.js!) ---------- */
 function hookAskAI(){
   if (typeof W.askAI !== 'function' || W.askAI.__ggCtxWrapped) return;
@@ -332,21 +475,38 @@ function hookAskAI(){
     var qSig = getChatId() + '|' + q.slice(0, 80);
     if (qSig === lastClarifiedKey) return _prev.apply(this, arguments);
 
-    var plan = needsFollowUp(q, st);
-    if (!plan){
-      st.originalQuery = st.originalQuery || q;
-      st.role = getRole();
-      saveState(st);
-      return _prev.apply(this, arguments);
+    /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
+    var note = showAnalyzingNote();
+    var analysis = await analyzeWithLLM(q, st);
+    if (note && note.parentNode) note.remove();
+
+    /* Fall back cleanly to local heuristic if LLM call is unavailable */
+    var plan = analysis || needsFollowUp(q, st);
+    st.originalQuery = st.originalQuery || q;
+    st.role = getRole();
+    saveState(st);
+
+    if (!plan || (analysis && !analysis.needsClarification)){
+      /* No counter-question needed -> pass Stage 1's refined prompt straight to RAG / Stage 2! */
+      lastClarifiedKey = qSig;
+      var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
+      if (ta && refined !== q) ta.value = refined;
+      skipOnce = true;
+      try {
+        return await _prev.apply(this, arguments);
+      } finally {
+        if (ta && ta.value === refined) ta.value = q;
+      }
     }
 
     lastClarifiedKey = qSig;
+    var baseRefined = (analysis && analysis.refinedQuery) ? analysis.refinedQuery : q;
     return new Promise(function(resolve){
       showClarifyCard(
         q,
         plan,
         function onContinue(picked, extra){
-          var enriched = buildEnrichedQuery(q, plan, picked, extra);
+          var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra);
           if (ta) ta.value = enriched;
           skipOnce = true;
           Promise.resolve(_prev.call(W)).then(resolve, resolve).finally(function(){
@@ -354,8 +514,12 @@ function hookAskAI(){
           });
         },
         function onSkip(){
+          var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
+          if (ta && passthrough !== q) ta.value = passthrough;
           skipOnce = true;
-          Promise.resolve(_prev.call(W)).then(resolve, resolve);
+          Promise.resolve(_prev.call(W)).then(resolve, resolve).finally(function(){
+            if (ta && ta.value === passthrough) ta.value = q;
+          });
         }
       );
     });
