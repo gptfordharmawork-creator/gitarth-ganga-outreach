@@ -831,14 +831,14 @@ W.addEventListener('gg-session', function(ev){
   if (ses && ses.user && ses.user.email){ pulledOnce = false; setTimeout(pullChatsFromCloud, 400); }
 });
 
-var ctxBusy = false, lastSendAt = 0, bypassedOnce = false;
+var ctxBusy = false, lastSendAt = 0, bypassedOnce = false, _baseAskAI = null;
 
 async function runStage1AndProceed(invokeNext){
   var ta = D.getElementById('aiIn');
   var q = ta ? ta.value.trim() : '';
   if (!q || bypassedOnce || (W.S && W.S.run)){
     bypassedOnce = false;
-    return invokeNext();
+    return typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined);
   }
   /* Demo crash protection: prevent rapid double-clicks from firing duplicate calls */
   var nowMs = Date.now();
@@ -847,12 +847,20 @@ async function runStage1AndProceed(invokeNext){
 
   /* Never intercept crisis/safety messages — let gg-care.js handle them immediately */
   if (W.ggGuard && typeof W.ggGuard.look === 'function' && W.ggGuard.look(q) === 'no'){
-    return invokeNext();
+    bypassedOnce = true;
+    return typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined);
   }
 
   var st = loadState();
   var qSig = getChatId() + '|' + q.slice(0, 80);
-  if (qSig === lastClarifiedKey) return invokeNext();
+  if (qSig === lastClarifiedKey){
+    bypassedOnce = true;
+    try {
+      return await (typeof invokeNext === 'function' ? invokeNext() : (_baseAskAI ? _baseAskAI() : undefined));
+    } finally {
+      bypassedOnce = false;
+    }
+  }
 
   /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
   ctxBusy = true;
@@ -939,6 +947,16 @@ async function runStage1AndProceed(invokeNext){
   });
 }
 
+function callBaseAskAI(){
+  bypassedOnce = true;
+  try {
+    var fn = _baseAskAI;
+    if (typeof fn === 'function') return fn.apply(W, arguments);
+  } finally {
+    setTimeout(function(){ bypassedOnce = false; }, 50);
+  }
+}
+
 /* ---------- Bulletproof Capture-Phase Hooks on #aiSend + #aiIn + window.askAI ---------- */
 function hookComposer(){
   var send = D.getElementById('aiSend');
@@ -951,9 +969,7 @@ function hookComposer(){
       if (!q || (W.S && W.S.run)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      runStage1AndProceed(function(){
-        if (typeof W.askAI === 'function') return W.askAI();
-      });
+      runStage1AndProceed(callBaseAskAI);
     }, true);
   }
   if (ta && !ta.__ggCtxKey){
@@ -964,27 +980,27 @@ function hookComposer(){
       if (!q || (W.S && W.S.run)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      runStage1AndProceed(function(){
-        if (typeof W.askAI === 'function') return W.askAI();
-      });
+      runStage1AndProceed(callBaseAskAI);
     }, true);
   }
 }
 
 function hookAskAI(){
+  if (typeof W.askAI === 'function' && !W.askAI.__ggCtxWrapped){
+    _baseAskAI = W.askAI;
+    var _prev = _baseAskAI;
+    var wrapped = async function(){
+      if (bypassedOnce){
+        bypassedOnce = false;
+        return _prev.apply(this, arguments);
+      }
+      return runStage1AndProceed(function(){ return _prev.apply(W, arguments); });
+    };
+    wrapped.__ggCtxWrapped = true;
+    W.askAI = wrapped;
+  }
   hookComposer();
   observeAnswerUI();
-  if (typeof W.askAI !== 'function' || W.askAI.__ggCtxWrapped) return;
-  var _prev = W.askAI;
-  var wrapped = async function(){
-    if (bypassedOnce){
-      bypassedOnce = false;
-      return _prev.apply(this, arguments);
-    }
-    return runStage1AndProceed(function(){ return _prev.apply(W, arguments); });
-  };
-  wrapped.__ggCtxWrapped = true;
-  W.askAI = wrapped;
 }
 
 W.ggContext = {
