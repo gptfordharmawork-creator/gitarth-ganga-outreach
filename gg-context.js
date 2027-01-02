@@ -541,9 +541,8 @@ function starsHTML(){
     '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>';
 }
 
-/* Strip internal [Intent: ...] / [User context ...] / [Research plan: ...] tags from visible user bubbles.
-   - Single click on the question toggles the refined prompt directly beneath it.
-   - Double click edits the question inline (moves it back to #aiIn and focuses it). */
+/* Hide internal thought process / refined prompt from user completely.
+   Only show the user's exact clean question (double-click to edit). */
 function cleanUserBubbles(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return;
@@ -551,65 +550,43 @@ function cleanUserBubbles(){
     if (b.__ggCleaned) return;
     var raw = b.textContent || '';
     var match = raw.match(/\n*(\[\s*(?:Intent|User context|Research plan|LENGTH & DEPTH)[\s\S]*)$/i);
-    var clean = raw;
-    var refinedNote = '';
-    if (match){
-      clean = raw.slice(0, match.index).trim();
-      refinedNote = match[1].replace(/^\[\s*/, '').replace(/\s*\]$/, '').trim();
-    }
+    var clean = match ? raw.slice(0, match.index).trim() : raw;
     if (clean) b.textContent = clean;
-    b.classList.add('gg-q-interactive');
-    b.title = 'Click to view refined prompt · Double-click to edit question';
+    b.title = 'Double-click to edit question';
     b.__ggCleaned = true;
-
-    if (refinedNote){
-      var box = b.parentNode.querySelector('.gg-q-refined');
-      if (!box){
-        box = D.createElement('div');
-        box.className = 'gg-q-refined';
-        box.setAttribute('data-no-i18n', '');
-        box.hidden = true;
-        box.innerHTML = '<b>Refined prompt sent to AI:</b> ' + esc(refinedNote);
-        b.parentNode.insertBefore(box, b.nextSibling);
+    b.addEventListener('dblclick', function(){
+      var ta = D.getElementById('aiIn');
+      if (ta){
+        ta.value = clean;
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+        lastClarifiedKey = '';
+        ta.scrollIntoView({ behavior:'smooth', block:'center' });
       }
-      var clickTimer = null;
-      b.addEventListener('click', function(){
-        clearTimeout(clickTimer);
-        clickTimer = setTimeout(function(){ box.hidden = !box.hidden; }, 200);
-      });
-      b.addEventListener('dblclick', function(){
-        clearTimeout(clickTimer);
-        var ta = D.getElementById('aiIn');
-        if (ta){
-          ta.value = clean;
-          ta.focus();
-          ta.setSelectionRange(ta.value.length, ta.value.length);
-          lastClarifiedKey = '';
-          ta.scrollIntoView({ behavior:'smooth', block:'center' });
-        }
-      });
-    } else {
-      b.addEventListener('dblclick', function(){
-        var ta = D.getElementById('aiIn');
-        if (ta){
-          ta.value = clean;
-          ta.focus();
-          ta.setSelectionRange(ta.value.length, ta.value.length);
-          lastClarifiedKey = '';
-          ta.scrollIntoView({ behavior:'smooth', block:'center' });
-        }
-      });
-    }
+    });
   });
 }
 
-/* Hide the empty KOSH wait card above streamed passages and keep the compact
-   3-star wave pinned at the very bottom of #aiMsgs (right above the composer). */
+/* Hide the empty KOSH wait card above streamed passages and show a compact
+   status label ("Reading the Kosh" / "Summarizing") right BEFORE the 3 rotating stars. */
+function pickWaitLabel(waits){
+  for (var i = 0; i < waits.length; i++){
+    var t = (waits[i].textContent || '').replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    if (/summar/i.test(t)) return 'Summarizing';
+    if (/kosh|search|find|read|piece|look/i.test(t)) return 'Reading the Kosh';
+    if (/writ|generat|answer|check|verif/i.test(t)) return 'Summarizing';
+    return t.replace(/\.+$/, '').slice(0, 28);
+  }
+  return 'Reading the Kosh';
+}
+
 function replaceWaitWithStars(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return false;
   var waits = msgs.querySelectorAll('.m-wait');
   if (!waits.length) return false;
+  var lbl = pickWaitLabel(waits);
   waits.forEach(function(w){
     var card = w.closest('.m.ai, .m-ai');
     if (card && (card.textContent || '').trim().length < 120){
@@ -625,13 +602,15 @@ function replaceWaitWithStars(){
     bar.id = 'ggThinkingBar';
     bar.setAttribute('data-no-i18n', '');
     bar.setAttribute('aria-label', 'Thinking');
-    bar.innerHTML = starsHTML();
+    bar.innerHTML = '<span class="gg-wait-lbl"></span>' + starsHTML();
   }
+  var lblEl = bar.querySelector('.gg-wait-lbl');
+  if (lblEl) lblEl.textContent = lbl;
   if (msgs.lastElementChild !== bar) msgs.appendChild(bar);
   return true;
 }
 
-function showThinkingBar(){
+function showThinkingBar(label){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return null;
   var bar = D.getElementById('ggThinkingBar');
@@ -641,8 +620,10 @@ function showThinkingBar(){
     bar.id = 'ggThinkingBar';
     bar.setAttribute('data-no-i18n', '');
     bar.setAttribute('aria-label', 'Thinking');
-    bar.innerHTML = starsHTML();
+    bar.innerHTML = '<span class="gg-wait-lbl"></span>' + starsHTML();
   }
+  var lblEl = bar.querySelector('.gg-wait-lbl');
+  if (lblEl) lblEl.textContent = label || 'Reading the Kosh';
   if (msgs.lastElementChild !== bar) msgs.appendChild(bar);
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
   clearTimeout(thinkTimer);
@@ -655,37 +636,8 @@ function hideThinkingBar(){
   if (bar && bar.parentNode) bar.remove();
 }
 
-/* ---------- Collapsible Thought Process (collapsed by default) ---------- */
-function showRefinedBadge(analysis, st){
-  var msgs = D.getElementById('aiMsgs');
-  if (!msgs || !analysis) return;
-  var intent = String(analysis.intent || '').trim();
-  var refined = String(analysis.refinedQuery || '').trim();
-  var rp = analysis.researchPlan || {};
-  var qaPairs = (st && Array.isArray(st.qaPairs)) ? st.qaPairs : [];
-  if (!intent && !refined) return;
-
-  var d = D.createElement('details');
-  d.className = 'gg-refined-badge';
-  d.open = false; /* strictly collapsed by default */
-  d.setAttribute('data-no-i18n', '');
-  var body = '';
-  if (refined) body += '<div><b>Refined query:</b> ' + esc(refined) + '</div>';
-  if (analysis.role) body += '<div><b>Role mode:</b> ' + esc(analysis.role) + '</div>';
-  if (qaPairs.length){
-    body += '<div><b>Clarifications applied:</b> ' + qaPairs.slice(-4).map(function(p){ return esc(p.q + ': ' + p.a); }).join(' &middot; ') + '</div>';
-  }
-  if (rp.direct) body += '<div><b>Direct focus:</b> ' + esc(rp.direct) + '</div>';
-  if (rp.supporting) body += '<div><b>Supporting context:</b> ' + esc(rp.supporting) + '</div>';
-  if (rp.counterarguments) body += '<div><b>Differing views:</b> ' + esc(rp.counterarguments) + '</div>';
-  if (rp.exclude) body += '<div><b>Excluded:</b> ' + esc(rp.exclude) + '</div>';
-
-  d.innerHTML =
-    '<summary><span class="gg-tp-arrow" aria-hidden="true">&#9656;</span> Thought process' + (intent ? ' &middot; <span class="gg-tp-intent">' + esc(intent) + '</span>' : '') + '</summary>' +
-    '<div class="gg-refined-body">' + body + '</div>';
-  msgs.appendChild(d);
-  try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
-}
+/* Thought process & refined prompt are intentionally hidden from end users (kept internal + in admin logs only). */
+function showRefinedBadge(){ /* hidden from user UI per owner instruction */ }
 
 /* ---------- Clickable Numbered Citation Pills [1] [2] [12] ---------- */
 function linkifyCitations(){
@@ -879,7 +831,7 @@ async function runStage1AndProceed(invokeNext){
 
   /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
   ctxBusy = true;
-  showThinkingBar(uiText().thinking);
+  showThinkingBar('Reading the Kosh');
   var analysis = null;
   try {
     analysis = await analyzeWithLLM(q, st);
@@ -913,7 +865,7 @@ async function runStage1AndProceed(invokeNext){
 
   if (!plan || (plan.source === 'llm' && !plan.needsClarification) || !(plan.questions && plan.questions.length)){
     showRefinedBadge(badgeData, st);
-    showThinkingBar('Searching scriptures & writing your detailed answer\u2026');
+    showThinkingBar('Reading the Kosh');
     lastClarifiedKey = qSig;
     var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
     if (ta && refined !== q) ta.value = refined;
@@ -939,7 +891,7 @@ async function runStage1AndProceed(invokeNext){
           intent: (badgeData.intent || 'Tailored answer') + ' (clarified)',
           refinedQuery: baseRefined
         }), st);
-        showThinkingBar('Searching scriptures & writing your detailed answer\u2026');
+        showThinkingBar('Reading the Kosh');
         if (ta) ta.value = enriched;
         bypassedOnce = true;
         Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
@@ -949,7 +901,7 @@ async function runStage1AndProceed(invokeNext){
       },
       function onSkip(){
         showRefinedBadge(badgeData, st);
-        showThinkingBar('Searching scriptures & writing your detailed answer\u2026');
+        showThinkingBar('Reading the Kosh');
         var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
         if (ta && passthrough !== q) ta.value = passthrough;
         bypassedOnce = true;

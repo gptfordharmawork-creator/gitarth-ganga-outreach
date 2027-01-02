@@ -413,3 +413,8 @@ html.adm-dark .adm-toast{background:#276598}
   .adm-form-grid{grid-template-columns:1fr}
   .adm-toolbar input[type="search"],.adm-toolbar input[type="text"]{width:100%}
 }
+
+/* No export controls in Admin/Super Admin UI */
+#cliExportBtn, #usrExportBtn, #revExportTests, #revExportCSV, #revExportJSON, #audExportBtn, #rmPromoteOne {
+  display: none !important;
+}

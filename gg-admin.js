@@ -611,7 +611,7 @@ async function renderClients(el){
   h += '<div class="adm-toolbar">' +
     '<input type="search" id="cliSearch" placeholder="Search clients…">' +
     '<div class="adm-toolbar-spacer"></div>' +
-    '<button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="cliExportBtn">Export CSV</button>' +
+    '<div class="adm-toolbar-spacer"></div>' +
     '<button type="button" class="adm-btn adm-btn-primary adm-btn-sm" id="cliNewBtn">+ Create client</button>' +
   '</div>';
 
@@ -669,7 +669,7 @@ async function renderClients(el){
   paint('');
   $('cliSearch').oninput = function(){ paint(this.value); };
   $('cliNewBtn').onclick = function(){ openClientModal(null); };
-  $('cliExportBtn').onclick = function(){
+  if ($('cliExportBtn')) $('cliExportBtn').onclick = function(){
     exportCSV('clients-' + fmtShort(Date.now()) + '.csv',
       ['id', 'name', 'status', 'planTier', 'seatLimit', 'domains', 'createdAt'],
       state.clients.map(function(c){
@@ -752,7 +752,7 @@ async function renderUsers(el){
     '<input type="search" id="usrSearch" placeholder="Search name or email…">' +
     '<select id="usrRoleFilter"><option value="">All accessRoles</option><option value="super_admin">super_admin</option><option value="client_admin">client_admin</option><option value="member">member</option></select>' +
     '<div class="adm-toolbar-spacer"></div>' +
-    '<button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="usrExportBtn">Export CSV</button>' +
+    '<div class="adm-toolbar-spacer"></div>' +
   '</div>' +
   '<p class="adm-mut" style="font-size:12.5px;margin-bottom:10px">Permission roles use <code>accessRole</code> (separate from the scholarly reading persona <code>user.role</code>: student / teacher / researcher).</p>' +
   '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
@@ -805,7 +805,7 @@ async function renderUsers(el){
   paint();
   $('usrSearch').oninput = paint;
   $('usrRoleFilter').onchange = paint;
-  $('usrExportBtn').onclick = function(){
+  if ($('usrExportBtn')) $('usrExportBtn').onclick = function(){
     exportCSV('users-' + fmtShort(Date.now()) + '.csv',
       ['uid', 'email', 'displayName', 'accessRole', 'clientId', 'readerRole', 'status', 'lastActiveAt'],
       state.users.map(function(u){
@@ -1095,7 +1095,7 @@ async function renderReviews(el){
     else toast((res.data.error && res.data.error.message) || res.data.message || 'Bulk update failed');
     renderReviews(el);
   };
-  $('revExportCSV').onclick = function(){
+  if ($('revExportCSV')) $('revExportCSV').onclick = function(){
     var list = filteredReviews();
     exportCSV('reviews-' + fmtShort(Date.now()) + '.csv',
       ['id', 'type', 'status', 'verdict', 'rating', 'clientId', 'userEmail', 'product', 'page', 'question', 'suggestedRef', 'note', 'adminNotes', 'createdAt'],
@@ -1106,11 +1106,11 @@ async function renderReviews(el){
           fmtDate(x.createdAt || x.at || x.t)];
       }));
   };
-  $('revExportJSON').onclick = function(){
+  if ($('revExportJSON')) $('revExportJSON').onclick = function(){
     downloadFile('reviews-' + fmtShort(Date.now()) + '.json', JSON.stringify(filteredReviews(), null, 2), 'application/json');
   };
   /* Matches gg-tests.js CSV format: question,right place */
-  $('revExportTests').onclick = function(){
+  if ($('revExportTests')) $('revExportTests').onclick = function(){
     var list = filteredReviews().filter(function(x){ return (x.question || x.q) && (x.suggestedRef || x.right); });
     if (!list.length){ toast('No filtered reviews have both a question and a suggested right place.'); return; }
     exportCSV('test-questions-from-reviews.csv', ['question', 'right place'],
@@ -1422,39 +1422,50 @@ async function renderActivityLogs(el){
     '<span class="adm-stat-pill">WhatsApp <b>' + esc(s.whatsappCount || 0) + '</b></span>' +
   '</div>' +
   '<div class="adm-toolbar">' +
-    '<input type="search" id="actSearch" placeholder="Search question, email, product…" value="' + esc(qVal) + '">' +
+    '<input type="search" id="actSearch" placeholder="Search question, gen_id, model, email, location…" value="' + esc(qVal) + '">' +
     '<select id="actFilter">' +
-      '<option value=""' + (ev === '' ? ' selected' : '') + '>All (Chats &amp; Standalone)</option>' +
+      '<option value=""' + (ev === '' ? ' selected' : '') + '>All Logs</option>' +
       '<option value="chat"' + (ev === 'chat' ? ' selected' : '') + '>Chats only</option>' +
+      '<option value="llm_call"' + (ev === 'llm_call' ? ' selected' : '') + '>LLM Generations</option>' +
       '<option value="share"' + (ev === 'share' ? ' selected' : '') + '>Share events</option>' +
       '<option value="cite"' + (ev === 'cite' ? ' selected' : '') + '>Cite events</option>' +
       '<option value="whatsapp"' + (ev === 'whatsapp' ? ' selected' : '') + '>WhatsApp events</option>' +
     '</select>' +
-    '<div class="adm-toolbar-spacer"></div>' +
-    '<button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="actExportBtn">Export CSV</button>' +
   '</div>' +
   '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
-    '<th>Type</th><th>User</th><th>Product</th><th>Question / Event</th><th>Turns</th><th>Actions</th><th>Updated</th>' +
+    '<th>Type</th><th>Gen ID / Chat</th><th>User &amp; Location</th><th>Model / Level</th><th>Tokens (in/out/reas/cache)</th><th>Cost</th><th>Latency</th><th>Finish / Summary</th><th>Created</th>' +
   '</tr></thead><tbody id="actTbody"></tbody></table></div>';
   el.innerHTML = h;
 
   var tb = $('actTbody');
   if (!state.activity.length){
-    tb.innerHTML = '<tr><td colspan="7" class="adm-empty">No activity or chat logs found.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="9" class="adm-empty">No activity or generation logs found.</td></tr>';
   } else {
     tb.innerHTML = state.activity.map(function(a){
       var isChat = a.kind === 'chat';
-      var typeBadge = isChat ? '<span class="adm-badge">chat</span>' : eventBadge(a.event_type || a.kind);
-      var text = a.title || a.question || a.event_type || '—';
+      var m = (a.meta && typeof a.meta === 'object') ? a.meta : {};
+      var evType = a.event_type || a.eventType || a.kind;
+      var typeBadge = isChat ? '<span class="adm-badge">chat</span>' : eventBadge(evType);
+      var idTxt = m.generation_id || a.id || '—';
+      var loc = [m.city, m.country].filter(Boolean).join(', ') || (a.client_id || a.clientId || 'public');
+      var modelTxt = m.model_permaslug || a.model || a.level || a.product || '—';
+      var tokTxt = (m.tokens_prompt != null || m.tokens_completion != null)
+        ? ((m.tokens_prompt || 0) + ' / ' + (m.tokens_completion || 0) + ' / ' + (m.tokens_reasoning || 0) + ' / ' + (m.tokens_cached || 0))
+        : (isChat ? ((a.turn_count || 0) + ' Q&A · ' + (a.event_count || 0) + ' acts') : '—');
+      var costTxt = (m.cost_total != null && m.cost_total !== '') ? ('$' + Number(m.cost_total).toFixed(6)) : '—';
+      var latTxt = (m.generation_time_ms != null && m.generation_time_ms > 0) ? (m.generation_time_ms + ' ms') : '—';
+      var finTxt = m.finish_reason_normalized || a.title || a.question || '—';
       var rowAttr = isChat ? (' class="adm-row-click" data-act-chat="' + esc(a.id) + '"') : (a.parent_id ? (' class="adm-row-click" data-act-chat="' + esc(a.parent_id) + '"') : '');
       return '<tr' + rowAttr + '>' +
         '<td>' + typeBadge + '</td>' +
-        '<td><div class="adm-cell-main">' + esc(a.user_email || a.userEmail || 'guest') + '</div><div class="adm-cell-sub"><code>' + esc(a.client_id || a.clientId || 'public') + '</code></div></td>' +
-        '<td><code>' + esc(a.product || 'all') + '</code></td>' +
-        '<td class="adm-clip" title="' + esc(text) + '">' + esc(text) + '</td>' +
-        '<td>' + (isChat ? esc((a.turn_count || 0) + ' Q&A') : '—') + '</td>' +
-        '<td>' + (isChat ? esc((a.event_count || 0) + ' actions') : '—') + '</td>' +
-        '<td>' + esc(fmtDate(a.updated_at || a.updatedAt || a.created_at || a.createdAt)) + '</td>' +
+        '<td><code class="adm-clip" style="max-width:140px;display:inline-block" title="' + esc(idTxt) + '">' + esc(idTxt) + '</code></td>' +
+        '<td><div class="adm-cell-main">' + esc(a.user_email || a.userEmail || 'guest') + '</div><div class="adm-cell-sub">' + esc(loc) + '</div></td>' +
+        '<td><code style="font-size:11px">' + esc(modelTxt) + '</code></td>' +
+        '<td style="font-size:11.5px;white-space:nowrap">' + esc(tokTxt) + '</td>' +
+        '<td style="font-size:11.5px;white-space:nowrap">' + esc(costTxt) + '</td>' +
+        '<td style="font-size:11.5px;white-space:nowrap">' + esc(latTxt) + '</td>' +
+        '<td class="adm-clip" title="' + esc(finTxt) + '">' + esc(finTxt) + '</td>' +
+        '<td style="white-space:nowrap">' + esc(fmtDate(a.updated_at || a.updatedAt || a.created_at || a.createdAt)) + '</td>' +
       '</tr>';
     }).join('');
     tb.querySelectorAll('[data-act-chat]').forEach(function(tr){
@@ -1468,13 +1479,6 @@ async function renderActivityLogs(el){
     state.auditFilters.q = this.value;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function(){ renderActivityLogs(el); }, 250);
-  };
-  $('actExportBtn').onclick = function(){
-    exportCSV('activity-logs-' + fmtShort(Date.now()) + '.csv',
-      ['id', 'parent_id', 'kind', 'event_type', 'user_email', 'client_id', 'product', 'title', 'turn_count', 'event_count', 'updated_at'],
-      state.activity.map(function(a){
-        return [a.id, a.parent_id || '', a.kind || '', a.event_type || '', a.user_email || 'guest', a.client_id || 'public', a.product || '', a.title || a.question || '', a.turn_count || 0, a.event_count || 0, fmtDate(a.updated_at || a.created_at)];
-      }));
   };
 }
 
@@ -1494,7 +1498,6 @@ async function renderSystemAuditLogs(el){
     '<input type="search" id="audSearch" placeholder="Search actor, target, action…" value="' + esc(state.auditFilters.q) + '">' +
     '<select id="audAction"><option value="">All actions</option>' + actions.map(function(a){ return '<option value="' + esc(a) + '"' + (state.auditFilters.action === a ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select>' +
     '<div class="adm-toolbar-spacer"></div>' +
-    '<button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" id="audExportBtn">Export CSV</button>' +
   '</div>' +
   '<div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
     '<th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Workspace</th><th>Details</th>' +
@@ -1557,7 +1560,7 @@ async function renderSystemAuditLogs(el){
   }
   $('audSearch').oninput = function(){ state.auditFilters.q = this.value; paint(); };
   $('audAction').onchange = function(){ state.auditFilters.action = this.value; paint(); };
-  $('audExportBtn').onclick = function(){
+  if ($('audExportBtn')) $('audExportBtn').onclick = function(){
     exportCSV('system-audit-log-' + fmtShort(Date.now()) + '.csv',
       ['created_at', 'actor_email', 'actor_role', 'actor_client_id', 'action', 'target_type', 'target_id'],
       filtered().map(function(l){

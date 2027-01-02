@@ -62,6 +62,49 @@ function whole(data, kind) {
    - a max_tokens cap: a tampered page cannot ask for an enormous answer
    - an engine's reply is never streamed to the page: nothing is shown before it is checked. Only the first passages found, the books' own words, go ahead (v44.49, kind: mind)
    - on the live build the reply carries no engine name */
+async function logLlmTelemetry(req, authCtx, meta) {
+  if (!dbConfigured()) return;
+  try {
+    const id = meta.generation_id || ("gen-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+    const country = String((req.headers && req.headers["x-vercel-ip-country"]) || "").slice(0, 8);
+    const city = String((req.headers && req.headers["x-vercel-ip-city"]) || "").slice(0, 64);
+    await dbSet(`activity_logs/${id}`, {
+      id,
+      parentId: meta.chatId || null,
+      kind: "event",
+      eventType: "llm_call",
+      uid: (authCtx && authCtx.ok && !authCtx.guest) ? authCtx.uid : null,
+      userEmail: (authCtx && authCtx.email) || null,
+      clientId: (authCtx && authCtx.clientId) || "public",
+      product: meta.kind || "chat",
+      page: String(req.headers && req.headers.referer || "").slice(0, 180),
+      title: meta.model_permaslug || meta.level || "llm_call",
+      model: meta.model_permaslug || "",
+      level: meta.level || "",
+      meta: {
+        generation_id: meta.generation_id || id,
+        cost_total: meta.cost_total ?? null,
+        cost_cache: meta.cost_cache ?? null,
+        tokens_prompt: meta.tokens_prompt ?? 0,
+        tokens_completion: meta.tokens_completion ?? 0,
+        tokens_reasoning: meta.tokens_reasoning ?? 0,
+        tokens_cached: meta.tokens_cached ?? 0,
+        model_permaslug: meta.model_permaslug || "",
+        provider_name: meta.provider_name || "",
+        streamed: false,
+        finish_reason_normalized: meta.finish_reason_normalized || "",
+        generation_time_ms: meta.generation_time_ms ?? 0,
+        country,
+        city,
+        app_name: "Gitarth Ganga - Arya Yug Vishay Kosh",
+        kind: meta.kind || "chat"
+      },
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }, true);
+  } catch (e) {}
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") { res.status(404).json({ error: { message: "not found" } }); return; }
   if (!sameSite(req)) { res.status(403).json({ error: { message: "This endpoint serves gitarthganga.com only." } }); return; }
@@ -193,18 +236,44 @@ export default async function handler(req, res) {
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key, "HTTP-Referer": "https://gitarthganga.com", "X-Title": "Gitarth Ganga - Arya Yug Vishay Kosh" },
       body: JSON.stringify(body)
     });
+    const tStart = Date.now();
     let upstream = await fetchOnce();
     /* Demo load resilience: 1 jittered retry on transient OpenRouter rate-limit / 5xx spikes */
     if ([429, 502, 503, 504].includes(upstream.status)) {
       await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 600)));
       try { upstream = await fetchOnce(); } catch (_) {}
     }
+    const genMs = Date.now() - tStart;
     let data = await upstream.text();
-    if (!pickAllowed) {   /* visitors never see engine names */
-      try { const j = JSON.parse(data); delete j.model; delete j.provider; j.level = level; data = JSON.stringify(j); } catch (e) {}
-    }
+    let parsedMeta = null;
+    try {
+      const jj = JSON.parse(data);
+      const u = jj && jj.usage || {};
+      const ch0 = (jj && jj.choices && jj.choices[0]) || {};
+      parsedMeta = {
+        generation_id: jj && jj.id || "",
+        cost_total: (u.cost != null ? u.cost : (jj && jj.cost != null ? jj.cost : null)),
+        cost_cache: (u.cost_details && u.cost_details.upstream_inference_prompt_cost != null ? u.cost_details.upstream_inference_prompt_cost : null),
+        tokens_prompt: u.prompt_tokens || 0,
+        tokens_completion: u.completion_tokens || 0,
+        tokens_reasoning: (u.completion_tokens_details && u.completion_tokens_details.reasoning_tokens) || 0,
+        tokens_cached: (u.prompt_tokens_details && u.prompt_tokens_details.cached_tokens) || 0,
+        model_permaslug: (jj && jj.model) || model || "",
+        provider_name: (jj && jj.provider) || "",
+        finish_reason_normalized: ch0.finish_reason || "",
+        generation_time_ms: genMs,
+        level,
+        kind: payload.kind || "chat"
+      };
+      if (!pickAllowed) {   /* visitors never see engine names */
+        delete jj.model; delete jj.provider; jj.level = level; data = JSON.stringify(jj);
+      }
+    } catch (e) {}
     if (!upstream.ok) { let why = ""; try { why = String(JSON.parse(data).error.message || "").replace(/sk-[\w-]+/g, "(key)").slice(0, 200); } catch (e) {} console.error("[Kosh] OpenRouter " + upstream.status + " | " + model + " | " + level + " " + (payload.kind || "") + " | " + why); }   /* v44.42: seen in Vercel > Logs; never a question, never a key */
     if (ck && upstream.ok && whole(data, payload.kind)) await keep(ck, data);
+    if (upstream.ok && parsedMeta) {
+      await logLlmTelemetry(req, authCtx, parsedMeta).catch(() => {});
+    }
     if (upstream.ok && !beyond && !route && payload.kind !== "verify" && payload.kind !== "check" && attempt === 0) {
       /* Await before res.send so Vercel serverless does not freeze the request before usage_daily writes */
       await bumpUsageDaily(authCtx).catch(() => {});
