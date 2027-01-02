@@ -60,7 +60,7 @@ function whole(a, b){
   return (num(a).match(/\d+/g) || []).every(function(x){ return y.indexOf(x) > -1; }) && (a.match(/[\u0900-\u097F\u0A80-\u0AFF]{3,}/g) || []).every(function(x){ return b.indexOf(x) > -1; });
 }
 async function out(g, run, lang){
-  lang = lang || (now && now.lang); if (!lang || !g || S.article) return;
+  lang = lang || preferredOut || (now && now.lang); if (!lang || lang === 'English' || !g || S.article) return;
   var L = []; ['direct', 'differs', 'gaps', 'example', 'asked', 'analysis'].forEach(function(k){ if (typeof g[k] === 'string' && g[k]) L.push([g, k]); });
   (g.points || []).forEach(function(p){ if (p.text) L.push([p, 'text']); }); (g.next || []).forEach(function(x, i){ L.push([g.next, i]); }); if (Array.isArray(g.parts)) g.parts.forEach(function(x, i){ if (typeof x === 'string' && x) L.push([g.parts, i]); });
   if (g.sum){ g.sum.paras.forEach(function(x, i){ L.push([g.sum.paras, i]); }); ['lead', 'ask'].forEach(function(k){ if (g.sum[k]) L.push([g.sum, k]); }); }   /* v44.34, gg-sum.js */
@@ -80,15 +80,31 @@ async function out(g, run, lang){
 function said(q){ return now && q === now.en ? now.q : q; }
 var _push = push;
 push = W.push = function(role, text){ var b = _push.apply(this, arguments); if (role === 'me' && said(text) !== text) b.querySelector('.m-body').textContent = now.q; return b; };
-W.ggLang = { out:out, said:said, plain:plain, whole:whole };
+var preferredOut = '';
+function getPreferred(){
+  if (preferredOut) return preferredOut;
+  if (W.ggOutLang && typeof W.ggOutLang.get === 'function') return W.ggOutLang.get();
+  try { return localStorage.getItem('gg.outlang') || 'English'; } catch(e){ return 'English'; }
+}
+function setPreferred(l){ preferredOut = String(l || '').trim(); }
+W.ggLang = { out:out, said:said, plain:plain, whole:whole, getPreferred:getPreferred, setPreferred:setPreferred };
 
 var _ask = askAI;
 askAI = W.askAI = async function(){
   var ta = D.getElementById('aiIn'), q = ta.value.trim();
   if (S.run || !q) return _ask.apply(this, arguments);
-  now = null; if (plain(q) || (W.ggGuard && ggGuard.look(q) === 'no')) return _ask.apply(this, arguments);
-  var n = await into(q); if (n && n.stopped) return;
+  var want = getPreferred();
+  now = null;
+  if (plain(q) && (!want || want === 'English')) return _ask.apply(this, arguments);
+  if (W.ggGuard && ggGuard.look(q) === 'no') return _ask.apply(this, arguments);
+  var n = plain(q) ? null : await into(q); if (n && n.stopped) return;
+  if (!n && want && want !== 'English'){
+    /* User explicitly selected a preferred output language (Hindi/Gujarati/Hinglish/Gujlish/Marathi/etc.) */
+    now = { lang:want, q:q, en:q };
+    return _ask.apply(this, arguments);
+  }
   if (!n || ta.value.trim() !== q) return _ask.apply(this, arguments);
+  if (want && want !== 'English') n.lang = want;
   if (W.ggCare && ggCare.again && ggCare.again(n.en, q)) return;   /* the care check once more, now that it can be read */
   now = n; ta.value = n.en;
   try { return await _ask.apply(this, arguments); } finally { if (ta.value === n.en) ta.value = n.q; }   /* no answer: the question is back in the box, as typed */
