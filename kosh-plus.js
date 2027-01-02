@@ -85,7 +85,13 @@ var ROLE_TEXT = {
   teacher: 'TEACHING MODE. The reader is a university teacher preparing a class. At the end, add a final block that begins on its own line with "FOR THE CLASSROOM:" and contains, in plain prose sentences: three discussion questions, each tied to a passage you quoted; one short written assignment; and the exact Kosh reference numbers students should read first. Draw every item only from the references supplied.',
   student: 'STUDENT MODE. The reader is a university student meeting this material for the first time. Keep the verbatim passage exactly as it stands, but write every explanation in plain English: short sentences, one idea per paragraph, and gloss every Sanskrit or Prākṛta term the first time it appears, in brackets. End with one sentence beginning "IN SHORT:" that states the teaching in the simplest possible words.'
 };
-function roleGet(){ return (W.ggTools && W.ggTools.roleGet) ? W.ggTools.roleGet() : (LSget('gg.role') || 'researcher'); }
+function roleGet(){
+  if (W.ggTools && W.ggTools.roleGet) return W.ggTools.roleGet();
+  var d = LSget('gg.role');
+  if (d === 'student' || d === 'teacher' || d === 'researcher') return d;
+  try { var s = JSON.parse(localStorage.getItem('gg.session') || 'null'); var sr = s && s.user && s.user.role; if (sr) return sr; } catch(e){}
+  return 'student';
+}
 function paintRole(){
   var host = $('rsRole'); if (!host) return;
   var cur = roleGet();
@@ -560,7 +566,7 @@ W.koshPlus = { perspSet:perspSet, roleSet:roleSet, paintRole:paintRole, shuffle:
   }
   function paintTry(){
     var tr = document.querySelector('#aiMsgs .m-try'); if (!tr) return;
-    var role = (W.ggTools && ggTools.roleGet) ? ggTools.roleGet() : 'researcher', list = TRY[role] || TRY.researcher;
+    var role = (W.ggTools && ggTools.roleGet) ? ggTools.roleGet() : roleGet(), list = TRY[role] || TRY.student;
     var btns = tr.querySelectorAll('button');
     btns.forEach(function(b, i){ if (list[i]){ b.textContent = list[i]; var q = list[i]; b.onclick = function(){ if (W.ggPrefill){ W.ggPrefill(q, 'tryChips'); return; } var ta = $('aiIn'); if (ta) ta.value = q; tr.remove(); if (typeof W.askAI === 'function') W.askAI(); }; } });
   }

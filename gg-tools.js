@@ -1044,7 +1044,16 @@ function mythSave(id){
 /* ============================================================
    §6  TEACH & LEARN  (universities)
    ============================================================ */
-function roleGet(){ return LSget('gg.role') || 'researcher'; }
+function roleGet(){
+  var direct = LSget('gg.role');
+  if (direct === 'student' || direct === 'teacher' || direct === 'researcher') return direct;
+  try {
+    var ses = JSON.parse(localStorage.getItem('gg.session') || 'null');
+    var sr = ses && ses.user && ses.user.role;
+    if (sr === 'student' || sr === 'teacher' || sr === 'researcher') return sr;
+  } catch(e){}
+  return 'student';
+}
 function roleSet(r){ LSset('gg.role', r); try { var s0 = session(); if (s0 && s0.user){ s0.user.role = r; setSession(s0); } } catch(e){} paintClass(); if (W.koshPlus && W.koshPlus.paintRole) W.koshPlus.paintRole(); toast('Answers will now be written for a ' + r); }
 function classStarters(){
   var subj = [];

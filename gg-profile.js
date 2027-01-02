@@ -637,6 +637,12 @@ async function init(){
   D.querySelectorAll('.pf-tab').forEach(function(b){
     b.onclick = function(){ selectTab(b.getAttribute('data-tab')); };
   });
+  /* Note: keep user.role strictly in sync with gg.role */
+  var acct = $('pfRoleBtns');
+  if (acct){
+    var rnow = jget('gg.role', '') || (jget('gg.session', {}) || {}).user && jget('gg.session', {}).user.role || 'student';
+    acct.querySelectorAll('[data-pf-role]').forEach(function(b){ b.classList.toggle('pf-btn-primary', b.getAttribute('data-pf-role') === rnow); });
+  }
   W.addEventListener('gg-session', paintAccount);
 
   if (W.ggAuth && W.ggAuth.ready){
@@ -715,6 +721,36 @@ async function renderTeacherPrefs(){
         '<span id="tcSaveMsg" class="pf-mut" style="font-size:12px"></span>' +
       '</div>' +
     '</div>';
+
+  /* Also let users change their default answering mode (Student / Teacher / Researcher) right here */
+  var curRole = jget('gg.role', '') || (jget('gg.session', {}) || {}).user && jget('gg.session', {}).user.role || 'student';
+  var modeCard = D.createElement('div');
+  modeCard.className = 'pf-card';
+  modeCard.style.marginBottom = '14px';
+  modeCard.innerHTML =
+    '<h3 style="margin:0 0 6px">Default Answering Mode</h3>' +
+    '<p class="pf-mut" style="margin:0 0 10px;font-size:12.5px">Used across Q&amp;A, Ask, Article Mode, and follow-up counter-questions.</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px" id="pfRoleBtns">' +
+      ['student', 'teacher', 'researcher'].map(function(rk){
+        var lbl = rk.charAt(0).toUpperCase() + rk.slice(1);
+        return '<button type="button" class="pf-btn ' + (curRole === rk ? 'pf-btn-primary' : '') + '" data-pf-role="' + rk + '">' + lbl + '</button>';
+      }).join('') +
+    '</div>';
+  el.insertBefore(modeCard, el.firstChild);
+  modeCard.querySelectorAll('[data-pf-role]').forEach(function(btn){
+    btn.onclick = function(){
+      var next = btn.getAttribute('data-pf-role');
+      try { localStorage.setItem('gg.role', next); } catch(e){}
+      var ses = jget('gg.session', { user:{}, ai:true }) || { user:{}, ai:true };
+      ses.user = ses.user || {};
+      ses.user.role = next;
+      try { localStorage.setItem('gg.session', JSON.stringify(ses)); } catch(e){}
+      if (W.ggTools && typeof W.ggTools.roleSet === 'function'){ try { W.ggTools.roleSet(next); } catch(e){} }
+      try { W.dispatchEvent(new CustomEvent('gg-session', { detail:{ session:ses } })); } catch(e){}
+      modeCard.querySelectorAll('[data-pf-role]').forEach(function(b){ b.classList.toggle('pf-btn-primary', b === btn); });
+      toast('Default answering mode set to ' + next.charAt(0).toUpperCase() + next.slice(1));
+    };
+  });
 
   $('tcSaveBtn').onclick = async function(){
     var tc = {

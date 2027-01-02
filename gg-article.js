@@ -30,8 +30,10 @@ function offer(q){
 /* ---------- the plan ---------- */
 function planPrompt(list, rt, lang){
   var EN = (W.KOSH_EN && KOSH_EN.k) || {};
+  var ctxLayer = (W.ggContext && typeof W.ggContext.composeLayer === 'function') ? W.ggContext.composeLayer() : '';
   return [
     'You plan an article for the Arya Yug Vishay Kosh of Gitarth Ganga, a Jain scriptural reference work compiled in the Śvetāmbara Mūrtipūjaka tradition. You do not write it. Reply with JSON only.',
+    ctxLayer ? ('\n' + ctxLayer + '\n') : '',
     'SUB-SUBJECTS of the Kosh that may be used (number, name, meaning):',
     list.map(function(no){ var e = KN_BY[no]; return no + ' ' + (e.l || '') + ' — ' + ((EN[no] || {}).d || ''); }).join('\n'),
     '',
@@ -65,7 +67,8 @@ async function write(q){
   push('me', q);
   var level = W.ggLevel ? ggLevel() : 'min', doc = { q:q, title:'', sections:[] }, all = [], run = null, limit = false;
   S.askQ = q; S.route = null; S.how = ''; S.analogy = false; S.verseHits = []; S.quoted = null; S.fell = null; S.fellOnce = false; S.multi = null; S.article = null; S.moreMode = null; S.style = W.ggStyle ? ggStyle(q) : null; S.lastOv = null;
-  var lang = (S.style && S.style.lang) || answerLang(q) || 'English';
+  var outLang = (W.ggOutLang && typeof W.ggOutLang.get === 'function') ? W.ggOutLang.get() : '';
+  var lang = (outLang && outLang !== 'English') ? outLang : ((S.style && S.style.lang) || answerLang(q) || 'English');
   try {
     retrieve(q, 3);
     var rt = await ggRoute(q, [], false, { force:true });
