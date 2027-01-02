@@ -534,9 +534,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, path):
         p = super().translate_path(path)
         rel = os.path.relpath(p, FOLDER).replace("\\", "/")
-        if rel.startswith("_source") or rel in ("openrouter.key", ".env", ".env.example", "limits.config", "levels.config") or rel.startswith(".env") or rel.startswith(".claude") or rel.startswith("api/"):
+        # v44.75 (2 Jan 2027): the check read the name as typed. Windows opens OPENROUTER.KEY, "openrouter.key." and .ENV as the same files, so the key
+        # could be fetched under another spelling. Now the name is compared as Windows reads it (small letters, no closing dots or spaces), and nothing
+        # hidden (.git, .env, .claude ...), nothing outside the folder and no name with a colon (a Windows data stream) is served.
+        parts = [seg.lower().rstrip(". ") for seg in rel.split("/")]
+        low = "/".join(parts)
+        if (rel.startswith("..") or ":" in rel or any(seg.startswith(".") for seg in parts if seg)
+                or parts[0] in ("_source", "api", "_backups", "_notes", "_audit-a5", "node_modules", "supabase")
+                or low in ("openrouter.key", "limits.config", "levels.config", "server.py", "start server.bat", "firestore.rules", "package.json", "package-lock.json")
+                or low.startswith("env")):
             return os.path.join(FOLDER, "__blocked__")
         return p
+
+    # v44.75: only this computer's own browser, on this server's own address. Without this check a web page open in another tab could post to
+    # http://localhost:PORT/api/chat and spend the key's credit, and a prepared domain name that points at 127.0.0.1 could read the pages.
+    def _local_only(self):
+        ok_hosts = ("localhost", "127.0.0.1", "[::1]")
+        host = (self.headers.get("Host") or "").strip().lower()
+        name = host.rsplit(":", 1)[0] if host.count(":") == 1 or host.startswith("[") and "]:" in host else host
+        if name not in ok_hosts:
+            return False
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        if origin and origin != "null":
+            m = re.match(r"^https?://(\[[0-9a-f:]+\]|[^/:]+)(:\d+)?$", origin)
+            if not m or m.group(1) not in ok_hosts:
+                return False
+        return True
 
     def _json(self, code, obj):
         body = json.dumps(obj).encode("utf-8")
@@ -548,6 +571,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if not self._local_only():
+            return self._json(403, {"error": {"message": "This server answers only on this computer (localhost)."}})
         # v38: the home page's screens have real addresses (vercel.json does
         # the same rewrite on the live site).
         if self.path.split("?")[0].split("#")[0].rstrip("/") in ("", "/home", "/products", "/how-it-works", "/plans", "/about"):
@@ -576,13 +601,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if not self._local_only():
+            return self._json(403, {"error": {"message": "This server answers only on this computer (localhost)."}})
         if not self.path.startswith("/api/chat"):
             return self._json(404, {"error": {"message": "not found"}})
-        length = int(self.headers.get("Content-Length", "0"))
+        # v44.75: a length that is no number, or larger than the live site takes (api/_util.js, MAX_BODY_BYTES), and a body that is no object, are refused
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return self._json(400, {"error": {"message": "Bad request"}})
+        if length < 0 or length > 120 * 1024:
+            return self._json(413, {"error": {"message": "Request too large"}})
         body = self.rfile.read(length)
         try:
             _p = json.loads(body.decode("utf-8", "replace"))
         except Exception:
+            return self._json(400, {"error": {"message": "Bad request"}})
+        if not isinstance(_p, dict):
             return self._json(400, {"error": {"message": "Bad request"}})
         # v43 levels: the page sends a level name and the attempt number; the engine comes from levels.config
         route = _p.get("kind") == "route"   # v43 round 10: the routing call - always the Min engine, counted like a retry
@@ -712,11 +747,11 @@ def self_check():
     try:
         html = open(os.path.join(FOLDER, "index.html"), encoding="utf-8").read()
         checks.append(("logo in nav",        "logo-circle.png" in html))
-        checks.append(("5-tier pricing",     'class="plan">Tiny' in html and 'class="plan">Partner' in html))
+        checks.append(("three plans",        'id="pricing"' in html or "plans-config.js" in html))   # v44.75: was the five plans of v14 ("Tiny", "Partner"), which are gone: a false OLD FILES alarm
         checks.append(("products rail",      'class="prod-grid rail"' in html))
         checks.append(("hero collage",       'heroCollage' in html))   # v39.6: was 'class="collage"', a marker the page no longer uses - caused a false OLD FILES alarm
         checks.append(("entrance + circle logo", 'id="curtain"' in html and os.path.exists(os.path.join(FOLDER, "logo-circle.png"))))
-        checks.append(("plan flow",          'openReg(' in html))
+        checks.append(("sign-in",            "gg-supabase.js" in html))   # v44.75: was openReg(, which the page no longer has
         checks.append(("v15: deep panel contrast", ".panel.deep :is(h1,h2" in open("style.css",encoding="utf-8").read()))
     except OSError:
         checks.append(("index.html found", False))
@@ -809,9 +844,11 @@ if _all_ok:
     print("  All files are present.")
 else:
     print()
-    print("  *** OLD FILES DETECTED ***")
-    print("  This folder still has files from an older build.")
-    print("  Delete every file in this folder, then extract the zip here.")
+    print("  *** SOMETHING EXPECTED WAS NOT FOUND (see MISSING above) ***")
+    print("  If this folder was unpacked from a zip over an older copy, unpack the zip")
+    print("  again into a NEW, empty folder and start the server there.")
+    print("  Do NOT delete this folder: it may hold your .env / openrouter.key, and,")
+    print("  if it is a git checkout, your work. In a git checkout:  git status")
     print(f"  Also check there is no nested folder inside: {FOLDER}")
 print()
 print("  AI key (OPENROUTER_API_KEY):  " + key_status())
