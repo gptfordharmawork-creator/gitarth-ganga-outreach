@@ -35,15 +35,28 @@ export default async function handler(req, res) {
   const isSuper = auth.accessRole === "super_admin";
   const scopeFilter = isSuper ? [] : [{ field: "clientId", op: "==", value: auth.clientId || "public" }];
 
-  const [usersOut, clientsOut, reviewsOut] = await Promise.all([
+  const [usersOut, clientsOut, reviewsOut, activityOut] = await Promise.all([
     dbList("users", { filters: scopeFilter, limit: 500 }),
     isSuper ? dbList("clients", { limit: 200 }) : Promise.resolve({ ok: true, items: [] }),
-    dbList("reviews", { filters: scopeFilter, orderBy: { field: "createdAt", direction: "DESC" }, limit: 500 })
+    dbList("reviews", { filters: scopeFilter, orderBy: { field: "createdAt", direction: "DESC" }, limit: 500 }),
+    dbList("activity_logs", { filters: scopeFilter, limit: 500 })
   ]);
 
   const users = asItems(usersOut);
   const clients = asItems(clientsOut);
   const reviews = asItems(reviewsOut);
+  const activity = asItems(activityOut);
+
+  let chatsTotal = 0, qaTurnsTotal = 0, shareTotal = 0, citeTotal = 0, waTotal = 0;
+  for (const a of activity) {
+    if (a.kind === "chat") chatsTotal++;
+    else if (a.kind === "qa") qaTurnsTotal++;
+    else if (a.kind === "event") {
+      if (a.eventType === "share") shareTotal++;
+      else if (a.eventType === "cite") citeTotal++;
+      else if (a.eventType === "whatsapp") waTotal++;
+    }
+  }
 
   const byStatus = { new: 0, reviewed: 0, resolved: 0, archived: 0 };
   const byType = { answer_report: 0, rating: 0, feedback: 0, contribution: 0, plan_event: 0 };
@@ -71,6 +84,11 @@ export default async function handler(req, res) {
       usersTotal: users.length,
       usersActive: users.filter(u => (u.status || "active") === "active").length,
       clientsTotal: isSuper ? clients.length : 1,
+      chatsTotal,
+      questionsTotal: qaTurnsTotal,
+      shareTotal,
+      citeTotal,
+      whatsappTotal: waTotal,
       reviewsTotal: reviews.length,
       reviewsNew: byStatus.new,
       reviewsByStatus: byStatus,

@@ -206,7 +206,8 @@ export default async function handler(req, res) {
     if (!upstream.ok) { let why = ""; try { why = String(JSON.parse(data).error.message || "").replace(/sk-[\w-]+/g, "(key)").slice(0, 200); } catch (e) {} console.error("[Kosh] OpenRouter " + upstream.status + " | " + model + " | " + level + " " + (payload.kind || "") + " | " + why); }   /* v44.42: seen in Vercel > Logs; never a question, never a key */
     if (ck && upstream.ok && whole(data, payload.kind)) await keep(ck, data);
     if (upstream.ok && !beyond && !route && payload.kind !== "verify" && payload.kind !== "check" && attempt === 0) {
-      bumpUsageDaily(authCtx).catch(() => {});
+      /* Await before res.send so Vercel serverless does not freeze the request before usage_daily writes */
+      await bumpUsageDaily(authCtx).catch(() => {});
     }
     if (upstream.status === 429 || upstream.status === 503) {
       res.status(upstream.status);

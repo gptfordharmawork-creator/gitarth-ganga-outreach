@@ -310,56 +310,114 @@ html.dark .gg-cite-pill:hover{ background:var(--cyan,#0DB6E7); color:#082032; }
 /* ---------- ChatGPT / Codex-style Clean New-Chat Window (ask.html) ---------- */
 body.gg-chat-shell .ask-wrap{
   max-width:none !important; padding:0 !important; margin:0 !important;
-  display:grid; grid-template-columns:260px minmax(0,1fr); min-height:calc(100vh - 64px);
+  display:grid; grid-template-columns:264px minmax(0,1fr); min-height:calc(100vh - 64px);
 }
 body.gg-chat-shell .ask-side{
-  padding:14px 12px; border-right:1px solid rgba(16,51,79,.09);
-  background:rgba(250,247,242,.72); display:flex; flex-direction:column; gap:10px;
+  padding:16px 12px; border-right:1px solid rgba(16,51,79,.08);
+  background:rgba(250,247,242,.78); display:flex; flex-direction:column; gap:10px;
+  overflow-y:auto; max-height:calc(100vh - 64px); position:sticky; top:64px;
 }
 html.dark body.gg-chat-shell .ask-side{
   background:#091c2f; border-right-color:rgba(168,220,245,.12);
 }
 body.gg-chat-shell .ask-side #askNew{
-  width:100%; border-radius:10px; text-align:left; font-weight:500;
+  width:100%; border-radius:11px; text-align:left; font-weight:500; padding:9px 12px;
+  transition:background .15s, border-color .15s, transform .12s;
 }
+body.gg-chat-shell .ask-side #askNew:hover{ transform:translateY(-1px); }
 body.gg-chat-shell .ask-main{
   display:flex; flex-direction:column; justify-content:space-between;
-  max-width:860px; width:100%; margin:0 auto; padding:22px 24px 18px;
-  min-height:calc(100vh - 70px); box-sizing:border-box;
+  max-width:840px; width:100%; margin:0 auto; padding:26px 28px 20px;
+  min-height:calc(100vh - 68px); box-sizing:border-box;
+}
+body.gg-chat-shell #aiMsgs{
+  display:flex; flex-direction:column; gap:14px; flex:1; padding-bottom:18px;
 }
 body.gg-chat-shell #aiMsgs:empty::before{
   content:'What would you like to explore?';
   display:flex; align-items:center; justify-content:center;
-  min-height:42vh; font-size:clamp(24px, 3vw, 34px); font-weight:600;
-  color:var(--indigo,#10334F); text-align:center; letter-spacing:-.01em;
+  min-height:46vh; font-size:clamp(26px, 3.2vw, 36px); font-weight:600;
+  color:var(--indigo,#10334F); text-align:center; letter-spacing:-.02em;
 }
 html.dark body.gg-chat-shell #aiMsgs:empty::before{ color:#e7eff7; }
+
+/* Refined Message Bubbles */
+body.gg-chat-shell #aiMsgs .m.me,
+body.gg-chat-shell #aiMsgs .m-me{
+  align-self:flex-end; max-width:min(78%, 580px);
+  padding:11px 16px; border-radius:18px 18px 5px 18px;
+  background:var(--indigo,#10334F); color:#fff;
+  box-shadow:0 4px 14px rgba(16,51,79,.14);
+  font-size:14.5px; line-height:1.55;
+}
+html.dark body.gg-chat-shell #aiMsgs .m.me,
+html.dark body.gg-chat-shell #aiMsgs .m-me{
+  background:#1d4e78; color:#f0f6fc; box-shadow:0 4px 16px rgba(0,0,0,.28);
+}
+body.gg-chat-shell #aiMsgs .m.ai,
+body.gg-chat-shell #aiMsgs .m-ai{
+  align-self:flex-start; width:100%; max-width:100%; box-sizing:border-box;
+  padding:16px 20px; border-radius:18px;
+  background:rgba(255,255,255,.92); border:1px solid rgba(16,51,79,.09);
+  box-shadow:0 6px 22px rgba(16,51,79,.06);
+  font-size:14.5px; line-height:1.68;
+}
+html.dark body.gg-chat-shell #aiMsgs .m.ai,
+html.dark body.gg-chat-shell #aiMsgs .m-ai{
+  background:#0f2a44; border-color:rgba(168,220,245,.16);
+  box-shadow:0 8px 24px rgba(0,0,0,.28); color:#e7eff7;
+}
+body.gg-chat-shell #aiMsgs .m-body p{ margin:0 0 10px; }
+body.gg-chat-shell #aiMsgs .m-body p:last-child{ margin-bottom:0; }
+
+/* Sticky Elevated Pill Composer */
 body.gg-chat-shell .ask-compose{
-  position:sticky; bottom:14px; z-index:20;
-  background:var(--surface,#fff); border:1px solid rgba(16,51,79,.16);
-  border-radius:22px; padding:10px 12px 10px 16px;
-  box-shadow:0 12px 34px rgba(16,51,79,.1);
+  position:sticky; bottom:16px; z-index:20;
+  background:rgba(255,255,255,.94); backdrop-filter:blur(12px);
+  border:1px solid rgba(16,51,79,.16);
+  border-radius:24px; padding:10px 12px 10px 18px;
+  box-shadow:0 14px 38px rgba(16,51,79,.11);
   display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  transition:border-color .16s ease, box-shadow .16s ease;
+}
+body.gg-chat-shell .ask-compose:focus-within{
+  border-color:var(--ganga,#276598);
+  box-shadow:0 14px 40px rgba(16,51,79,.14), 0 0 0 3px rgba(13,182,231,.14);
 }
 html.dark body.gg-chat-shell .ask-compose{
-  background:#0f2a44; border-color:rgba(168,220,245,.22);
-  box-shadow:0 14px 36px rgba(0,0,0,.38);
+  background:rgba(15,42,68,.94); border-color:rgba(168,220,245,.22);
+  box-shadow:0 16px 40px rgba(0,0,0,.4);
 }
 body.gg-chat-shell .ask-compose textarea#aiIn{
   flex:1 1 220px; border:0 !important; box-shadow:none !important;
-  background:transparent !important; resize:none; padding:6px 4px;
-  min-height:38px; font-size:14.5px; outline:none;
+  background:transparent !important; resize:none; padding:7px 4px;
+  min-height:38px; max-height:160px; font-size:14.5px; line-height:1.45; outline:none;
 }
 body.gg-chat-shell .ask-compose #aiSend{
-  border-radius:999px; padding:8px 18px; font-weight:600; flex-shrink:0;
+  border-radius:999px; padding:9px 20px; font-weight:600; flex-shrink:0;
+  transition:transform .12s ease, opacity .15s ease;
 }
+body.gg-chat-shell .ask-compose #aiSend:hover{ transform:translateY(-1px); }
 body.gg-chat-shell .ask-eg{
-  display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin-top:10px;
+  display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px;
 }
+body.gg-chat-shell .ask-eg button,
+body.gg-chat-shell .ask-eg a{
+  border-radius:999px !important; transition:transform .14s ease, box-shadow .14s ease;
+}
+body.gg-chat-shell .ask-eg button:hover,
+body.gg-chat-shell .ask-eg a:hover{ transform:translateY(-1px); }
 @media (max-width:860px){
   body.gg-chat-shell .ask-wrap{ grid-template-columns:1fr; }
-  body.gg-chat-shell .ask-side{ border-right:0; border-bottom:1px solid rgba(16,51,79,.1); }
-  body.gg-chat-shell .ask-main{ padding:14px 12px 16px; min-height:auto; }
+  body.gg-chat-shell .ask-side{
+    position:static; max-height:none; border-right:0;
+    border-bottom:1px solid rgba(16,51,79,.1);
+  }
+  body.gg-chat-shell .ask-main{ padding:16px 14px 16px; min-height:auto; }
+  body.gg-chat-shell #aiMsgs .m.me,
+  body.gg-chat-shell #aiMsgs .m-me{ max-width:90%; }
+  body.gg-chat-shell #aiMsgs .m.ai,
+  body.gg-chat-shell #aiMsgs .m-ai{ padding:14px 15px; }
 }
 
 @media (max-width:520px){
