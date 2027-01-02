@@ -1,6 +1,6 @@
 // What readers send to the institute: feedback, ratings, contributions, plan-cancel notes, and (v44.25) reports on single answers.
 // Kept backwards-compatible with older callers while persisting into Supabase `reviews` when SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY are configured.
-import { sameSite, rateLimit, MAX_BODY_BYTES, apiError } from "./_util.js";
+import { sameSite, writeLimit, MAX_BODY_BYTES, apiError } from "./_util.js";
 import { getAuthContext } from "./_auth.js";
 import { dbConfigured, dbAdd } from "./_db.js";
 
@@ -38,9 +38,9 @@ export default async function handler(req, res) {
   if (req.method !== "POST") { res.status(405).json({ ok: false }); return; }
   if (!sameSite(req)) { res.status(403).json({ ok: false }); return; }
 
-  const rl = rateLimit(req, { level: "min", attempt: 0 });
-  if (!rl.ok) {
-    res.setHeader("Retry-After", String(Math.ceil((rl.reset - Date.now()) / 1000)));
+  const wl = writeLimit(req, "FEEDBACK");   /* v44.75: its own count, on also when the limits on questions are off */
+  if (!wl.ok) {
+    res.setHeader("Retry-After", String(Math.max(1, Math.ceil((wl.reset - Date.now()) / 1000))));
     return fail(res, 429, "rate-limit", "Too many submissions in the last hour. Please try again later.");
   }
 
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     if (type === "answer_report") {
       record = {
         type,
-        verdict: text(b.verdict, 16) || null,
+        verdict: ["up", "down"].includes(text(b.verdict, 16).toLowerCase()) ? text(b.verdict, 16).toLowerCase() : null,   /* the table takes up, down or nothing */
         rating,
         product: text(b.product, 60),
         page: text(b.page, 200),
@@ -75,7 +75,7 @@ export default async function handler(req, res) {
         sumRole: text(b.sumRole, 40),
         lang: text(b.lang, 16),
         uid: isGuest ? null : auth.uid,
-        userEmail: isGuest ? "" : (auth.email || ""),
+        userEmail: "",   /* v44.75: a report on an answer carries no email address (CLAUDE.md; the privacy text promises it) */
         clientId: isGuest ? "public" : (auth.clientId || "public"),
         status: "new",
         adminNotes: [],
@@ -146,7 +146,7 @@ export default async function handler(req, res) {
         product: text(b.product, 60),
         page: text(b.page, 200),
         question: text(b.q || b.lastQuestion, 1200),
-        meta: b.about ? { about: text(b.about, 80) } : null,
+        meta: b.about ? { about: text(b.about, 80) } : {},   /* v44.75: never null - the column does not take it, and plain feedback was lost */
         uid: isGuest ? null : auth.uid,
         userEmail: isGuest ? "" : (auth.email || text(b.user, 200)),
         clientId: isGuest ? "public" : (auth.clientId || "public"),

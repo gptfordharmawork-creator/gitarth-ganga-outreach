@@ -19,3 +19,6 @@
 /diagnose.html
 /*.md
 /*.lnk
+# v44.75: the database's own files are for the Supabase SQL editor, not for the site (package.json and its lock stay: the functions need them)
+/supabase
+/firestore.rules

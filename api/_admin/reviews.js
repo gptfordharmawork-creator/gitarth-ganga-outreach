@@ -32,8 +32,11 @@ function queryParam(req, name) {
   } catch (e) { return ""; }
 }
 
+/* v44.75: a cell that begins with = + - @ would be run as a formula when the file is opened in a spreadsheet; a reader can type such a note.
+   An apostrophe before it makes it text. */
 function csvCell(v) {
-  const s = String(v == null ? "" : v).replace(/\r?\n/g, " ");
+  let s = String(v == null ? "" : v).replace(/\r?\n/g, " ");
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 

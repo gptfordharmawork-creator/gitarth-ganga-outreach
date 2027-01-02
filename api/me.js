@@ -1,10 +1,12 @@
 import { sameSite, MAX_BODY_BYTES, apiError } from "./_util.js";
 import { getAuthContext, requireAuth } from "./_auth.js";
 import { dbConfigured, dbGet, dbSet, dbUpdate } from "./_db.js";
-import { getPlan, PAYWALL_MODE, BILLING_ENABLED } from "./_plans.js";
+import { getPlan, BILLING_ENABLED } from "./_plans.js";
+import { runtimeSettings, paywallModeOf } from "./_settings.js";
 import { checkEntitlement } from "./_entitlements.js";
 
 const SAFE_FIELDS = ["displayName", "inst", "field", "lang", "readerRole"];
+const READER_ROLES = ["student", "teacher", "researcher"];   /* the only three the table takes */
 const text = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
 
 async function readJson(req) {
@@ -63,8 +65,8 @@ export default async function handler(req, res) {
     if (hasDb && clientId) {
       try {
         const cRes = await dbGet(`clients/${clientId}`);
-        if (cRes && cRes.ok && cRes.data) client = cRes.data;
-        else if (cRes && !("ok" in cRes) && cRes) client = cRes;
+        /* v44.75: the page gets the tenant's name and plan, not the whole row (its settings hold the admin's notes and contact) */
+        if (cRes && cRes.ok && cRes.data) { const c = cRes.data; client = { id: c.id, name: c.name, slug: c.slug, status: c.status, planTier: c.planTier, planId: c.planTier }; }
       } catch (e) { /* optional */ }
     }
 
@@ -102,7 +104,8 @@ export default async function handler(req, res) {
       clientId,
       plan: resolvedPlanId,
       planTier: resolvedPlanId,
-      status: (profile && profile.status) || "active"
+      status: (profile && profile.status) || "active",
+      suspended: Boolean(auth && auth.suspended)
     } : {
       uid: null,
       email: "",
@@ -121,19 +124,20 @@ export default async function handler(req, res) {
       plan: resolvedPlanId,
       guest: !uid
     };
+    const saved = await runtimeSettings(), eo = { mode: paywallModeOf(saved), planOverrides: saved.planOverrides };   /* v44.75: what the admin console saved */
     const entitlements = {
       planId: resolvedPlanId,
       plan,
       dailyQuestionsLimit,
-      mode: PAYWALL_MODE,
+      mode: eo.mode,
       billingEnabled: BILLING_ENABLED,
       checks: {
-        ask: checkEntitlement(entCtx, "ask", { used: 0 }),
-        maxLevel: checkEntitlement(entCtx, "level:max"),
-        beyond: checkEntitlement(entCtx, "beyond"),
-        article: checkEntitlement(entCtx, "article"),
-        research: checkEntitlement(entCtx, "research"),
-        exports: checkEntitlement(entCtx, "exports")
+        ask: checkEntitlement(entCtx, "ask", { used: 0 }, eo),
+        maxLevel: checkEntitlement(entCtx, "level:max", null, eo),
+        beyond: checkEntitlement(entCtx, "beyond", null, eo),
+        article: checkEntitlement(entCtx, "article", null, eo),
+        research: checkEntitlement(entCtx, "research", null, eo),
+        exports: checkEntitlement(entCtx, "exports", null, eo)
       }
     };
 
@@ -164,6 +168,9 @@ export default async function handler(req, res) {
         patch[k] = text(body[k], cap);
       }
     }
+    /* v44.75: the table takes three reading roles and a language that is never empty; anything else made the whole update fail */
+    if ("readerRole" in patch && !READER_ROLES.includes(patch.readerRole)) delete patch.readerRole;
+    if ("lang" in patch && !/^[A-Za-z-]{2,16}$/.test(patch.lang)) delete patch.lang;
     if (!Object.keys(patch).length) return fail(res, 400, "empty-update", "No updatable profile fields provided.");
     patch.updatedAt = new Date().toISOString();
 
@@ -175,8 +182,7 @@ export default async function handler(req, res) {
     const hasDoc = existing && (existing.ok ? Boolean(existing.data) : Boolean(existing));
     const result = hasDoc
       ? await dbUpdate(`users/${auth.uid}`, patch)
-      : await dbSet(`users/${auth.uid}`, {
-          uid: auth.uid,
+      : await dbSet(`users/${auth.uid}`, {   /* v44.75: no field "uid" - the table has no such column */
           email: auth.email || "",
           accessRole: auth.accessRole || "member",
           clientId: auth.clientId || "public",

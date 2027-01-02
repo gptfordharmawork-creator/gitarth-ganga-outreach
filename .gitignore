@@ -9,3 +9,7 @@ _backups/
 _notes/
 _source/hybrid-search/incoming/
 _source/hybrid-search/work/
+# v44.75: what else may hold a key or belongs to one computer only
+env.txt
+.env.txt
+.vercel/

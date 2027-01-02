@@ -21,6 +21,11 @@ function queryParam(req, name) {
   } catch (e) { return ""; }
 }
 
+/* v44.75: the admin page reads a row by the database's names (parent_id, event_type, turn_count ...), this file by the other spelling.
+   Every row goes out with both, so that the counts and dates on the page are no longer empty. */
+const SNAKE = { parentId: "parent_id", eventType: "event_type", userEmail: "user_email", clientId: "client_id", answerText: "answer_text",
+  turnCount: "turn_count", eventCount: "event_count", createdAt: "created_at", updatedAt: "updated_at" };
+const both = row => { if (!row || typeof row !== "object") return row; const o = { ...row }; for (const k in SNAKE) if (k in row) o[SNAKE[k]] = row[k]; return o; };
 function asItems(out) {
   if (Array.isArray(out)) return out;
   return (out && (out.items || out.data)) || [];
@@ -75,8 +80,8 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       dbConfigured: true,
-      parent,
-      children,
+      parent: both(parent),
+      children: children.map(both),
       total: children.length
     });
   }
@@ -140,7 +145,7 @@ export default async function handler(req, res) {
     dbConfigured: true,
     scope: isSuper ? (clientFilter || "all") : auth.clientId,
     summary: { totalChats, totalTurns, shareCount, citeCount, whatsappCount },
-    items,
+    items: items.map(both),
     total: items.length
   });
 }

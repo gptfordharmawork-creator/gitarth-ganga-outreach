@@ -1,7 +1,8 @@
-import { sameSite, rateLimit, MAX_BODY_BYTES, apiError } from "./_util.js";
+import { sameSite, writeLimit, MAX_BODY_BYTES, apiError } from "./_util.js";
+import { runtimeSettings, paywallModeOf } from "./_settings.js";
 import { getAuthContext } from "./_auth.js";
 import { dbConfigured, dbAdd, dbGet, dbSet, dbUpdate, auditLog } from "./_db.js";
-import { PLANS, PLAN_ORDER, PAYWALL_MODE, BILLING_ENABLED, getPlan } from "./_plans.js";
+import { PLANS, PLAN_ORDER, getPlan } from "./_plans.js";
 import { checkEntitlement } from "./_entitlements.js";
 
 const text = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -85,26 +86,27 @@ export default async function handler(req, res) {
     const planId = (currentPlan && currentPlan.id) || "free";
 
     const entCtx = { uid, accessRole, clientId, planId, plan: planId, guest: !uid };
+    const saved = await runtimeSettings(), mode = paywallModeOf(saved), eo = { mode, planOverrides: saved.planOverrides };   /* v44.75: what the admin console saved */
     const entitlements = {
       tier: planId,
       dailyQuestionsLimit: dailyLimitOf(currentPlan),
-      mode: PAYWALL_MODE,
+      mode,
       billingEnabled: false,
       mockActivation: true,
       features: {
-        ask: checkEntitlement(entCtx, "ask", { used: 0 }),
-        maxLevel: checkEntitlement(entCtx, "level:max"),
-        beyond: checkEntitlement(entCtx, "beyond"),
-        article: checkEntitlement(entCtx, "article"),
-        research: checkEntitlement(entCtx, "research"),
-        exports: checkEntitlement(entCtx, "exports"),
-        crossBook: checkEntitlement(entCtx, "crossBook")
+        ask: checkEntitlement(entCtx, "ask", { used: 0 }, eo),
+        maxLevel: checkEntitlement(entCtx, "level:max", null, eo),
+        beyond: checkEntitlement(entCtx, "beyond", null, eo),
+        article: checkEntitlement(entCtx, "article", null, eo),
+        research: checkEntitlement(entCtx, "research", null, eo),
+        exports: checkEntitlement(entCtx, "exports", null, eo),
+        crossBook: checkEntitlement(entCtx, "crossBook", null, eo)
       }
     };
 
     return res.status(200).json({
       ok: true,
-      mode: PAYWALL_MODE,
+      mode,
       billingEnabled: false,
       mockActivation: true,
       plans: PLANS,
@@ -116,14 +118,14 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "POST") {
-    const rl = rateLimit(req, { level: "min", attempt: 1 });
-    if (!rl.ok) {
-      res.setHeader("Retry-After", String(Math.ceil((rl.reset - Date.now()) / 1000)));
-      return fail(res, 429, "rate-limit", "Too many requests. Please try again later.");
-    }
-
     const auth = await getAuthContext(req);
     const isGuest = !auth || !auth.ok || auth.guest || !auth.uid;
+    const wl = writeLimit(req, "PLAN", isGuest ? "" : auth.uid);   /* v44.75: every call writes a row; counted on its own, also when the limits on questions are off */
+    if (!wl.ok) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((wl.reset - Date.now()) / 1000))));
+      return fail(res, 429, "rate-limit", "Too many requests. Please try again later.");
+    }
+    if (!isGuest && auth.suspended) return fail(res, 403, "account-suspended", "This account has been suspended. Please contact the institute.");
     if (process.env.ALLOW_GUEST_ASK === "0" && isGuest) {
       return fail(res, 401, "auth-required", "Please sign in to activate a plan.");
     }
@@ -162,8 +164,7 @@ export default async function handler(req, res) {
         if (uRes && uRes.ok && uRes.data) {
           await dbUpdate(`users/${auth.uid}`, { planTier: planId, updatedAt: now });
         } else {
-          await dbSet(`users/${auth.uid}`, {
-            uid: auth.uid,
+          await dbSet(`users/${auth.uid}`, {   /* v44.75: no field "uid" - the table has no such column (its id IS the account) and refused the row */
             email: auth.email || "",
             accessRole: auth.accessRole || "member",
             clientId,

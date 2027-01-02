@@ -28,12 +28,25 @@ function requiredTierFor(feature) {
   return FEATURE_REQUIREMENTS[feature] || "free";
 }
 
-export function checkEntitlement(ctx, feature, usage = null) {
+/* what the admin changed for a plan in the console (Settings > plans): questions a day (0 = no limit) and the highest answer level.
+   Names and prices shown there are for the page only. Anything else in the saved object is ignored. */
+function withOverrides(plan, overrides) {
+  const o = overrides && typeof overrides === "object" ? overrides[plan.id] : null;
+  const lim = o && o.limits && typeof o.limits === "object" ? o.limits : null;
+  if (!lim) return plan;
+  const limits = { ...plan.limits };
+  if (lim.dailyQuestions != null && Number.isFinite(+lim.dailyQuestions) && +lim.dailyQuestions >= 0) limits.dailyQuestions = Math.floor(+lim.dailyQuestions) || null;
+  if (Object.prototype.hasOwnProperty.call(LEVEL_RANK, lim.maxLevel)) limits.maxLevel = lim.maxLevel;
+  return { ...plan, limits };
+}
+
+/* opts.mode: the paywall mode in force (api/_settings.js), else PAYWALL_MODE. opts.planOverrides: see withOverrides. */
+export function checkEntitlement(ctx, feature, usage = null, opts = null) {
   const tier = tierFromContext(ctx);
-  const plan = getPlan(tier);
+  const plan = withOverrides(getPlan(tier), opts && opts.planOverrides);
   const requiredTier = requiredTierFor(feature);
   const reqPlan = getPlan(requiredTier);
-  const mode = PAYWALL_MODE;
+  const mode = (opts && ["off", "preview", "enforced"].includes(opts.mode)) ? opts.mode : PAYWALL_MODE;
 
   let eligible = true;
   let limit = plan.limits.dailyQuestions;

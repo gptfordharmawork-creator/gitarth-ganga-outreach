@@ -5,5 +5,10 @@
   "type": "module",
   "dependencies": {
     "@vercel/functions": "4.0.10"
+  },
+  "scripts": {
+    "test": "node _source/hybrid-search/check.mjs && node _source/hybrid-search/care_test.cjs && node _source/hybrid-search/desk_test.cjs && node _source/api-test/run.mjs",
+    "test:api": "node _source/api-test/run.mjs",
+    "test:search": "node _source/hybrid-search/bench.mjs"
   }
 }

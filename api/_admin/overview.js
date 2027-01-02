@@ -2,6 +2,7 @@ import { sameSite, apiError } from "../_util.js";
 import { requireAuth } from "../_auth.js";
 import { dbConfigured, dbList } from "../_db.js";
 import { PAYWALL_MODE, BILLING_ENABLED } from "../_plans.js";
+import { runtimeSettings, paywallModeOf } from "../_settings.js";
 
 function fail(res, status, code, message) {
   if (typeof apiError === "function") return apiError(res, status, code, message);
@@ -78,7 +79,7 @@ export default async function handler(req, res) {
     ok: true,
     dbConfigured: true,
     scope: isSuper ? "all" : auth.clientId,
-    paywallMode: PAYWALL_MODE,
+    paywallMode: paywallModeOf(await runtimeSettings()),
     billingEnabled: BILLING_ENABLED,
     kpis: {
       usersTotal: users.length,

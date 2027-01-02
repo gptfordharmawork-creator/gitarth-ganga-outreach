@@ -74,6 +74,9 @@ async function checkUpstash(cfg, key, limit, windowMs) {
   };
 }
 
+/* true when a shared store is set up (Vercel > Storage > Upstash): only then does a count hold across function instances */
+export function sharedLimits() { return Boolean(upstashConfig()); }
+
 export async function checkRateLimit(key, limitPerHour, windowMs = DEFAULT_WINDOW_MS) {
   const limit = Number(limitPerHour);
   if (!Number.isFinite(limit) || limit <= 0) {

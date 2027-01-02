@@ -213,11 +213,13 @@ export async function getAuthContext(req) {
   let homeClientId = sanitizeClientId(appMeta.client_id || "public");
   let plan = "free";
   let name = String(userMeta.full_name || userMeta.name || "").slice(0, 120);
+  let suspended = false;
 
   if (dbConfigured()) {
     const profRes = await dbGet(`users/${uid}`);
     if (profRes.ok && profRes.exists && profRes.data) {
       const p = profRes.data;
+      suspended = p.status === "suspended";   /* set in the admin console; before v44.75 nothing read it */
       if (VALID_ROLES.has(p.accessRole)) accessRole = p.accessRole;
       if (p.clientId) homeClientId = sanitizeClientId(p.clientId);
       if (p.planTier) plan = String(p.planTier).toLowerCase();
@@ -243,6 +245,7 @@ export async function getAuthContext(req) {
     homeClientId,
     plan,
     guest: false,
+    suspended,
     claims: c
   };
 }
@@ -258,6 +261,11 @@ export async function requireAuth(req, res, opts = {}) {
 
   if (ctx.guest && !allowGuest) {
     apiError(res, 401, "auth-required", "Authentication is required.");
+    return null;
+  }
+
+  if (ctx.suspended) {
+    apiError(res, 403, "account-suspended", "This account has been suspended. Please contact the institute.");
     return null;
   }
 

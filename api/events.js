@@ -1,7 +1,7 @@
 // Detailed parent-child activity logging: chats, Q&A turns, and Share/Cite/WhatsApp events.
 // POST /api/events — keeps Vercel Hobby function count at 10/12.
 import { randomUUID } from "node:crypto";
-import { sameSite, rateLimit, MAX_BODY_BYTES, apiError } from "./_util.js";
+import { sameSite, writeLimit, smallObject, MAX_BODY_BYTES, apiError } from "./_util.js";
 import { getAuthContext } from "./_auth.js";
 import { dbConfigured, dbGet, dbSet, dbAdd, dbUpdate } from "./_db.js";
 
@@ -39,9 +39,9 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return fail(res, 405, "method-not-allowed", "Method not allowed");
   if (!sameSite(req)) return fail(res, 403, "origin", "This endpoint serves gitarthganga.com only.");
 
-  const rl = rateLimit(req, { level: "min", attempt: 1 });
-  if (!rl.ok) {
-    res.setHeader("Retry-After", String(Math.ceil((rl.reset - Date.now()) / 1000)));
+  const wl = writeLimit(req, "EVENTS");   /* v44.75: anybody may post here, so it has a count of its own, on also when the limits on questions are off */
+  if (!wl.ok) {
+    res.setHeader("Retry-After", String(Math.max(1, Math.ceil((wl.reset - Date.now()) / 1000))));
     return fail(res, 429, "rate-limit", "Too many events logged. Please try again later.");
   }
 
@@ -70,13 +70,17 @@ export default async function handler(req, res) {
   const answerText = text(b.answerText || b.answer_text || b.answer, 16000);
   const model = text(b.model, 80);
   const level = text(b.level, 24);
-  const meta = b.meta && typeof b.meta === "object" && !Array.isArray(b.meta) ? b.meta : {};
+  const meta = smallObject(b.meta, 8000);   /* v44.75: short, or left out */
   const now = new Date().toISOString();
 
-  let parent = null;
+  let parent = null, chatRef = chatId;
   if (chatId) {
     const existingRes = await dbGet(`activity_logs/${chatId}`);
     parent = existingRes && existingRes.ok ? existingRes.data : null;
+    /* v44.75: a row that is no chat, or the chat of another account, is not joined and not changed: the entry then stands alone */
+    if (parent && (parent.kind !== "chat" || (parent.uid && parent.uid !== uid))) { parent = null; chatRef = ""; }
+  }
+  if (chatRef) {
 
     if (!parent) {
       const parentDoc = {
@@ -111,7 +115,7 @@ export default async function handler(req, res) {
   const childId = "act-" + randomUUID();
   const childDoc = {
     id: childId,
-    parentId: chatId || null,
+    parentId: chatRef || null,
     kind,
     eventType,
     uid,
@@ -136,7 +140,7 @@ export default async function handler(req, res) {
     return res.status(500).json({ ok: false, code: added.code || "child-write-failed", message: added.message || "Could not log activity." });
   }
 
-  if (chatId && parent) {
+  if (chatRef && parent) {
     const nextTurnCount = (Number(parent.turnCount ?? parent.turn_count) || 0) + (kind === "qa" ? 1 : 0);
     const nextEventCount = (Number(parent.eventCount ?? parent.event_count) || 0) + (kind === "event" ? 1 : 0);
     const patch = {
@@ -153,6 +157,6 @@ export default async function handler(req, res) {
   return res.status(200).json({
     ok: true,
     id: (added && added.data && added.data.id) || childId,
-    chatId: chatId || null
+    chatId: chatRef || null
   });
 }

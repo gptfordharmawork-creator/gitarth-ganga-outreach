@@ -1,7 +1,8 @@
-import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList, shape } from "./_util.js";
+import { getKey, ALLOWED_MODELS, maxTokensCap, MAX_BODY_BYTES, sameSite, rateLimit, accessOk, LEVELS, levelModels, setting, sourcesList, shape, clientIp, limitPerHour } from "./_util.js";
+import { runtimeSettings, paywallModeOf, guestAskOf } from "./_settings.js";
+import { checkRateLimit, sharedLimits } from "./_rate.js";
 import { getAuthContext } from "./_auth.js";
 import { dbConfigured, dbGet, dbSet } from "./_db.js";
-import { PAYWALL_MODE } from "./_plans.js";
 import { checkEntitlement } from "./_entitlements.js";
 import { hybridSearch, askedFor, MAX_QUERY, loadBooks, openBooks, contents } from "./_search.js";
 import { everyPlace } from "./_all.js";
@@ -111,11 +112,17 @@ export default async function handler(req, res) {
   if (!accessOk(req)) { res.status(403).json({ error: { code: "access", message: "This copy of the Kosh is in testing; an access code is required." } }); return; }
 
   const authCtx = await getAuthContext(req);
-  const allowGuest = process.env.ALLOW_GUEST_ASK !== "0";
+  const saved = await runtimeSettings();   /* v44.75: what the admin console saved (paywall mode, guests, hourly limit, plan limits) is now in force */
+  const allowGuest = guestAskOf(saved);
   if (!allowGuest && (!authCtx || authCtx.guest || !authCtx.uid)) {
     res.status(401).json({ error: { code: "auth-required", message: "Please sign in to ask questions." } });
     return;
   }
+  if (authCtx && authCtx.suspended) {   /* v44.75: "suspended" in the admin console did nothing before */
+    res.status(403).json({ error: { code: "account-suspended", message: "This account has been suspended. Please contact the institute." } });
+    return;
+  }
+  const signedUid = authCtx && authCtx.ok && !authCtx.guest && authCtx.uid ? authCtx.uid : "";
 
   let payload;
   try { payload = JSON.parse((await readBody(req, MAX_BODY_BYTES)).toString("utf8")); }
@@ -130,11 +137,12 @@ export default async function handler(req, res) {
   if (beyond && setting("WIDER_KNOWLEDGE") !== 1) { res.status(403).json({ error: { code: "wider-off", message: "The wider-knowledge section is switched off on this server." } }); return; }
   const web = beyond && payload.web === true;
   if (web && setting("WEB_SEARCH") !== 1) { res.status(403).json({ error: { code: "web-off", message: "Web search is switched off on this server." } }); return; }
-  if (PAYWALL_MODE === "enforced") {
+  const entOpts = { mode: paywallModeOf(saved), planOverrides: saved.planOverrides };
+  if (entOpts.mode === "enforced") {
     const isSignedIn = Boolean(authCtx && authCtx.ok && !authCtx.guest && authCtx.uid);
     let activePlan = (authCtx && (authCtx.plan || authCtx.planId)) || "free";
     const today = new Date().toISOString().slice(0, 10);
-    const visitorIp = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
+    const visitorIp = clientIp(req);
     const usageKey = isSignedIn ? `u:${authCtx.uid}` : `ip:${visitorIp}`;
 
     if (dbConfigured() && isSignedIn) {
@@ -156,7 +164,7 @@ export default async function handler(req, res) {
           if (dbCount != null && Number.isFinite(+dbCount)) usedToday = Math.max(usedToday, Math.floor(+dbCount));
         } catch (e) { /* fall back to memory counter */ }
       }
-      const askEnt = checkEntitlement(baseCtx, "ask", { used: usedToday });
+      const askEnt = checkEntitlement(baseCtx, "ask", { used: usedToday }, entOpts);
       if (askEnt && askEnt.allowed === false) {
         res.status(402).json({ error: { code: "paywall", feature: "ask", requiredTier: askEnt.requiredTier || "basic", message: "You have reached your daily question limit. Upgrade your plan to continue.", entitlement: askEnt } });
         return;
@@ -165,7 +173,7 @@ export default async function handler(req, res) {
     }
     const entFeature = beyond ? "beyond" : (level === "max" ? "level:max" : null);
     if (entFeature) {
-      const ent = checkEntitlement(baseCtx, entFeature);
+      const ent = checkEntitlement(baseCtx, entFeature, null, entOpts);
       if (ent && ent.allowed === false) {
         res.status(402).json({ error: { code: "paywall", feature: entFeature, requiredTier: ent.requiredTier || "basic", message: "This feature requires a higher plan.", entitlement: ent } });
         return;
@@ -175,7 +183,17 @@ export default async function handler(req, res) {
   const every = payload.kind === "all";   /* v44.45: every place of a word (api/_all.js): no engine, no cost; counted with the searches */
   const think = payload.kind === "mind";   /* v44.48: reads the question and searches (api/_mind.js); counted like the router's call */
   const search = every || payload.kind === "search";   /* v44.16: the meaning leg of the hybrid search - no text is generated; its own bucket, so it never uses up a question or a retry */
-  const rl = rateLimit(req, { level, attempt: (beyond || route || think) ? 1 : attempt, search, kal: payload.kind === "kal", verify: payload.kind === "verify" || payload.kind === "check", section: payload.kind === "article" && +payload.section > 0 });
+  const retryLike = (beyond || route || think) ? 1 : attempt;
+  let rl = rateLimit(req, { level, attempt: retryLike, search, kal: payload.kind === "kal", verify: payload.kind === "verify" || payload.kind === "check", section: payload.kind === "article" && +payload.section > 0, uid: signedUid, overall: saved.rateLimitPerHour });
+  /* v44.75: the count above lives in one function instance. Where a shared store is set up (KV_REST_API_URL / _TOKEN), the hour's count is also kept there,
+     so that it holds however many instances answer. Without the store this does nothing. */
+  if (rl.ok && sharedLimits() && !search) {
+    const perHour = Number.isFinite(saved.rateLimitPerHour) ? saved.rateLimitPerHour : limitPerHour();
+    if (perHour > 0) {
+      const sh = await checkRateLimit((signedUid ? "u:" + signedUid : "ip:" + clientIp(req)) + (retryLike > 0 ? "|retry" : ""), perHour);
+      if (!sh.ok) rl = { ok: false, remaining: 0, reset: Date.now() + sh.retryAfter * 1000, scope: "hour" };
+    }
+  }
   if (rl.remaining !== null) res.setHeader("X-RateLimit-Remaining", String(rl.remaining));
   res.setHeader("X-GG-Level", level);
   if (!rl.ok) {
@@ -269,6 +287,8 @@ export default async function handler(req, res) {
         delete jj.model; delete jj.provider; jj.level = level; data = JSON.stringify(jj);
       }
     } catch (e) {}
+    /* v44.75: an engine's name stays out of a failed reply too (OpenRouter names it in its error text) */
+    if (!upstream.ok && !pickAllowed) for (const m of ALLOWED_MODELS) data = data.split(m).join("(engine)");
     if (!upstream.ok) { let why = ""; try { why = String(JSON.parse(data).error.message || "").replace(/sk-[\w-]+/g, "(key)").slice(0, 200); } catch (e) {} console.error("[Kosh] OpenRouter " + upstream.status + " | " + model + " | " + level + " " + (payload.kind || "") + " | " + why); }   /* v44.42: seen in Vercel > Logs; never a question, never a key */
     if (ck && upstream.ok && whole(data, payload.kind)) await keep(ck, data);
     if (upstream.ok && parsedMeta) {

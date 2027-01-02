@@ -1,4 +1,4 @@
-import { sameSite, rateLimit, MAX_BODY_BYTES, apiError } from "./_util.js";
+import { sameSite, writeLimit, smallObject, MAX_BODY_BYTES, apiError } from "./_util.js";
 import { getAuthContext, requireAuth } from "./_auth.js";
 import { dbConfigured, dbAdd, dbGet, dbList, dbUpdate, auditLog } from "./_db.js";
 
@@ -59,9 +59,9 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     const auth = await getAuthContext(req);
     const isGuest = !auth || auth.guest || !auth.uid;
-    const rl = rateLimit(req, { level: "min", attempt: isGuest ? 0 : 1 });
-    if (!rl.ok) {
-      res.setHeader("Retry-After", String(Math.ceil((rl.reset - Date.now()) / 1000)));
+    const wl = writeLimit(req, "FEEDBACK", isGuest ? "" : auth.uid);   /* v44.75: its own count, on also when the limits on questions are off */
+    if (!wl.ok) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((wl.reset - Date.now()) / 1000))));
       return fail(res, 429, "rate-limit", "Too many submissions in the last hour. Please try again later.");
     }
 
@@ -74,15 +74,27 @@ export default async function handler(req, res) {
     const rawRating = b.rating != null ? +b.rating : (b.n != null ? +b.n : null);
     const rating = rawRating !== null && Number.isFinite(rawRating) ? Math.max(1, Math.min(5, Math.round(rawRating))) : null;
 
+    /* v44.75: only what the table takes. "meta" is never null there, the verdict is up or down, and the id of the answer goes into meta
+       (the table has no column for it): before, the database refused every row sent here.
+       A report on an answer carries no email address (CLAUDE.md, and the privacy text says so). */
+    const verdictRaw = text(b.verdict, 16).toLowerCase();
+    const meta = type === "contribution" ? {
+      contribType: text(b.contribType || b.contributionType, 60),
+      title: text(b.title, 300),
+      authors: text(b.authors, 300),
+      year: text(b.year, 20),
+      abstract: text(b.abstract, 1500),
+      link: text(b.link, 500)
+    } : smallObject(b.meta);
+    if (text(b.answerId, 80)) meta.answerId = text(b.answerId, 80);
     const record = {
       type,
-      verdict: text(b.verdict, 16) || null,
+      verdict: verdictRaw === "up" || verdictRaw === "down" ? verdictRaw : null,
       rating,
       product: text(b.product, 80),
       page: text(b.page || b.pageUrl, 200),
       question: text(b.question || b.q || b.lastQuestion, 1500),
       answerSnippet: text(b.answerSnippet || b.direct || b.answer, 2000),
-      answerId: text(b.answerId, 80),
       citedSources: list(b.citedSources || b.sources || b.shown, 20, 300),
       why: list(b.why, 10, 80),
       wrongRefs: list(b.wrongRefs || b.wrong, 10, 300),
@@ -93,16 +105,9 @@ export default async function handler(req, res) {
       fit: text(b.fit, 40),
       sumRole: text(b.sumRole, 40),
       lang: text(b.lang, 16),
-      meta: b.meta && typeof b.meta === "object" ? b.meta : (type === "contribution" ? {
-        contribType: text(b.contribType || b.contributionType, 60),
-        title: text(b.title, 300),
-        authors: text(b.authors, 300),
-        year: text(b.year, 20),
-        abstract: text(b.abstract, 1500),
-        link: text(b.link, 500)
-      } : null),
+      meta,
       uid: isGuest ? null : auth.uid,
-      userEmail: isGuest ? "" : (auth.email || ""),
+      userEmail: isGuest || type === "answer_report" ? "" : (auth.email || ""),
       clientId: isGuest ? "public" : (auth.clientId || "public"),
       status: "new",
       adminNotes: [],

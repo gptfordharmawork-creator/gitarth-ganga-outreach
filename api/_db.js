@@ -183,11 +183,8 @@ export async function dbSet(path, data, merge = false) {
     const payload = { ...toDbObj(table, data), id };
     const r = await sbFetch(`${url}/rest/v1/${table}?on_conflict=id`, {
       method: "POST",
-      headers: restHeaders(key, {
-        Prefer: merge
-          ? "resolution=merge-duplicates,return=representation"
-          : "resolution=merge-duplicates,return=representation"
-      }),
+      /* an upsert on the primary key: the columns sent replace the stored ones, the others stay (the flag "merge" is kept for the callers; both ways did this already) */
+      headers: restHeaders(key, { Prefer: "resolution=merge-duplicates,return=representation" }),
       body: JSON.stringify(payload)
     });
     if (!r.ok) {
@@ -195,6 +192,28 @@ export async function dbSet(path, data, merge = false) {
     }
     const row = Array.isArray(r.data) ? r.data[0] : r.data;
     return { ok: true, data: row ? fromDbObj(table, row) : { id, ...data } };
+  } catch (e) {
+    return { ok: false, code: "db-error", message: String(e?.message || e) };
+  }
+}
+
+/* Many rows of one table in one request (cloud sync). Every row must carry the same fields (PostgREST asks for that) and its own id.
+   Rows that exist are replaced in the columns sent. Nothing comes back but how it went. */
+export async function dbUpsertMany(collection, rows) {
+  if (!dbConfigured()) return notConfigured();
+  const table = resolveTable(collection);
+  if (!table) return { ok: false, code: "invalid-collection", message: "Unknown database collection." };
+  const list = (Array.isArray(rows) ? rows : []).map(r => toDbObj(table, r)).filter(r => r && r.id);
+  if (!list.length) return { ok: true, count: 0 };
+  const { url, key } = env();
+  try {
+    const r = await sbFetch(`${url}/rest/v1/${table}?on_conflict=id`, {
+      method: "POST",
+      headers: restHeaders(key, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify(list)
+    });
+    if (!r.ok) return { ok: false, code: `db-error-${r.status}`, message: r.data?.message || "Database write failed." };
+    return { ok: true, count: list.length };
   } catch (e) {
     return { ok: false, code: "db-error", message: String(e?.message || e) };
   }

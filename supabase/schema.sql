@@ -7,7 +7,7 @@
 -- Tables:
 --   1. clients        — Tenant / organization records ('public' seeded by default)
 --   2. profiles       — User profiles linked to auth.users(id)
---   3. subscriptions  — Server-written plan state ('free' | 'basic' | 'unlimited')
+--   3. subscriptions  — Server-written plan state ('free' | 'basic' | 'unlimited'); its id is the account id
 --   4. reviews        — Unified feedback, answer reports, ratings, contributions, plan events
 --   5. admin_logs     — Append-only audit log
 --   6. settings       — Non-secret global / paywall config
@@ -16,6 +16,7 @@
 --   9. bookmarks      — Phase 4 synced saved passages / bookmarks
 --  10. read_log       — Phase 4 synced sub-subject reading log
 --  11. usage_daily    — Server-written daily question counters
+--  12. activity_logs  — Server-written record of use: chats, their questions and answers, share / cite events, AI calls
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -193,6 +194,10 @@ create table if not exists public.settings (
 -- ----------------------------------------------------------------------------
 -- 7–11. Phase 4 User Cloud Sync Tables
 -- ----------------------------------------------------------------------------
+-- v44.75 (api/sync.js): every id here begins with the account id and a dot ("<uid>.a-1x2y3z"); only the server builds it, so one reader
+-- cannot name another reader's row. conversations.messages holds {"ggv":2,"store":"asks"|"chats","conv":{...}} (the conversation as the
+-- browser keeps it, whole) and notes_papers.items holds {"ggv":2,"paper":{...}}. Rows written before v44.75 have no "ggv" and are not read.
+-- read_log has one row for each sub-subject read (sub_subject_no, last_read_at).
 create table if not exists public.conversations (
   id text primary key,
   uid uuid not null references auth.users(id) on delete cascade,
@@ -360,6 +365,8 @@ create policy "profiles_update_owner_safe" on public.profiles
     and client_id   = (select p.client_id   from public.profiles p where p.id = auth.uid())
     and status      = (select p.status      from public.profiles p where p.id = auth.uid())
     and plan_tier   = (select p.plan_tier   from public.profiles p where p.id = auth.uid())
+    -- v44.75: the email shown to admins is the one the account was made with; a reader cannot put another one there
+    and email is not distinct from (select p.email from public.profiles p where p.id = auth.uid())
   );
 
 -- No client insert/delete policies => service_role (and signup trigger) only.
@@ -378,6 +385,8 @@ create policy "subscriptions_select_scoped" on public.subscriptions
 -- ----------------------------------------------------------------------------
 -- RLS Policies: reviews
 -- ----------------------------------------------------------------------------
+-- v44.75: a reader may not write a plan event, an admin's note or another person's email address into a report
+-- (the site itself writes through the server; this closes the direct way with the publishable key).
 drop policy if exists "reviews_insert_owner" on public.reviews;
 create policy "reviews_insert_owner" on public.reviews
   for insert with check (
@@ -385,6 +394,9 @@ create policy "reviews_insert_owner" on public.reviews
     and uid = auth.uid()
     and client_id = public.current_client_id()
     and status = 'new'
+    and type <> 'plan_event'
+    and admin_notes = '[]'::jsonb
+    and (user_email is null or user_email = '' or lower(user_email) = lower(coalesce(auth.jwt() ->> 'email', '')))
   );
 
 drop policy if exists "reviews_select_scoped" on public.reviews;
