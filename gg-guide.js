@@ -112,7 +112,65 @@ function build(){
   var inp = card.querySelector('#ggGuideIn');
   var sendBtn = card.querySelector('#ggGuideSend');
 
-  function send(q){
+function isSiteOnlyQuestion(q){
+  var t = String(q || '').toLowerCase();
+  return /^(which plans|how do i search the kosh|can i ask in hindi|where is|how to sign|how do i sign)/.test(t)
+    || /\b(pricing|price|cost|\$1|\$8|subscribe|sign\s*in|log\s*in|password|profile page|sync to cloud)\b/.test(t);
+}
+
+async function askDirect(q){
+  var outLang = (W.ggOutLang && W.ggOutLang.get()) || 'English';
+  var hdr = { 'Content-Type':'application/json' };
+  if (typeof W.visitorId === 'function') hdr['X-GG-Visitor'] = W.visitorId();
+  if (W.GG_ACCESS) hdr['X-GG-Access'] = W.GG_ACCESS;
+  if (W.ggAuth && typeof W.ggAuth.authHeaders === 'function'){
+    try { Object.assign(hdr, await W.ggAuth.authHeaders() || {}); } catch(e){}
+  }
+  var sys = [
+    'You are the concise Gitarth Ganga quick-answer guide for a Jain scripture library.',
+    'Give ONLY a clear, direct, accurate answer in plain prose (no long lists of references, no markdown headers, max ~120 words).',
+    'Write the answer in ' + outLang + '.',
+    'If the question needs detailed textual verification, give the concise core answer cleanly.'
+  ].join('\n');
+  var r = await fetch('/api/chat', {
+    method: 'POST',
+    headers: hdr,
+    body: JSON.stringify({
+      kind: 'route',
+      level: 'min',
+      max_tokens: 450,
+      temperature: 0.2,
+      keep: true,
+      messages: [
+        { role:'system', content: sys },
+        { role:'user', content: q }
+      ]
+    })
+  });
+  var j = await r.json().catch(function(){ return {}; });
+  var txt = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+  if (!r.ok || !txt) return '';
+  return txt.trim();
+}
+
+function saveGuideHandoff(q, ans){
+  try {
+    sessionStorage.setItem('gg.guide.handoff', JSON.stringify({ q:q, ans:ans, t:Date.now() }));
+  } catch(e){}
+  if (W.ggTrack && typeof W.ggTrack.logQA === 'function'){
+    W.ggTrack.logQA({
+      chatId: 'guide-' + (W.ggTrack.currentChatId ? W.ggTrack.currentChatId() : Date.now()),
+      product: 'all',
+      page: location.pathname,
+      question: q,
+      answerText: ans,
+      model: 'min',
+      level: 'min'
+    });
+  }
+}
+
+  async function send(q){
     q = String(q || '').trim();
     if (!q) return;
     var chips = card.querySelector('#ggGuideChips');
@@ -123,16 +181,48 @@ function build(){
     mMe.textContent = q;
     body.appendChild(mMe);
 
-    var mBot = D.createElement('div');
-    mBot.className = 'gg-guide-msg bot';
-    mBot.innerHTML = replyFor(q);
-    body.appendChild(mBot);
-
-    if (W.ggTrack && typeof W.ggTrack.logEvent === 'function'){
-      W.ggTrack.logEvent('site_guide', { question: q, page: location.pathname });
-    }
     inp.value = '';
     sendBtn.classList.remove('ready');
+    body.scrollTop = body.scrollHeight;
+
+    var outLang = (W.ggOutLang && W.ggOutLang.get()) || 'English';
+    var openHref = 'ask.html?q=' + encodeURIComponent(q) + '&outlang=' + encodeURIComponent(outLang);
+
+    /* Fast local reply for pure site/plan/account questions */
+    if (isSiteOnlyQuestion(q)){
+      var mLocal = D.createElement('div');
+      mLocal.className = 'gg-guide-msg bot';
+      mLocal.innerHTML = replyFor(q);
+      body.appendChild(mLocal);
+      if (W.ggTrack && typeof W.ggTrack.logEvent === 'function'){
+        W.ggTrack.logEvent('site_guide', { question: q, page: location.pathname });
+      }
+      body.scrollTop = body.scrollHeight;
+      return;
+    }
+
+    /* Direct live AI answer right inside the homescreen popup (clean answer only) */
+    var mBot = D.createElement('div');
+    mBot.className = 'gg-guide-msg bot';
+    mBot.innerHTML = '<span style="opacity:.7">Reading the Kosh&hellip;</span>';
+    body.appendChild(mBot);
+    body.scrollTop = body.scrollHeight;
+
+    var ans = '';
+    try { ans = await askDirect(q); } catch(e){ ans = ''; }
+    if (ans){
+      mBot.textContent = ans;
+      var more = D.createElement('div');
+      more.style.cssText = 'margin-top:8px;font-size:11.5px;';
+      more.innerHTML = '<a href="' + openHref + '">View full answer &amp; references in All Products &rarr;</a>';
+      mBot.appendChild(more);
+      mBot.style.cursor = 'pointer';
+      mBot.title = 'Click to open full conversation & references';
+      mBot.onclick = function(e){ if (e.target.tagName !== 'A') location.href = openHref; };
+      saveGuideHandoff(q, ans);
+    } else {
+      mBot.innerHTML = '<a href="' + openHref + '">Open full answer &amp; references in All Products &rarr;</a>';
+    }
     body.scrollTop = body.scrollHeight;
   }
 
