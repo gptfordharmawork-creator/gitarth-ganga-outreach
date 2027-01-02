@@ -535,9 +535,50 @@ function buildStage2Prompt(refinedQ, st, plan, picked, extra){
 
 /* ---------- Live Thinking Bar (shown until answer finishes) ---------- */
 var thinkObs = null, thinkTimer = null;
+function starsHTML(){
+  return '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>' +
+    '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>' +
+    '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>';
+}
+
+/* Strip internal [Intent: ...] / [User context ...] / [Research plan: ...] tags from visible user bubbles */
+function cleanUserBubbles(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs) return;
+  msgs.querySelectorAll('.m.me .m-body, .m-me .m-body').forEach(function(b){
+    if (b.__ggCleaned) return;
+    var raw = b.textContent || '';
+    if (/\[\s*(Intent|User context|Research plan|LENGTH & DEPTH)/i.test(raw)){
+      var clean = raw.replace(/\n*\[\s*(?:Intent|User context|Research plan|LENGTH & DEPTH)[\s\S]*$/i, '').trim();
+      if (clean) b.textContent = clean;
+      b.__ggCleaned = true;
+    }
+  });
+}
+
+/* Replace any ".m-wait" text ("Reading the pieces found...") with our 3 rotating stars inside the KOSH slot */
+function replaceWaitWithStars(){
+  var msgs = D.getElementById('aiMsgs');
+  if (!msgs) return false;
+  var waits = msgs.querySelectorAll('.m-wait');
+  if (!waits.length) return false;
+  waits.forEach(function(w){
+    if (!w.querySelector('.gg-flake')){
+      w.classList.add('gg-wait-stars');
+      w.innerHTML = '<div class="gg-dots-bubble" aria-label="Thinking">' + starsHTML() + '</div>';
+    }
+  });
+  /* If KOSH's own wait slot is visible, remove any duplicate floating #ggThinkingBar above the question */
+  var bar = D.getElementById('ggThinkingBar');
+  if (bar && bar.parentNode) bar.remove();
+  return true;
+}
+
 function showThinkingBar(){
   var msgs = D.getElementById('aiMsgs');
   if (!msgs) return null;
+  /* Prefer KOSH's live .m-wait slot directly below the user's question */
+  if (replaceWaitWithStars()) return null;
   var bar = D.getElementById('ggThinkingBar');
   if (!bar){
     bar = D.createElement('div');
@@ -545,12 +586,10 @@ function showThinkingBar(){
     bar.id = 'ggThinkingBar';
     bar.setAttribute('data-no-i18n', '');
     bar.setAttribute('aria-label', 'Thinking');
-    bar.innerHTML =
-      '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>' +
-      '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>' +
-      '<svg class="gg-flake" viewBox="0 0 24 24" aria-hidden="true"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>';
-    msgs.appendChild(bar);
+    bar.innerHTML = starsHTML();
   }
+  /* Always keep the indicator at the very bottom (never stuck above the user's question) */
+  msgs.appendChild(bar);
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
   clearTimeout(thinkTimer);
   thinkTimer = setTimeout(hideThinkingBar, 75000);
@@ -688,18 +727,79 @@ function observeAnswerUI(){
   if (!msgs || thinkObs) return;
   var tm = null;
   thinkObs = new MutationObserver(function(){
+    cleanUserBubbles();
+    replaceWaitWithStars();
     var waiting = msgs.querySelector('.m-wait');
     var hasDoneAI = Array.prototype.some.call(msgs.querySelectorAll('.m.ai, .m-ai'), function(m){
       return !m.querySelector('.m-wait') && (m.textContent || '').trim().length > 60;
     });
     if (!waiting && hasDoneAI && !(W.S && W.S.run)){
       hideThinkingBar();
+      scheduleCloudSync();
     }
     clearTimeout(tm);
     tm = setTimeout(linkifyCitations, 450);
   });
   thinkObs.observe(msgs, { childList:true, subtree:true });
 }
+
+/* ---------- Automatic Cloud Chat History Sync (persist across logout/login) ---------- */
+var syncTimer = null, pulledOnce = false;
+function scheduleCloudSync(){
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushChatsToCloud, 1800);
+}
+async function pushChatsToCloud(){
+  try {
+    if (!W.ggAuth || typeof W.ggAuth.authHeaders !== 'function') return;
+    var hdr = await W.ggAuth.authHeaders();
+    if (!hdr || !hdr.Authorization) return;
+    var asks = [];
+    try { asks = JSON.parse(localStorage.getItem('gg.asks') || '[]') || []; } catch(e){ asks = []; }
+    if (!Array.isArray(asks) || !asks.length) return;
+    hdr['Content-Type'] = 'application/json';
+    await fetch('/api/sync', {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({ conversations: asks.slice(0, 30) })
+    }).catch(function(){});
+  } catch(e){}
+}
+async function pullChatsFromCloud(){
+  if (pulledOnce) return;
+  try {
+    if (!W.ggAuth || typeof W.ggAuth.authHeaders !== 'function') return;
+    if (W.ggAuth.ready){ try { await W.ggAuth.ready; } catch(e){} }
+    var hdr = await W.ggAuth.authHeaders();
+    if (!hdr || !hdr.Authorization) return;
+    pulledOnce = true;
+    var res = await fetch('/api/sync', { headers: hdr, cache: 'no-store' });
+    if (!res.ok) return;
+    var data = await res.json().catch(function(){ return null; });
+    var remote = data && (data.conversations || (data.data && data.data.conversations));
+    if (!Array.isArray(remote) || !remote.length) return;
+    var local = [];
+    try { local = JSON.parse(localStorage.getItem('gg.asks') || '[]') || []; } catch(e){ local = []; }
+    var byId = {};
+    local.forEach(function(c){ if (c && c.id) byId[c.id] = c; });
+    var changed = false;
+    remote.forEach(function(c){
+      if (!c || !c.id) return;
+      if (!byId[c.id]){ byId[c.id] = c; changed = true; }
+    });
+    if (changed){
+      var merged = Object.keys(byId).map(function(k){ return byId[k]; });
+      merged.sort(function(a, b){ return (Date.parse(b.updatedAt || b.t || 0) || 0) - (Date.parse(a.updatedAt || a.t || 0) || 0); });
+      try { localStorage.setItem('gg.asks', JSON.stringify(merged.slice(0, 40))); } catch(e){}
+      try { W.dispatchEvent(new CustomEvent('gg-chats-synced', { detail:{ count: merged.length } })); } catch(e){}
+      if (typeof W.askConvs === 'function'){ try { W.askConvs(); } catch(e){} }
+    }
+  } catch(e){}
+}
+W.addEventListener('gg-session', function(ev){
+  var ses = ev && ev.detail && ev.detail.session;
+  if (ses && ses.user && ses.user.email){ pulledOnce = false; setTimeout(pullChatsFromCloud, 400); }
+});
 
 var ctxBusy = false, lastSendAt = 0, bypassedOnce = false;
 
@@ -871,6 +971,7 @@ W.ggContext = {
 
 loadLocalPrompts();
 fetchPrompts();
+setTimeout(pullChatsFromCloud, 900);
 if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', hookAskAI);
 else hookAskAI();
 })();

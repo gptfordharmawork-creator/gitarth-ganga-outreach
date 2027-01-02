@@ -249,6 +249,10 @@ html.dark .gg-tl-out{ background:#133555; border-left-color:var(--cyan,#0DB6E7);
 .gg-tl-lbl{ font-size:11px; font-weight:600; color:var(--ganga,#276598); margin-bottom:4px; }
 html.dark .gg-tl-lbl{ color:var(--cyan,#0DB6E7); }
 
+.gg-wait-stars{
+  background:transparent !important; border:0 !important; padding:2px 0 !important;
+  font-style:normal !important;
+}
 /* ---------- Minimal Animated Wave Stars (matching reference frames) ---------- */
 .gg-dots-bubble{
   display:inline-flex; align-items:center; gap:7px;
