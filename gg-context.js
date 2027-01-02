@@ -486,85 +486,150 @@ function showRefinedBadge(analysis){
   try { msgs.scrollTop = msgs.scrollHeight; } catch(e){}
 }
 
-var ctxBusy = false, lastSendAt = 0;
+var ctxBusy = false, lastSendAt = 0, bypassedOnce = false;
 
-/* ---------- Wrap askAI cleanly (before gg-care.js!) ---------- */
+async function runStage1AndProceed(invokeNext){
+  var ta = D.getElementById('aiIn');
+  var q = ta ? ta.value.trim() : '';
+  if (!q || bypassedOnce || (W.S && W.S.run)){
+    bypassedOnce = false;
+    return invokeNext();
+  }
+  /* Demo crash protection: prevent rapid double-clicks from firing duplicate calls */
+  var nowMs = Date.now();
+  if (ctxBusy || (nowMs - lastSendAt) < 1200) return;
+  lastSendAt = nowMs;
+
+  /* Never intercept crisis/safety messages — let gg-care.js handle them immediately */
+  if (W.ggGuard && typeof W.ggGuard.look === 'function' && W.ggGuard.look(q) === 'no'){
+    return invokeNext();
+  }
+
+  var st = loadState();
+  var qSig = getChatId() + '|' + q.slice(0, 80);
+  if (qSig === lastClarifiedKey) return invokeNext();
+
+  /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
+  ctxBusy = true;
+  var note = showAnalyzingNote();
+  var analysis = null;
+  try {
+    analysis = await analyzeWithLLM(q, st);
+  } finally {
+    ctxBusy = false;
+    if (note && note.parentNode) note.remove();
+  }
+
+  /* Fall back cleanly to local heuristic if LLM call is unavailable or returns null */
+  var localPlan = needsFollowUp(q, st);
+  var plan = analysis || localPlan;
+  if (analysis && !analysis.needsClarification && localPlan && !st.answeredKeys.length){
+    /* For very broad first-turn queries, prefer interactive counter-questions */
+    var isVeryBroad = /\b(overview|two[- ]?page|2[- ]?page|article|essay|paper|lesson|tell me about|explain)\b/i.test(q);
+    if (isVeryBroad){
+      plan = Object.assign({}, analysis, { needsClarification: true, questions: localPlan.questions });
+    }
+  }
+  try { console.info('[gg-context] Stage 1:', plan || { source:'none' }); } catch(e){}
+
+  st.originalQuery = st.originalQuery || q;
+  st.role = getRole();
+  saveState(st);
+
+  /* Build a visible understanding badge even on direct/fallback paths */
+  var badgeData = analysis || {
+    role: st.role,
+    intent: (plan && plan.intent) || 'Direct question',
+    refinedQuery: q,
+    researchPlan: (plan && plan.researchPlan) || null
+  };
+
+  if (!plan || (plan.source === 'llm' && !plan.needsClarification) || !(plan.questions && plan.questions.length)){
+    showRefinedBadge(badgeData);
+    lastClarifiedKey = qSig;
+    var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
+    if (ta && refined !== q) ta.value = refined;
+    bypassedOnce = true;
+    try {
+      return await invokeNext();
+    } finally {
+      if (ta && ta.value === refined) ta.value = q;
+    }
+  }
+
+  lastClarifiedKey = qSig;
+  var baseRefined = (analysis && analysis.refinedQuery) ? analysis.refinedQuery : q;
+  return new Promise(function(resolve){
+    showClarifyCard(
+      q,
+      plan,
+      function onContinue(picked, extra){
+        var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra);
+        showRefinedBadge(Object.assign({}, badgeData, {
+          intent: (badgeData.intent || 'Tailored answer') + ' (clarified)',
+          refinedQuery: baseRefined
+        }));
+        if (ta) ta.value = enriched;
+        bypassedOnce = true;
+        Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
+          if (ta && ta.value === enriched) ta.value = q;
+        });
+      },
+      function onSkip(){
+        showRefinedBadge(badgeData);
+        var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
+        if (ta && passthrough !== q) ta.value = passthrough;
+        bypassedOnce = true;
+        Promise.resolve(invokeNext()).then(resolve, resolve).finally(function(){
+          if (ta && ta.value === passthrough) ta.value = q;
+        });
+      }
+    );
+  });
+}
+
+/* ---------- Bulletproof Capture-Phase Hooks on #aiSend + #aiIn + window.askAI ---------- */
+function hookComposer(){
+  var send = D.getElementById('aiSend');
+  var ta = D.getElementById('aiIn');
+  if (send && !send.__ggCtxBtn){
+    send.__ggCtxBtn = true;
+    send.addEventListener('click', function(e){
+      if (bypassedOnce) return;
+      var q = ta ? ta.value.trim() : '';
+      if (!q || (W.S && W.S.run)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      runStage1AndProceed(function(){
+        if (typeof W.askAI === 'function') return W.askAI();
+      });
+    }, true);
+  }
+  if (ta && !ta.__ggCtxKey){
+    ta.__ggCtxKey = true;
+    ta.addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' || e.shiftKey || bypassedOnce) return;
+      var q = ta.value.trim();
+      if (!q || (W.S && W.S.run)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      runStage1AndProceed(function(){
+        if (typeof W.askAI === 'function') return W.askAI();
+      });
+    }, true);
+  }
+}
+
 function hookAskAI(){
+  hookComposer();
   if (typeof W.askAI !== 'function' || W.askAI.__ggCtxWrapped) return;
   var _prev = W.askAI;
   var wrapped = async function(){
-    var ta = D.getElementById('aiIn');
-    var q = ta ? ta.value.trim() : '';
-    if (!q || skipOnce || (W.S && W.S.run)){
-      skipOnce = false;
+    if (bypassedOnce){
+      bypassedOnce = false;
       return _prev.apply(this, arguments);
     }
-    /* Demo crash protection: prevent rapid double-clicks from firing duplicate calls */
-    var nowMs = Date.now();
-    if (ctxBusy || (nowMs - lastSendAt) < 1500) return;
-    lastSendAt = nowMs;
-
-    var st = loadState();
-    var qSig = getChatId() + '|' + q.slice(0, 80);
-    if (qSig === lastClarifiedKey) return _prev.apply(this, arguments);
-
-    /* Stage 1: LLM analyzes intent & decides if counter-question is needed */
-    ctxBusy = true;
-    var note = showAnalyzingNote();
-    var analysis = null;
-    try {
-      analysis = await analyzeWithLLM(q, st);
-    } finally {
-      ctxBusy = false;
-      if (note && note.parentNode) note.remove();
-    }
-
-    /* Fall back cleanly to local heuristic if LLM call is unavailable */
-    var plan = analysis || needsFollowUp(q, st);
-    st.originalQuery = st.originalQuery || q;
-    st.role = getRole();
-    saveState(st);
-
-    if (!plan || (analysis && !analysis.needsClarification)){
-      /* Show Stage 1's collapsible "Refined understanding" badge above the answer */
-      if (analysis) showRefinedBadge(analysis);
-      lastClarifiedKey = qSig;
-      var refined = (analysis && analysis.refinedQuery) ? buildStage2Prompt(analysis.refinedQuery, st, analysis, null, '') : q;
-      if (ta && refined !== q) ta.value = refined;
-      skipOnce = true;
-      try {
-        return await _prev.apply(this, arguments);
-      } finally {
-        if (ta && ta.value === refined) ta.value = q;
-      }
-    }
-
-    lastClarifiedKey = qSig;
-    var baseRefined = (analysis && analysis.refinedQuery) ? analysis.refinedQuery : q;
-    return new Promise(function(resolve){
-      showClarifyCard(
-        q,
-        plan,
-        function onContinue(picked, extra){
-          var enriched = buildStage2Prompt(baseRefined, st, plan, picked, extra);
-          if (analysis) showRefinedBadge(Object.assign({}, analysis, { intent: (analysis.intent || 'Tailored') + ' (clarified)' }));
-          if (ta) ta.value = enriched;
-          skipOnce = true;
-          Promise.resolve(_prev.call(W)).then(resolve, resolve).finally(function(){
-            if (ta && ta.value === enriched) ta.value = q;
-          });
-        },
-        function onSkip(){
-          if (analysis) showRefinedBadge(analysis);
-          var passthrough = buildStage2Prompt(baseRefined, st, plan, null, '');
-          if (ta && passthrough !== q) ta.value = passthrough;
-          skipOnce = true;
-          Promise.resolve(_prev.call(W)).then(resolve, resolve).finally(function(){
-            if (ta && ta.value === passthrough) ta.value = q;
-          });
-        }
-      );
-    });
+    return runStage1AndProceed(function(){ return _prev.apply(W, arguments); });
   };
   wrapped.__ggCtxWrapped = true;
   W.askAI = wrapped;
