@@ -1,8 +1,10 @@
 # Handoff to the next agent
 
-State: **v44.49, 1 January 2027.** `main` is live at https://gitarth-ganga-outreach.vercel.app and nothing is half done.
+State: **v44.75, 2 January 2027**, on branch `claude/production-hardening`, not yet on `main`. `main` is live at https://gitarth-ganga-outreach.vercel.app.
 
-> **Branch `feat/auth-paywall-admin` (Phase 0–4, Supabase migration):** Auth, 3-tier plans (`free` $0 / `basic` $1 / `unlimited` $8 with instant mock activation), cloud sync (`api/sync.js`), unified reviews (`api/reviews.js`), `profile.html`, and `admin.html` are migrated from Firebase to **Supabase** (`supabase/schema.sql`, `supabase-config.js`, `gg-supabase.js`, `api/_auth.js`, `api/_db.js`). Default flags keep `W.GG_OPEN = true`, `PAYWALL_MODE = 'preview'`, and `BILLING_ENABLED = false`. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
+> **Accounts are on.** Since 1 January 2027 `GG_OPEN` is `false` (`gg-open.js`): sign-in through **Supabase**, three demo plans (`free`, `basic`, `unlimited`; a plan is activated at once, nothing is charged), cloud sync, reports, `profile.html`, `admin.html` and `super-admin.html`. The branch `auth` that built this is merged into `main`. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
+>
+> **v44.75 is the round that made this fit for real use** (the plans stay a demo, on the owner's word): limits on the AI address, the care check first again, the sign-in target checked, cloud sync written anew, the functions fitted to `supabase/schema.sql`, the admin console's settings in force, the privacy text brought in line. What it left alone on purpose is under [Recommended fixes](#recommended-fixes).
 
 This file holds what the code does not tell you: how work goes here, the traps, and what is open. Read in this order:
 
@@ -16,7 +18,15 @@ This file holds what the code does not tell you: how work goes here, the traps, 
 
 ## The first ten minutes
 
-Is everything that is built up to date?
+Does everything that can be tested without a key still hold? About half a minute.
+
+```bash
+npm test
+```
+
+It runs four suites: the built files (`check.mjs`), the care check, the look-up questions, and the functions of `api/` against a stand-in database that refuses whatever `supabase/schema.sql` would refuse (`_source/api-test/`). Add a check there when you change a function or the schema.
+
+Is everything that is built up to date? (The first of the four, alone.)
 
 ```bash
 node _source/hybrid-search/check.mjs
@@ -101,6 +111,7 @@ OPENROUTER_API_KEY=... node run-site.mjs /path/to/the/site 8200
 ```
 
 - **Node behind a proxy** (a cloud session): also set `NODE_USE_ENV_PROXY=1`, or every AI call fails with 502.
+- **A first visit opens two windows over the page** (the choice of reader, and the short tour). An automated click on Send waits behind them: set `gg.role` and `gg.role.asked` in `localStorage` first, or call the button's own `click()`.
 - **Automated browsers see a blank page.** `protect.js` empties the page when `navigator.webdriver` is set. For a test of your own copy, let your test server answer `/protect.js` with an empty file. Do not weaken `protect.js`, and do not get round it on the live site.
 - **Cost:** 3 to 7 US cents a question. Say beforehand when a test needs more than a few dozen.
 - **Same question twice** gives the kept reply at once (one day). Change the wording, restart the runner, or use "Try again", which asks anew.
@@ -108,7 +119,7 @@ OPENROUTER_API_KEY=... node run-site.mjs /path/to/the/site 8200
 - **Test questions:** never tune anything on the questions used to measure. The exhibition team's pack holds a folder of sealed visitor questions, marked for builders not to open. It stays closed.
 - **A scholar's test set** can be made on `ask.html?check=1`. It tests the search and costs almost nothing.
 
-There are no browser tests in the repository. The older suites (`tests/`, named in CLAUDE.md and in comments) are on the owner's computer.
+There are no browser tests in the repository (the round of v44.75 was checked in a real browser with the real functions, a stand-in database and a stand-in engine; the runner above does the same with the key). The older suites (`tests/`, named in CLAUDE.md and in comments) are on the owner's computer.
 
 ## When answers fail
 
@@ -132,6 +143,10 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 
 **Code**
 - The scripts are not modules. Files share globals, and **the order of the tags decides the behaviour**. A file that wraps `askAI` and is loaded later runs earlier. `gg-care.js` must stay last.
+- **`gg-context.js` is the exception that broke that rule.** It wraps `askAI` when the page is ready, which is AFTER `gg-care.js`, and it catches the Send button and the Enter key before every other script. So it runs first whatever the order of the tags. Its first step is therefore the care check on the reader's own words (v44.75); only then may it send anything (its "Stage 1" goes to the engine). Do not put anything before that step.
+- `kosh.js` has its own table of plans. Read a plan with `planInfo()`, never `PLANS[S.plan]`: a plan missing there stopped the Kosh page for every reader on Basic or Unlimited (repaired in v44.75).
+- A row of cloud sync is found by an id that begins with the account (`<uid>.a-<id>`). Only `api/sync.js` builds it. Never take a row's id from the browser as it stands.
+- The functions write to the database with the service key, which passes every row-level rule. A check of "whose row is this" must stand in the function itself.
 - Two pages ask the AI (`achaurya.html`, `ask.html`) and do not load the same files. A fix in `gg-ask.js` does not reach the Kosh page; one in `gg-mind.js` reaches both.
 - `groundAttempts`, `ggRoute`, `round10.js` and `round13.js` look old but are still used: articles, overviews, and every question when the reading step fails.
 - `HN()` in `kosh.js` takes spaces and invisible letters out before texts are compared. Compare quotations with it, never with `===`.
@@ -165,43 +180,24 @@ Vercel → Logs shows OpenRouter's status and reason as `[Kosh] OpenRouter ...`.
 
 ## Recommended fixes
 
-Found while these documents were written and left alone, because that task was documents only. Ordered by harm. Two more, `/levels.config` open to everybody and the false "OLD FILES DETECTED" of `server.py`, were repaired on 1 January 2027.
-Each needs the owner's yes before it goes live. The code below was tried on a copy of v44.49, outside this repository; the steps in Vercel were not.
+Left alone in v44.75, each for a reason. Ordered by harm. Each needs the owner's yes.
 
-| | Fix | Files | Needs from the owner |
+| | What | Why it was left | Needs from the owner |
 |---|---|---|---|
-| 1 | Reader reports are lost | `api/feedback.js`, new `api/_store.js`, `gg-v44.js`, `gg-tools.js`, translations | a yes to a small paid or free store, and to the privacy text |
-| 2 | Old comments | see below | nothing |
+| 1 | **The page writes the instructions for the engine.** `api/chat.js` takes the whole prompt from the browser, so a caller can ask the engines for anything, within the limits. The limits bound the cost; they do not make the address answer only about the texts | moving the prompts to the server is a rebuild of `kosh.js`, `gg-ask.js`, `gg-mind.js` and the rounds. The reading step (`kind: "mind"`) shows the way | a yes to that work |
+| 2 | **A shared store for the limits.** Without `KV_REST_API_URL` and `KV_REST_API_TOKEN` each function instance counts for itself | a setting in Vercel, not code | Vercel → Storage → Upstash, connect it to the project |
+| 3 | **The record of use is kept for ever.** `activity_logs` holds every question with its answer, and for a signed-in reader the email address. Nothing deletes old rows | how long to keep it is the institute's decision; the privacy text now says that it is kept | a period; then a purge (the unmerged branch `claude/reports-supabase` has one for reports) |
+| 4 | **`protect.js`** stops copying, printing and selecting on a research site, and empties the page for test tools; the text it guards is only lightly packed | this file says "do not weaken protect.js" | whether readers may copy a quotation |
+| 5 | **The security policy of the pages only reports** (`Content-Security-Policy-Report-Only` in `vercel.json`) | enforcing it needs about 90 `onclick=` in the pages and 140 in scripts rewritten | a yes to that work |
+| 6 | **Weight and caching.** The Kosh page loads about 4.5 MB of scripts one after another, and `Cache-Control: max-age=0` makes every visit ask for each file again | a design decision; a wrong step here serves old files | — |
+| 7 | **Plans in the browser are advice** (`hasAccess`, the three questions a day of Free in `gg.quota`). The server counts too, when the paywall mode is `enforced` | it is a demo, on the owner's word | a decision when plans become real |
+| 8 | **The day's count is read, then written** (`bumpUsageDaily` in `api/chat.js`): two questions at the same moment count as one | needs a function in the database | — |
+| 9 | **Unmerged branches** `claude/auth-supabase-limits`, `claude/reports-supabase`, `claude/amazing-bardeen-ykpgkx`, `claude/nice-goldberg-xdt0gn`: 35 to 37 commits behind, with a limiter in the database, a purge of reports and a change of the table rights | they were written against an older `main` and touch the same files | merge what is wanted, close the rest |
+| 10 | **The repository is 206 MB** (the search indexes, no Git LFS), and the function carries 136 MB of Vercel's 250 | history would have to be rewritten | — |
+| 11 | No `LICENSE`, and the texts of the books are in the repository | a legal decision | the institute |
+| 12 | Comments that are out of date: the head of `products.js` (three products), the long list of free engines in `kosh.js`, "DRAFT STATUS" in `gg-i18n.js`, the Firebase names in `kosh.js` and `site.js`, and `firestore.rules` | change them when you work in these files anyway | nothing |
 
-### 1. Keep the reports of readers
-
-**What is wrong.** A report on an answer (👍 / 👎) goes to `/api/feedback`, which only writes a line to the function's log. Vercel keeps that log for about an hour on the Hobby plan and a day on Pro. The lasting copy in Firestore (`report` in `gg-firebase.js`) needs a signed-in reader, and nobody signs in while `GG_OPEN` is true.
-The reader sees a thank-you all the same. Besides, "Report a wrong answer" in the More menu of the Kosh page (`openReport` in `gg-v44.js`) sends nothing at all: it only keeps a copy in the reader's browser, and says so.
-
-**Steps**
-1. Ask the owner. Suggested: a Redis store from the Vercel Marketplace (Upstash). It needs no new package and no accounts. In Vercel → Storage, connect it to this project; that sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Check the names there. Never copy their values into a file.
-2. New file `api/_store.js` (a name with `_` is never a route):
-
-   ```js
-   // Keeps one report in the Redis store over its REST address. Without the two settings it does nothing.
-   export async function keep(name, rec, url = process.env.KV_REST_API_URL, token = process.env.KV_REST_API_TOKEN) {
-     if (!url || !token) return false;
-     const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-       body: JSON.stringify(["LPUSH", name, JSON.stringify(rec)]), signal: AbortSignal.timeout(4000) });
-     return r.ok;
-   }
-   ```
-
-3. In `api/feedback.js`: put the record that is logged now into a variable, log it as before, then `const kept = await keep("gg:answer-reports", rec).catch(() => false)` (and `"gg:feedback"` for the other kind), and answer `{ ok: true, kept }`. Wait for it before answering, or the function may stop first. Keep `sameSite` and all length caps.
-4. Protect the store: anybody can post to this address. Limit the calls for each visitor as `rateLimit` in `api/_util.js` does, and cut the lists (`LTRIM`) at, say, 10,000 entries.
-5. In `gg-v44.js`, let `saveReport` send the report too (`k: 'answer'`, the same fields as `send` in `gg-answer.js`), and change the sentence "Nothing is sent from this page ...".
-6. **The privacy text must match** (`gg-tools.js`, "When you rate an answer"): it speaks of an account number, which an open site does not have, and must now name the store and how long reports are kept. New sentences need all six translations.
-7. Test: without the two settings everything works as today and `kept` is `false`; with them, send one report and read it in the store's own console.
-8. Later, with accounts: publish the rule in `_source/firestore-answer-reports.rules.txt`, or stay with the store. Not both.
-
-### 2. Comments that are out of date
-
-The head of `products.js` (three products), the long list of free engines in `kosh.js` (not used), and "DRAFT STATUS" in `gg-i18n.js` (still true, but no longer shown on the site). Change them when you work in these files anyway, with a new stamp.
+Done in v44.75, and no longer open: reader reports are kept (`api/feedback.js` and `api/reviews.js` write to the table `reviews`; before, plain feedback was refused by the database and only logged), the false "OLD FILES DETECTED" of `server.py`, and the key file that `server.py` served under another spelling.
 
 ## Open points for the owner
 
@@ -210,6 +206,13 @@ Needs a person, not code:
 - **Scholars:** the 13 "Common misconceptions"; the draft English meanings in `books/english.js`; the division of the Agamas (Anga, Upanga and so on) in `gg-layer.js`; the starter questions in `kalanidhan/test-starter.json`; the wrong font marks in the data.
 - **Maharajsahebji** should be told that the परिचय is now shown in Browse (decided on 20 November 2026).
 - The legend of the size codes (A, B, C, P) in Aagam Suchi.
+
+Needs the owner's word after v44.75 (done on a request to make the site fit for real use; CLAUDE.md records them as such):
+- **The limits are on** (600 calls an hour for one reader, 300 for Moderate, 120 for Max). The owner's earlier word was "anyone can do any amount of queries"; no reader meets these numbers, but they are a change. `RATE_LIMIT_PER_HOUR=0` in Vercel takes them off again.
+- **Sign-in is on** (`GG_OPEN = false`, commit `54507af` of 1 January 2027), while CLAUDE.md, README and this file still said "open to everybody". The documents now say what the code does. Is that the intended state?
+- **The privacy text** now says that a signed-in reader's conversations are kept with the account and that a record of use is kept (question, answer, country and city; with the email address when signed in). Is that record wanted as it is, and for how long?
+- **`supabase/schema.sql` must be run once more** in the Supabase SQL editor (two policies changed; safe to run twice).
+- The six translations of the new sentences are drafts, like all the others.
 
 Needs a decision:
 - v44.49 lets an answer name the **commentator** of the passage it rests on (Abhayadeva Suri, for example). Before, no name of a Maharaj Saheb was allowed. It follows from a specification the user sent; the owner has not confirmed it by itself.

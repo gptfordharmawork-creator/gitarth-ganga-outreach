@@ -8,7 +8,7 @@ The site is on Vercel and is built from this GitHub repository.
 | Goes live | every push to `main`, within about two minutes |
 | Preview | every other branch gets its own address. **AI answers work there only if the key is also set for Preview** |
 | Framework preset | Other. No build command, no output folder |
-| Functions | `api/chat.js`, `api/health.js`, `api/models.js`, `api/feedback.js` |
+| Functions | eleven: `chat`, `health`, `models`, `feedback`, `reviews`, `events`, `me`, `plan`, `prompts`, `sync`, `admin` (all of `/api/admin/*` is one function). Vercel's Hobby plan allows twelve. Files whose name begins with `_` are no functions |
 
 ## Settings in Vercel
 
@@ -20,9 +20,14 @@ Settings → Environment Variables. **A change works only after a new deployment
 | Name | Use |
 |---|---|
 | `ACCESS_CODES` | testing mode: every question needs one of these codes, separated by commas |
-| `ALLOWED_ORIGINS` | a new domain of the site, for example `https://kosh.example.org`. Without it questions from that address are refused |
+| `ALLOWED_ORIGINS` | a new domain of the site, for example `kosh.example.org` (with or without `https://`). Without it questions from that address are refused |
 | `BOOKS_CLOSED` | close books on the Ask page, for example `M1` or `all` |
-| `RATE_LIMIT_PER_HOUR` | AI calls per visitor and hour; 0 = no limit, as now. One question makes several calls |
+| `RATE_LIMIT_PER_HOUR` | AI calls per visitor (per account when signed in) and hour. Default 600 since v44.75; 0 = no limit. One question makes about six calls |
+| `RATE_LIMIT_MODERATE`, `RATE_LIMIT_MAX` | the same for the two stronger answer levels: 300 and 120 |
+| `WRITE_LIMIT_FEEDBACK`, `WRITE_LIMIT_EVENTS`, `WRITE_LIMIT_PLAN`, `WRITE_LIMIT_SYNC` | what one visitor may write in an hour: 40, 900, 30, 240 |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | a Redis store (Vercel → Storage → Upstash). With it the hourly count holds across all function instances; without it each instance counts for itself |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | accounts, plans, cloud sync, reports, the admin console. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) |
+| `ALLOW_GUEST_ASK` | `0`: only signed-in readers may ask. The admin console can set the same |
 | `LEVEL_MIN`, `LEVEL_MODERATE`, `LEVEL_MAX`, `LEVEL_CHECK` | another engine for a level |
 
 The full list is in [ARCHITECTURE.md, section 13](ARCHITECTURE.md#13-switches-and-settings).
@@ -30,9 +35,10 @@ The full list is in [ARCHITECTURE.md, section 13](ARCHITECTURE.md#13-switches-an
 ## Before a release
 
 1. The owner has said yes **to this release**.
-2. `node _source/hybrid-search/check.mjs` says `ok` everywhere.
-3. The `?v=` stamp is raised on all pages and in the five scripts that carry it ([HANDOFF.md](HANDOFF.md#how-work-goes-here)). Without it browsers may mix old and new files.
-4. The release note is written in `gg-notices.js`.
+2. `npm test` passes (it runs `check.mjs`, the care check, the look-up questions and the tests of `api/`).
+3. After a change of `supabase/schema.sql`: it was run again in the Supabase SQL editor (it is safe to run twice).
+4. The `?v=` stamp is raised on all pages and in the five scripts that carry it ([HANDOFF.md](HANDOFF.md#how-work-goes-here)). Without it browsers may mix old and new files.
+5. The release note is written in `gg-notices.js`.
 
 ## Release
 

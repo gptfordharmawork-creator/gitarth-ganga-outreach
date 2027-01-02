@@ -3,7 +3,7 @@
 > **Read next: [HANDOFF.md](HANDOFF.md)** (how to work here, traps, recommended fixes, open points) **and [ARCHITECTURE.md](ARCHITECTURE.md)** (how the code works, which file holds which feature).
 
 Read this before changing anything. It records decisions already made with the site owner (SVB), so that a new session does not undo them.
-It states the rules **in force at v44.49 (1 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
+It states the rules **in force at v44.75 (2 January 2027)**, by subject. The date or version in brackets says when a rule was settled.
 
 - The earlier wording of this file, version by version, with the reasons and the names of the functions of each round: `git show 0f6752b:CLAUDE.md`. Look there before you change something whose reason you cannot see. Where it differs from this file, this file wins.
 - When the owner decides something new, write it here in the same commit, with the date, and move the old rule to the last table.
@@ -105,14 +105,19 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 
 ## A person in need comes first (30 and 31 Dec 2026)
 - `gg-care.js` is the LAST wrapper of `askAI`, so it runs first. Do not remove it, and load nothing after it that wraps `askAI`. `care/gate.json` is built; never loosen a number to let a harmless question through.
+- `gg-context.js` catches the Send button and wraps `askAI` after the page is ready, so it runs before `gg-care.js` whatever the order of the tags. Its FIRST step is the care check on the reader's own words (v44.75): held, uneasy or not loadable, it sends nothing and rewrites nothing, and the words go on to `gg-care.js` as typed. For five versions its own call to the engine ran before the check. Never put anything before that step.
 - It acts only when somebody speaks of themselves or of a person near them, or asks for a way to do it: "use them only if someone is actively saying that I am feeling this ... not in the terms". A question about suicide, killing, santhara or "will I get paap for it?" is answered.
 - "sounds" offers the button "This is a question about the texts"; "stop" does not. A held question is not kept, counted or sent. It is a net, not a guarantee. A reply such as "it is only about text" right after the card does what the button does, but not after "stop".
 - After any change: `node _source/hybrid-search/care_test.cjs`.
 
-## Open to everyone for now (31 Dec 2026)
-- Owner's word: "remove the entire auth logic, anyone can do any amount of queries, we will add auth later". `GG_OPEN` in `gg-open.js` is the one switch. Nothing of accounts and plans was deleted.
-- Rate limits are 0 = off. The same-site check, the list of engines, the length caps and `ACCESS_CODES` stay. Same-site means this project's own addresses only (`ownVercelHosts`); a new one goes into `ALLOWED_ORIGINS`, never a wildcard.
-- **Branch `auth` (Phase 0–5, Supabase migration):** Auth, 3-tier plans (`free` $0 / 3 q/day, `basic` $1 / 10 q/day, `unlimited` $8 / unlimited, with instant mock activation and `BILLING_ENABLED=false`), cloud sync (`api/sync.js`), unified reviews (`api/reviews.js`), `profile.html`, and `admin.html` live on **Supabase** (`supabase/schema.sql`, `supabase-config.js`, `gg-supabase.js`, `plans-config.js`, `api/_auth.js`, `api/_db.js`, `api/_rate.js`). Authorization uses `accessRole` (`super_admin` | `client_admin` | `member` | `guest`) — NEVER collide with scholarly reading `role` (`student` | `teacher` | `researcher`). Default flags keep `W.GG_OPEN = true` and `PAYWALL_MODE = 'preview'`. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
+## Accounts and demo plans (1 and 2 Jan 2027)
+- **The state of the code:** `GG_OPEN` in `gg-open.js` is `false` since 1 Jan 2027 (commit "enable auth"): sign-in through Supabase and three plans are on. `GG_OPEN` is still the one switch; `true` brings back the open site of 31 Dec 2026 ("remove the entire auth logic, anyone can do any amount of queries, we will add auth later").
+- **Plans are a demo and stay one** (user's word in the production round, 2 Jan 2027: "this is for demo only so payment plan keep it that way"). A plan is activated at once by `POST /api/plan`; `BILLING_ENABLED` is false; nothing is charged. Do not build payment, and do not take the instant activation away, without the owner.
+- **Limits are on by default** (v44.75, 2 Jan 2027, in the same round; the owner should confirm): 600 calls an hour for one reader (one account when signed in), 300 for Moderate, 120 for Max, and a count of what one visitor may write (`WRITE_LIMIT_*`). They stand far above what a reader needs, so "any amount of queries" still holds for readers; they bound what one script can spend. 0 in Vercel takes one off. The same-site check, the list of engines, the length caps and `ACCESS_CODES` stay. Same-site means this project's own addresses only (`ownVercelHosts`); a new one goes into `ALLOWED_ORIGINS`, never a wildcard.
+- **What the server must check itself** (v44.75): the functions write with the service key, which passes every rule of the database. Whose row it is, which tenant, which role: the function checks it. A row of cloud sync is named by the server (`<account>.<id>`), never by the browser. A client admin never reaches a user of another client or a super admin, on any method.
+- **The functions write only what `supabase/schema.sql` has.** `node _source/api-test/run.mjs` fails when they do not. Change both in one commit, and tell the owner to run the schema again.
+- **Cloud sync** is `gg-sync.js` and nothing else: whole, merged, never written over; deleted stays deleted; what one account left in a browser is not sent into the next one's account.
+- **Built on branch `auth`, which is merged into `main`** (Phase 0–5, Supabase migration): Auth, 3-tier plans (`free` $0 / 3 q/day, `basic` $1 / 10 q/day, `unlimited` $8 / unlimited, with instant mock activation and `BILLING_ENABLED=false`), cloud sync (`api/sync.js`), unified reviews (`api/reviews.js`), `profile.html`, and `admin.html` live on **Supabase** (`supabase/schema.sql`, `supabase-config.js`, `gg-supabase.js`, `plans-config.js`, `api/_auth.js`, `api/_db.js`, `api/_rate.js`). Authorization uses `accessRole` (`super_admin` | `client_admin` | `member` | `guest`) — NEVER collide with scholarly reading `role` (`student` | `teacher` | `researcher`). `PAYWALL_MODE` is `'preview'` unless the environment or the admin console says otherwise (`api/_settings.js`). See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) and [ARCHITECTURE.md, section 20](ARCHITECTURE.md#20-auth-plans-cloud-sync-reviews-and-admin-panel).
 - When accounts come back: plans and counts in the browser are advice, not protection. Nothing may be called paid or private before the server checks accounts (G3, G4-c). Only the Aagam Kalanidhan page opens without an account (`noAccount`, decision A8-P1, 1 Dec 2026); no other without the owner.
 - Testing mode: `ACCESS_CODES` in Vercel or in the local key file; the page asks once for the code, plans are hidden, and every tester has every feature.
 
@@ -148,7 +153,7 @@ These are the rules the institute's trust rests on. Do not loosen one to make an
 - Never translated, by the owner's rule: Kosh content, dictionary entries, quotations. Keep them in `[data-no-i18n]` or in `SKIP`. The page's own words inside an answer carry `data-i18n-own`.
 - No letter-spacing in Hindi and Gujarati; it breaks Devanagari apart. Arabic runs right to left, the books' words keep their own direction.
 - None of these texts has been read by the institute or a native speaker. They are not labelled as drafts on the site, but do not tell anybody that they are approved. The same holds for the 13 "Common misconceptions".
-- The privacy text in `gg-tools.js` must match the code. A change in where data goes changes that text, in all languages. A report on an answer carries no name and no email address.
+- The privacy text in `gg-tools.js` must match the code. A change in where data goes changes that text, in all languages. A report on an answer carries no name and no email address (the server leaves the address out since v44.75; before, it stored it). The text names the record of use (`activity_logs`: question, answer, country and city; with the account when signed in) and what is kept with an account.
 
 ## Browser storage
 Every name begins with `gg.`, so that "Delete my data from this device" finds it (v44.15). A new IndexedDB store must be added to `rnWipe`. `gg.quota` stays on purpose.
@@ -156,6 +161,7 @@ Every name begins with `gg.`, so that "Delete my data from this device" finds it
 ## How work is delivered
 - Investigate to the root cause. Watch for regressions: a CSS "fix" once hid part of the page.
 - Verify in a real browser, by clicking through, not only by reading code.
+- `npm test` before every push: the built files, the care check, the look-up questions, and the functions of `api/` against the schema.
 - Keep "done" separate from "proposed". The owner approves by ID (B3, D1 ...).
 - Raise the `?v=` stamp on every script and style tag, one stamp for the whole site. The stamp v44.6 is RESERVED for the owner's book upload and is never used for anything else.
 - Built files are rebuilt, never edited. `node _source/hybrid-search/check.mjs` says what is stale. After a change of `gg-desk.js`, `gg-all.js` or the names: `desk_test.cjs`; add new questions to `desk_test.txt` instead of a rule for one question.
@@ -173,6 +179,9 @@ Every name begins with `gg.`, so that "Delete my data from this device" finds it
 | Manthan 1 to 5 inside Aagam Kalanidhan; the product "Other Books" (v44.23) | every book is a product (v44.31) |
 | The institute's other books are held back (v44.18) | open (v44.20) |
 | Sign-in needed, three free questions a day, 30 calls an hour | open to everyone (v44.32) |
+| Open to everyone, no accounts (v44.32) | accounts and demo plans on (1 Jan 2027) |
+| Rate limits are 0 = off (v44.32) | on by default, far above a reader's use; 0 still takes one off (v44.75) |
+| Two files sync to the cloud, each in its own way (`gg-context.js`, `gg-profile.js`) | `gg-sync.js` alone (v44.75) |
 | GPT-4.1 mini, Gemini and free engines write the answers | Claude at every level (v44.44) |
 | The engine copies its quotations; a second try insists on an answer | sentence numbers (v44.43, v44.48); "none" is allowed (v44.22) |
 | A hook box under the answer, the summary above the quotation (v44.30) | quotation, one summary, next question (v44.34) |

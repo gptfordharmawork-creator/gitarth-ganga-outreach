@@ -328,7 +328,7 @@ If the two AI checks (second reading, `ggWeigh`) cannot be reached, the answer i
 
 ## 12 Access and accounts
 
-`gg-open.js` has one switch, `GG_OPEN`, now `true`: **the site is open to everybody.** Each visitor gets a guest session with every feature; Firebase is not loaded; plans, payment and sign-in are hidden by CSS (`html.gg-open`); two wordings of a text are marked `.when-open` and `.when-plans`.
+`gg-open.js` has one switch, `GG_OPEN`. **Since 1 January 2027 it is `false`: sign-in and the three demo plans are on** (Supabase, section 20; a plan is activated at once and nothing is charged). What follows in this paragraph describes `true`, the open site of v44.32 to v44.49: each visitor gets a guest session with every feature; Firebase is not loaded; plans, payment and sign-in are hidden by CSS (`html.gg-open`); two wordings of a text are marked `.when-open` and `.when-plans`.
 
 Nothing was deleted. With `GG_OPEN = false`:
 - `gg-firebase.js` loads Firebase Authentication (project `gg-research-355ac`; the web configuration in that file is public by design). Without it the old local demo accounts are used.
@@ -348,7 +348,8 @@ What does protect the site today: the key is only on the server, the same-site c
 | `ALLOWED_ORIGINS` | empty | further domains that may call the API |
 | `BOOKS_CLOSED`, `BOOKS_OPEN` | empty | close or open server books by id (`M1,DT4` or `all`); closed wins |
 | `LEVEL_MIN`, `LEVEL_MODERATE`, `LEVEL_MAX`, `LEVEL_CHECK` | see section 6 | engines, separated by commas, only from `ALLOWED_MODELS` |
-| `RATE_LIMIT_PER_HOUR`, `RATE_LIMIT_MIN`, `RATE_LIMIT_MODERATE`, `RATE_LIMIT_MAX`, `RATE_LIMIT_ARTICLE`, `RATE_LIMIT_KAL`, `RATE_LIMIT_VERIFY` | 0 = no limit | calls per visitor and hour, counted in each function instance |
+| `RATE_LIMIT_PER_HOUR`, `RATE_LIMIT_MIN`, `RATE_LIMIT_MODERATE`, `RATE_LIMIT_MAX`, `RATE_LIMIT_ARTICLE`, `RATE_LIMIT_KAL`, `RATE_LIMIT_VERIFY` | 600 an hour in all, 300 for Moderate, 120 for Max, 600 each for article sections, the Kalanidhan part and the check (v44.75; before: 0). 0 = no limit | calls per visitor and hour; a signed-in reader is counted by account. Counted in each function instance, and across all of them when `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set (`api/_rate.js`). The admin console can set the hourly number (`api/_settings.js`) |
+| `WRITE_LIMIT_FEEDBACK`, `WRITE_LIMIT_EVENTS`, `WRITE_LIMIT_PLAN`, `WRITE_LIMIT_SYNC` | 40, 900, 30, 240 | what one visitor may write in an hour (reports, the activity log, plan changes, cloud sync). On also when the limits on questions are 0 |
 | `MAX_TOKENS` | 9000 | longest reply |
 | `WIDER_KNOWLEDGE`, `WEB_SEARCH`, `SOURCES_FILE_ONLY`, `WHY_LINE` | 0 | features that are switched off |
 | `ALLOW_MODEL_PICK` | 0 | only for a private test copy: the page may name an engine |
@@ -524,7 +525,7 @@ Measured in the last days of December 2026 and on 1 January 2027, on questions k
 
 ## 20 Auth, plans, cloud sync, reviews, and admin panel
 
-Phase 0–4 infrastructure on branch `feat/auth-paywall-admin`, migrated to **Supabase** (Auth + Postgres/PostgREST). It coexists safely with `GG_OPEN = true`, `MOCK_PLAN_ACTIVATION = true`, and `BILLING_ENABLED = false` until the owner configures Supabase and chooses to enforce access. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) for setup steps.
+Phase 0–5 infrastructure on **Supabase** (Auth + Postgres/PostgREST). It was built on branch `auth`, which is merged into `main`; `GG_OPEN` is `false` since 1 January 2027, so it is in use. Plans stay a demo: `BILLING_ENABLED = false`, and `POST /api/plan` activates a plan at once. v44.75 (2 January 2027) made the functions write only what `supabase/schema.sql` has, closed the ways from one account or tenant into another, and put what the admin console saves in force; `node _source/api-test/run.mjs` guards all of it. See [SETUP-AUTH-ADMIN.md](SETUP-AUTH-ADMIN.md) for setup steps.
 
 ### Auth & tenant segregation (Supabase)
 
@@ -532,19 +533,22 @@ Phase 0–4 infrastructure on branch `feat/auth-paywall-admin`, migrated to **Su
 - **`accessRole` vs reading persona (`role`)**: Authorization uses `accessRole` (`super_admin` | `client_admin` | `member` | `guest`). The scholarly reading persona (`user.role`: `student`/`teacher`/`researcher`) is stored separately in `profiles.reader_role`.
 - **`api/_db.js`**: Lightweight Supabase PostgREST client using `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. Maps logical collection names (`users` -> `profiles`, etc.) and normalizes camelCase <-> snake_case. Exports `dbConfigured`, `dbGet`, `dbSet`, `dbAdd`, `dbUpdate`, `dbDelete`, `dbList`, and `auditLog`. Returns `{ ok: false, code: 'db-not-configured' }` safely when unconfigured.
 - **`supabase/schema.sql`**: Complete Postgres schema with `clients`, `profiles`, `subscriptions`, `reviews`, `admin_logs`, `settings`, and Phase 4 sync tables (`conversations`, `notes_papers`, `bookmarks`, `read_log`, `usage_daily`), `handle_new_user()` trigger, `'public'` seed row, and strict **RLS** on every table. Replaces the deprecated `firestore.rules`.
-- **`supabase-config.js`, `gg-supabase.js`, `gg-open.js`**: `supabase-config.js` holds the public `{ url, anonKey }` placeholder (never `service_role`). `gg-supabase.js` is a zero-CDN REST client for Supabase Auth storing session in `localStorage['gg.sb.session']` and exposing the `window.ggAuth` API (with graceful local/guest fallback). `gg-firebase.js` remains only as a thin deprecated shim. `gg-open.js` keeps `W.GG_OPEN = true`, `W.GG_PAYWALL_MODE = 'preview'`, `W.GG_BILLING_ENABLED = false`, and guest `accessRole: 'guest'`, `clientId: 'public'`.
+- **`supabase-config.js`, `gg-supabase.js`, `gg-open.js`**: `supabase-config.js` holds the project's public `{ url, anonKey }` (never `service_role`). `gg-supabase.js` is a zero-CDN REST client for Supabase Auth storing session in `localStorage['gg.sb.session']` and exposing the `window.ggAuth` API (with graceful local/guest fallback). `gg-firebase.js` remains only as a thin deprecated shim. `gg-open.js` has `W.GG_OPEN = false` (accounts on), `W.GG_PAYWALL_MODE = 'preview'`, `W.GG_BILLING_ENABLED = false`, and guest `accessRole: 'guest'`, `clientId: 'public'`.
 - **Server guards & security headers**: `api/me.js` serves/updates safe profile fields; `api/models.js` requires `GET` + `sameSite` + `super_admin`; `api/chat.js` checks optional auth context and `usage_daily` when enforced. `vercel.json` adds `Content-Security-Policy-Report-Only` and `X-Robots-Tag: noindex, nofollow` on `/admin.html` and `/api/admin/(.*)`.
 
 ### 3-plan model, instant mock activation & billing seam
 
 - **`plans-config.js` & `api/_plans.js`**: Canonical 3-tier catalog: `free` ($0, 3 questions/day), `basic` ($1, 10 questions/day), and `unlimited` ($8, unlimited questions/day). Exposes `window.ggPaywall` in the browser.
-- **`api/_entitlements.js`**: `checkEntitlement(ctx, feature, usage)` evaluates tier/quota limits (`PAYWALL_MODE = 'preview'` soft-allows; `'enforced'` returns HTTP `402`).
+- **`api/_entitlements.js`**: `checkEntitlement(ctx, feature, usage, opts)` evaluates tier/quota limits (`'preview'` soft-allows; `'enforced'` returns HTTP `402`). `opts` carries the mode and the plan limits the admin saved.
+- **`api/_settings.js`** (v44.75): what the admin console saved (`settings` row `runtime`, column `data`): paywall mode, whether guests may ask, the hourly limit, and for each plan the questions a day and the highest level. Read at most once a minute; `api/chat.js`, `api/me.js` and `api/plan.js` use it. Without a saved row the environment decides, as before.
 - **`api/_billing.js`**: Non-functioning billing seam (`BILLING_ENABLED = false`) exporting `createCheckoutSession`, `handleWebhook`, `cancelSubscription`, and `syncEntitlement` for future Stripe/Razorpay integration.
 - **`api/plan.js`**: `GET` returns plan catalog and current entitlements; `POST` performs instant mock activation (`free`/`basic`/`unlimited`, `activated: true`, `billingEnabled: false`) and persists to `subscriptions` + `profiles` when Supabase is configured.
 
 ### Cloud sync, profile, unified reviews & admin panel
 
+- **`gg-sync.js`** (v44.75): the one place in the browser for the cloud copy. Whole conversations and papers, merged and never written over, deleted stays deleted, one account for each browser's data, only what changed is sent. `gg-context.js` calls it after an answer and at sign-in (conversations), `gg-profile.js` on its two buttons (everything).
+- **`api/sync.js`** (v44.75): `GET`, `POST` and `DELETE`. Every row's id begins with the account id, put there by the server, so no reader can name another reader's row. A conversation or paper is kept whole in the jsonb column; only columns of `supabase/schema.sql` are written.
 - **`api/sync.js` & `profile.html` / `gg-profile.js`**: Authenticated Phase 4 cloud sync (`GET`/`POST /api/sync`) for `conversations`, `notes_papers`, `bookmarks`, `read_log`, and read-only `usage_daily` (size-capped, never accepts client writes to `usage_daily`, `accessRole`, `clientId`, or `plan`). `profile.html` hosts account details, plan activation ($0/$1/$8), daily quota status, **Sync to Cloud**, and **Pull from Cloud**.
 - **`api/reviews.js` & `api/feedback.js`**: Unified review intake (`answer_report`, `rating`, `feedback`, `contribution`, `plan_event`) with tenant-scoped `GET` and admin `PATCH` (`new` -> `reviewed` -> `resolved` -> `archived`) + `auditLog`. Client submissions route via `ggAnswer.submitReport()` (`gg-answer.js` / `gg-v44.js`) and `postKind()` (`gg-tools.js`), falling back to `/api/feedback` on local `server.py`.
-- **`api/admin/*`**: Seven serverless routes (`overview.js`, `clients.js`, `users.js`, `reviews.js`, `settings.js`, `usage.js`, `logs.js`), guarded by `sameSite` + `requireAuth` (`super_admin` or `client_admin`), tenant-scoped for `client_admin`, with `auditLog` on every mutation.
+- **`api/admin.js` with `api/_admin/*`**: one function for nine resources (`overview`, `clients`, `users`, `reviews`, `settings`, `usage`, `logs`, `activity`, `prompts`), guarded by `sameSite` + `requireAuth` (`super_admin` or `client_admin`), tenant-scoped for `client_admin`, with `auditLog` on every mutation.
 - **`admin.html`, `gg-admin.js`, `gg-admin.css`**: Standalone English-first (`data-no-i18n`, `noindex, nofollow`) console with 7 hash-routed tabs: `#overview`, `#clients`, `#users`, `#reviews` (with CSV/JSON and `gg-tests.js` test-question CSV export), `#plans`, `#health`, and `#audit`.

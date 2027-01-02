@@ -2,7 +2,9 @@
 
 This guide walks the site owner through configuring the Phase 0–4 backend infrastructure (**Supabase** Auth + Postgres/PostgREST, 3-tier plans with instant mock activation, cloud sync, unified reviews, Profile, and Admin Panel) without affecting the currently open public site until you are ready.
 
-> **Safety default:** The repository ships with `W.GG_OPEN = true` (`gg-open.js`), `PAYWALL_MODE = 'preview'`, `MOCK_PLAN_ACTIVATION = true`, and `BILLING_ENABLED = false`. Pushing this code does **not** lock out visitors and does **not** charge anyone.
+> **State of the code (2 January 2027):** `W.GG_OPEN = false` in `gg-open.js` since 1 January 2027, so sign-in and plans are shown. `PAYWALL_MODE = 'preview'` and `BILLING_ENABLED = false`: a plan is activated at once (`POST /api/plan`) and nobody is charged. Whether a visitor without an account may ask is `ALLOW_GUEST_ASK` (default: yes).
+>
+> **After every change of `supabase/schema.sql`, run the whole file again in the Supabase SQL Editor.** It is safe to run twice. v44.75 changed two policies in it (a reader cannot write a plan event, an admin's note or another address into a report, and cannot change the email shown to admins).
 
 ---
 
@@ -34,8 +36,9 @@ Go to **Vercel → Project → Settings → Environment Variables** and add thes
 | `SUPABASE_JWT_SECRET` | Optional | *(empty)* | Legacy HS256 JWT secret for local verification in `api/_auth.js`. If omitted, `api/_auth.js` verifies via `GET /auth/v1/user` (supports Supabase asymmetric ES256/RS256 keys). |
 | `PAYWALL_MODE` | Optional | `preview` | `'preview'` soft-allows requests with locked-preview metadata. Set `'enforced'` only when ready to hard-block disallowed features/daily limits with HTTP `402`. |
 | `ALLOW_GUEST_ASK` | Optional | `1` (allowed) | Set `'0'` to require a verified Supabase access token on `POST /api/chat`. |
-| `RATE_LIMIT_PER_HOUR` | Optional | `120` | Hourly per-visitor API call limit (`0` disables locally). |
-| `KV_REST_API_URL` | Optional | *(empty)* | Upstash Redis REST URL for distributed cross-instance hourly rate limiting (`api/_rate.js`). When unset, falls back automatically to in-memory buckets. |
+| `RATE_LIMIT_PER_HOUR` | Optional | `600` | AI calls an hour for one visitor (one account when signed in). One question makes about six calls. `0` = no limit. Also `RATE_LIMIT_MODERATE` (`300`) and `RATE_LIMIT_MAX` (`120`). The admin console can set the hourly number. |
+| `WRITE_LIMIT_FEEDBACK`, `WRITE_LIMIT_EVENTS`, `WRITE_LIMIT_PLAN`, `WRITE_LIMIT_SYNC` | Optional | `40`, `900`, `30`, `240` | What one visitor may write in an hour: reports and feedback, the activity log, plan changes, cloud sync. |
+| `KV_REST_API_URL` | Optional, recommended | *(empty)* | Upstash Redis REST URL. With it the hourly count of questions holds across all function instances (`api/_rate.js`, used by `api/chat.js` since v44.75). When unset, each instance counts for itself. |
 | `KV_REST_API_TOKEN` | Optional | *(empty)* | Upstash Redis REST token paired with `KV_REST_API_URL`. **Server-side only — never commit or expose to the browser.** |
 
 > Until `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set, `/api/admin/*` and `/api/sync` safely return `{ ok: false, code: 'db-not-configured' }` and the Admin Panel displays an amber setup banner.
@@ -79,9 +82,9 @@ where email = 'YOUR_ADMIN_EMAIL@example.com';
 
 ---
 
-## 5. Flip `W.GG_OPEN = false` When Ready to Require Login
+## 5. `W.GG_OPEN = false`: login is required
 
-Once Supabase Auth, `supabase/schema.sql`, Vercel env vars, `supabase-config.js`, and your `super_admin` user are verified:
+**This is the state of the code since 1 January 2027.** The steps are kept for a copy that starts from `true`. Once Supabase Auth, `supabase/schema.sql`, Vercel env vars, `supabase-config.js`, and your `super_admin` user are verified:
 
 1. In [gg-open.js](gg-open.js), change:
    ```js
@@ -107,6 +110,8 @@ To revert to open access at any time, set `W.GG_OPEN = true` (and `ALLOW_GUEST_A
 - Current mode flags: `MOCK_PLAN_ACTIVATION = true` and `BILLING_ENABLED = false` (`api/_plans.js`, `api/_billing.js`, `plans-config.js`).
 - Clicking a plan button posts to `POST /api/plan`, which immediately activates `free`, `basic`, or `unlimited` (`{ ok: true, activated: true, plan, mock: true, billingEnabled: false, message: 'Plan activated!' }`) and persists to `subscriptions` and `profiles` when Supabase is configured. No card or payment details are collected anywhere.
 - **Note:** While `W.GG_OPEN = true`, guest preview sessions bypass limits so open visitors aren't blocked.
+- **In the admin console** (Plans): the paywall mode and, for each plan, the questions a day and the highest answer level. Since v44.75 what is saved there is in force on the server within a minute. `enforced` with demo plans means: a Free reader is stopped after the day's questions and can activate a larger plan at once, without payment.
+- **Suspending a user** in the admin console now works: a suspended account cannot ask, sync or change anything.
 
 ### Wiring Stripe or Razorpay Later (`api/_billing.js`)
 

@@ -11,7 +11,7 @@ The research website of Gitarth Ganga, Ahmedabad. It lets people read, search an
 
 Answers are written by AI, but only from these texts, and every quotation is taken letter for letter from them.
 
-**Status:** v44.49 (1 January 2027). `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
+**Status:** v44.75 (2 January 2027) on branch `claude/production-hardening`; `main` is live at https://gitarth-ganga-outreach.vercel.app. Private repository.
 
 ## Read these first
 
@@ -36,7 +36,7 @@ Answers are written by AI, but only from these texts, and every quotation is tak
 - **Read** Volume 1 of Aagam Kalanidhan on the page.
 - **Work with an answer:** see the source beside it, a map, notes with export to Word and slides, a cite note by mail or WhatsApp, a report when something is wrong.
 - **Seven interface languages:** English, Hindi, Gujarati, German, Russian, Arabic, Malay.
-- **Open to everybody.** No account, no limit on questions. Accounts and plans are in the code, switched off.
+- **Accounts and three demo plans** (Free, Basic, Unlimited) since 1 January 2027: sign-in through Supabase, a plan is activated at once and nothing is charged. A signed-in reader's research is kept with the account. Whether somebody may ask without an account is a setting of the server (`ALLOW_GUEST_ASK`).
 
 ## Start
 
@@ -46,7 +46,13 @@ Plain HTML, CSS and JavaScript. No framework, no build step.
 python server.py
 ```
 
-Then open http://localhost:8100. This is enough for the pages, Browse and the design. **Answers on this server take an older way than the live site**; [README-LOCAL.md](README-LOCAL.md) says how to test real ones.
+Then open http://localhost:8100. This is enough for the pages, Browse and the design.
+
+```bash
+npm test
+```
+
+runs every check that needs no key: the built files, the care check, the look-up questions, and the functions of `api/` against a stand-in database that enforces `supabase/schema.sql`. **Answers on this server take an older way than the live site**; [README-LOCAL.md](README-LOCAL.md) says how to test real ones.
 
 ## Five rules
 
